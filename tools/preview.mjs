@@ -721,7 +721,8 @@ await context.route(/^https:\/\/api\.jaypengx\.com\/law-page/, async route => {
 });
 // The /stock Worker's store for the run.
 const stockDocs = new Map();
-await context.route(/^https:\/\/api\.jaypengx\.com\/(?!weather|push|transit|sports-proxy|law-page|data\/)/, async route => {
+// (Orbit Law's /law-live, what IVOD streams now, is public: the real Worker answers it.)
+await context.route(/^https:\/\/api\.jaypengx\.com\/(?!weather|push|transit|sports-proxy|law-page|law-live|data\/)/, async route => {
   const req = route.request();
   const body = req.postDataJSON?.() || {};
   // Orbit Law's AI (/law-ask, /law-chat) has no dev door (Gemini costs): a
