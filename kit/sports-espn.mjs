@@ -241,6 +241,11 @@ export function knockoutRound(e, comp, league) {
   const cup = Boolean(LEAGUES[league]?.cup);
   // The play-in's two steps: 7 v 8 and 9 v 10, then the 8th seed game.
   if (/play-?in/i.test(`${slug} ${note}`)) return cup ? null : { key: /8th seed/i.test(note) ? 'PLAYIN2' : 'PLAYIN', title: note || 'Play-In', leg: 0, through: [] };
+  // The NFL's rounds from its notes (ESPN files them all as "post-season"): one round a weekend.
+  if (league === 'nfl' && (e?.season?.type === 3 || /post-?season/i.test(slug))) {
+    const k = /pro bowl/i.test(note) ? null : /wild ?card/i.test(note) ? 'wildcard' : /divisional/i.test(note) ? 'divisional' : /championship/i.test(note) ? 'conference' : /super bowl/i.test(note) ? 'superbowl' : null;
+    return k ? { key: k, title: note, leg: 0, through: [] } : null;
+  }
   const slugged = slugRound(slug);
   if (slugged) return { key: slugged.key, title: slugged.title, leg: 0, through: (comp?.series?.competitors || []).filter(c => c.winner).map(c => String(c.id)) };
   const post = e?.season?.type === 3 || /post-?season/i.test(slug);
@@ -352,6 +357,9 @@ const STAGES = {
 // Round names, English as ESPN writes them -> Chinese.
 const ROUNDS = [
   [/world series/i, '世界大賽'],
+  // (The NFL's, 11-26: 美聯 / 國聯 said before each, AFC and NFC.)
+  [/super bowl/i, '超級盃'],
+  [/\b(afc|nfc) championship/i, '冠軍賽'],
   [/\bnba finals?\b/i, '總冠軍賽'],
   [/\b[an]lcs\b|league championship/i, '聯盟冠軍賽'],
   [/\b[an]lds\b|division series/i, '分區系列賽'],
@@ -386,7 +394,7 @@ export function roundName(text, lang = 'zh') {
   const hit = ROUNDS.find(([re]) => re.test(s));
   if (!hit) return s;
   // "NLDS - Game 3": the league (AL/NL, East/West) and the game.
-  const side = /\bAL|American/.test(s) ? '美聯' : /\bNL|National/.test(s) ? '國聯' : /\bEast/i.test(s) ? '東區' : /\bWest/i.test(s) ? '西區' : '';
+  const side = /\bAFC\b/.test(s) ? '美聯' : /\bNFC\b/.test(s) ? '國聯' : /\bAL|American/.test(s) ? '美聯' : /\bNL|National/.test(s) ? '國聯' : /\bEast/i.test(s) ? '東區' : /\bWest/i.test(s) ? '西區' : '';
   return `${side}${hit[1]}${game ? ` G${game}` : ''}${maybe ? '（如需）' : ''}`;
 }
 
