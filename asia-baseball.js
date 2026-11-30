@@ -118,7 +118,8 @@ export function tpblGame(g) {
   const side = (t, score) => {
     const slug = t?.meta?.alt_name || '';
     const [en, zh, short] = TPBL_CLUBS[slug] || [t?.name || slug, t?.name || slug, t?.name || slug];
-    return { side: { en, zh, short, ...(t?.meta?.logo ? { logo: t.meta.logo } : {}) }, score };
+    // (No logo of its site's: it refuses other sites; the kit keeps the clubs', logos.mjs teamBadge.)
+    return { side: { en, zh, short }, score };
   };
   const live = g.is_live || /LIVE|IN_PROGRESS|PLAYING/.test(g.status || '');
   const state = /CANCEL|POSTPON|VOID/.test(g.status || '') ? 'void' : g.status === 'COMPLETED' ? 'post' : live ? 'in' : 'pre';

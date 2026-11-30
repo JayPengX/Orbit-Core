@@ -72,7 +72,14 @@ export const TEAM_BADGES = {
 // Words too common to tell clubs apart.
 const COMMON_WORDS = new Set(['club', 'city', 'the']);
 const badgeIndex = new Map();
+// TPBL's clubs: their own logos, kept here (its site's addresses turn other sites away, Jay 11-27:
+// shields where the logos should be).
+const TPBL_LOGO = { 'kaohsiung aquas': 'aquas', 'new taipei ctbc dea': 'dea', 'formosa dreamers': 'dreamers', 'new taipei kings': 'kings', 'taoyuan taiwan beer leopards': 'leopards', 'hsinchu toplus lioneers': 'lioneers', 'taipei taishin mars': 'mars' };
 export function teamBadge(sport, name) {
+  if (sport === 'tpbl') {
+    const slug = TPBL_LOGO[normalizeTeamName(name)];
+    return slug ? new URL(`./img/tpbl/${slug}.webp`, import.meta.url).href : null;
+  }
   const table = TEAM_BADGES[sport];
   if (!table || !name) return null;
   if (!badgeIndex.has(sport)) badgeIndex.set(sport, Object.entries(table).map(([club, id]) => ({ norm: normalizeTeamName(club), words: new Set(normalizeTeamName(club).split(' ')), id })));

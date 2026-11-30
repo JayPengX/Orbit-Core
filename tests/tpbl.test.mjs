@@ -24,3 +24,14 @@ test('LaLiga and the NFL are shown with no TV; TPBL on YouTube; the rest unchang
   assert.equal(twSource(BROADCAST.tpbl, false), '聯盟的 YouTube 直播');
   assert.equal(LEAGUES.nfl.sport, 'football');
 });
+
+// Jay 11-27: TPBL's teams drew as blank shields (its site's logo addresses refuse other sites).
+test("TPBL's clubs' logos are the kit's own", async () => {
+  const { teamBadge } = await import('../kit/logos.mjs');
+  const { existsSync } = await import('node:fs');
+  for (const en of ['Kaohsiung Aquas', 'New Taipei CTBC DEA', 'Formosa Dreamers', 'New Taipei Kings', 'Taoyuan Taiwan Beer Leopards', 'Hsinchu Toplus Lioneers', 'Taipei Taishin Mars']) {
+    const url = teamBadge('tpbl', en);
+    assert.match(url || '', /img\/tpbl\/\w+\.webp$/, en);
+    assert.ok(existsSync(new URL(url)), en);
+  }
+});
