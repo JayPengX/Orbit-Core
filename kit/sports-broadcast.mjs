@@ -263,7 +263,9 @@ export function eltaPrograms(programs, e, sides, others = [], sidesOf = null) {
     return programs.filter(within(180, 180)).filter(p => p.title.includes(word) && !(word === '排位賽' && p.title.includes('衝刺')));
   }
   const near = others.filter(o => o !== e && o.id !== e.id && o.league === e.league && o.kind === 'match' && Math.abs(Date.parse(o.start) - t) < 3 * 3_600_000);
-  const named = cand.flatMap(p => {
+  // (A program naming both sides may begin well before: MAX6's 加長無廣告板 of 艾佛頓 v 利物浦 at 18:50
+  // for a 20:00 kick-off, missed at 60 minutes, Jay 11-29. Its names make it this game.)
+  const named = programs.filter(within(120, 20)).flatMap(p => {
     if (p.teams.length < 2) return [];
     const fit = pairFit(p.teams, sides);
     if (fit < FIT) return [];
