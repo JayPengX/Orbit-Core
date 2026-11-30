@@ -283,8 +283,26 @@ export function parseTsdbDay(data, now = Date.now()) {
                 : 'pre';
     // A play-off game: round 0 (the regular season's are its rounds, 1 on).
     const round = tsdbNum(e.intRound);
-    return { id: `cpbl-tsdb-${e.idEvent}`, start, home: tsdbClub(e.strHomeTeam), away: tsdbClub(e.strAwayTeam), homeScore, awayScore, state, venue: e.strVenue || '', ...(round === 0 ? { playoff: true } : {}) };
+    const line = tsdbLine(e);
+    return { id: `cpbl-tsdb-${e.idEvent}`, start, home: tsdbClub(e.strHomeTeam), away: tsdbClub(e.strAwayTeam), homeScore, awayScore, state, venue: e.strVenue || '', ...(round === 0 ? { playoff: true } : {}), ...(line ? { line } : {}) };
   });
+}
+// A game's line score from its result's words (" Wei Chuan Dragons Innings:<br>0 0 1 0 0 0 0 5 <br>Hits: 12 - Errors: 0<br><br>CTBC
+// Brothers Innings:<br>…"): { home: { runs: [an inning each], hits, errors }, away } or null. CPBL's own box
+// score refuses every server (11-30): this is what a game's sheet shows then.
+export function tsdbLine(e) {
+  const text = String(e?.strResult || '').replace(/<br\s*\/?>/gi, '\n');
+  const side = name => {
+    const at = name ? text.indexOf(`${name} Innings:`) : -1;
+    if (at < 0) return null;
+    const rest = text.slice(at + name.length + 9);
+    const runs = (/^\s*\n?([\dX\s]+?)\s*\n/.exec(rest)?.[1] || '').trim().split(/\s+/).filter(Boolean);
+    const m = /Hits:\s*(\d+)\s*-\s*Errors:\s*(\d+)/.exec(rest);
+    return runs.length ? { runs: runs.map(x => (/^\d+$/.test(x) ? Number(x) : x)), hits: m ? Number(m[1]) : null, errors: m ? Number(m[2]) : null } : null;
+  };
+  const home = side(e?.strHomeTeam);
+  const away = side(e?.strAwayTeam);
+  return home && away ? { home, away } : null;
 }
 // The month's days (Taiwan's calendar) from two weeks back to two weeks ahead.
 export function tsdbDays(ym, now = Date.now()) {
