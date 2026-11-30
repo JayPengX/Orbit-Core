@@ -39,8 +39,9 @@ export const LEAGUE_CHANNELS = {
   f1: ['UCB_qr75-ydFVKSF9Dmo6izg'],
   // (11-26's: each league's own channel, as every other's.)
   laliga: ['UCTv-XvfzLX3i4IGWAm4sbmA'],
-  nfl: ['UCJdl3Paao2f3ha5JXMYUCIA'],
-  tpbl: ['UC7zK6jONvPIpk_bRyX_zVzA'],
+  // (11-30: the NFL's is UCDVYQ4…, "NFL"; TPBL's own posts each game's 【GAME HIGHLIGHTS】, then 緯來體育台's 全場賽事精華.)
+  nfl: ['UCDVYQ4Zhbm3S2dlz7P1GBDg'],
+  tpbl: ['UCZXsCL1WTILfkPQrq9eOefQ', 'UC3P83RUWwKbZ4bkhNti4ZuQ'],
   // ELTA's (愛爾達體育家族: 【全場精華】10/3 中信兄弟 vs. 富邦悍將), then CPBL's own (10/03 中信 VS 富邦 全場精華).
   cpbl: ['UCCQvP4hsRW9emj0meGk15jg', 'UCDt9GAqyRzc2e5BNxPrwZrw']
 };
@@ -72,10 +73,15 @@ export function grandPrix(name) {
 const nm = x => x?.en || x?.name || '';
 // A CPBL club in Chinese (its full name: 中信兄弟), whatever the reader's language.
 const zhOf = x => [x?.zh, x?.name, x?.short].find(n => /[\u3400-\u9fff]/.test(n || '')) || nm(x);
-const SOCCER = new Set(['epl', 'seriea', 'bundesliga', 'ligue1', 'scotland', 'facup', 'ucl', 'uel', 'uecl', 'nationsleague', 'mls']);
+const SOCCER = new Set(['epl', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'scotland', 'facup', 'ucl', 'uel', 'uecl', 'nationsleague', 'mls']);
 const football = e => SOCCER.has(e?.league);
 // A playoff game's number and its round's short name, from ESPN's note
 // ("NLDS - Game 3", "East Semifinals - Game 5"): { round, game } or null.
+// The NFL's season by the year it starts: January's and February's games are the last one's.
+const seasonYear = e => {
+  const d = new Date(e.official || e.start);
+  return e.league === 'nfl' && d.getUTCMonth() < 3 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
+};
 export function gameNumber(e) {
   const m = /^(.*?)\s*-\s*Game\s+(\d+)\b/i.exec(String(e?.note || ''));
   return m ? { round: m[1].trim(), game: Number(m[2]) } : null;
@@ -93,6 +99,10 @@ export function highlightsQuery(e) {
       const tw = new Date(Date.parse(e.start) + 8 * 3_600_000);
       return `${tw.getUTCMonth() + 1}/${tw.getUTCDate()} ${zhOf(e.away)} VS ${zhOf(e.home)} 全場精華 中華職棒`;
     }
+    // TPBL's: its clubs in Chinese, as its channel names them ("新竹御嵿攻城獅 vs. 福爾摩沙夢想家｜TPBL 2026-27").
+    if (e.league === 'tpbl') return `${zhOf(e.away)} vs. ${zhOf(e.home)} GAME HIGHLIGHTS TPBL`;
+    // The NFL's: "Baltimore Ravens vs. Houston Texans Game Highlights | NFL 2026 Season Week 12" (no day; the season's year).
+    if (e.league === 'nfl') return `${nm(e.away)} vs. ${nm(e.home)} Game Highlights NFL ${seasonYear(e)} Season`;
     const pair = football(e) ? `${nm(e.home)} vs ${nm(e.away)}` : `${nm(e.away)} vs ${nm(e.home)}`;
     const g = gameNumber(e);
     if (g) return `${pair} ${g.round} Game ${g.game} highlights ${year}`;
@@ -132,7 +142,7 @@ const GENERIC = new Set(['fc', 'cf', 'ac', 'as', 'sc', 'afc', 'cfc', 'ssc', 'us'
 const ALIASES = [[/manchester united/, ['man utd', 'man united']], [/manchester city/, ['man city']], [/czechia/, ['czech']], [/turkiye|turkey/, ['turkey', 'turkiye']], [/internazionale/, ['inter']], [/paris saint-germain/, ['psg']], [/bayern munich/, ['bayern']], [/wolverhampton/, ['wolves']], [/tottenham/, ['spurs']], [/nottingham forest/, ['forest']], [/brighton/, ['brighton']], [/bosnia/, ['bosnia']], [/republic of ireland/, ['ireland']], [/diamondbacks/, ['d-backs', 'dbacks']], [/new york city/, ['nycfc', 'new york city']], [/red bull new york|new york red bulls/, ['red bulls', 'rbny']], [/los angeles fc|^lafc$/, ['lafc']]];
 // The ways a side can be named in a title: its distinctive words (Brewers,
 // Torino), the whole name, the ways it's shortened, its Chinese names.
-export function sideWords(side, other = null) {
+export function sideWords(side, other = null, league = 'cpbl') {
   const names = [side?.en, side?.name, side?.short].filter(Boolean).map(fold);
   const otherWords = new Set([other?.en, other?.name, other?.short].filter(Boolean).flatMap(n => fold(n).split(/[^\p{L}\p{N}]+/u)));
   const words = new Set();
@@ -141,7 +151,8 @@ export function sideWords(side, other = null) {
     if (/[\u3400-\u9fff]/.test(n)) {
       if (n.length >= 2) words.add(n);
       // CPBL's clubs by their owner too, as titles write them (中信 for 中信兄弟, 統一 for 統一7-ELEVEn獅).
-      if (n.length >= 3) words.add(n.slice(0, 2));
+      // (Not TPBL's: 新北 is both 新北國王 and 新北中信特攻.)
+      if (n.length >= 3 && league === 'cpbl') words.add(n.slice(0, 2));
       continue;
     }
     words.add(n);
@@ -155,7 +166,7 @@ export function sideWords(side, other = null) {
   }
   return [...words];
 }
-const named = (title, side, other) => sideWords(side, other).some(w => title.includes(w));
+const named = (title, side, other, league) => sideWords(side, other, league).some(w => title.includes(w));
 // A Taiwan title's day ("10/03 中信 VS 富邦", "【全場精華】10/3 中信兄弟 vs."), [month, day] or null.
 const twDay = title => {
   const m = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/.exec(title);
@@ -165,12 +176,12 @@ const twDay = title => {
 // 2026"; in the US's leagues "(9/18/26)" too), each 'M-D', or [].
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun[e]?|jul[y]?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
-const US = new Set(['mlb', 'nba', 'mls']);
+const US = new Set(['mlb', 'nba', 'mls', 'nfl']);
 export function titleDays(title, league = '') {
   const t = String(title || '').toLowerCase();
   const days = [];
   const at = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 && days.push(`${m}-${d}`);
-  for (const m of t.matchAll(new RegExp(`\\b${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'g'))) at(MONTHS.indexOf(m[1].slice(0, 3)) + 1, Number(m[2]));
+  for (const m of t.matchAll(new RegExp(`\\b${MONTH}(?:\\s+|(?<=\\.))(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'g'))) at(MONTHS.indexOf(m[1].slice(0, 3)) + 1, Number(m[2]));
   for (const m of t.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH}\\b`, 'g'))) at(MONTHS.indexOf(m[2].slice(0, 3)) + 1, Number(m[1]));
   if (US.has(league)) for (const m of t.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})\/(?:20)?\d\d(?![\d/])/g)) at(Number(m[1]), Number(m[2]));
   return days;
@@ -226,6 +237,7 @@ export function pickHighlights(videos, e, now = Date.now()) {
   if (!videos?.length || !e) return null;
   const start = Date.parse(e.official || e.start);
   const year = new Date(start).getUTCFullYear();
+  const season = seasonYear(e);
   const g = e.kind === 'match' ? gameNumber(e) : null;
   const scores = e.kind === 'match' ? [Number(e.home?.score), Number(e.away?.score)] : null;
   const fits = videos
@@ -248,7 +260,7 @@ export function pickHighlights(videos, e, now = Date.now()) {
       if (age && (age.min > now - start + 3_600_000 || age.max < now - start - 3 * 86_400_000)) return false;
       // Its year (a season's, 2026/27, counts both).
       const years = [...title.matchAll(/\b(20\d\d)(?:\s*[/-]\s*(\d\d))?\b/g)].flatMap(m => [Number(m[1]), ...(m[2] ? [Number(m[1].slice(0, 2) + m[2])] : [])]);
-      if (years.length && !years.includes(year)) return false;
+      if (years.length && !years.includes(year) && !years.includes(season)) return false;
       if (e.kind !== 'match') {
         const place = fold(grandPrix(e.enName || e.name).replace(/\s*Grand Prix$/i, ''));
         const word = fold(SESSION_EN[e.sessionKey] || '');
@@ -260,7 +272,7 @@ export function pickHighlights(videos, e, now = Date.now()) {
         if ((e.sessionKey === 'Qual' || e.sessionKey === 'Race') && /sprint/.test(title)) return false;
         return true;
       }
-      if (!named(title, e.home, e.away) || !named(title, e.away, e.home)) return false;
+      if (!named(title, e.home, e.away, e.league) || !named(title, e.away, e.home, e.league)) return false;
       // A CPBL title's day is the game's (Taiwan's): the same two clubs play three days running.
       if (e.league === 'cpbl') {
         const d = twDay(v.title);
