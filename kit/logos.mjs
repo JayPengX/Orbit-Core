@@ -151,6 +151,8 @@ export function leagueLogo(key, dark = false) {
   // The lion alone, cut whole from ESPN's logo clear of its wordmark (the
   // purple one; on a dark screen the white one).
   if (key === 'epl') return new URL(dark ? './img/epl-dark.png' : './img/epl.png', import.meta.url).href;
+  // TPBL's wordmark, cut from its own share image (white on a dark screen).
+  if (key === 'tpbl') return new URL(dark ? './img/tpbl-dark.png' : './img/tpbl.png', import.meta.url).href;
   if (ESPN_LEAGUE[key]) return espnSmall(dark ? ESPN_LEAGUE[key].replace('/500/', '/500-dark/') : ESPN_LEAGUE[key]);
   if (dark) return SOCCER_LOGO[key] ? espnSmall(`leaguelogos/soccer/500-dark/${SOCCER_LOGO[key]}.png`) : null;
   // TheSportsDB's badge.
