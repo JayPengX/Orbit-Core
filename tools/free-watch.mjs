@@ -220,6 +220,19 @@ async function cfTokens() {
   }
 }
 
+// The showcase's demos (Jay 11-30): its hourly look records each again once its app moves on;
+// one whose recording has failed a whole day plays an older copy (Sports, 11-26 to 11-30: its
+// first screen changed under the tour's taps). The deploy keeps since when, in heads.json.
+function demoIssues(heads, now = Date.now()) {
+  return Object.entries(heads?.failing || {})
+    .filter(([, at]) => now - Date.parse(at) > 24 * 3_600_000)
+    .map(([id, at]) => `showcase demo ${id}: its recording has failed since ${String(at).slice(0, 16).replace('T', ' ')} UTC, so the site plays an older copy (a tour step that no longer matches the app? the deploy's log says which step)`);
+}
+async function demos() {
+  const r = await get(`https://${DOMAIN}/showcase/demo/_demo/heads.json`, { json: true });
+  if (r?.body) demoIssues(r.body).forEach(bad);
+}
+
 const got = await smoke();
 await allowances(got.find(r => r?.body?.caps));
 await beats();
@@ -229,6 +242,7 @@ await notices();
 await trace();
 await rekey();
 await cfTokens();
+await demos();
 
 const out = [`# Orbit on the free plans: ${problems.length ? `${problems.length} problem${problems.length > 1 ? 's' : ''}` : 'all well'}`, '', ...problems.map(p => `- ❌ ${p}`), ...(problems.length ? [''] : []), ...notes.map(n => `- ${n}`)].join('\n');
 console.log(out);

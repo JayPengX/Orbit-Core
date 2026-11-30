@@ -214,3 +214,16 @@ test("the free plans' watch never fails on GitHub: its findings reach the alert 
   // Fixed: the next run's empty list drops it.
   assert.deepEqual(watchIssues(watchMerge(two, [], t + 6 * 3_600_000), t + 6 * 3_600_000), []);
 });
+
+// Jay 11-30: Sports' demo failed every hourly look for 4 days and nobody heard.
+test("a showcase demo whose recording has failed a whole day reaches the alert mail through the watch", async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../tools/free-watch.mjs', import.meta.url), 'utf8');
+  const demoIssues = new Function(`${src.match(/function demoIssues[\s\S]*?\n}\n/)[0]}; return demoIssues`)();
+  const now = Date.parse('2026-11-30T23:00:00Z');
+  const said = demoIssues({ weather: 'abc', failing: { sports: '2026-11-26T08:30:00Z', securities: '2026-11-30T13:33:00Z' } }, now);
+  assert.equal(said.length, 1, 'a few hours failing is a blip');
+  assert.match(said[0], /^showcase demo sports: .*2026-11-26 08:30/);
+  assert.deepEqual(demoIssues({ weather: 'abc' }, now), []);
+  assert.match(src, /\nawait demos\(\);/);
+});
