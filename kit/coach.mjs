@@ -20,7 +20,7 @@ import { h, toast, icons } from './ui.mjs';
 export const GUIDES = {
   match: [
     { say: ['今天在台灣看得到的比賽，放在一起；中場、暫停也有倒數。', 'Today’s games you can watch in Taiwan, together, with a countdown through every break.'] },
-    { tap: '.sport-grid > :nth-child(1)', optional: true, say: ['先選你最常看的運動', 'First the sport you watch most'] },
+    { tap: '.sport-list > :nth-child(1) > .sp-row', optional: true, say: ['先選你最常看的運動', 'First the sport you watch most'] },
     { tap: '.sp-done', optional: true, wait: 4000, say: ['選好了，看今天的比賽', 'Done: today’s games'] },
     { tap: 'button.event-row:not(.wide)', wait: 2000, say: ['點一場比賽', 'Tap a game'] },
     { tap: '.match-tabs .q-seg button:last-child', wait: 1500, say: ['兩隊在聯賽排第幾', 'Where both sides stand in the league'] },
