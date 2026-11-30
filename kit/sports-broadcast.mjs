@@ -47,7 +47,8 @@ export const BROADCAST = {
   nationsleague: [ELTA],
   // Every session, practice too (2026-2029): its channel once ELTA's list names it.
   f1: [{ ...ELTA, every: true }],
-  tpbl: [{ ...YOUTUBE, url: 'https://www.youtube.com/results?search_query=TPBL+%E7%9B%B4%E6%92%AD' }],
+  // (TPBL's own channel's live list until a game's own live is set: its 【LIVE】 streams, Jay 11-30.)
+  tpbl: [{ ...YOUTUBE, url: 'https://www.youtube.com/channel/UCZXsCL1WTILfkPQrq9eOefQ/streams' }],
   laliga: [],
   nfl: []
 };
