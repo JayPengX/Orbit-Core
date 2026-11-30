@@ -49,3 +49,14 @@ test("TPBL's play-offs by their divisions: 季後挑戰賽, semifinals, finals",
   assert.equal(p.get(1).given, 'New Taipei Kings');
   assert.equal(p.get(100), undefined);
 });
+
+// Jay 11-30: a TPBL game's sheet had no box score. Its site's /games/<id>/stats: quarters, totals, players.
+test("a TPBL game's box score from its site's stats", async () => {
+  const { parseTpblBox, tpblBoxTarget } = await import('../asia-baseball.js');
+  assert.deepEqual(tpblBoxTarget(new URL('https://asia-baseball.orbit/tpbl/box/27561.json')), { id: 27561 });
+  const side = (q, p) => ({ teams: { rounds: { 1: { won_score: q[0] }, 2: { won_score: q[1] } }, total: { field_goals: '9/20', rebounds: 12 } }, players: { total: { 1: { name: '基德', number: '10', positions: 'SmallForward', is_starting: true, time_on_court: 2340, score: p, field_goals: '9/16', three_pointers: '3/7', free_throws: '1/2', rebounds: 11, assists: 4, plus_minus: 8 } } } });
+  const box = parseTpblBox({ home_team: side([28, 25], 22), away_team: side([26, 28], 10) });
+  assert.deepEqual(box.home.lines, [28, 25]);
+  assert.equal(box.home.totals.field_goals, '9/20');
+  assert.deepEqual([box.home.players[0].name, box.home.players[0].pos, box.home.players[0].min, box.home.players[0].pts], ['基德', 'SF', 39, 22]);
+});

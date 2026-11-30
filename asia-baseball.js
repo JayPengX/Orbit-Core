@@ -187,6 +187,38 @@ async function tpbl(year, month) {
 }
 const FETCHERS = { cpbl, tpbl };
 
+// ---- A TPBL game's box score (its site's own: /games/<id>/stats) ------------------
+//
+// `/tpbl/box/<id>.json` -> { home: { lines: [points a quarter], totals: { …team
+// numbers }, players: [{ name, no, pos, starter, min, pts, fg, tp, ft, reb, oreb,
+// dreb, ast, stl, blk, to, pf, pm }] }, away } (an overtime a line more).
+export const tpblBoxTarget = url => {
+  const m = /^\/tpbl\/box\/(\d{1,7})\.json$/.exec(url.pathname);
+  return m ? { id: Number(m[1]) } : null;
+};
+const POS = { PointGuard: 'PG', ShootingGuard: 'SG', SmallForward: 'SF', PowerForward: 'PF', Center: 'C', Guard: 'G', Forward: 'F' };
+export function parseTpblBox(data) {
+  const side = t => {
+    const rounds = t?.teams?.rounds || {};
+    const lines = Object.keys(rounds).map(Number).sort((a, b) => a - b).map(k => Number(rounds[k].won_score) || 0);
+    const x = t?.teams?.total || {};
+    const players = Object.values(t?.players?.total || {}).map(p => ({
+      name: p.name || '', no: String(p.number ?? ''), pos: String(p.positions || '').split(/[,\s]+/).map(q => POS[q] || '').filter(Boolean).join('/'),
+      starter: Boolean(p.is_starting), min: Math.round((Number(p.time_on_court) || 0) / 60), pts: Number(p.score) || 0,
+      fg: p.field_goals || '0/0', tp: p.three_pointers || '0/0', ft: p.free_throws || '0/0', reb: p.rebounds || 0, oreb: p.offensive_rebounds || 0, dreb: p.defensive_rebounds || 0,
+      ast: p.assists || 0, stl: p.steals || 0, blk: p.blocks || 0, to: p.turnovers || 0, pf: p.personal_fouls || 0, pm: p.plus_minus ?? 0
+    }));
+    const keep = ['field_goals', 'field_goals_percentage', 'three_pointers', 'three_pointers_percentage', 'free_throws', 'free_throws_percentage', 'rebounds', 'offensive_rebounds', 'defensive_rebounds', 'assists', 'steals', 'blocks', 'turnovers', 'personal_fouls', 'points_in_paint', 'second_chance_points', 'fast_break_points', 'points_off_turnovers'];
+    return { lines, totals: Object.fromEntries(keep.filter(k => x[k] != null).map(k => [k, x[k]])), players };
+  };
+  return { home: side(data?.home_team), away: side(data?.away_team) };
+}
+async function fetchTpblBox(id) {
+  const r = await fetch(`${TPBL_API}/games/${id}/stats`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT) });
+  if (!r.ok) throw new Error(`tpbl box ${r.status}`);
+  return parseTpblBox(await r.json());
+}
+
 // ---- A CPBL game's box score (the league's own: its box page's getlive) -----------
 //
 // `/cpbl/box/<year>-<gameSno>.json` (a regular season game) ->
@@ -323,6 +355,14 @@ export async function asiaBaseballResponse(url) {
   if (day) {
     try {
       return new Response(JSON.stringify(await cpblDay(day)), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    } catch (error) {
+      return new Response(JSON.stringify({ error: String(error.message || error) }), { status: 502, headers: { 'Content-Type': 'application/json' } });
+    }
+  }
+  const tbox = tpblBoxTarget(url);
+  if (tbox) {
+    try {
+      return new Response(JSON.stringify(await fetchTpblBox(tbox.id)), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (error) {
       return new Response(JSON.stringify({ error: String(error.message || error) }), { status: 502, headers: { 'Content-Type': 'application/json' } });
     }
