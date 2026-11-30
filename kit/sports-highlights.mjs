@@ -37,6 +37,10 @@ export const LEAGUE_CHANNELS = {
   nationsleague: ['UCyGa1YEx9ST66rYrJTGIKOw'],
   mls: ['UCSZbXT5TLLW_i-5W8FZpFsg'],
   f1: ['UCB_qr75-ydFVKSF9Dmo6izg'],
+  // (11-26's: each league's own channel, as every other's.)
+  laliga: ['UCTv-XvfzLX3i4IGWAm4sbmA'],
+  nfl: ['UCJdl3Paao2f3ha5JXMYUCIA'],
+  tpbl: ['UC7zK6jONvPIpk_bRyX_zVzA'],
   // ELTA's (愛爾達體育家族: 【全場精華】10/3 中信兄弟 vs. 富邦悍將), then CPBL's own (10/03 中信 VS 富邦 全場精華).
   cpbl: ['UCCQvP4hsRW9emj0meGk15jg', 'UCDt9GAqyRzc2e5BNxPrwZrw']
 };

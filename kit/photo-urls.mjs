@@ -12,7 +12,7 @@ export const smallPhoto = url =>
   : /^https:\/\/r2\.thesportsdb\.com\/images\/media\/player\/cutout\/[^/]+\.png$/.test(url) ? `${url}/small`
   : url;
 // ESPN's headshot folders by league (racing: this season's, see freshHeadshot).
-const ESPN_FOLDER = { f1: 'rpm', nba: 'nba', mlb: 'mlb' };
+const ESPN_FOLDER = { f1: 'rpm', nba: 'nba', mlb: 'mlb', nfl: 'nfl' };
 // A rookie or two-way player ESPN has no pro headshot for yet keeps his
 // college one (Rafael Castro, Lakers, 2026-10: mens-college-basketball):
 // tried after the pro one.
