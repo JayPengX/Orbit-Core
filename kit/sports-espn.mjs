@@ -392,6 +392,14 @@ export function roundName(text, lang = 'zh') {
   const game = /game (\d+)/i.exec(s)?.[1];
   const maybe = /if necessary/i.test(s);
   const hit = ROUNDS.find(([re]) => re.test(s));
+  // A two-legged tie's game (Jay 11-30, the Nations League's "1st Leg", "2nd Leg - Tied on
+  // aggregate"): its leg, the round first when it's named, how the tie stands after.
+  const leg = /\b(1st|2nd|first|second) leg\b/i.exec(s)?.[1];
+  if (leg) {
+    const n = /^(1st|first)$/i.test(leg) ? 1 : 2;
+    const agg = /tied on aggregate/i.test(s) ? '總比分平手' : /(\d+)\s*-\s*(\d+) on aggregate/i.test(s) ? `總比分 ${/(\d+)\s*-\s*(\d+) on aggregate/i.exec(s).slice(1).join('-')}` : '';
+    return [`${hit ? `${hit[1]} ` : ''}第 ${n} 回合`, agg].filter(Boolean).join(' · ');
+  }
   if (!hit) return s;
   // "NLDS - Game 3": the league (AL/NL, East/West) and the game.
   const side = /\bAFC\b/.test(s) ? '美聯' : /\bNFC\b/.test(s) ? '國聯' : /\bAL|American/.test(s) ? '美聯' : /\bNL|National/.test(s) ? '國聯' : /\bEast/i.test(s) ? '東區' : /\bWest/i.test(s) ? '西區' : '';
