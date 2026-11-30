@@ -237,3 +237,11 @@ test("an MLS playoff series is read from the game's note", async () => {
   assert.deepEqual(parseScoreboard({ events: [ev('Series tied 1-1')] }, 'mls')[0].series.wins, { 189: 1, 10739: 1 });
   assert.equal(parseScoreboard({ events: [ev('PHI wins series 2-1')] }, 'mls')[0].series.completed, true);
 });
+
+// Jay 11-30: TPBL led 賽事 in November: its bounds were the calendar year's, so November read as its last quarter.
+test("TPBL's askable days run autumn to spring", async () => {
+  const { asiaBounds } = await import('../builders/sports.js');
+  const games = { '2026-10': [{ start: '2026-10-17T09:00:00Z', state: 'post' }] };
+  const b = await asiaBounds('tpbl', async (_, ym) => games[ym] || [], Date.parse('2026-11-30T12:00:00Z'));
+  assert.deepEqual(b, { from: '2026-10-17', to: '2027-05-31' });
+});

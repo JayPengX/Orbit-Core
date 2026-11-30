@@ -147,6 +147,27 @@ export function lastPossible(l, board) {
 export async function asiaBounds(league, asiaMonth, now = Date.now()) {
   const pad = m => String(m).padStart(2, '0');
   const month = async (yy, m) => ((await asiaMonth(league, `${yy}-${pad(m)}`)) || []).filter(g => g.state !== 'void' && Date.parse(g.start));
+  // TPBL's season runs autumn to spring (Jay 11-30: read as the calendar year, it was its last
+  // quarter in November and led 賽事): from its first game in autumn to its last in spring (the
+  // end of May at the earliest, its finals listed as they're set).
+  if (league === 'tpbl') {
+    const tw = new Date(now + 8 * 3_600_000);
+    const y0 = tw.getUTCMonth() >= 7 ? tw.getUTCFullYear() : tw.getUTCFullYear() - 1;
+    let from = NaN;
+    for (let m = 8; m <= 12 && !Number.isFinite(from); m++) {
+      const games = await month(y0, m);
+      if (games.length) from = Math.min(...games.map(g => Date.parse(g.start)));
+    }
+    let last = Date.UTC(y0 + 1, 4, 31);
+    for (let m = 7; m >= 4; m--) {
+      const games = await month(y0 + 1, m);
+      if (games.length) {
+        last = Math.max(last, ...games.map(g => Date.parse(g.start)));
+        break;
+      }
+    }
+    return { from: Number.isFinite(from) ? twDay(from) : `${y0}-10-01`, to: twDay(last) };
+  }
   // A year's first game (its opening is in spring) and its last (autumn's), a month at a time.
   const firstOf = async yy => {
     for (let m = 1; m <= 6; m++) {
