@@ -137,8 +137,38 @@ export function tpblGame(g) {
     awayScore: scored ? (g.away_team?.won_score ?? null) : null,
     state,
     venue: g.venue || '',
-    ...(g.meta?.live_stream_url ? { watch: g.meta.live_stream_url } : {})
+    ...(g.meta?.live_stream_url ? { watch: g.meta.live_stream_url } : {}),
+    // (Its own recap on YouTube, once it's up: the game's highlights.)
+    ...(state === 'post' && /youtu/.test(g.meta?.recap || '') ? { recap: g.meta.recap } : {})
   };
+}
+// The play-offs of a season's list (Jay 11-30: "TPBL has playoff"), by its
+// divisions (their ids are each season's own): the regular season the one
+// with the most games; after its last day, a division of two pairings the
+// semifinals (AG1…, BG1…), one before them the 季後挑戰賽 (4 v 5, best of
+// three, 4 a win given: its list starts at G2), one after them the finals.
+// -> Map(game id -> { playoff, best, given?: the side's en name })
+export function tpblPlayoffs(games) {
+  const by = new Map();
+  for (const g of games || []) (by.get(g.division_id) || by.set(g.division_id, []).get(g.division_id)).push(g);
+  const divs = [...by.values()].map(list => ({ list, from: Math.min(...list.map(g => Date.parse(g.game_date))), to: Math.max(...list.map(g => Date.parse(g.game_date))) }));
+  const regular = divs.sort((a, b) => b.list.length - a.list.length)[0];
+  if (!regular) return new Map();
+  const pairs = d => new Set(d.list.map(g => [g.home_team?.id, g.away_team?.id].sort().join('|'))).size;
+  const post = divs.filter(d => d !== regular && d.from > regular.to).sort((a, b) => a.from - b.from);
+  const semis = post.find(d => pairs(d) >= 2);
+  const out = new Map();
+  for (const d of post) {
+    const no = g => Number(/\d+/.exec(g.code || '')?.[0]) || 0;
+    const first = [...d.list].sort((a, b) => no(a) - no(b))[0];
+    // (No semifinals yet: a list from G2 is the 季後挑戰賽's.)
+    const kind = d === semis ? 'semis' : semis ? (d.from < semis.from ? 'playin' : 'final') : no(first) === 2 ? 'playin' : 'final';
+    const best = kind === 'playin' ? 3 : kind === 'semis' ? 5 : 7;
+    // The 季後挑戰賽's first game not played: the 4 seed's given win (its home side in G2).
+    const given = kind === 'playin' && Number(/\d+/.exec(first?.code)?.[0]) === 2 ? (TPBL_CLUBS[first.home_team?.meta?.alt_name]?.[0] || first.home_team?.name) : '';
+    for (const g of d.list) out.set(g.id, { playoff: kind, best, ...(given ? { given } : {}) });
+  }
+  return out;
 }
 async function tpbl(year, month) {
   const seasons = await (await fetch(`${TPBL_API}/seasons`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT), cf: { cacheTtl: 6 * 3600 } })).json();
@@ -149,7 +179,9 @@ async function tpbl(year, month) {
   for (const x of on) {
     const r = await fetch(`${TPBL_API}/seasons/${x.id}/games`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT), cf: { cacheTtl: 120 } });
     if (!r.ok) throw new Error(`tpbl ${r.status}`);
-    for (const g of await r.json()) if (g.game_date?.startsWith(`${year}-${String(month).padStart(2, '0')}`)) games.push(tpblGame(g));
+    const all = await r.json();
+    const post = tpblPlayoffs(all);
+    for (const g of all) if (g.game_date?.startsWith(`${year}-${String(month).padStart(2, '0')}`)) games.push({ ...tpblGame(g), ...(post.get(g.id) || {}) });
   }
   return { games, whole: 1 };
 }

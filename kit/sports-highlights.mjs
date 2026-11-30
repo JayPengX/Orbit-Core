@@ -354,8 +354,14 @@ const current = (e, v) => (v && (!football(e) || e.kind !== 'match' || v.ext || 
 // clubs' extended cut goes up hours later). The proxy's builder looks again.
 export const standIn = (e, v) => Boolean(v && football(e) && e.kind === 'match' && !v.ext);
 // The pack's first when it has the better cut (found after the phone kept a stand-in), else the phone's own.
+// A game whose league names its recap (TPBL's list: "https://youtu.be/1Zdjk4eVo-I?si=…"): that video.
+const recapOf = e => {
+  const id = /(?:youtu\.be\/|[?&]v=|\/live\/)([\w-]{11})/.exec(String(e?.recap || ''))?.[1];
+  return id ? { id, channel: 'TPBL', channelId: (LEAGUE_CHANNELS[e.league] || [])[0] || '', length: '', official: true } : null;
+};
 export const knownHighlights = e => {
   if (!e) return null;
+  if (recapOf(e)) return recapOf(e);
   const mine = current(e, kept()[watchKey(e)]);
   const pack = current(e, watchOf(e)?.hl);
   return (pack && standIn(e, mine) && !standIn(e, pack) ? pack : mine || pack) || null;
