@@ -35,3 +35,17 @@ test("TPBL's clubs' logos are the kit's own", async () => {
     assert.ok(existsSync(new URL(url)), en);
   }
 });
+
+// Jay 11-30: "TPBL has playoff but our app doesn't have it": its divisions after the regular season,
+// as 2025-26's were (the 季後挑戰賽 from G2, the 4 seed's given win; AG/BG semifinals; the finals).
+test("TPBL's play-offs by their divisions: 季後挑戰賽, semifinals, finals", async () => {
+  const { tpblPlayoffs } = await import('../asia-baseball.js');
+  const t = slug => ({ id: slug, name: slug, meta: { alt_name: slug } });
+  const g = (id, division_id, code, game_date, h, a) => ({ id, division_id, code, game_date, home_team: t(h), away_team: t(a) });
+  const regular = Array.from({ length: 10 }, (_, i) => g(100 + i, 9, `G${i + 1}`, `2026-0${1 + (i % 4)}-1${i % 9}`, 'kings', 'dea'));
+  const list = [...regular, g(1, 11, 'G2', '2026-05-05', 'kings', 'dea'), g(2, 11, 'G3', '2026-05-06', 'dea', 'kings'), g(3, 12, 'AG1', '2026-05-10', 'leopards', 'kings'), g(4, 12, 'BG1', '2026-05-09', 'dreamers', 'lioneers'), g(5, 35, 'G1', '2026-05-24', 'dreamers', 'kings')];
+  const p = tpblPlayoffs(list);
+  assert.deepEqual([1, 2, 3, 4, 5].map(id => p.get(id)?.playoff), ['playin', 'playin', 'semis', 'semis', 'final']);
+  assert.equal(p.get(1).given, 'New Taipei Kings');
+  assert.equal(p.get(100), undefined);
+});
