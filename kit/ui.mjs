@@ -1210,7 +1210,8 @@ export function pullToRefresh(onRefresh, { threshold = 70, disabled = () => fals
   const begin = e => {
     live = false;
     if (busy || e.touches.length !== 1 || e.target.closest?.(skip) || disabled() || top() > 0) return;
-    if (root.querySelector('dialog[open], #loading:not([hidden])') || scrolledBox(e.target)) return;
+    // (Any screen over the page: a <dialog>, or one of an app's own marked modal, Beats' rhythm game, Jay 11-29.)
+    if (root.querySelector('dialog[open], [aria-modal="true"]:not([hidden]):not(dialog), #loading:not([hidden])') || scrolledBox(e.target)) return;
     [x0, y0, live, pulling, armed] = [e.touches[0].clientX, e.touches[0].clientY, true, false, false];
   };
   const move = e => {

@@ -584,3 +584,10 @@ test('a finger on a sheet’s scroll bar is the bar’s, never the sheet’s swi
   assert.equal(orbit.onScrollBar(box(null), 380, sheet), false);
   delete globalThis.getComputedStyle;
 });
+
+// Jay 11-29: a downward swipe in Beats' rhythm game (a full-screen role=dialog, not a <dialog>) refreshed the page.
+test('pull to refresh: not under an app\'s own modal screen either', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../kit/ui.mjs', import.meta.url), 'utf8');
+  assert.match(src, /root\.querySelector\('dialog\[open\], \[aria-modal="true"\]:not\(\[hidden\]\):not\(dialog\), #loading:not\(\[hidden\]\)'\)/);
+});

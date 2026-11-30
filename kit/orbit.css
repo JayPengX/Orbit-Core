@@ -3212,10 +3212,15 @@ input[type='checkbox'][switch] {
     left: 0;
     width: 100%;
     height: 0;
+    max-height: 0;
     margin: 0;
     padding: 0;
     border: 0;
     overflow: hidden;
+    /* (Nothing in it, a fixed or sticky part of the tab left, adds room to scroll into: Safari
+       kept the page as long as the tab before, Jay 11-29 "scroll to empty space after switching".) */
+    overflow: clip;
+    contain: strict;
     pointer-events: none;
   }
 }
