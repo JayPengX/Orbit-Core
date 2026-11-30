@@ -37,6 +37,10 @@ const US = {
     'Portland Trail Blazers': ['波特蘭', '拓荒者'], 'Sacramento Kings': ['沙加緬度', '國王'], 'San Antonio Spurs': ['聖安東尼奧', '馬刺'], 'Toronto Raptors': ['多倫多', '暴龍'], 'Utah Jazz': ['猶他', '爵士'], 'Washington Wizards': ['華盛頓', '巫師'],
     // A preseason guest from outside the league (2026-10: the Trail Blazers').
     'London Lions': ['倫敦', '雄獅']
+  },
+  // (11-26, as Taiwan's lottery writes them.)
+  nfl: {
+    'Arizona Cardinals': ['亞歷桑那', '紅雀'], 'Atlanta Falcons': ['亞特蘭大', '獵鷹'], 'Baltimore Ravens': ['巴爾的摩', '烏鴉'], 'Buffalo Bills': ['水牛城', '比爾'], 'Carolina Panthers': ['卡羅萊納', '黑豹'], 'Chicago Bears': ['芝加哥', '熊'], 'Cincinnati Bengals': ['辛辛那堤', '孟加拉虎'], 'Cleveland Browns': ['克里夫蘭', '布朗'], 'Dallas Cowboys': ['達拉斯', '牛仔'], 'Denver Broncos': ['丹佛', '野馬'], 'Detroit Lions': ['底特律', '雄獅'], 'Green Bay Packers': ['綠灣', '包裝工'], 'Houston Texans': ['休士頓', '德州人'], 'Indianapolis Colts': ['印第安納波利斯', '小馬'], 'Jacksonville Jaguars': ['傑克森維爾', '美洲豹'], 'Kansas City Chiefs': ['堪薩斯', '酋長'], 'Las Vegas Raiders': ['拉斯維加斯', '突擊者'], 'Los Angeles Chargers': ['洛杉磯', '閃電'], 'Los Angeles Rams': ['洛杉磯', '公羊'], 'Miami Dolphins': ['邁阿密', '海豚'], 'Minnesota Vikings': ['明尼蘇達', '維京人'], 'New England Patriots': ['新英格蘭', '愛國者'], 'New Orleans Saints': ['紐奧良', '聖徒'], 'New York Giants': ['紐約', '巨人'], 'New York Jets': ['紐約', '噴射機'], 'Philadelphia Eagles': ['費城', '老鷹'], 'Pittsburgh Steelers': ['匹茲堡', '鋼人'], 'San Francisco 49ers': ['舊金山', '49 人'], 'Seattle Seahawks': ['西雅圖', '海鷹'], 'Tampa Bay Buccaneers': ['坦帕灣', '海盜'], 'Tennessee Titans': ['田納西', '泰坦'], 'Washington Commanders': ['華盛頓', '指揮官']
   }
 };
 // Names a franchise played under before (a player's 生涯球隊 reaches back to
@@ -115,10 +119,12 @@ const CLUBS = {
 
 // The CPBL as Taiwan writes it (its own names and Kambi's spellings), by normalizeTeamName().
 const ASIA = {
-  'tsg hawks': '台鋼雄鷹', 'uni lions': '統一7-ELEVEn獅', 'uni president lions': '統一7-ELEVEn獅', 'fubon guardians': '富邦悍將', 'chinatrust brothers': '中信兄弟', 'ctbc brothers': '中信兄弟', 'rakuten monkeys': '樂天桃猿', 'wei chuan dragons': '味全龍'
+  'tsg hawks': '台鋼雄鷹', 'uni lions': '統一7-ELEVEn獅', 'uni president lions': '統一7-ELEVEn獅', 'fubon guardians': '富邦悍將', 'chinatrust brothers': '中信兄弟', 'ctbc brothers': '中信兄弟', 'rakuten monkeys': '樂天桃猿', 'wei chuan dragons': '味全龍',
+  // TPBL (11-26: its own site's names).
+  'kaohsiung aquas': '高雄全家海神', 'new taipei ctbc dea': '新北中信特攻', 'formosa dreamers': '福爾摩沙夢想家', 'new taipei kings': '新北國王', 'taoyuan taiwan beer leopards': '桃園台啤永豐雲豹', 'hsinchu toplus lioneers': '新竹御嵿攻城獅', 'taipei taishin mars': '臺北台新戰神'
 };
 // Its clubs' short names ("統一7-ELEVEn獅" → 統一獅), for a row.
-const ASIA_SHORT = { '統一7-ELEVEn獅': '統一獅' };
+const ASIA_SHORT = { '統一7-ELEVEn獅': '統一獅', 高雄全家海神: '海神', 新北中信特攻: '特攻', 福爾摩沙夢想家: '夢想家', 新北國王: '國王', 桃園台啤永豐雲豹: '雲豹', 新竹御嵿攻城獅: '攻城獅', 臺北台新戰神: '戰神' };
 
 // American colleges (FBS) by school, as Taiwan's lottery writes them (a
 // player's 大學, Sports' player page: teamNameZh('ncaaf', …)):
@@ -170,7 +176,7 @@ export function teamNameZh(key, name, sport = '') {
     const zh = collegeZh(name);
     return zh ? { full: zh, short: zh } : null;
   }
-  if (key === 'cpbl') {
+  if (key === 'cpbl' || key === 'tpbl') {
     const zh = ASIA[n];
     return zh ? { full: zh, short: ASIA_SHORT[zh] || zh } : null;
   }

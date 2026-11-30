@@ -1,9 +1,9 @@
 // New leagues (Jay 11-26): TPBL from its own site, each game's YouTube live
-// kept; LaLiga and the NFL shown with no TV here (NO_TV).
+// kept; LaLiga and the NFL shown, no channel said (no TV here).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tpblGame, asiaTarget } from '../asia-baseball.js';
-import { BROADCAST, NO_TV, twSource } from '../kit/sports-broadcast.mjs';
+import { BROADCAST, twSource } from '../kit/sports-broadcast.mjs';
 import { LEAGUES } from '../kit/sports-espn.mjs';
 
 test('a TPBL game: Taipei time to UTC, clubs named, its YouTube live kept, scores once begun', () => {
@@ -19,7 +19,7 @@ test('a TPBL game: Taipei time to UTC, clubs named, its YouTube live kept, score
 
 test('LaLiga and the NFL are shown with no TV; TPBL on YouTube; the rest unchanged', () => {
   for (const k of ['tpbl', 'laliga', 'nfl']) assert.ok(LEAGUES[k], k);
-  assert.deepEqual([...NO_TV].sort(), ['laliga', 'nfl']);
+  assert.deepEqual([BROADCAST.laliga, BROADCAST.nfl], [[], []]);
   assert.equal(BROADCAST.tpbl[0].svc, 'youtube');
   assert.equal(twSource(BROADCAST.tpbl, false), '聯盟的 YouTube 直播');
   assert.equal(LEAGUES.nfl.sport, 'football');
