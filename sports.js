@@ -16,7 +16,7 @@ import { graceShut, limitOf, fullBody } from './door.js';
 import { paceOf } from './pace.js';
 import { readToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
 import { BRANDS } from './kit/brand.mjs';
-import { ASIA_HOST, asiaBaseballResponse, asiaTarget, cpblBoxTarget, useCpblRelay } from './asia-baseball.js';
+import { ASIA_HOST, asiaBaseballResponse, asiaTarget, cpblBoxTarget, tpblBoxTarget, useCpblRelay } from './asia-baseball.js';
 import { FUND_HOST, fundNavResponse } from './fund-nav.js';
 import { TAIFEX_HOST, taifexResponse } from './taifex.js';
 import { F1_LIVE_HOST, f1LiveResponse, doLog, sampleLive } from './f1-live.js';
@@ -239,7 +239,7 @@ const CACHE_ASIA_PAST = { tier: 'asia-past', fresh: 12 * HOUR, stale: 7 * DAY };
 // A CPBL game's box score: a game on changes with every pitch (its 15
 // seconds, as a scoreboard's); one over is kept as long as a month over.
 function asiaPolicy(url) {
-  if (cpblBoxTarget(url)) return CACHE_LIVE;
+  if (cpblBoxTarget(url) || tpblBoxTarget(url)) return CACHE_LIVE;
   const target = asiaTarget(url);
   if (!target) return CACHE_LIVE;
   const now = new Date();
