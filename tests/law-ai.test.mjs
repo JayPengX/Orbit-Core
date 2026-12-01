@@ -122,3 +122,19 @@ test('numbers the law writes in words count as given: 百分之六, 三十日, �
   assert.ok(numbersFrom('違約賠 100,000 元', '違者賠償新臺幣十萬元'));
   assert.ok(!numbersFrom('最重 7 年', '處五年以下有期徒刑'));
 });
+
+// Jay 12-01: 附上文件 in 問法律: any paper read into its words by the cheap model; the chat takes that text.
+test("附上文件: a paper's photos or PDF read into its words; the chat takes it", async () => {
+  const read = LAW_FEATURES['law-doc-read'];
+  const img = { mime_type: 'image/jpeg', data: 'A'.repeat(2000) };
+  assert.ok(read.input({ files: [img, img] }));
+  assert.equal(read.input({ files: [img, { mime_type: 'application/pdf', data: 'A'.repeat(2000) }] }), null);
+  assert.equal(read.models[0], 'flash');
+  assert.deepEqual(read.clean({ kind: 'agency', title: '舉發違反道路交通管理事件通知單', text: '違規事實：闖紅燈  應到案日期 115年12月20日' }), { kind: 'agency', title: '舉發違反道路交通管理事件通知單', text: '違規事實：闖紅燈 應到案日期 115年12月20日' });
+  assert.equal(read.clean({ kind: 'none', text: '' }).kind, 'none');
+  const { readChat, answerPrompt, CHAT_LIMITS } = await import('../law-chat.js');
+  const chat = readChat({ q: '這張罰單我可以申訴嗎？', doc: { title: '舉發通知單', text: '違規事實：闖紅燈' } });
+  assert.deepEqual(chat.doc, { title: '舉發通知單', text: '違規事實：闖紅燈' });
+  assert.equal(readChat({ q: 'x', doc: { text: 'x'.repeat(CHAT_LIMITS.maxDoc + 1) } }), 'doc');
+  assert.match(answerPrompt(chat, [], () => ''), /The reader's own document 「舉發通知單」[\s\S]*違規事實：闖紅燈/);
+});

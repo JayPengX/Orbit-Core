@@ -1,6 +1,7 @@
 // Orbit Law's AI on the family's door (ai.js runs them; the plan's three
 // Law items, Jay 11-10 "go to do everything"):
 //
+//   law-doc-read       附上文件 in 問法律 (a tap): any paper's photo or PDF read into its words.
 //   law-contract-read  拍合約幫你看, step 1 (a tap): a photo or PDF of a contract
 //                      read into its clauses, word for word. Gemini reads.
 //   law-contract       step 2 (a tap): each clause read against the articles
@@ -120,7 +121,50 @@ export async function articleTexts(keys, read = readLaw) {
 const clauseList = clauses => clauses.map(c => `[${c.id}] ${c.n ? `${c.n} ` : ''}${c.text}`).join('\n');
 const LEVELS = ['void', 'unfair', 'check'];
 
+// 附上文件 in 問法律: a paper read into its words, for a question about it (law-chat.js chat.doc).
+export const DOC_LIMITS = { chars: 6000 };
+const DOC_KINDS = ['court', 'agency', 'police', 'contract', 'letter', 'school', 'other', 'none'];
+
 export const LAW_FEATURES = {
+  // 附上文件 (a tap): a photo or PDF of any paper the reader got (a court's or an agency's notice, a
+  // ticket, a lawyer's letter, a contract, school rules) read into its words, for 問法律 to answer
+  // about. The cheap model reads; the answer's model gets only the text (Jay 12-01: a page costs
+  // about what typing it would).
+  'law-doc-read': {
+    app: 'law',
+    tap: true,
+    models: ['flash', 'sonnet', 'sol'],
+    effort: { flash: 'low', sonnet: 'low' },
+    timeoutMs: 60_000,
+    maxIn: 3000,
+    perPass: 12,
+    perMinute: 4,
+    input(raw) {
+      const files = list(raw?.files, 8).map(f => fileOf(f, /^(image\/(jpeg|png|webp)|application\/pdf)$/, 5_500_000)).filter(Boolean);
+      const pdfs = files.filter(f => f.mime === 'application/pdf');
+      if (!files.length || (pdfs.length && files.length > 1) || files.reduce((n, f) => n + f.data.length, 0) > 5_600_000) return null;
+      return { files, en: raw?.lang === 'en' };
+    },
+    parts: ({ files }) => [
+      {
+        text: [
+          'This is a paper a person in Taiwan got and wants to ask about: a court\'s or an agency\'s notice, a fine or ticket, a police notice, a lawyer\'s letter (存證信函), a contract, school rules, or another paper. Photos are its pages in order.',
+          `text: transcribe it exactly as printed, the same words in the same order (fix only line breaks and obvious scan noise); never summarise, reword or translate. At most ${DOC_LIMITS.chars} characters: past that, keep what bears on what it asks or decides (the decision, the amounts, the dates and deadlines, the articles cited, how to object) and write 〔略〕 where you cut.`,
+          'Leave out names, addresses, phone numbers, ID numbers, plate numbers, case numbers tied to a person and account numbers: write 〔個資略〕 in their place.',
+          'kind: court (a court\'s paper), agency (a government agency\'s), police, contract, letter (a lawyer\'s or anyone\'s letter), school, other, none (not a paper, or unreadable). title: the paper\'s own title, else a short plain name for it.'
+        ].join('\n')
+      },
+      ...files.map(f => ({ inlineData: { mimeType: f.mime, data: f.data } }))
+    ],
+    schema: obj({ kind: { type: 'string', enum: DOC_KINDS }, title: S, text: S }),
+    clean(raw) {
+      const kind = DOC_KINDS.includes(raw?.kind) ? raw.kind : 'other';
+      const text = String(raw?.text ?? '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, DOC_LIMITS.chars);
+      if (kind === 'none' || text.length < 10) return { kind: 'none', title: '', text: '' };
+      return { kind, title: str(raw?.title, 40), text };
+    }
+  },
+
   'law-contract-read': {
     app: 'law',
     tap: true,
