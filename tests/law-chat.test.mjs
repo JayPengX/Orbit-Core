@@ -134,7 +134,7 @@ globalThis.fetch = async (url, init) => {
 };
 const worker = (await import('../worker.js')).default;
 const { LAW_LIMITS, forgetLawCounts, forgetLists } = await import('../law.js');
-const { CHAT_LIMITS, readChat, readPlan, checkChat, textHits } = await import('../law-chat.js');
+const { CHAT_LIMITS, readChat, readPlan, planPrompt, checkChat, textHits } = await import('../law-chat.js');
 const { signToken } = await import('../orbit-token.js');
 const { forgetPace } = await import('../pace.js');
 const ctx = { waitUntil: p => p };
@@ -221,7 +221,10 @@ test('names resolve exactly, by short name, by prefix, then among the regulation
 
 test('the plan is checked; the terms search 16 bucket files at most, a named law\'s hits first', async () => {
   const p = readPlan({ laws: ['民法', '民法', 5], terms: ['押', '押金', '一二三四五六七', '返還'], arts: [{ law: '民法', key: '第15條之1' }, { law: '民法', key: 'x' }] });
-  assert.deepEqual(p, { laws: ['民法'], terms: ['押金', '返還'], arts: [{ law: '民法', key: '15-1' }] });
+  assert.deepEqual(p, { laws: ['民法'], terms: ['押金', '返還'], arts: [{ law: '民法', key: '15-1' }], mine: false });
+  // (Whether it's about what they follow is the plan's call, never a 「我的」 in a story: Jay 12-01.)
+  assert.equal(readPlan({ laws: [], terms: [], arts: [], mine: true }).mine, true);
+  assert.match(planPrompt({ q: '我的同學把我的影片傳出去', history: [], pin: [] }, () => ''), /mine: true only when they ask about what they follow/);
   forgetLists();
   const before = reads.length;
   // Each six-character term is 5 pairs: the fourth would pass 16 files.
@@ -462,6 +465,9 @@ test('similar judgments, 行政規則, legislators, votes, meetings and the read
   GROUND['bills/items.json'] = { items: [{ k: '11:01126', n: '民法', stage: 2, u: '2026-10-01' }] };
   forgetGround();
   answer = { ...answer, points: [...answer.points, { text: '法院認為押金應返還', cites: [jid] }, { text: '注意事項', cites: ['教育部:FL001'] }, { text: '沒給的判決', cites: ['TPSV,100,台上,1,20200101,1'] }] };
+  // (The plan says it asks about what they follow: 我追蹤的有更新嗎.)
+  const planWas = plan;
+  plan = { ...plan, mine: true };
   const env = envOf();
   try {
     const r = await chat({ q: '房東不還押金，吳春城怎麼看民法押金？什麼時候開會？我追蹤的有更新嗎？', lang: 'zh', mine: { items: ['11:01126'], people: [], laws: [], marks: [] } }, { env });
@@ -494,6 +500,7 @@ test('similar judgments, 行政規則, legislators, votes, meetings and the read
     assert.match(lastOf('answer'), /主文：上訴駁回。／理由：一、押金應於租賃關係終止/);
     JUDGMENTS[jid] = page;
   } finally {
+    plan = planWas;
     for (const k of Object.keys(GROUND)) delete GROUND[k];
     delete JUDGMENTS[jid];
     answer.points = answer.points.slice(0, 3);

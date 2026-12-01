@@ -353,9 +353,6 @@ export async function liveRule(title) {
 
 const LY_ONLY = /修法|草案|立委|立法院|表決|投票|三讀|二讀|一讀|進度|議程|預算|法案/;
 export const asksLy = text => LY_ONLY.test(String(text || ''));
-// (Not a bare 我的: 我的朋友把我的照片傳出去 isn't about what's followed; its legislators and their
-// votes answered a question on 刑法 319-3, Jay 12-01.)
-const MINE_WORDS = /我(追蹤|關注|收藏|存的|標記)|我的(立委|委員|法案|法條|條文|書籤|收藏|追蹤)|追蹤的|關注的|收藏的|書籤|my (bills|laws|legislators|saved|bookmarks)|i follow|followed|saved|bookmark/i;
 // What the reader follows and marked ({ laws: [p], items: [k], people: [id],
 // marks: ['p:key'] }), checked; a string is what's wrong with it.
 export function readMine(m) {
@@ -370,7 +367,6 @@ export function readMine(m) {
   }
   return out;
 }
-export const asksMine = text => MINE_WORDS.test(String(text || ''));
 
 // ---- All of it, for a question --------------------------------------------------------------
 
@@ -386,7 +382,8 @@ export async function moreFor(text, articles, { mine = null, items = [], today =
   const cites = articles.map(a => `${a.p}:${a.key}`);
   const ps = [...new Set(articles.map(a => a.p))];
   const lawNames = [...new Set(articles.map(a => a.n))];
-  const own = mine && asksMine(text) ? mine : null;
+  // (Given only when the plan says the question is about them: law-chat.js readPlan's mine.)
+  const own = mine;
   const [rulings, peopleF, votesF, agendaF, rulesF, consF, localF] = await warmMore();
   const people = matchPeople(peopleF?.people, text, own?.people || []);
   const partyOf = new Map((peopleF?.people || []).map(p => [p.n, p.party]));
