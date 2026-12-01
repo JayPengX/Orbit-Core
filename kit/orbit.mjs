@@ -2107,10 +2107,12 @@ function makeSession(app, { lang, heartbeat }) {
       .catch(() => null)
       .finally(() => (asking = null)));
   // (A vault a phone made before the Worker kept its copy: the key this device
-  // holds given to it, once, so every other device opens with nothing typed; eco.js ecoVaultEscrow.)
+  // holds given to it, once, so every other device opens with nothing typed; eco.js ecoVaultEscrow.
+  // Or one held, `held`: an admin panel's device code signed in, and this device, holding the key,
+  // proves the account its owner's, so its other devices open again; eco.js vaultHeld.)
   let gave = false;
   const giveKey = async (id, key) => {
-    if (gave || !wallet?.vault || wallet.vault.id !== id || wallet.vault.escrow) return;
+    if (gave || !wallet?.vault || wallet.vault.id !== id || (wallet.vault.escrow && !wallet.vault.held)) return;
     gave = true;
     await withToken(async qt => ecoCall('POST', '', { op: 'vault-escrow', qt, key: await rawOf(key) }))
       .then(res => res?.vault && wallet && setWallet({ ...wallet, vault: res.vault }))

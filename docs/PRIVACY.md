@@ -76,6 +76,12 @@ holds no key that opens it.
   admin page and anyone reading them can't open anyone's data; the Worker's
   code, holding its secret, could, and does only for a verified recovery.
   That is the one place it isn't strictly end to end, chosen on purpose.
+- **The admin panel's 找回帳戶 never opens anyone's data** (12-01): its device
+  code signs in to the account and has its pass replaced, but holds the key
+  (`sec.held`, eco.js `vaultHeld`: `vault-key` refused, a pass it makes no way
+  round it) until the owner proves it theirs: the recovery email's code
+  (`releaseHold`) or a device holding the key, which opens something the
+  account locked with it (`vault-escrow`, `opensAny`; kit `giveKey`).
 - **Signed out by the Pass** (a new pass elsewhere, 登出所有裝置) a device
   keeps its key (`wipeDevice` `keepKeys`); signed out by the person, it
   forgets it. With no pass, no recovery email and no device: the sheet says
