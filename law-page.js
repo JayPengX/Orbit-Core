@@ -58,14 +58,41 @@ export function decode(bytes, charset) {
   }
 }
 
-// What the app shows: no script, style or noscript, no on* handler and no
-// javascript: link; at most 2 MB.
+// What the app shows: nothing that runs or loads a page of its own (script, style, noscript,
+// template, a frame, an object or embed, svg, math, base, link, a <meta http-equiv>), no on* handler and no link
+// that runs (javascript:, vbscript:, data: but a picture's); at most 2 MB. Orbit Law reads it as
+// text blocks (its reader.mjs), never as HTML; this is the second wall. (The security audit,
+// 2026-12-01: <svg/onload=…>, <iframe srcdoc=…>, href="jav&#x61;script:…" and a handler right
+// after a quote all came through the first cut.)
+const RUNS = 'script|style|noscript|template|iframe|frame|frameset|object|embed|applet|svg|math';
+const LOADS = `${RUNS}|base|link`;
+const URL_ATTR = /([\s/"'])(href|src|action|formaction|xlink:href|data|poster|background|lowsrc|dynsrc|srcdoc|srcset)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+const NAMED = { colon: ':', tab: '\t', newline: '\n', lpar: '(', rpar: ')', sol: '/', amp: '&', quot: '"', apos: "'" };
+const entities = s =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (m, e) => {
+    if (e[0] !== '#') return NAMED[e.toLowerCase()] ?? m;
+    const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+    return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+  });
+// (The scheme a browser would read: entities decoded, spaces and controls gone, any case.)
+const unsafeUrl = v => /^(javascript|vbscript|livescript|data):/.test(entities(v).replace(/[\u0000- \u007f-\u009f]+/g, '').toLowerCase()) && !/^data:image\/(png|gif|jpe?g|webp);/i.test(v.trim());
 export function cleanHtml(html, max = PAGE_LIMITS.maxHtml) {
-  const out = String(html)
-    .replace(/<(script|style|noscript)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<(script|style|noscript)\b[^>]*\/?>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src|action)\s*=\s*(["']?)\s*javascript:[^"'\s>]*\2/gi, '$1="#"');
+  let out = String(html);
+  // (Again until nothing changes: a cut can't leave a tag made of the pieces around it.)
+  for (let i = 0, was = ''; i < 4 && out !== was; i++) {
+    was = out;
+    out = out
+      .replace(new RegExp(`<(${RUNS})\\b[\\s\\S]*?<\\/\\1\\s*>`, 'gi'), '')
+      .replace(new RegExp(`<\\/?(${LOADS})\\b[^>]*>`, 'gi'), '')
+      // (A <meta> stays, Law reads its og:title; one that refreshes or redirects the page doesn't.)
+      .replace(/<meta\b[^>]*http-equiv[^>]*>/gi, '')
+      .replace(/([\s/"'])on[a-z-]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, (m, sep) => (/\s/.test(sep) ? '' : sep))
+      .replace(URL_ATTR, (m, sep, name, raw) => {
+        const v = raw.replace(/^["']|["']$/g, '');
+        if (/^srcdoc$/i.test(name)) return /\s/.test(sep) ? '' : sep;
+        return unsafeUrl(v) ? `${sep}${name}="#"` : m;
+      });
+  }
   return out.length > max ? out.slice(0, max) : out;
 }
 

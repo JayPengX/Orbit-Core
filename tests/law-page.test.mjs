@@ -21,6 +21,46 @@ test('scripts, styles, handlers and javascript: links taken out', () => {
   assert.equal(cleanHtml('x'.repeat(10), 4), 'xxxx');
 });
 
+// The security audit (2026-12-01): what slipped past the first cut, each one a script on the page.
+test('nothing that runs survives: handlers after / or a quote, encoded javascript:, frames, svg, srcdoc, base, a meta refresh', () => {
+  const attacks = [
+    '<svg/onload=alert(1)>',
+    '<img src="x"onerror=alert(1)>',
+    "<img src='x'/onerror=alert(1)>",
+    '<a href="jav&#x61;script:alert(1)">l</a>',
+    '<a href="jav&#97;script&colon;alert(1)">l</a>',
+    '<a href="java\tscript:alert(1)">l</a>',
+    '<a href="  JaVaScRiPt:alert(1)">l</a>',
+    '<a href=vbscript:msgbox(1)>l</a>',
+    '<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>',
+    '<iframe src="javascript:alert(1)">',
+    '<object data="javascript:alert(1)"></object>',
+    '<embed src="data:text/html,<script>alert(1)</script>">',
+    '<base href="javascript:alert(1)//">',
+    '<meta http-equiv="refresh" content="0;url=javascript:alert(1)">',
+    '<META HTTP-EQUIV=refresh CONTENT="0;url=https://evil.example/">',
+    '<form action="javascript:alert(1)"><input type=submit></form>',
+    '<button formaction=javascript:alert(1)>b</button>',
+    '<math><a xlink:href="javascript:alert(1)">m</a></math>',
+    '<a href="d&#97;ta:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">l</a>',
+    '<scr<script>x</script>ipt>alert(1)</script>',
+    '<details open ontoggle=alert(1)>',
+    '<p title=">" onmouseover=alert(1)>x</p>'
+  ];
+  for (const a of attacks) {
+    const out = cleanHtml(a);
+    const tags = (out.match(/<[^>]*>/g) || []).join(' ');
+    assert.doesNotMatch(tags, /[\s/"']on[a-z-]+\s*=/i, `${a} → ${out}`);
+    assert.doesNotMatch(out, /<\/?(script|iframe|object|embed|svg|math|base)\b|http-equiv/i, `${a} → ${out}`);
+    assert.doesNotMatch(out, /srcdoc/i, `${a} → ${out}`);
+    const urls = [...out.matchAll(/(?:href|src|action|formaction|data)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi)].map(m => m[1].replace(/&#x61;|&#97;/gi, 'a').replace(/&colon;/gi, ':').replace(/[\s"']/g, '').toLowerCase());
+    for (const u of urls) assert.doesNotMatch(u, /^(javascript|vbscript|data:text)/, `${a} → ${out}`);
+  }
+  // (A government page's own pictures and links stay as they were.)
+  const page = '<meta property="og:title" content="法規名稱"><p><a href="https://law.moj.gov.tw/x?a=1&amp;b=2">法規</a><img src="data:image/png;base64,AAAA" alt="圖"><img src="/pic.jpg"></p>';
+  assert.equal(cleanHtml(page), page);
+});
+
 test('Big5 pages decode by their header or <meta>', () => {
   const big5 = new Uint8Array([0xa4, 0xa4, 0xa4, 0xe5]); // 中文
   assert.equal(charsetOf('text/html; charset=Big5', big5), 'big5');
