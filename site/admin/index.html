@@ -822,10 +822,33 @@ import { MAIL_LOOKS, MAIL_ACCENTS, mailRender } from './mail-look.mjs';
 const ECO_URL = `${API}/eco`;
 const KEY = 'orbit.admin';
 const $ = id => document.getElementById(id);
-const store = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set: v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
 // What's kept is the panel's 14-day sign-in, never the key itself (eco-admin.js
-// ADMIN_SESSION_MS: this address runs every app's script too); a key kept by
-// an older panel is traded for one the first time it opens.
+// ADMIN_SESSION_MS), and only in this tab (sessionStorage): this address runs every
+// app's script too, and a sign-in resting in localStorage was there for any of them
+// to read; a tab's own is never another tab's (the security audit, 2026-12-01). One
+// kept the old way moves to this tab once and leaves localStorage (sign-ins kept
+// until they run out, RULEBOOK 11-14); a key kept by an older panel is traded for a
+// sign-in the first time it opens.
+const store = {
+  get: () => {
+    try {
+      const old = localStorage.getItem(KEY);
+      if (old) {
+        localStorage.removeItem(KEY);
+        if (!sessionStorage.getItem(KEY)) sessionStorage.setItem(KEY, old);
+      }
+      return sessionStorage.getItem(KEY) || '';
+    } catch {
+      return '';
+    }
+  },
+  set: v => {
+    try {
+      v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY);
+      localStorage.removeItem(KEY);
+    } catch {}
+  }
+};
 let token = store.get();
 const held = () => token.includes('.');
 async function keep(key) {

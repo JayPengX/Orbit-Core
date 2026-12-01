@@ -137,3 +137,25 @@ test('使用: sign-in steps in words with their share of the screen shown; one e
   const kit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
   for (const k of ['pass:signin-shown', 'pass:signin-ok', 'pass:make-ok']) assert.ok(kit.includes(`'${k}'`), k);
 });
+
+// The security audit (2026-12-01): the panel's sign-in rests only in its own tab (sessionStorage).
+// Every app runs on this address; in localStorage it was there for any of their scripts to read.
+test('admin: the sign-in is kept in the tab, never in localStorage; one kept there before moves once', () => {
+  const code = page.match(/const store = \{[\s\S]*?\n\};/)?.[0];
+  assert.ok(code, 'the store');
+  const box = () => {
+    const m = new Map();
+    return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k) };
+  };
+  const local = box();
+  const tab = box();
+  const store = new Function('localStorage', 'sessionStorage', 'KEY', `${code}\nreturn store;`)(local, tab, 'orbit.admin');
+  local.setItem('orbit.admin', 'old.sign-in');
+  assert.equal(store.get(), 'old.sign-in');
+  assert.equal(local.getItem('orbit.admin'), null);
+  store.set('new.sign-in');
+  assert.equal(tab.getItem('orbit.admin'), 'new.sign-in');
+  assert.equal(local.m.size, 0);
+  store.set('');
+  assert.equal(store.get(), '');
+});

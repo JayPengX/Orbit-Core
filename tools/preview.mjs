@@ -769,7 +769,8 @@ await context.addInitScript(
     try {
       // (Only as the page starts: a reload keeps what the page wrote since, as a phone
       // would; a trip replayed by the tester reloads into its own clock and fixes.)
-      if (!sessionStorage.getItem('orbit.preview.seeded')) for (const [k, v] of stores) localStorage.setItem(k, v);
+      // (The admin panel keeps its sign-in in its tab alone: sessionStorage.)
+      if (!sessionStorage.getItem('orbit.preview.seeded')) for (const [k, v] of stores) (k === 'orbit.admin' ? sessionStorage : localStorage).setItem(k, v);
       sessionStorage.setItem('orbit.preview.seeded', '1');
       if (refresh) localStorage.setItem('orbit.refresh', refresh);
       if (refresh) localStorage.setItem('orbit.account', '0123456789abcdef');

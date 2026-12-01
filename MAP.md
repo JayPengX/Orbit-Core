@@ -332,7 +332,6 @@ A new Cloudflare product goes into `guard.js` `PLAN` with it.
   older copy (`base`) or open over sealed. Replaced versions: D1 `history`
   (2 days whole, 30 daily), R2 nightly (`store-backup.js`), D1 Time Travel 30
   days; admin's 備份與復原 puts any back.
-- **Saved copies carry a version in their key** (`fx.day.v4`), bumped when the meaning changes.
 - **Sealed:** docs/PRIVACY.md.
 
 ### 5.4 On the device
@@ -382,7 +381,7 @@ A season is kept until the next one's first game.
   per Pass, RP ID `jaypengx.com`. Sign-in, a new pass and the admin key are
   forms password managers fill. **Recovery email**: `pass-mail.js`.
 - **Devices never keep the pass** (a 60-day refresh and a short session
-  token, `orbit-token.js`) **nor the admin key** (a 14-day `adm` token).
+  token, `orbit-token.js`) **nor the admin key** (a 14-day `adm` token, in its tab).
 - **Ops:** login, refresh, read/patch/delete, device codes (`eco-pairs`),
   `#qh=`, sign out everywhere, rotate (`moveRecords`, `moveKept`), merge (`eco-inbox`), share keys (`eco-shares`), `vault`, admin.
 
@@ -429,14 +428,15 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   - `news-site.yml`: News's site (this repo's token), started by `newsSite`;
   - `news-clips.yml`: the clips in Taiwan's articles, started by `newsClips`;
   - every app repo's deploy workflow: its site, to Cloudflare.
-- Every 3 hours: `free-watch.yml` (started by `startFreeWatch`): pages, routes, free amounts; never fails, findings to the alert mail.
+- Every 3 hours: `free-watch.yml` (`startFreeWatch`): pages, routes, free amounts; never fails, findings to the alert mail.
 - GitHub turns a public repo's scheduled workflows off after 60 days with no
   commit: `github-keep.js` (hourly, a repo in turn) turns them on again
   with `GH_ACTIONS_TOKEN`; Jay is mailed 21 days before it ends.
 - By hand: `build.yml` (a builder, a check), `tail.yml` (logs),
-  `audit.yml` (secrets, store counts), `zone-speed.yml` (speed), `credit.yml` (`tools/credit/`), `agent.yml` (a task).
+  `audit.yml` (secrets, store counts), `zone-speed.yml`, `credit.yml` (`tools/credit/`), `agent.yml` (a task).
 - Never a cancelling `concurrency:` (a cancel mails Jay): copy the `queue`
-  job; builds check out main's tip.
+  job; builds check out main's tip. Actions by commit, one exact wrangler
+  (`WRANGLER`), `permissions:` in each (`tests/ci-pins.test.mjs`).
 - **Only what must stay secret is a secret** (the rest: code, tomls). Every
   secret by where it lives (GitHub, copied into the Workers by `deploy.yml`
   and `deploy-guard.yml`, or typed on the proxy by hand): `HANDOFF.md` §3.2.
