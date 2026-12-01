@@ -714,7 +714,7 @@
         </div>
       </div>
       <div class="card tool" id="tool-recover">
-        <div class="tool-head"><i data-ic="lock" style="--t:#0d9488"></i><div><h3>找回帳戶</h3><p class="muted">產生 10 分鐘有效的裝置代碼給他登入，再請他設定新的 Pass；資料要等他用救援信箱或還打得開的裝置證明是本人才解鎖。</p></div></div>
+        <div class="tool-head"><i data-ic="lock" style="--t:#0d9488"></i><div><h3>找回帳戶</h3><p class="muted">產生 10 分鐘有效的裝置代碼給他登入，再請他設定新的 Pass。</p></div></div>
         <div class="row"><input id="ref" class="grow" autocomplete="off" placeholder="帳戶代號" /><button id="recover" class="primary">產生代碼</button></div>
         <p id="recover-error" class="error"></p>
         <div id="recovered" hidden><div id="device-code" class="code"></div><p id="device-exp" class="muted"></p></div>
@@ -1676,7 +1676,7 @@ function drawAccount(a) {
   outBtn.onclick = () => signout.run(outBtn);
   const codeBtn = el('button', { class: 'primary', text: '產生裝置代碼' });
   const codeOut = el('div', { class: 'code' });
-  const recover = action('找回帳戶', '10 分鐘有效：在登入畫面輸入，再設定新的 Pass。資料要等他用救援信箱或還打得開的裝置證明是本人才解鎖。', [codeBtn], async () => {
+  const recover = action('找回帳戶', '10 分鐘有效：在登入畫面輸入，再設定新的 Pass。', [codeBtn], async () => {
     const r = await admin('device-code', { wallet: a.ref });
     codeOut.textContent = r.code;
     return `${new Date(r.exp).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })} 前有效`;

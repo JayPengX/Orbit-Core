@@ -212,7 +212,7 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
     const wallet = parseWallet(hits[0].payload);
     const code = deps.generateCode(8);
     const exp = deps.now() + PAIR_MS;
-    // (`adm`: the account signs in, never its data: eco.js pairRedeem, vaultHeld.)
+    // (`adm`: the owner's code, never a sign-in's proof: eco.js pairRedeem.)
     await deps.fsWrite(env, PAIR_COLLECTION, code, JSON.stringify({ d: hits[0].id, g: gen(wallet), exp, adm: 1 }));
     return deps.json({ code, exp }, 200, headers);
   }
