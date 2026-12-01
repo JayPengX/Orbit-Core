@@ -221,10 +221,16 @@ export async function aiOnce(env, ctx, name, input, cap) {
 // (`spend`: takes one of the account's Orbit AI allowance as a call starts,
 // ai-allow.js aiSpend → true | 'level' | 'used'; `full`, a test's yes to all.
 // A shared answer already kept is anyone's, and never counted.)
-export async function handleAi(request, env, ctx, headers, session, { cap = 0, gemini = null, full = false, spend = null } = {}) {
+// The most a tap's ask and a build's ask may send (worker.js reads them only this far: a
+// stranger's 100 MB body, read whole to find its feature, could take the isolate and every
+// request in it down, http.js bodyText).
+export const AI_BODY_MAX = 6_000_000;
+export const BUILD_BODY_MAX = 13_000_000;
+// (`text`: the body as worker.js already read it, AI_BODY_MAX at most; null: past it.)
+export async function handleAi(request, env, ctx, headers, session, { cap = 0, gemini = null, full = false, spend = null, text: read } = {}) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405, headers);
   if (!isAllowedOrigin(request.headers.get('Origin') || '')) return json({ error: 'origin' }, 403, headers);
-  const text = await bodyText(request, 6_000_000);
+  const text = read !== undefined ? read : await bodyText(request, AI_BODY_MAX);
   let body = null;
   try {
     body = text == null ? null : JSON.parse(text);
@@ -270,9 +276,13 @@ export async function handleAi(request, env, ctx, headers, session, { cap = 0, g
 // only features marked `build` with that app; the day's cap as aiOnce's.
 //   { feature, input } → { out, model } | { error: 'key' | 'feature' | 'input' | 'cap' | 'upstream' }
 const BUILD_KEYS = { law: 'LAW_BUILD_KEY' };
-export async function handleAiBuild(request, env, ctx, headers, { cap = 0, gemini = null } = {}) {
+// The request carries one of the builds' keys (its feature's own is checked once the body is read).
+export const buildKeyIn = (request, env) => Object.values(BUILD_KEYS).some(k => buildKeyOk(request.headers.get('X-Build-Key'), env?.[k]));
+// (`text`: the body as worker.js already read it, after the key, BUILD_BODY_MAX at most.)
+export async function handleAiBuild(request, env, ctx, headers, { cap = 0, gemini = null, text: read } = {}) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405, headers);
-  const text = await bodyText(request, 13_000_000);
+  if (!buildKeyIn(request, env)) return json({ error: 'key' }, 401, headers);
+  const text = read !== undefined ? read : await bodyText(request, BUILD_BODY_MAX);
   let body = null;
   try {
     body = text == null ? null : JSON.parse(text);

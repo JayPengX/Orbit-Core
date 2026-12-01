@@ -23,7 +23,7 @@
 // in), counted per address in memory. R2's own allowance (10 GB, 1M writes,
 // 10M reads a month) is watched by guard.js like the rest of the bill.
 
-import { json } from './http.js';
+import { json, bearerOk } from './http.js';
 import { sessionLimited } from './orbit-token.js';
 import { sha256, gunzip } from './builders/store.js';
 import { dataOffNow } from './data-fallback.js';
@@ -75,7 +75,7 @@ async function readFile(env, ctx, path, request) {
   return res;
 }
 
-const authorized = (request, env) => !!env.DATA_PUSH_SECRET && request.headers.get('Authorization') === `Bearer ${env.DATA_PUSH_SECRET}`;
+const authorized = (request, env) => bearerOk(request, env.DATA_PUSH_SECRET);
 
 // The push body's frames, read as they come (a 40 MB batch never whole in memory).
 // (The pieces gathered and joined once there are enough: each piece joined as it came

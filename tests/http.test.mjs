@@ -112,3 +112,13 @@ test('lineAnswer: gzipped where the caller takes gzip, each line flushed as writ
   assert.equal(plain.res.headers.get('Content-Encoding'), null);
   assert.equal(Buffer.concat(plain.parts).toString(), lines.map(l => `${JSON.stringify(l)}\n`).join(''));
 });
+
+// The security audit (2026-12-01): the builds' secret is compared in the same time whatever matches.
+test('bearerOk: only the exact secret after Bearer, and never with no secret set', async () => {
+  const { bearerOk } = await import('../http.js');
+  const req = v => new Request('https://x/', { headers: v == null ? {} : { Authorization: v } });
+  assert.equal(bearerOk(req('Bearer s3cret-value'), 's3cret-value'), true);
+  for (const v of [null, '', 'Bearer ', 'Bearer s3cret-valu', 'Bearer s3cret-value!', 'bearer s3cret-value', 's3cret-value', 'Bearer S3cret-value']) assert.equal(bearerOk(req(v), 's3cret-value'), false, String(v));
+  assert.equal(bearerOk(req('Bearer '), ''), false);
+  assert.equal(bearerOk(req('Bearer undefined'), undefined), false);
+});

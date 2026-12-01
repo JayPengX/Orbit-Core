@@ -71,14 +71,14 @@ import { withDataFallback, sweepDataFiles } from './data-fallback.js';
 import { applyScale } from './capacity.js';
 import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings } from './sports.js';
 import { handleToday } from './sports-today.js';
-import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED } from './http.js';
+import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
 import { handleData } from './data.js';
 import { handleStock, moveBook } from './stock-fill.js';
 import { runBuilders, SLOTS as BUILD_SLOTS } from './builders/run.js';
 import { docStore, storeReady } from './doc-store.js';
 import { handleMoneyRead } from './money-read.js';
 import { logCall, callsSince, reliability, spendOf, lastFailed, providerCapped, providerToday } from './gemini-use.js';
-import { handleAi, handleAiBuild, aiTry, MODELS, PRICES } from './ai.js';
+import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn } from './ai.js';
 import { storyTr, batchTr } from './builders/news-tr.js';
 import { handleTr } from './translate.js';
 import { r2Store } from './builders/store.js';
@@ -171,6 +171,8 @@ function upstreamFailed(error, headers) {
 // (http.js bodyText): an app's save is at most a few MB, a photo import 18.
 const INVALID_BODY = Symbol('invalid body');
 const BODY_MAX = 8_000_000;
+// /news-tr's body: a story's own texts, or a list's 30 stories' titles (builders/news-tr.js BATCH_MAX).
+const NEWS_TR_MAX = 1_000_000;
 async function readJsonBody(request, max = BODY_MAX) {
   try {
     const text = await bodyText(request, max);
@@ -1394,10 +1396,9 @@ async function sessionOf(request, env, grace = 0) {
 let newsPages = null;
 async function handleNewsTr(request, env, headers, make = false) {
   if (!env.DATA) return json({ error: 'off' }, 503, headers);
-  let body = {};
-  try {
-    body = await request.json();
-  } catch {}
+  // (A list's 30 stories' two titles is a few KB: read no further, NEWS_TR_MAX.)
+  const read = await readJsonBody(request, NEWS_TR_MAX);
+  const body = read && read !== INVALID_BODY && typeof read === 'object' ? read : {};
   const store = r2Store(env.DATA);
   const now = Date.now();
   if (!newsPages || now - newsPages.at > 60_000) newsPages = { at: now, list: null, past: null };
@@ -1543,23 +1544,28 @@ async function route(request, env, ctx, headers, origin) {
   // Orbit Money's 讀圖: a picture of purchases read by Gemini, on a tap only (money-read.js).
   // The family's AI door (ai.js): every app's AI taps by feature name, each with its fixed prompt and caps.
   // …and a build's built-once asks (Orbit Law's weekly build: 法案週報), with its key.
-  if (path === '/ai/build') {
-    let feature = '';
+  // (Each body read once and only so far, the build's only after its key: read whole to find its
+  // feature, a stranger's 100 MB body took the isolate down with every request in it, http.js bodyText.)
+  const featureIn = text => {
     try {
-      feature = String((await request.clone().json())?.feature || '');
-    } catch {}
-    return handleAiBuild(request, env, ctx, headers, { cap: FEATURES[feature]?.build ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }) });
+      return String(JSON.parse(text)?.feature || '');
+    } catch {
+      return '';
+    }
+  };
+  if (path === '/ai/build') {
+    const text = request.method === 'POST' && buildKeyIn(request, env) ? await bodyText(request, BUILD_BODY_MAX) : undefined;
+    const feature = text ? featureIn(text) : '';
+    return handleAiBuild(request, env, ctx, headers, { text, cap: FEATURES[feature]?.build ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }) });
   }
   if (path === '/ai') {
-    let feature = '';
-    try {
-      feature = String((await request.clone().json())?.feature || '');
-    } catch {}
+    const text = request.method === 'POST' ? await bodyText(request, AI_BODY_MAX) : undefined;
+    const feature = text ? featureIn(text) : '';
     // (The showcase's 問 Orbit: its own pass, never a Pass session's door.)
     const show = FEATURES[feature]?.app === 'showcase';
     const session = show ? await showcaseOf(request, env, { ip, origin }) : await sessionOf(request, env);
     const spend = show ? async () => (session ? true : 'level') : spendFor(session);
-    return paidFor(session, spend, handleAi(request, env, ctx, headers, session, { cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }), spend }));
+    return paidFor(session, spend, handleAi(request, env, ctx, headers, session, { text, cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }), spend }));
   }
   // Orbit Class's 學校公告摘要 (class-news.js): a school's list read by code, worded once an hour by the AI, kept in R2.
   // Orbit News in one language: a story's own headlines and summary in the reader's, as it's opened (builders/news-tr.js).
@@ -1608,7 +1614,7 @@ async function route(request, env, ctx, headers, origin) {
   // ?check=gemini (one tiny call through the relay), system (ops.js) or
   // capacity (the panel's 容量).
   if (path === '/ops' && request.method === 'POST') {
-    if (!env.DATA_PUSH_SECRET || request.headers.get('Authorization') !== `Bearer ${env.DATA_PUSH_SECRET}`) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
+    if (!bearerOk(request, env.DATA_PUSH_SECRET)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
     const check = new URL(request.url).searchParams.get('check');
     if (check === 'gemini') {
       // (?model= any Gemini model by name: is it there, and on this key's tier?)
@@ -1835,7 +1841,7 @@ async function route(request, env, ctx, headers, origin) {
   // (Orbit-Core's build.yml). ?job=watch|cutouts|buses, or
   // ?only=asia|cpbl|sports|photos|winprob; &full=1 a full watch run.
   if (path === '/data/build' && request.method === 'POST') {
-    if (!env.DATA_PUSH_SECRET || request.headers.get('Authorization') !== `Bearer ${env.DATA_PUSH_SECRET}`) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
+    if (!bearerOk(request, env.DATA_PUSH_SECRET)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
     const q = new URL(request.url).searchParams;
     const r = await runBuilders(env, { proxy: builderProxy(env), aiCap: builderCap(env), job: q.get('job') || undefined, only: q.get('only') || undefined, full: q.get('full') === '1' ? true : undefined, now: Date.now() });
     return json(r, 200, headers);
@@ -1888,7 +1894,7 @@ async function route(request, env, ctx, headers, origin) {
   // build's own month of TDX points (transit.js buildTdxRoom).
   if (path === '/transit' || path.startsWith('/transit/')) {
     const signed = await sessionOf(request, env, READ_GRACE_MS);
-    const build = !signed && Boolean(env.DATA_PUSH_SECRET) && request.headers.get('Authorization') === `Bearer ${env.DATA_PUSH_SECRET}`;
+    const build = !signed && bearerOk(request, env.DATA_PUSH_SECRET);
     const dev = !signed && !build && env.TRANSIT_DEV !== 'off' && LOCAL_ORIGIN.test(origin);
     // (or the showcase's live demo, showcase.js: its paid asks from their own share, transit.js)
     const show = !signed && !dev && !build && (await showcaseOf(request, env, { ip, origin }));

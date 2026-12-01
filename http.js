@@ -59,6 +59,19 @@ export function json(data, status, headers) {
   });
 }
 
+// A request carrying `Authorization: Bearer <secret>` for a secret that is set, compared in the
+// same time however much of it matches (a plain === stops at the first wrong character, which a
+// caller timing many tries could read: the security audit, 2026-12-01).
+export function bearerOk(request, secret) {
+  const s = String(secret || '');
+  const given = String(request?.headers?.get?.('Authorization') || '');
+  if (!s || !given.startsWith('Bearer ')) return false;
+  const a = given.slice(7);
+  let d = a.length ^ s.length;
+  for (let i = 0; i < s.length; i++) d |= (a.charCodeAt(i) || 0) ^ s.charCodeAt(i);
+  return d === 0;
+}
+
 // A text's SHA-256 as hex.
 export async function sha256Hex(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
