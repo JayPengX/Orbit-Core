@@ -281,8 +281,9 @@ export function groundPrompt(g) {
   if (!hasGround(g)) return '';
   const blocks = [];
   if (g.facts.length || g.news.length) blocks.push(`政府公告與數字 (official figures and agencies' notices, newest data Orbit Law has, matched by words only, so many are off the question: cite one by its id in quotes only where a point rests on it, and leave the rest unmentioned):\n${[...g.facts.map((f, i) => `[cite "${groundId('f', i)}"] ${factLine(f)}`), ...g.news.map((n, i) => `[cite "${groundId('n', i)}"] ${newsLine(n)}`)].join('\n')}`);
-  if (g.bills.length || budgetsOf(g).length) blocks.push(`立法院進度 (bills and budgets in the 立法院 and their stage):\n${[...g.bills.map(billLine), ...budgetsOf(g).map(budgetLine)].map(l => `- ${l}`).join('\n')}`);
-  if (recentOf(g).length) blocks.push(`最近三讀的法案 (the newest the 立法院 passed, on any subject: what it passed ahead of an election):\n${recentOf(g).map(l => `- ${billLine(l)}`).join('\n')}`);
+  // (Each with its id: the reader is shown only those the answer cites, Jay 12-01: the AI's call, not what matched.)
+  if (g.bills.length || budgetsOf(g).length) blocks.push(`立法院進度 (bills and budgets in the 立法院 and their stage; cite one by its id in quotes where a point rests on it, and the reader is shown it):\n${[...g.bills.map(b => `[cite "${billId(b.k)}"] ${billLine(b)}`), ...budgetsOf(g).map(b => `[cite "${billId(`budget:${b.k}`)}"] ${budgetLine(b)}`)].join('\n')}`);
+  if (recentOf(g).length) blocks.push(`最近三讀的法案 (the newest the 立法院 passed, on any subject: what it passed ahead of an election):\n${recentOf(g).map(l => `[cite "${billId(l.k)}"] ${billLine(l)}`).join('\n')}`);
   return `${blocks.join('\n\n')}
 
 About these:
@@ -301,7 +302,9 @@ const billsShown = g => (recentOf(g).length ? [...g.bills.slice(0, 3), ...recent
 // A notice's or a figure's id in the prompt and in an answer's cites.
 export const groundId = (kind, i) => `g${kind}:${i}`;
 // The ids an answer may cite (law-chat.js checkChat's others).
-export const groundCites = g => (hasGround(g) ? [...g.facts.map((_, i) => groundId('f', i)), ...g.news.map((_, i) => groundId('n', i))] : []);
+// A bill's or a budget's (lb:11:01126, lb:budget:…): shown to the reader only when the answer cites it.
+export const billId = k => `lb:${k}`;
+export const groundCites = g => (hasGround(g) ? [...g.facts.map((_, i) => groundId('f', i)), ...g.news.map((_, i) => groundId('n', i)), ...g.bills.map(b => billId(b.k)), ...budgetsOf(g).map(b => billId(`budget:${b.k}`)), ...recentOf(g).map(b => billId(b.k))] : []);
 // What the answer carries: the notices (each with its id: law-chat.js shownOf keeps those the
 // answer cites) and bills the model was given.
 // (Jay 2026-11-25: a question on 搜索票 showed 少年事件處理法's and 法院組織法's notices, matched

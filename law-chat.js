@@ -25,8 +25,8 @@
 // by the question, its answer by the versions (m) of the laws found too, so
 // a new version asks again. Follow-ups aren't kept (they rarely repeat).
 import { json, sha256Hex } from './http.js';
-import { groundCites, groundFor, groundKey, groundOut, groundPrompt, hasGround } from './law-ground.js';
-import { moreFor, moreKey, moreOut, morePrompt, moreCites, hasMore, readMine, matchPeople, asksLy, warmMore } from './law-more.js';
+import { groundCites, groundFor, groundKey, groundOut, groundPrompt, hasGround, billId } from './law-ground.js';
+import { moreFor, moreKey, moreOut, morePrompt, moreCites, hasMore, readMine, matchPeople, asksLy, warmMore, personId, voteId, meetId } from './law-more.js';
 import { localFor, localPrompt, localOut, localCites, localKey, hasLocal } from './law-local.js';
 import { viaTaiwan } from './law-hosts.js';
 import { matchBills, readGround } from './law-ground.js';
@@ -395,6 +395,7 @@ const NOT_COVERED = {
 };
 // (A question about the 立法院's work isn't a case: no lawyer, no 法律扶助. Jay 2026-10-31.)
 const NO_LAWYER = /律師|法律扶助|法扶|lawyer|legal aid/i;
+const CARD_ID = /^l[pvmb]:/;
 const strs = (v, max) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').map(x => x.trim()).filter(Boolean).slice(0, max);
 
 // The model's answer, checked against the candidates: a point or
@@ -428,8 +429,9 @@ export function checkChat(raw, articles, lang, grounded = false, others = [], ly
     facts: covered ? pairs(raw?.facts, 'k', 'v', 4, 16) : [],
     timeline: covered ? pairs(raw?.timeline, 'd', 't', 6, 20) : [],
     answer,
-    points,
-    consequences,
+    // (A legislator's, vote's, meeting's or bill's id: its card shows it, never a chip in the point.)
+    points: points.map(p => ({ ...p, cites: p.cites.filter(c => !CARD_ID.test(c)) })),
+    consequences: consequences.map(p => ({ ...p, cites: p.cites.filter(c => !CARD_ID.test(c)) })),
     agency: named ? name : null,
     next: ly ? strs(raw?.next, 4).filter(x => !NO_LAWYER.test(x)) : strs(raw?.next, 4).length ? strs(raw?.next, 4) : covered ? [] : fallback.next,
     followups: strs(raw?.followups, 3),
@@ -471,6 +473,17 @@ export function shownOf(extra, out) {
   if (notices.length) res.notices = notices;
   else delete res.notices;
   // A council or 代表會 stays (a way to its page); of its bills and rows, those cited.
+  // Legislators, votes, meetings and bills: only those the answer rests on (Jay 12-01: a 刑法 answer
+  // showed the followed legislators' 院會表決, matched by code, not used).
+  const keep = (k, id) => {
+    const list = (extra[k] || []).filter(x => used.has(id(x)));
+    if (list.length) res[k] = list;
+    else delete res[k];
+  };
+  keep('people', x => personId(x.id));
+  keep('votes', x => voteId(x.id));
+  keep('meets', meetId);
+  keep('bills', x => billId(x.k));
   if (extra.local) res.local = { councils: extra.local.councils.map(c => ({ ...c, bills: c.bills.filter(b => used.has(`cc:${b.id}`)), talks: (c.talks || []).filter(x => used.has(`cq:${x.id}`)) })), towns: extra.local.towns.map(t => ({ ...t, rows: t.rows.filter(r => used.has(r.id)) })) };
   return res;
 }
@@ -591,7 +604,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     stage({ stage: 'write', arts: articles.length, cases: more.cases.length, rules: more.rules.length, people: more.people.map(p => p.n), votes: more.votes.length, bills: ground.bills.length, budgets: ground.budgets?.length || 0, news: ground.news.length + ground.facts.length });
     const extra = { ...groundOut(ground), ...moreOut(more), ...localOut(local) };
     const versions = [...new Set(articles.map(a => `${a.p}@${a.m}`))].sort().join(',');
-    const answerKey = first && `law:chat:v2:${await sha256Hex([askKey(chat.q), pin, chat.lang, versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
+    const answerKey = first && `law:chat:v3:${await sha256Hex([askKey(chat.q), pin, chat.lang, versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
     const hit = answerKey && !ms && (await kept(env, answerKey));
     const leftNow = async () => left(used ?? (await countOf(env, who, day)));
     if (hit) return json({ ...hit, ...shownOf(extra, hit), cached: true, left: await leftNow() }, 200, headers);

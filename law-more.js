@@ -432,7 +432,11 @@ export async function moreFor(text, articles, { mine = null, items = [], today =
 export const hasMore = m => Boolean(m && (m.cases.length || m.people.length || m.votes.length || m.meets.length || m.rules.length || m.mine));
 export const moreKey = m => (hasMore(m) ? [...m.cases.map(c => c.jid), ...m.people.map(p => `p${p.id}`), ...m.votes.map(v => v.id), ...m.meets.map(x => `${x.id}@${x.d}`), ...m.rules.map(r => `${r.id}@${r.d}`), m.mine ? JSON.stringify(m.mine) : ''].join('|') : '');
 // The ids an answer may cite besides the articles: the judgments and rules given.
-export const moreCites = m => (m ? [...m.cases.map(c => c.jid), ...m.rules.map(r => r.id)] : []);
+// A legislator's, a vote's and a meeting's id in the prompt and an answer's cites (law-chat.js shownOf keeps the cited).
+export const personId = id => `lp:${id}`;
+export const voteId = id => `lv:${id}`;
+export const meetId = x => `lm:${x.id}@${x.d}`;
+export const moreCites = m => (m ? [...m.cases.map(c => c.jid), ...m.rules.map(r => r.id), ...m.people.map(p => personId(p.id)), ...m.votes.map(v => voteId(v.id)), ...m.meets.map(meetId)] : []);
 
 const STAGES = ['提案', '一讀', '委員會', '審查完畢', '協商', '二讀', '三讀', '公布'];
 // The prompt's blocks (empty when nothing matched).
@@ -441,9 +445,10 @@ export function morePrompt(m) {
   const blocks = [];
   if (m.rules.length) blocks.push(`行政規則 (ministries' administrative rules; cite one by its id in quotes):\n${m.rules.map(r => `[cite "${r.id}"] ${r.agency}「${r.n}」${r.d ? `（${r.d}）` : ''}${r.text ? `\n${r.text}` : '（全文未收錄，只有名稱）'}`).join('\n\n')}`);
   if (m.cases.length) blocks.push(`法院判決 (similar cases the courts decided; cite one by its id in quotes):\n${m.cases.map(c => `[cite "${c.jid}"] ${caseLabel(c.jid, c.label)}（${c.d}）${CONS_ID.test(c.jid) ? '' : '案由：'}${cut(c.t, 60)}${c.gist ? `\n${c.gist}` : ''}`).join('\n\n')}`);
-  if (m.people.length) blocks.push(`立委 (legislators the reader named; this term):\n${m.people.map(p => `- ${p.n}（${p.party || '無黨籍'}，${p.area || ''}${p.to && p.to < '2028' && p.to !== p.from ? `，任期至 ${p.to}` : ''}）：提案 ${p.counts?.bills ?? '?'} 件、連署 ${p.counts?.cosign ?? '?'} 件、記名表決 ${p.counts?.votes ?? '?'} 次、質詢影片 ${p.counts?.clips ?? '?'} 段${p.bills.length ? `；最近提案：${p.bills.map(b => `${cut(b[1], 10)}「${cut(b[2], 60)}」${cut(b[3], 12)}`).join('；')}` : ''}`).join('\n')}`);
-  if (m.votes.length) blocks.push(`記名表決 (roll-call votes in 立法院${m.votesThrough ? `; 立法院公報 has published them through ${m.votesThrough}, later floor votes aren't out yet: say so when the reader asks for the latest` : ''}):\n${m.votes.map(v => `- ${v.line}`).join('\n')}`);
-  if (m.meets.length) blocks.push(`立法院議程 (coming meetings):\n${m.meets.map(x => `- ${x.d}「${x.t}」${x.why ? `：${x.why}` : ''}`).join('\n')}`);
+  // (Each with its id, as the rules and cases: the reader is shown only those the answer cites, Jay 12-01.)
+  if (m.people.length) blocks.push(`立委 (legislators the question names or the reader follows; this term; cite one by its id in quotes where a point rests on them, and the reader is shown them):\n${m.people.map(p => `[cite "${personId(p.id)}"] ${p.n}（${p.party || '無黨籍'}，${p.area || ''}${p.to && p.to < '2028' && p.to !== p.from ? `，任期至 ${p.to}` : ''}）：提案 ${p.counts?.bills ?? '?'} 件、連署 ${p.counts?.cosign ?? '?'} 件、記名表決 ${p.counts?.votes ?? '?'} 次、質詢影片 ${p.counts?.clips ?? '?'} 段${p.bills.length ? `；最近提案：${p.bills.map(b => `${cut(b[1], 10)}「${cut(b[2], 60)}」${cut(b[3], 12)}`).join('；')}` : ''}`).join('\n')}`);
+  if (m.votes.length) blocks.push(`記名表決 (roll-call votes in 立法院${m.votesThrough ? `; 立法院公報 has published them through ${m.votesThrough}, later floor votes aren't out yet: say so when the reader asks for the latest` : ''}; cite one by its id in quotes where a point rests on it):\n${m.votes.map(v => `[cite "${voteId(v.id)}"] ${v.line}`).join('\n')}`);
+  if (m.meets.length) blocks.push(`立法院議程 (coming meetings; cite one by its id in quotes where a point rests on it):\n${m.meets.map(x => `[cite "${meetId(x)}"] ${x.d}「${x.t}」${x.why ? `：${x.why}` : ''}`).join('\n')}`);
   if (m.mine) {
     const lines = [];
     if (m.mine.items.length) lines.push(...m.mine.items.map(b => `- 追蹤的法案「${cut(b.n, 60)}」進度：${STAGES[b.stage] || ''}${b.passed ? `（三讀 ${b.passed}）` : ''}${b.u ? `；更新 ${b.u}` : ''}`));
