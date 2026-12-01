@@ -10,7 +10,7 @@
 // the hosts' DNS and certificates.
 //   an app (kit/brand.mjs SHORT)  orbit.<d>/<slug>…  → orbit-<slug>
 //   Orbit-Core                    orbit.<d>/… bar the apps: / (the family's home),
-//                                 /admin/ (the owner's panel),
+//                                 (the owner's panel: orbit-admin, admin.<domain>),
 //                                 /app/ (Orbit, every app in one: kit/suite.mjs),
 //                                 /privacy/, /terms/ (the policy and terms),
 //                                 /Orbit-Core/ (the kit and the pictures);
@@ -39,7 +39,7 @@ export function siteFor(repo, domain = DOMAIN) {
   if (repo === 'Orbit-Core') {
     return {
       name: 'orbit-pass',
-      put: [['', '/Orbit-Core'], ['index.html', '/index.html'], ['app', '/app'], ['admin', '/admin'], ['privacy', '/privacy'], ['terms', '/terms'], ['favicon.ico', '/favicon.ico'], ['icons/apple-touch-icon.png', '/apple-touch-icon.png'], ['icons/apple-touch-icon.png', '/apple-touch-icon-precomposed.png']],
+      put: [['', '/Orbit-Core'], ['index.html', '/index.html'], ['app', '/app'], ['privacy', '/privacy'], ['terms', '/terms'], ['favicon.ico', '/favicon.ico'], ['icons/apple-touch-icon.png', '/apple-touch-icon.png'], ['icons/apple-touch-icon.png', '/apple-touch-icon-precomposed.png']],
       // (The root's pages only at the root: not a second copy under /Orbit-Core/.)
       skip: ['index.html', 'app', 'admin', 'privacy', 'terms'],
       // (Each Orbit's own path on Android, /app/o/<id>/: /app/'s files, rewritten, never a copy. kit/orbit-mine.mjs ownPath.)
@@ -49,6 +49,17 @@ export function siteFor(repo, domain = DOMAIN) {
       // icons, and a 404 for anything else. The kit on the bare host too
       // (the showcase loads it).
       routes: [`${orbit}/*`, `${d}/Orbit-Core*`]
+    };
+  }
+  // The owner's panel on a host of its own (Jay 12-01), never the apps' address: no app's script runs
+  // on its origin, so none can reach its sign-in. At its root, with the kit and the pictures beside it
+  // at the paths it reads them by; its /api is the proxy's (wrangler.toml), as on orbit.<domain>.
+  if (repo === 'Orbit-Core-admin') {
+    return {
+      name: 'orbit-admin',
+      put: [['admin', '/'], ['', '/Orbit-Core'], ['favicon.ico', '/favicon.ico']],
+      skip: ['index.html', 'app', 'admin', 'privacy', 'terms'],
+      routes: [`admin.${d}/*`]
     };
   }
   if (repo === 'Orbit-Showcase') {

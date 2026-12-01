@@ -18,15 +18,18 @@ export function homes(domain, host) {
   if (!d) throw new Error('no domain');
   const h = String(host || '').toLowerCase();
   // On the domain: the apps' host, or the bare domain (the showcase loads the kit too).
-  const on = h === `orbit.${d}` || h === d;
+  // (And the owner's panel's own host, admin.<domain>: deploy/cf-site.mjs Orbit-Core-admin.)
+  const on = h === `orbit.${d}` || h === d || h === `admin.${d}`;
   return {
     domain: d,
     // Where the apps live now: the address shared, put in a QR code or a notice.
     site: `https://orbit.${d}`,
     // Jay's own homepage (the showcase is its /showcase/).
     home: `https://${d}`,
+    // The owner's panel, on a host of its own (Jay 12-01).
+    admin: `https://admin.${d}`,
     // The pages allowed to call the Workers (http.js).
-    origins: [`https://orbit.${d}`, `https://${d}`],
+    origins: [`https://orbit.${d}`, `https://${d}`, `https://admin.${d}`],
     // The proxy, as this page should reach it: from a page on the domain, at
     // the page's own address under /api (a Cloudflare route to the proxy: no
     // second connection, no CORS preflight; api.<domain> still answers);
@@ -39,7 +42,7 @@ export function homes(domain, host) {
       try {
         const u = new URL(url, globalThis.location?.href);
         const h = u.hostname;
-        return h.endsWith('.workers.dev') || h === `api.${d}` || ((h === `orbit.${d}` || h === d) && u.pathname.startsWith('/api/'));
+        return h.endsWith('.workers.dev') || h === `api.${d}` || ((h === `orbit.${d}` || h === d || h === `admin.${d}`) && u.pathname.startsWith('/api/'));
       } catch {
         return false;
       }
@@ -50,6 +53,7 @@ export function homes(domain, host) {
 const here = homes(DOMAIN, globalThis.location?.hostname);
 export const SITE = here.site;
 export const HOME = here.home;
+export const ADMIN = here.admin;
 export const ORIGINS = here.origins;
 export const API = here.api;
 export const onDomain = here.on;

@@ -36,11 +36,12 @@ test('every static site: nosniff and framed only by its own pages; the admin pan
   assert.doesNotMatch(SITE_HEADERS, /includeSubDomains|preload/);
   // (The kit stays readable from the bare domain: the showcase loads it.)
   assert.match(SITE_HEADERS, /Access-Control-Allow-Origin: \*/);
-  const core = siteFor('Orbit-Core');
-  const admin = ownHeaders(readFileSync(new URL('../site/_headers', import.meta.url), 'utf8'), core.put, core.skip);
+  // (The panel on its own host, admin.<domain>: its block at that site's root.)
+  const panel = siteFor('Orbit-Core-admin');
+  const admin = ownHeaders(readFileSync(new URL('../site/_headers', import.meta.url), 'utf8'), panel.put, panel.skip);
   const blocks = admin.split(/\n(?=\/)/);
-  const block = blocks.find(b => b.startsWith('/admin/*'));
-  assert.ok(block, '/admin/*');
+  const block = blocks.find(b => b.startsWith('/*'));
+  assert.ok(block, '/*');
   assert.match(block, /frame-ancestors 'none'/);
   assert.match(block, /X-Frame-Options: DENY/);
   // (Only there: no copy of it under the kit's path.)

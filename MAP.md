@@ -444,7 +444,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   it is set. Each repo publishes its built site with `deploy/cf-site.mjs`
   (§4.2; `SITE_HEADERS`, `site/_headers`: no other site's frame): `orbit.<DOMAIN>/<slug>/` every app (`slug`,
   `SHORT` in `kit/brand.mjs`; one origin, so one Pass sign-in), `orbit-pass`
-  for `/`, `/app/` (Orbit, `kit/suite.mjs`), `/admin/` and `/Orbit-Core/` (the kit and the pictures),
+  for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
   Mail in: privacy@ only, to the proxy (Email Routing rule). `deploy.yml`

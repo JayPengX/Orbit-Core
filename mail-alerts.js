@@ -46,7 +46,7 @@ import { SOURCES, freshAt, sourceState } from './kit/sources.mjs';
 import { JOBS, isLate, errTone, errRate, realErrors, routeTone } from './site/admin/ops-watch.mjs';
 import { alertMail } from './site/admin/mail-look.mjs';
 import { mailSettings, sendMail } from './mail.js';
-import { SITE } from './kit/domain.mjs';
+import { SITE, ADMIN } from './kit/domain.mjs';
 
 export const STATE = 'mail:alerts';
 export const DAY_MAX = 6;
@@ -259,7 +259,7 @@ export async function mailAlerts(env, deps, now = deps.now()) {
   let next = state;
   let sent = null;
   if (mail) {
-    const m = alertMail({ ...mail, admin: `${SITE}/admin/` });
+    const m = alertMail({ ...mail, admin: `${ADMIN}/` });
     try {
       sent = await sendMail(env, { to: set.to, ...m, from: { name: 'Orbit 警示', user: 'alerts' }, kind: 'alert' }, { now });
       next = settle(state, mail, true, now);
