@@ -1239,8 +1239,10 @@ export function cleanVault(v) {
 // database, its backups and the admin page can't open it. Handed only to a
 // signed-in device of the account (`vault-key`), which then opens its data.
 const te8 = t => new TextEncoder().encode(t);
+// (Never with no secret: a key made from nothing is anyone's, and every copy sealed by it with it.)
 async function escrowKey(env) {
-  const base = await crypto.subtle.importKey('raw', te8(env.ECO_TOKEN_SECRET || ''), 'HKDF', false, ['deriveKey']);
+  if (!env?.ECO_TOKEN_SECRET) throw new Error('vault: no ECO_TOKEN_SECRET');
+  const base = await crypto.subtle.importKey('raw', te8(env.ECO_TOKEN_SECRET), 'HKDF', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te8('orbit-vault'), info: te8('orbit-vault-escrow-v1') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1513,7 +1515,7 @@ async function ecoVault(ctx) {
   const mine = ECO_PASSCODE_PATTERN.test(passcode) && (await passAccount(env, deps, passcode)) === c.d;
   if (!mine) return deps.errorJson('INVALID_PASSCODE', 403, headers, request);
   // (The data key as the phone gives it, for the recovery copy alone: 32 bytes.)
-  const escrow = typeof body.key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(body.key) ? await escrowOf(env, body.key) : null;
+  const escrow = env.ECO_TOKEN_SECRET && typeof body.key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(body.key) ? await escrowOf(env, body.key) : null;
   let clash = null;
   const result = await updateWallet(env, deps, c.d, w => {
     clash = w.vault && w.vault.id !== vault.id && !body.fresh ? w.vault : null;
