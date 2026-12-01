@@ -115,7 +115,7 @@ Values are never written anywhere else. The admin panel's system report and
 pepper made from it: a new value locks every account out, and the recovery
 copies of every account's data key are sealed by it (docs/PRIVACY.md). Keep a copy of it
 somewhere safe outside GitHub (GitHub never shows a secret again).
-`ECO_ADMIN_TOKEN` opens the admin panel (`orbit.jaypengx.com/admin/`). Everything else can be replaced
+`ECO_ADMIN_TOKEN` opens the admin panel (`admin.jaypengx.com`). Everything else can be replaced
 with a new key from its provider.
 
 ### 3.3 Cloudflare: the Workers
@@ -124,7 +124,7 @@ with a new key from its provider.
 `gemini-relay` (pinned to Taiwan; Gemini and the Taiwan-only sites),
 `quota-guard` (reads the bill, paces), `orbit-site` (the hostnames), and one
 assets Worker per site: `orbit-<slug>` for each app, `orbit-pass` (the kit,
-the home page, `/app/`, `/admin/`), `orbit-home` (Showcase and the homepage). All on the
+the home page, `/app/`), `orbit-admin` (the admin panel, `admin.jaypengx.com`), `orbit-home` (Showcase and the homepage). All on the
 Free plan. Every one is rebuilt by its repo's deploy; nothing in them is
 hand-made except the hand-typed secrets above. Details: `MAP.md` §1, §4.2, §10.
 
@@ -190,9 +190,6 @@ them on by hand in each repo's Actions tab.
 
 ## 5. Where the work stands (2026-11-17)
 
-- **Waiting, Jay's call (12-01), to come back to:**
-  1. Move the admin panel to its own domain, apart from the apps' address (`orbit.jaypengx.com`):
-     an app's script can't reach its sign-in at all (today it is kept per tab, sessionStorage).
 
 - **Stable, not growing:** features stopped 11-15; on 11-17 Orbit was made
   "ultra stable" by cutting, not adding. Gone for good: every AI answer made

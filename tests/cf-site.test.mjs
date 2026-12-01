@@ -28,12 +28,17 @@ test("a repo's own _headers move under where it's put", () => {
 
 test('every page at one address: nothing forwarded, no second copy under the kit (Jay 11-14: no legacy forwards)', () => {
   const core = siteFor('Orbit-Core', 'example.tw');
-  assert.ok(core.put.some(([from, to]) => from === 'admin' && to === '/admin'));
+  // (The owner's panel on its own host only, admin.<domain>: never under the apps' address, Jay 12-01.)
+  assert.ok(!core.put.some(([from]) => from === 'admin'));
+  const admin = siteFor('Orbit-Core-admin', 'example.tw');
+  assert.deepEqual(admin.routes, ['admin.example.tw/*']);
+  assert.ok(admin.put.some(([from, to]) => from === 'admin' && to === '/'));
+  assert.ok(admin.skip.includes('admin') && admin.skip.includes('app'));
   for (const s of ['admin', 'app', 'index.html']) assert.ok(core.skip.includes(s), s);
   for (const repo of ['Orbit-Core', 'Orbit-Showcase', 'Orbit-Law']) assert.equal(siteFor(repo, 'example.tw').redirects, undefined, repo);
   assert.deepEqual(core.put.filter(([from]) => from === '').map(([, to]) => to), ['/Orbit-Core']);
   // Its own _headers block moves with it, not under the shared copies.
-  assert.equal(ownHeaders('/admin/*\n  X-Frame-Options: DENY\n', core.put, core.skip), '/admin/*\n  X-Frame-Options: DENY\n');
+  assert.equal(ownHeaders('/admin/*\n  X-Frame-Options: DENY\n', admin.put, admin.skip), '/*\n  X-Frame-Options: DENY\n');
 });
 
 test('the admin page reaches the kit and pictures at their own addresses', async () => {

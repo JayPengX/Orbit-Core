@@ -18,7 +18,9 @@ test('domain: a page on it reaches the proxy at its own /api; anywhere else, wor
   assert.ok(!on.isApi('https://orbit.example.tw/law/'));
   assert.equal(on.site, 'https://orbit.example.tw');
   assert.equal(on.home, 'https://example.tw');
-  assert.deepEqual(on.origins, ['https://orbit.example.tw', 'https://example.tw']);
+  // (And the owner's panel's own host, Jay 12-01.)
+  assert.deepEqual(on.origins, ['https://orbit.example.tw', 'https://example.tw', 'https://admin.example.tw']);
+  assert.equal(homes('example.tw', 'admin.example.tw').api, 'https://admin.example.tw/api');
   assert.ok(homes('example.tw', 'example.tw').on, 'the bare domain (the showcase)');
   assert.ok(!homes('example.tw', 'longshot.example.tw').on, 'another subdomain is not the family');
   assert.ok(on.isApi('https://api.example.tw/law-chat'));
