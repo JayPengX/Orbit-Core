@@ -42,7 +42,7 @@ import { handleLawChat, lawChatTimes, lawCompare, COMPARE_QS } from './law-chat.
 import { otherAnswer, streamOther, makerOf, modelsOf } from './ai-other.js';
 import { DEV, aiSettingOf } from './kit/brand.mjs';
 import { handleLawPage, handleLawJudicial } from './law-page.js';
-import { handleLawAudio } from './law-audio.js';
+import { handleLawAudio, AUDIO_GRACE_MS } from './law-audio.js';
 import { handleLawLive } from './law-live.js';
 import en from './locales/en.js';
 import zhTW from './locales/zh-TW.js';
@@ -1508,7 +1508,8 @@ async function route(request, env, ctx, headers, origin) {
   if (path === '/law-page') return handleLawPage(request, env, ctx, headers, await sessionOf(request, env));
   if (path === '/law-judicial') return handleLawJudicial(request, env, headers);
   // …and a 代表會's recording on Drive, played in the app (law-audio.js): streamed, its type by its name.
-  if (path === '/law-audio') return handleLawAudio(request, headers);
+  // (A Pass's session, a day's grace: a long recording plays on, law-audio.js AUDIO_GRACE_MS.)
+  if (path === '/law-audio') return handleLawAudio(request, headers, fetch, { session: await sessionOf(request, env, AUDIO_GRACE_MS) });
   // …and what IVOD streams now (law-live.js): public, our pages only, 60 s at the edge.
   if (path === '/law-live') {
     if (request.method !== 'GET' || !isAllowedOrigin(origin)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
