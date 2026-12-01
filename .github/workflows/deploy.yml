@@ -26,6 +26,10 @@ concurrency:
   group: 'workers'
   cancel-in-progress: false
 
+# The run's GitHub token reads the code only (the security audit, 2026-12-01).
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -42,7 +46,7 @@ jobs:
       # deliver a push late (hours, out of order), and an old tree deployed
       # after a newer one would take the live app back.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.ref_name }}
       # The family's data (R2 bucket orbit-data, in Asia-Pacific; data.js):
@@ -52,7 +56,7 @@ jobs:
       - name: The data bucket
         continue-on-error: true
         run: |
-          if ! npx --yes wrangler@4 r2 bucket list 2>/dev/null | grep -qE 'name:\s*orbit-data'; then npx --yes wrangler@4 r2 bucket create orbit-data --location apac; fi
+          if ! npx --yes wrangler@4.164.0 r2 bucket list 2>/dev/null | grep -qE 'name:\s*orbit-data'; then npx --yes wrangler@4.164.0 r2 bucket create orbit-data --location apac; fi
           printf '\n[[r2_buckets]]\nbinding = "DATA"\nbucket_name = "orbit-data"\n' >> wrangler.toml
           echo "orbit-data bound as DATA"
         env:
@@ -63,8 +67,8 @@ jobs:
       - name: The store database
         continue-on-error: true
         run: |
-          id=$(npx --yes wrangler@4 d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const d=JSON.parse(s).find(x=>x.name==="orbit-store");console.log(d?d.uuid:"")}catch{console.log("")}})')
-          if [ -z "$id" ]; then npx --yes wrangler@4 d1 create orbit-store --location apac; id=$(npx --yes wrangler@4 d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).find(x=>x.name==="orbit-store");console.log(d?d.uuid:"")})'); fi
+          id=$(npx --yes wrangler@4.164.0 d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const d=JSON.parse(s).find(x=>x.name==="orbit-store");console.log(d?d.uuid:"")}catch{console.log("")}})')
+          if [ -z "$id" ]; then npx --yes wrangler@4.164.0 d1 create orbit-store --location apac; id=$(npx --yes wrangler@4.164.0 d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).find(x=>x.name==="orbit-store");console.log(d?d.uuid:"")})'); fi
           [ -n "$id" ] || exit 1
           printf '\n[[d1_databases]]\nbinding = "STORE"\ndatabase_name = "orbit-store"\ndatabase_id = "%s"\n' "$id" >> wrangler.toml
           echo "orbit-store bound as STORE ($id)"
@@ -79,8 +83,8 @@ jobs:
       # proxy's KV, deploy:hashes); only what changed goes. Unread, everything goes as before.
       - name: What changed
         run: |
-          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/b-proxy >/dev/null
-          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/b-gemini --config wrangler.gemini.toml >/dev/null
+          npx --yes wrangler@4.164.0 deploy --dry-run --outdir /tmp/b-proxy >/dev/null
+          npx --yes wrangler@4.164.0 deploy --dry-run --outdir /tmp/b-gemini --config wrangler.gemini.toml >/dev/null
           code=$( (cat wrangler.toml wrangler.gemini.toml; find /tmp/b-proxy /tmp/b-gemini -type f -not -name '*.map' -not -name 'README.md' | sort | xargs cat) | sha256sum | cut -c1-32)
           sec=$(printf '%s|' "$ECO_TOKEN_SECRET" "$DATA_PUSH_SECRET" "$LAW_BUILD_KEY" "$ANTHROPIC_API_KEY" "$OPENAI_API_KEY" "$RESEND_API_KEY" "$ECO_ADMIN_TOKEN" | sha256sum | cut -c1-32)
           kv="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/8b24d75fbe0a4a69aef0f35cb7a8d847/values/deploy%3Ahashes"
@@ -102,15 +106,15 @@ jobs:
       # Gemini's relay, pinned to Taiwan (gemini-relay.js): before the proxy that binds it.
       - name: Deploy gemini-relay
         if: ${{ env.SAME_CODE != 'yes' }}
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.gemini.toml
-          wranglerVersion: '4'
+          wranglerVersion: '4.164.0'
       - name: Deploy orbit-workers-proxy (the proxy, every route)
         if: ${{ env.SAME_CODE != 'yes' }}
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
@@ -119,7 +123,7 @@ jobs:
           # placement, see that file's own comment) instead of the older
           # `mode = "smart"`: Wrangler 3.90 fails it ("placement.mode is a
           # required field"), so pinned to major version 4.
-          wranglerVersion: '4'
+          wranglerVersion: '4.164.0'
       # The proxy's secrets, those the repo has, all in one version (one at a time each made its
       # own), and only when one changed. ECO_TOKEN_SECRET (orbit-token.js: the Pass's tokens),
       # DATA_PUSH_SECRET (the builders' and /ops'), LAW_BUILD_KEY (law-hosts.js), ANTHROPIC_API_KEY
@@ -129,7 +133,7 @@ jobs:
         if: ${{ env.SAME_SECRETS != 'yes' }}
         run: |
           node -e 'const o={};for(const k of ["ECO_TOKEN_SECRET","DATA_PUSH_SECRET","LAW_BUILD_KEY","ANTHROPIC_API_KEY","OPENAI_API_KEY","RESEND_API_KEY","ECO_ADMIN_TOKEN"])if(process.env[k])o[k]=process.env[k];require("fs").writeFileSync("/tmp/secrets.json",JSON.stringify(o));console.log(Object.keys(o).length+" secrets")'
-          npx --yes wrangler@4 secret bulk /tmp/secrets.json
+          npx --yes wrangler@4.164.0 secret bulk /tmp/secrets.json
           rm -f /tmp/secrets.json
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -153,9 +157,9 @@ jobs:
       - name: The Firebase key off the proxy
         continue-on-error: true
         run: |
-          have=$(npx --yes wrangler@4 secret list --name orbit-workers-proxy 2>/dev/null || true)
+          have=$(npx --yes wrangler@4.164.0 secret list --name orbit-workers-proxy 2>/dev/null || true)
           [ "$(date -u +%Y%m%d)" -ge 20261206 ] || exit 0
-          if printf '%s' "$have" | grep -q '"FIREBASE_PRIVATE_KEY"'; then echo y | npx --yes wrangler@4 secret delete FIREBASE_PRIVATE_KEY --name orbit-workers-proxy && echo "FIREBASE_PRIVATE_KEY removed"; fi
+          if printf '%s' "$have" | grep -q '"FIREBASE_PRIVATE_KEY"'; then echo y | npx --yes wrangler@4.164.0 secret delete FIREBASE_PRIVATE_KEY --name orbit-workers-proxy && echo "FIREBASE_PRIVATE_KEY removed"; fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # A deploy turns a Worker's workers.dev address and crons back on: while
@@ -207,7 +211,7 @@ jobs:
         run: |
           domain=$(node -e 'import("./kit/domain.mjs").then(m=>console.log(m.DOMAIN.trim().toLowerCase()))')
           [ -n "$domain" ] || { echo "no domain yet (kit/domain.mjs)"; exit 0; }
-          npx --yes wrangler@4 deploy --config wrangler.site.toml
+          npx --yes wrangler@4.164.0 deploy --config wrangler.site.toml
           [ "$GUARD_STOPPED" = "yes" ] && { echo "the guard has the proxies stopped: domains left off"; exit 0; }
           cf="https://api.cloudflare.com/client/v4"
           auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"

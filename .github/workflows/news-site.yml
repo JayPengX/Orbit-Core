@@ -43,7 +43,7 @@ jobs:
       - name: Tried already?
         id: tried
         if: steps.news.outputs.sha != ''
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .tried
           key: news-tried-${{ steps.news.outputs.sha }}
@@ -97,20 +97,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Orbit News at the commit looked at
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: JayPengX/Orbit-News
           ref: ${{ needs.check.outputs.sha }}
           path: app
       - name: This repo's kit and deploy, as News's deploy reads them
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
           path: app/.shared
           sparse-checkout: |
             kit
             deploy
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Run News's tests
@@ -128,7 +128,7 @@ jobs:
         if: always()
         run: mkdir -p .tried && echo "${{ needs.check.outputs.sha }}" > .tried/sha
       - if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .tried
           key: news-tried-${{ needs.check.outputs.sha }}

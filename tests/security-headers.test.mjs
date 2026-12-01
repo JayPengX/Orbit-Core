@@ -31,6 +31,9 @@ test('every static site: nosniff and framed only by its own pages; the admin pan
   assert.match(SITE_HEADERS, /^\/\*\n/);
   assert.match(SITE_HEADERS, /X-Content-Type-Options: nosniff/);
   assert.match(SITE_HEADERS, /Content-Security-Policy: frame-ancestors 'self'/);
+  // (https only, this host alone: never includeSubDomains, which would close any http-only name under the domain.)
+  assert.match(SITE_HEADERS, /Strict-Transport-Security: max-age=31536000\n/);
+  assert.doesNotMatch(SITE_HEADERS, /includeSubDomains|preload/);
   // (The kit stays readable from the bare domain: the showcase loads it.)
   assert.match(SITE_HEADERS, /Access-Control-Allow-Origin: \*/);
   const core = siteFor('Orbit-Core');

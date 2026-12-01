@@ -13,6 +13,10 @@ on:
       - 'wrangler.guard.toml'
       - '.github/workflows/deploy-guard.yml'
   workflow_dispatch:
+# The run's GitHub token reads the code only (the security audit, 2026-12-01).
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -27,21 +31,21 @@ jobs:
           echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # The hard stop on the bill (guard.js, wrangler.guard.toml): its own
       # Worker and cron, armed once the repo has CF_GUARD_TOKEN.
       - name: Deploy quota-guard (the hard stop on the bill)
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.guard.toml
-          wranglerVersion: '4'
+          wranglerVersion: '4.164.0'
       # The guard's token; its account is the token's own (guard.js asks once).
       - name: The guard's token
         if: ${{ env.HAS_GUARD_TOKEN == 'true' }}
         run: |
-          printf '%s' "$CF_GUARD_TOKEN" | npx --yes wrangler@4 secret put CF_GUARD_TOKEN --config wrangler.guard.toml
+          printf '%s' "$CF_GUARD_TOKEN" | npx --yes wrangler@4.164.0 secret put CF_GUARD_TOKEN --config wrangler.guard.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_GUARD_TOKEN: ${{ secrets.CF_GUARD_TOKEN }}

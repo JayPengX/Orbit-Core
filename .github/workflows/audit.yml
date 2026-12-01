@@ -4,6 +4,10 @@
 name: Audit
 on:
   workflow_dispatch:
+# The run's GitHub token reads the code only (the security audit, 2026-12-01).
+permissions:
+  contents: read
+
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -21,7 +25,7 @@ jobs:
           cd "$RUNNER_TEMP"
           for w in orbit-workers-proxy gemini-relay quota-guard; do
             echo "== $w"
-            npx --yes wrangler@4 secret list --name "$w" 2>&1 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s.slice(s.indexOf("["))).map(x=>x.name).join(" ")||"(none)")}catch{console.log(s.split("\n").filter(l=>/ERROR|not found|Authentication/i.test(l)).join(" ").slice(0,200)||"(unreadable)")}})'
+            npx --yes wrangler@4.164.0 secret list --name "$w" 2>&1 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s.slice(s.indexOf("["))).map(x=>x.name).join(" ")||"(none)")}catch{console.log(s.split("\n").filter(l=>/ERROR|not found|Authentication/i.test(l)).join(" ").slice(0,200)||"(unreadable)")}})'
           done
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -29,7 +33,7 @@ jobs:
       - name: The store, counted
         run: |
           cd "$RUNNER_TEMP"
-          q() { npx --yes wrangler@4 d1 execute orbit-store --remote --json --command "$1" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.stringify(JSON.parse(s)[0].results))}catch{console.log("(unreadable)")}})'; }
+          q() { npx --yes wrangler@4.164.0 d1 execute orbit-store --remote --json --command "$1" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.stringify(JSON.parse(s)[0].results))}catch{console.log("(unreadable)")}})'; }
           echo "== documents by collection"; q "SELECT coll, COUNT(*) AS n FROM docs GROUP BY coll"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
