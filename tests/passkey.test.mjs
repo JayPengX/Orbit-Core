@@ -358,7 +358,9 @@ test('the sign-in gate never asks for challenges in a loop: an answer without a 
 test('a passkey added (or removed) asks for a new challenge: the next add lists the keys as they are now', async () => {
   const { readFileSync } = await import('node:fs');
   const kit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  const add = kit.slice(kit.indexOf('async function addPasskey'), kit.indexOf('async function addPasskey') + 400);
+  // (The whole function: the owner's proof first, 12-01, came before the add.)
+  const at = kit.indexOf('async function addPasskey');
+  const add = kit.slice(at, kit.indexOf('\n}\n', at));
   assert.match(add, /await s\.passkeyAdd\(begin\.challenge, cred\);\s+ch\.renew\(\);/);
   const rows = kit.slice(kit.indexOf('function passkeyRows'), kit.indexOf('export async function passkeyOffer'));
   assert.match(rows, /forgetPasskey\(k\.id\);\s+ch\?\.renew\(\);/);
