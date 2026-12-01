@@ -381,7 +381,7 @@ test('figures, notices and bills Orbit Law publishes ground the answer, and come
   try {
     const was = answer;
     // (The answer rests on the figure (gf:0), not on the notice (gn:0).)
-    answer = { ...answer, points: [...answer.points, { text: '最低工資月薪 NT$28,590', cites: ['gf:0'] }] };
+    answer = { ...answer, points: [...answer.points, { text: '最低工資月薪 NT$28,590', cites: ['gf:0'] }, { text: '勞基法修正草案在委員會', cites: ['lb:b1'] }] };
     const r = await chat({ q: '現在基本工資多少？勞動基準法有要修法嗎？', lang: 'zh' });
     answer = was;
     assert.equal(r.status, 200);
@@ -464,7 +464,7 @@ test('similar judgments, 行政規則, legislators, votes, meetings and the read
   GROUND['ly/agenda.json'] = { meets: [{ id: 'm1', title: '司法及法制委員會審查民法部分條文修正草案', days: [{ d: '2099-01-02' }], why: '審查民法', bills: [] }, { id: 'm0', title: '民法', days: [{ d: '2000-01-01' }], why: '' }] };
   GROUND['bills/items.json'] = { items: [{ k: '11:01126', n: '民法', stage: 2, u: '2026-10-01' }] };
   forgetGround();
-  answer = { ...answer, points: [...answer.points, { text: '法院認為押金應返還', cites: [jid] }, { text: '注意事項', cites: ['教育部:FL001'] }, { text: '沒給的判決', cites: ['TPSV,100,台上,1,20200101,1'] }] };
+  answer = { ...answer, points: [...answer.points, { text: '法院認為押金應返還', cites: [jid] }, { text: '注意事項', cites: ['教育部:FL001'] }, { text: '沒給的判決', cites: ['TPSV,100,台上,1,20200101,1'] }, { text: '吳春城提案修正民法第456條，委員會將審查', cites: ['lp:1261', 'lv:v1', 'lm:m1@2099-01-02'] }] };
   // (The plan says it asks about what they follow: 我追蹤的有更新嗎.)
   const planWas = plan;
   plan = { ...plan, mine: true };
@@ -486,8 +486,9 @@ test('similar judgments, 行政規則, legislators, votes, meetings and the read
     assert.doesNotMatch(p, /表決「其他」/);
     assert.match(p, /2099-01-02「司法及法制委員會審查民法部分條文修正草案」/);
     assert.match(p, /追蹤的法案「民法」進度：委員會/);
-    assert.deepEqual(j.points.map(x => x.cites[0]), ['B0000001:456', jid, '教育部:FL001']);
-    assert.deepEqual(j.cited, [jid, '教育部:FL001']);
+    // (The legislator's point stays, its card ids out of its chips: their cards show them.)
+    assert.deepEqual(j.points.map(x => x.cites[0]), ['B0000001:456', jid, '教育部:FL001', undefined]);
+    assert.deepEqual(j.cited, [jid, '教育部:FL001', 'lp:1261', 'lv:v1', 'lm:m1@2099-01-02']);
     assert.deepEqual(j.cases.map(c => [c.jid, c.no]), [[jid, '最高法院民事 114年度台上字第2031號']]);
     assert.deepEqual(j.rules.map(x => [x.id, x.text]), [['教育部:FL001', true]]);
     assert.deepEqual(j.people, [{ id: '1261', n: '吳春城', party: '台灣民眾黨' }]);
@@ -540,7 +541,9 @@ test('only the judgments and rules the answer cites come back; a judgment is rea
     for (const k of Object.keys(GROUND)) delete GROUND[k];
     forgetGround();
   }
-  assert.deepEqual(shownOf({ cases: [{ jid: 'a' }, { jid: 'b' }], rules: [{ id: 'x:1' }, { id: 'y:2', asked: true }], bills: [1] }, { cited: ['b'] }), { cases: [{ jid: 'b' }], rules: [{ id: 'y:2', asked: true }], bills: [1] });
+  assert.deepEqual(shownOf({ cases: [{ jid: 'a' }, { jid: 'b' }], rules: [{ id: 'x:1' }, { id: 'y:2', asked: true }], bills: [{ k: 'b1' }, { k: 'b2' }] }, { cited: ['b', 'lb:b2'] }), { cases: [{ jid: 'b' }], rules: [{ id: 'y:2', asked: true }], bills: [{ k: 'b2' }] });
+  // (Legislators, votes and meetings too: only those the answer rests on, never what matched; Jay 12-01.)
+  assert.deepEqual(shownOf({ people: [{ id: '1' }, { id: '2' }], votes: [{ id: 'v1' }], meets: [{ id: 'm1', d: '2099-01-02' }] }, { cited: ['lp:2'] }), { people: [{ id: '2' }] });
   assert.deepEqual(lookOf({ budgets: [1], bills: [], news: [], facts: [] }, [], true), ['budget']);
   assert.deepEqual(lookOf({ budgets: [], bills: [], news: [], facts: [] }, [{ n: '林思銘' }], true), ['people']);
   assert.deepEqual(lookOf({ budgets: [], bills: [], news: [], facts: [] }, [], false), ['cases']);
