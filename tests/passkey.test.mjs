@@ -296,13 +296,15 @@ test('the pass: new ones are found by a peppered, slow id; old ones by their SHA
   assert.equal(t.store.has(`${WALLET_COLLECTION}/${sha}`), false);
   // Another secret, another id: the database alone finds nothing.
   assert.notEqual(await passKey({ ECO_TOKEN_SECRET: 'other' }, acct.passcode), id);
-  // An account from before: still signs in by its old id.
+  // An account from before: its pass still signs in, and the account moves to the new kind of id
+  // (eco.js upgradeId, the security audit 2026-12-01: the old id was crackable from a database copy).
   const old = 'ABCDEFGHJK';
   const oldId = createHash('sha256').update(old).digest('hex');
   t.store.set(`${WALLET_COLLECTION}/${oldId}`, t.store.get(`${WALLET_COLLECTION}/${id}`));
   const res = await t.post({ op: 'login', passcode: old, app: 'stock' });
   assert.equal(res.status, 200);
-  assert.equal(JSON.parse(atob(res.data.refresh.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).d, oldId);
+  assert.equal(JSON.parse(atob(res.data.refresh.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).d, await passKey(t.env, old));
+  assert.equal(t.store.has(`${WALLET_COLLECTION}/${oldId}`), false);
   assert.equal((await t.post({ op: 'login', passcode: 'ZZZZZZZZZZ', app: 'stock' })).status, 404);
 });
 
