@@ -902,8 +902,10 @@ async function ecoLogin(ctx) {
   if (hit) return hit;
   const passcode = cleanCode(body.passcode);
   if (!ECO_PASSCODE_PATTERN.test(passcode)) return deps.errorJson('INVALID_PASSCODE', 400, headers, request);
-  const docId = await passAccount(env, deps, passcode);
-  const res = docId && (await signIn(ctx, docId));
+  const found = await passAccountOf(env, deps, passcode);
+  // (An old kind of id moves to its new kind now, upgradeId; the device signed in there, seated: its sign-in is spent.)
+  const docId = found.old ? await upgradeId(ctx, found.id, found.key) : found.id;
+  const res = docId && (await signIn(ctx, docId, docId !== found.id ? { seat: true, from: found.id } : {}));
   return res || deps.errorJson('SYNC_PASSCODE_NOT_FOUND', 404, headers, request);
 }
 
@@ -1146,6 +1148,47 @@ async function copyOnce(env, deps, collection, from, to) {
   }
   return true;
 }
+// Everything under account `from` moved to `to` (a new pass, ecoRotate; an old kind of id given
+// its new kind as its pass signs in, upgradeId): each step can be done again, a copy never over
+// one already made. `wallet`: the account as taken (claimAccount). `mark`: who moves it (`sec.rot`
+// on the copy: nothing is pointed at `to`, or deleted, unless the copy there is this move's own).
+// `keepFresh`: the same pass goes on (an upgrade), so a pass still to be replaced stays so.
+async function moveAccount(ctx, { from, to, wallet, mark, keepFresh = false }) {
+  const { env, deps, secret } = ctx;
+  for (const { collection } of Object.values(ECO_APPS)) await copyOnce(env, deps, collection, from, to);
+  // (What's under way and the family's notebook: eco-now.)
+  for (const name of [...Object.keys(ECO_APPS), FAMILY_SHELF]) await copyOnce(env, deps, NOW_COLLECTION, shelfId(from, name), shelfId(to, name));
+  const inbox = {};
+  for (const [app, ids] of Object.entries(wallet.inbox || {}))
+    for (const id of ids) {
+      // (Named after the one it copies: asked again, the same copy.)
+      const next = `${to}-${app}-${String(id).slice(-8)}`;
+      if (await copyOnce(env, deps, INBOX_COLLECTION, id, next)) (inbox[app] ||= []).push(next);
+    }
+  // (Everything the owner set goes along: its level, priority and Orbit AI allowance. Only `fresh` (a new
+  // pass is no handed-over one), and the marks of this taking, stay behind.)
+  // (`rot`: whose move made it: only that ask is answered with its pass again.)
+  const { fresh, taken, by, rot, ...kept } = wallet.sec || {};
+  try {
+    await deps.fsWrite(env, WALLET_COLLECTION, to, JSON.stringify({ ...wallet, inbox, sec: { ...kept, ...(keepFresh && fresh ? { fresh } : {}), gen: gen(wallet), rot: mark }, live: null }), { exists: false });
+  } catch (error) {
+    if (!error.precondition) throw error;
+  }
+  // (Never anyone else's account: nothing is pointed at it, or deleted, unless it is this move's own.)
+  const made = await deps.fsGet(env, WALLET_COLLECTION, to);
+  if ((made.exists ? parseWallet(made.payload) : null)?.sec?.rot !== mark) throw new Error('move: the new id is taken');
+  // (The passkeys and the recovery email come along: they sign in to the new id.)
+  await pointPasskeys(env, deps, to, wallet);
+  await pointMail(env, deps, secret, to, wallet);
+  // What this Worker keeps under the account's id (worker.js moveRecords: Securities' order book and checked
+  // events, its notices, its Orbit AI count, its kept versions) is the new id's from now on.
+  await deps.moveRecords?.(env, from, to, deps.now(), { whole: true });
+  // (Every other device is signed out: only this one, `keep`, is sent its notices, as signout-all's.)
+  if (Array.isArray(ctx.body?.keep)) await deps.keepDevices?.(env, to, ctx.body.keep).catch(() => {});
+  await deleteAccount(env, deps, from);
+  // (After the old id's documents went, each kept as it goes: those too.)
+  await deps.moveKept?.(env, from, to);
+}
 async function ecoRotate(ctx) {
   const { env, headers, deps, request, secret } = ctx;
   const c = await sessionFor(ctx, { fresh: true });
@@ -1175,38 +1218,7 @@ async function ecoRotate(ctx) {
     }
   }
   const work = (async () => {
-    for (const { collection } of Object.values(ECO_APPS)) await copyOnce(env, deps, collection, c.d, docId);
-    // (What's under way and the family's notebook: eco-now.)
-    for (const name of [...Object.keys(ECO_APPS), FAMILY_SHELF]) await copyOnce(env, deps, NOW_COLLECTION, shelfId(c.d, name), shelfId(docId, name));
-    const inbox = {};
-    for (const [app, ids] of Object.entries(wallet.inbox || {}))
-      for (const id of ids) {
-        // (Named after the one it copies: asked again, the same copy.)
-        const next = `${docId}-${app}-${String(id).slice(-8)}`;
-        if (await copyOnce(env, deps, INBOX_COLLECTION, id, next)) (inbox[app] ||= []).push(next);
-      }
-    // (Everything the owner set goes along: its level, priority and Orbit AI allowance. Only `fresh`, and the marks of this taking, stay behind.)
-    // (`rot`: the session whose ask made it: only that ask is answered with its pass again.)
-    const { fresh, taken, by, rot, ...kept } = wallet.sec || {};
-    try {
-      await deps.fsWrite(env, WALLET_COLLECTION, docId, JSON.stringify({ ...wallet, inbox, sec: { ...kept, gen: gen(wallet), rot: c.s }, live: null }), { exists: false });
-    } catch (error) {
-      if (!error.precondition) throw error;
-    }
-    // (Never anyone else's account: nothing is pointed at it, or deleted, unless it is this ask's own.)
-    const made = await deps.fsGet(env, WALLET_COLLECTION, docId);
-    if ((made.exists ? parseWallet(made.payload) : null)?.sec?.rot !== c.s) throw new Error('rotate: the new pass is taken');
-    // (The passkeys and the recovery email come along: they sign in to the new pass.)
-    await pointPasskeys(env, deps, docId, wallet);
-    await pointMail(env, deps, secret, docId, wallet);
-    // What this Worker keeps under the account's id (worker.js moveRecords: Securities' order book and checked
-    // events, its notices, its Orbit AI count, its kept versions) is the new pass's from now on.
-    await deps.moveRecords?.(env, c.d, docId, deps.now(), { whole: true });
-    // (Every other device is signed out: only this one, `keep`, is sent its notices, as signout-all's.)
-    if (Array.isArray(ctx.body.keep)) await deps.keepDevices?.(env, docId, ctx.body.keep).catch(() => {});
-    await deleteAccount(env, deps, c.d);
-    // (After the old id's documents went, each kept as it goes: those too.)
-    await deps.moveKept?.(env, c.d, docId);
+    await moveAccount(ctx, { from: c.d, to: docId, wallet, mark: c.s });
     return signIn({ ...ctx, app: c.a }, docId, { passcode, from: c.d });
   })();
   ctx.waitUntil?.(work.catch(() => {}));
@@ -1662,10 +1674,45 @@ export async function passKey(env, passcode) {
 }
 // The account a pass opens ('' for none): the new kind of id, else the old.
 export async function passAccount(env, deps, passcode) {
+  return (await passAccountOf(env, deps, passcode)).id;
+}
+// …and whether it is still under the old kind (`old`, with `key` the new one it moves to: upgradeId).
+// (An upgrade stopped part way, the new one made and the old still there: the old, to go on with it.)
+async function passAccountOf(env, deps, passcode) {
   const key = await passKey(env, passcode);
-  if (key && (await deps.fsGet(env, WALLET_COLLECTION, key)).exists) return key;
   const old = await deps.sha256Hex(passcode);
-  return (await deps.fsGet(env, WALLET_COLLECTION, old)).exists ? old : '';
+  const wallet = async id => {
+    const d = await deps.fsGet(env, WALLET_COLLECTION, id);
+    return d.exists ? parseWallet(d.payload) || {} : null;
+  };
+  if (key && (await wallet(key))) return (await wallet(old))?.sec?.by === UPGRADE ? { id: old, old: true, key } : { id: key };
+  return (await wallet(old)) ? { id: old, old: Boolean(key), key } : { id: '' };
+}
+
+// An account still under the old kind of id (the pass's plain SHA-256, from before 2026-10-27): a copy
+// of the database alone was enough to try every pass against it (50 bits: about a day on one GPU) and,
+// with the pass found, open its locked data. As its pass signs in it moves to the new kind (passKey:
+// peppered by a Worker secret, slow), with everything it holds (moveAccount, as a new pass's); its
+// other devices sign in again once (the security audit, 2026-12-01). → the id to sign in to: the new
+// one, or the old one again when the move can't be made now.
+const UPGRADE = 'up';
+async function upgradeId(ctx, from, to) {
+  const { env, deps } = ctx;
+  const read = async id => {
+    const d = await deps.fsGet(env, WALLET_COLLECTION, id);
+    return d.exists ? parseWallet(d.payload) : null;
+  };
+  const held = await read(from);
+  if (!held) return (await read(to)) ? to : from;
+  // (Taken by an upgrade already, stopped part way or still running: gone on with; the pass typed proves it the owner's.)
+  let wallet = held.sec?.by === UPGRADE && held.sec?.taken ? held : await claimAccount(env, deps, from, gen(held), UPGRADE);
+  if (!wallet) {
+    const again = await read(from);
+    wallet = again?.sec?.by === UPGRADE ? again : null;
+  }
+  if (!wallet) return from;
+  await moveAccount(ctx, { from, to, wallet, mark: UPGRADE, keepFresh: true });
+  return to;
 }
 
 // A pass the owner issues (admin 發 Pass, eco-admin.js issue): a new account,
