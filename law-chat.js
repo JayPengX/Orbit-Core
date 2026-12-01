@@ -90,8 +90,8 @@ export function readChat(body) {
 const strings = { type: 'array', items: { type: 'string' } };
 const PLAN = {
   type: 'object',
-  properties: { laws: strings, terms: strings, arts: { type: 'array', items: { type: 'object', properties: { law: { type: 'string' }, key: { type: 'string' } }, required: ['law', 'key'] } } },
-  required: ['laws', 'terms', 'arts']
+  properties: { laws: strings, terms: strings, arts: { type: 'array', items: { type: 'object', properties: { law: { type: 'string' }, key: { type: 'string' } }, required: ['law', 'key'] } }, mine: { type: 'boolean' } },
+  required: ['laws', 'terms', 'arts', 'mine']
 };
 
 // The conversation as the prompts quote it: each turn cut to `max`, its
@@ -116,7 +116,8 @@ ${chat.q}
 
 - laws: up to 5 names of Taiwan's laws or regulations most likely to answer it, by their official names in Traditional Chinese (e.g. 民法, 勞動基準法, 道路交通管理處罰條例).
 - terms: up to 8 search keywords of 2 to 6 Chinese characters each, in the law's own wording (e.g. 押金, 租賃, 返還, 資遣費), not the reader's everyday words.
-- arts: up to 8 articles you expect to answer it, as { law: its name, key: the article number, e.g. "421" or "15-1" for 第15條之1 }. These are guesses; they're checked.`;
+- arts: up to 8 articles you expect to answer it, as { law: its name, key: the article number, e.g. "421" or "15-1" for 第15條之1 }. These are guesses; they're checked.
+- mine: true only when they ask about what they follow or saved in the app (their followed legislators, bills or laws, their bookmarks: 「我追蹤的立委投了什麼票」, 「我收藏的法案有進度嗎」). A story about their own life (「我的同學把我的影片傳出去」) is false.`;
 }
 
 // The plan, checked: names and terms trimmed, terms 2 to 6 characters.
@@ -130,7 +131,9 @@ export function readPlan(raw) {
     .map(a => ({ law: typeof a?.law === 'string' ? a.law.trim() : '', key: citeKey(a?.key) }))
     .filter(a => a.law && ART.test(a.key))
     .slice(0, 8);
-  return { laws, terms, arts };
+  // (Whether it's about what they follow: the plan's call, not a word in it; Jay 12-01, 「我的」 in a story
+  // brought the followed legislators' votes into a 刑法 answer.)
+  return { laws, terms, arts, mine: raw?.mine === true };
 }
 
 // ---- 2. Find ---------------------------------------------------------------------
@@ -541,7 +544,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     side.catch(() => {});
     groundP.catch(() => {});
     namesP.catch(() => {});
-    const planKey = `law:plan:v1:${await sha256Hex([askKey(chat.q), pin, chat.lang].join('|'))}`;
+    const planKey = `law:plan:v2:${await sha256Hex([askKey(chat.q), pin, chat.lang].join('|'))}`;
     let plan = first && !ms ? await kept(env, planKey) : null;
     // (The names only quote earlier turns' cites: a first question's plan doesn't wait for them.)
     let names = chat.history.some(t => t.cites.length) ? await namesP : new Map();
@@ -579,7 +582,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     const gists = env.RATE_LIMIT_KV || env.DATA ? { get: jid => kept(env, `law:jd:v1:${jid}`), put: (jid, t) => keep(env, ctx, `law:jd:v1:${jid}`, t, 90 * 86_400) } : null;
     // (The councils and 代表會 a question names: law-local.js, alongside.)
     const [more, local] = await Promise.all([
-      moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: chat.mine, items, today: day, cities: chat.city, fetcher, gists }),
+      moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: plan.mine ? chat.mine : null, items, today: day, cities: chat.city, fetcher, gists }),
       localFor(asked, { terms: plan.terms, cities: chat.city }).catch(() => null)
     ]);
     mark('more');

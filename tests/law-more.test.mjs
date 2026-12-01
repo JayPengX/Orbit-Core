@@ -1,7 +1,7 @@
 // What /law-chat finds besides the articles: judgments, 釋字, 行政規則, legislators, votes, meetings, the reader's own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { voteTopic, matchRulings, matchCons, judgmentGist, readMine, asksMine, matchVotes, lawNamed, matchMeets, matchRules, caseLabel, ruleTitle, vendorHits, vendorText, localRows, citiesIn } from '../law-more.js';
+import { voteTopic, matchRulings, matchCons, judgmentGist, readMine, matchVotes, lawNamed, matchMeets, matchRules, caseLabel, ruleTitle, vendorHits, vendorText, localRows, citiesIn } from '../law-more.js';
 
 test('judgments: 3 for each article found they cite, the 案由 sharing the question; 3 at least, newer first', () => {
   const rows = [['TPSV,114,台上,1,20250101,1', '2025-01-01', '請求返還押金', ['B0000001:456']], ['TPSV,114,台上,2,20260101,1', '2026-01-01', '請求返還押金', ['B0000001:456']], ['TPSM,115,台上,3,20260101,1', '2026-01-01', '加重詐欺', ['C0000001:339']], ['bad', '', '押金', []]];
@@ -28,11 +28,6 @@ test('a judgment page read in brief: 主文, then the reasons', () => {
 test('the reader\'s own: checked, capped, used only when asked about', () => {
   assert.deepEqual(readMine({ laws: ['B0000001', 'x'], items: ['11:01126'], people: [1261], marks: ['B0000001:184'] }), { laws: ['B0000001'], items: ['11:01126'], people: ['1261'], marks: ['B0000001:184'] });
   assert.equal(readMine({ laws: 'B0000001' }), 'mine');
-  assert.ok(asksMine('我追蹤的法案有進度嗎'));
-  assert.ok(!asksMine('押金怎麼辦'));
-  // (A story told with 我的 isn't about what's followed: Jay 12-01, a 刑法 question got the followed legislators' votes.)
-  assert.ok(!asksMine('我的同學把我的影片傳到班級群組，可是沒有積極同意吧'));
-  assert.ok(asksMine('我的立委最近投了什麼票'));
 });
 
 test('votes: a law found first; a named legislator\'s newest; none without vote words or names', () => {
