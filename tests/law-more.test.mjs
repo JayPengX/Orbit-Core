@@ -30,6 +30,9 @@ test('the reader\'s own: checked, capped, used only when asked about', () => {
   assert.equal(readMine({ laws: 'B0000001' }), 'mine');
   assert.ok(asksMine('我追蹤的法案有進度嗎'));
   assert.ok(!asksMine('押金怎麼辦'));
+  // (A story told with 我的 isn't about what's followed: Jay 12-01, a 刑法 question got the followed legislators' votes.)
+  assert.ok(!asksMine('我的同學把我的影片傳到班級群組，可是沒有積極同意吧'));
+  assert.ok(asksMine('我的立委最近投了什麼票'));
 });
 
 test('votes: a law found first; a named legislator\'s newest; none without vote words or names', () => {

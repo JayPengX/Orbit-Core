@@ -169,7 +169,9 @@ test('no Pass of Orbit Law\'s is a 401 {error:"pass"}, before anything is read o
 test('the chat is checked before anything is read', async () => {
   const ok = { ...Q, history: [{ role: 'user', text: 'a' }, { role: 'model', text: 'b', cites: ['B0000001:456'] }], pin: [{ p: 'B0000001', arts: ['456'] }] };
   assert.equal(typeof readChat(ok), 'object');
-  for (const bad of [{ ...Q, q: '' }, { ...Q, q: 'x'.repeat(501) }, { ...Q, lang: 'jp' }, { ...Q, history: Array(17).fill({ role: 'user', text: 'a' }) }, { ...Q, history: [{ role: 'system', text: 'a' }] }, { ...Q, history: [{ role: 'user', text: 'x'.repeat(1501) }] }, { ...Q, history: [{ role: 'model', text: 'a', cites: ['x'.repeat(61)] }] }, { ...Q, mine: { laws: 'B0000001' } }, { ...Q, mine: 3 }, { ...Q, pin: [{ p: 'B0000001', arts: ['456'] }, { p: 'B0000001', arts: ['1'] }, { p: 'B0000001', arts: ['2'] }] }, { ...Q, pin: [{ p: 'B0000001', arts: Array.from({ length: 9 }, (_, i) => String(i + 1)) }] }]) {
+  // (A long story whole: 500 cut Jay's off, 12-01.)
+  assert.equal(typeof readChat({ ...Q, q: '我'.repeat(1800) }), 'object');
+  for (const bad of [{ ...Q, q: '' }, { ...Q, q: 'x'.repeat(2001) }, { ...Q, lang: 'jp' }, { ...Q, history: Array(17).fill({ role: 'user', text: 'a' }) }, { ...Q, history: [{ role: 'system', text: 'a' }] }, { ...Q, history: [{ role: 'user', text: 'x'.repeat(2001) }] }, { ...Q, history: [{ role: 'model', text: 'a', cites: ['x'.repeat(61)] }] }, { ...Q, mine: { laws: 'B0000001' } }, { ...Q, mine: 3 }, { ...Q, pin: [{ p: 'B0000001', arts: ['456'] }, { p: 'B0000001', arts: ['1'] }, { p: 'B0000001', arts: ['2'] }] }, { ...Q, pin: [{ p: 'B0000001', arts: Array.from({ length: 9 }, (_, i) => String(i + 1)) }] }]) {
     assert.equal(typeof readChat(bad), 'string', JSON.stringify(bad).slice(0, 80));
   }
   const before = [reads.length, gemini.length];
