@@ -2519,6 +2519,23 @@ function makeSession(app, { lang, heartbeat }) {
     }
   }
 
+  // An ask only the account's owner may make (a new pass, a passkey taken off, the recovery email:
+  // eco.js proven). Refused for want of proof, the person proves it (proveYou: Face ID on a passkey of
+  // the account, else the pass, a form password managers fill) and it is asked again; twice at most.
+  async function proved(run) {
+    let extra = {};
+    for (let i = 0; ; i++) {
+      try {
+        return await withToken(qt => run(qt, extra));
+      } catch (error) {
+        if (error?.code !== 'ECO_PROOF_NEEDED' || i >= 2) throw error;
+        const p = await proveYou(s, { wrong: Boolean(extra.passcode) });
+        if (!p) throw error;
+        extra = p.passcode ? { passcode: p.passcode } : {};
+      }
+    }
+  }
+
   s.login = login;
   s.create = create;
   // The vault: the pass as typed (vaultPass's answer), whether this device's data is locked.
@@ -2546,7 +2563,7 @@ function makeSession(app, { lang, heartbeat }) {
         error.code = 'ECO_VAULT_LOCKED';
         throw error;
       }
-      return withToken(qt => call('POST', '', { op: 'rotate', qt, keep: pushEndpoints() })).then(async res => {
+      return proved((qt, x) => call('POST', '', { op: 'rotate', qt, keep: pushEndpoints(), ...x })).then(async res => {
         absorb(res);
         if (res?.passcode) await vaultPass(res.passcode);
         return full ? res : res.passcode;
@@ -2558,15 +2575,18 @@ function makeSession(app, { lang, heartbeat }) {
   // challenge first (fetched ahead of the tap), then the key's answer.
   s.passkeyBegin = () => call('POST', '', { op: 'passkey-begin' });
   s.passkeyLogin = (challenge, credential) => signIn({ op: 'passkey-login', challenge, credential });
-  s.passkeyAddBegin = () => withToken(qt => call('POST', '', { op: 'passkey-add-begin', qt }));
+  // (`x`: { passcode }, the owner's proof typed for it; the reply's `proven` says whether a key made now is kept.)
+  s.passkeyAddBegin = (x = {}) => withToken(qt => call('POST', '', { op: 'passkey-add-begin', qt, ...x }));
   s.passkeyAdd = (challenge, credential) => withToken(qt => call('POST', '', { op: 'passkey-add', qt, challenge, credential, device: deviceName() })).then(absorb);
-  s.passkeyRemove = id => withToken(qt => call('POST', '', { op: 'passkey-remove', qt, id })).then(absorb);
+  s.passkeyRemove = id => proved((qt, x) => call('POST', '', { op: 'passkey-remove', qt, id, ...x })).then(absorb);
+  // The owner proven by a passkey of the account (eco.js proven): this session given back proven.
+  s.passkeyProve = (challenge, credential) => withToken(qt => call('POST', '', { op: 'passkey-prove', qt, challenge, credential })).then(absorb);
   // The recovery email (pass-mail.mjs's screens; the Worker's pass-mail.js):
   // a code mailed to link it, and one to sign in by it when the pass is lost
   // (a fresh session: a new pass next, freshGate).
-  s.mailBegin = addr => withToken(qt => call('POST', '', { op: 'mail-begin', qt, addr, lang: s.lang }));
+  s.mailBegin = addr => proved((qt, x) => call('POST', '', { op: 'mail-begin', qt, addr, lang: s.lang, ...x }));
   s.mailConfirm = code => withToken(qt => call('POST', '', { op: 'mail-confirm', qt, code, lang: s.lang })).then(absorb);
-  s.mailRemove = () => withToken(qt => call('POST', '', { op: 'mail-remove', qt, lang: s.lang })).then(absorb);
+  s.mailRemove = () => proved((qt, x) => call('POST', '', { op: 'mail-remove', qt, lang: s.lang, ...x })).then(absorb);
   s.mailRecoverBegin = addr => call('POST', '', { op: 'mail-recover-begin', addr, lang: s.lang });
   // (Signed in by the recovery email: the data's key handed back to this
   // device, once, so the new pass made next locks it again and nothing is
@@ -3003,6 +3023,8 @@ const ERR = {
   ECO_MAIL_OFF: ['現在無法寄信，請稍後再試。', 'Email can’t be sent right now. Please try again later.'],
   INVALID_PASSCODE: ['請輸入 10 碼通行碼（例如 ABCDE-23456）或 8 碼裝置代碼。', 'Enter your 10-character pass (like ABCDE-23456) or an 8-character device code.'],
   ECO_DATA_CHANGED: ['另一台裝置剛改過，請再試一次。', 'Another device just changed this. Please try again.'],
+  ECO_PROOF_NEEDED: ['要先確認是你，才能做這項變更。', 'Confirm it’s you first to make this change.'],
+  ECO_PASSKEY_OTHER: ['這個通行密鑰是另一個 Orbit Pass 的。', 'That passkey is another Orbit Pass’s.'],
   OFFLINE: ['沒有網路連線，連上後會再試一次。', 'No connection. It tries again once you’re online.']
 };
 // Only a call that got no answer is the connection's fault: one Orbit
@@ -3773,6 +3795,78 @@ export function openMail(s) {
 
 // A challenge to make a passkey, asked for ahead of the tap (Safari takes
 // the request only during it): { get(), fresh() }.
+// The owner proven again (eco.js proven: a new pass, a passkey, the recovery email; the security
+// audit, 2026-12-01): Face ID on a passkey of the account where this browser can, or the pass, in a
+// form password managers fill. One tap each, never on its own: only from the person's own ask.
+// → { passkey: true } (the session given back proven), { passcode } (sent with the ask), or null (left).
+export function proveYou(s, { wrong = false } = {}) {
+  const en = s.lang === 'en';
+  const T = (zh, e) => (en ? e : zh);
+  const keys = passkeyHere() && passkeysOf(s).length > 0;
+  // (The passkey's challenge asked for now: Safari takes the request only in the tap.)
+  const pre = keys ? s.passkeyBegin().catch(() => null) : null;
+  return new Promise(resolve => {
+    const dialog = node('dialog', { class: 'q-ask pro', 'aria-labelledby': 'q-prove-title' });
+    let done = false;
+    const finish = value => {
+      if (done) return;
+      done = true;
+      dialog.classList.add('out');
+      setTimeout(() => {
+        dialog.close();
+        dialog.remove();
+      }, 140);
+      resolve(value);
+    };
+    const error = node('p', { class: 'q-gate-error', role: 'alert', text: wrong ? T('通行碼不對，請再試一次。', 'That pass isn’t right. Try again.') : '' });
+    const input = passInput(BRAND.pass, { save: 'current-password' });
+    const form = node('form', { class: 'q-prove-form', method: 'post', action: '#', onsubmit: event => {
+      event.preventDefault();
+      const code = typedPass(input.value);
+      if (code.length !== 10) return void (error.textContent = T('請輸入 10 碼通行碼。', 'Enter your 10-character pass.'));
+      finish({ passcode: code });
+    } }, [passUser(), input, node('button', { class: 'q-btn primary block', type: 'submit', text: T('確認', 'Confirm') })]);
+    const viaKey = keys
+      ? node('button', {
+          class: 'q-btn block',
+          type: 'button',
+          text: T('用通行密鑰確認', 'Confirm with a passkey'),
+          onclick: async event => {
+            const b = event.currentTarget;
+            b.disabled = true;
+            error.textContent = '';
+            try {
+              const begin = await pre;
+              if (!begin?.challenge) throw Object.assign(new Error('expired'), { code: 'ECO_PASSKEY_EXPIRED' });
+              await s.passkeyProve(begin.challenge, await usePasskey(begin.challenge));
+              finish({ passkey: true });
+            } catch (e) {
+              b.disabled = false;
+              if (!cancelled(e)) error.textContent = errorText(e, s.lang);
+            }
+          }
+        })
+      : null;
+    dialog.append(
+      ...[
+        node('div', { class: 'q-ask-icon q-tile', 'aria-hidden': 'true', html: icons.lock || icons.key || '', style: '--t:var(--q-blue)' }),
+        node('h2', { id: 'q-prove-title', class: 'q-ask-title', text: T('確認是你', 'Confirm it’s you') }),
+        node('p', { class: 'q-ask-body', text: T('這項變更只有本人能做。', 'Only you can make this change.') }),
+        viaKey,
+        form,
+        error,
+        node('div', { class: 'q-ask-actions' }, [node('button', { class: 'q-btn', type: 'button', text: T('取消', 'Cancel'), onclick: () => finish(null) })])
+      ].filter(Boolean)
+    );
+    dialog.addEventListener('cancel', event => (event.preventDefault(), finish(null)));
+    document.body.append(dialog);
+    try {
+      dialog.showModal();
+    } catch {
+      dialog.setAttribute('open', '');
+    }
+  });
+}
 function addChallenge(s) {
   let begin = null;
   let asking = null;
@@ -3791,7 +3885,17 @@ function addChallenge(s) {
 // sheet (Face ID, Windows Hello, a phone by QR…). true once added; false if
 // the person closed the sheet.
 async function addPasskey(s, ch) {
-  const begin = ch.fresh() || (await ch.get());
+  let begin = ch.fresh() || (await ch.get());
+  // (The owner not proven lately, eco.js proven: proven first; then Safari makes the key only in a tap,
+  // so one more, on 加入.)
+  if (begin?.proven === false) {
+    const T = (zh, e) => (s.lang === 'en' ? e : zh);
+    const p = await proveYou(s);
+    if (!p) return false;
+    begin = await s.passkeyAddBegin(p.passcode ? { passcode: p.passcode } : {});
+    if (!begin?.proven) throw Object.assign(new Error('proof'), { code: 'ECO_PROOF_NEEDED' });
+    if (!(await ask({ lang: s.lang, icon: 'key', tint: 'var(--q-blue)', title: T('加入通行密鑰', 'Add a passkey'), body: T('下次用它登入，免輸入通行碼。', 'Next time, sign in with it.'), ok: T('加入', 'Add') }))) return false;
+  }
   try {
     const cred = await makePasskey(begin);
     await s.passkeyAdd(begin.challenge, cred);

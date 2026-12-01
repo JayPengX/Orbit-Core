@@ -3523,6 +3523,26 @@ dialog.q-moved::backdrop {
   height: 20px;
   flex: none;
 }
+/* The owner proven again (kit proveYou): a passkey, else the pass, at the dialog's own width. */
+.q-ask > .q-btn.block,
+.q-prove-form {
+  width: 100%;
+  margin-top: 14px;
+}
+.q-prove-form {
+  display: grid;
+  gap: 10px;
+}
+.q-prove-form .q-pass-input {
+  font-size: 18px;
+}
+.q-ask > .q-btn.block {
+  min-height: 48px;
+  color: var(--q-label);
+}
+.q-ask > .q-gate-error:not(:empty) {
+  margin-top: 8px;
+}
 .q-gate-error {
   min-height: 1em;
   margin: 0;

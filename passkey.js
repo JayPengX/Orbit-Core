@@ -17,13 +17,16 @@
 //   POST /eco { op: 'passkey-login', challenge, credential, app }   signed in
 //   POST /eco { op: 'passkey-add-begin', qt }               a challenge to make one
 //   POST /eco { op: 'passkey-add', qt, challenge, credential, device }
-//   POST /eco { op: 'passkey-remove', qt, id }
+//   POST /eco { op: 'passkey-remove', qt, id, passcode? }
+//   POST /eco { op: 'passkey-prove', qt, challenge, credential }  the owner proven again (eco.js PROOF_MS)
+// Adding (passkey-add) and removing a passkey are the owner's alone (eco.js proven): a sign-in within
+// PROOF_MS, the pass typed with the ask, or a passkey of the account used for it (passkey-prove).
 //
 // Challenges are sealed (orbit-token.js seal): nothing is stored until a
 // passkey is made or used.
 
 import { verifyRegistration, verifyAssertion, b64url, PROVIDERS } from './webauthn.js';
-import { WALLET_COLLECTION, parseWallet, publicWallet, poolBalance, gen, updateWallet, signIn, ECO_LIMITS } from './eco.js';
+import { WALLET_COLLECTION, parseWallet, publicWallet, poolBalance, gen, updateWallet, signIn, ECO_LIMITS, proven, proofNeeded, reissue } from './eco.js';
 import { seal, unseal, readToken, sessionLimited } from './orbit-token.js';
 import { DOMAIN } from './kit/domain.mjs';
 
@@ -71,16 +74,36 @@ export async function passkeyBegin(ctx) {
 }
 
 export async function passkeyLogin(ctx) {
+  const used = await passkeyUsed(ctx);
+  if (used.refused) return used.refused;
+  // (A passkey is a credential: the account proven by it, eco.js PROOF_MS.)
+  const res = await signIn(ctx, used.docId, { proof: ctx.deps.now() });
+  return res || bad(ctx, 'ECO_PASSKEY_UNKNOWN', 404);
+}
+
+// A signed-in device's owner proven again by a passkey of its own account (never another's: no
+// account changes here): its session given back with the proof's time (eco.js PROOF_MS).
+export async function passkeyProve(ctx) {
+  const s = await session(ctx);
+  if (!s) return bad(ctx, 'ECO_TOKEN_INVALID', 401);
+  const used = await passkeyUsed(ctx);
+  if (used.refused) return used.refused;
+  if (used.docId !== s.c.d) return bad(ctx, 'ECO_PASSKEY_OTHER', 403);
+  return ctx.deps.json(await reissue(ctx, s.c, { pt: ctx.deps.now() }), 200, ctx.headers);
+}
+
+// The passkey a sign-in or a proof used, checked: → { docId } or { refused }.
+async function passkeyUsed(ctx) {
   const { env, deps, body, secret } = ctx;
   const hit = await deps.rateLimitResponse(env, ctx.ip, 'eco:login', ECO_LIMITS.login, ctx.headers, ctx.request);
-  if (hit) return hit;
+  if (hit) return { refused: hit };
   const now = deps.now();
   const challenge = str(body.challenge, 512);
   const sealed = await unseal(secret, challenge);
-  if (sealed?.k !== 'pki' || !(sealed.e > now)) return bad(ctx, 'ECO_PASSKEY_EXPIRED', 410);
+  if (sealed?.k !== 'pki' || !(sealed.e > now)) return { refused: bad(ctx, 'ECO_PASSKEY_EXPIRED', 410) };
   const cred = body.credential || {};
   const id = str(cred.id, 1400);
-  if (!id) return bad(ctx, 'ECO_PASSKEY_INVALID');
+  if (!id) return { refused: bad(ctx, 'ECO_PASSKEY_INVALID') };
   const found = await deps.fsGet(env, PASSKEY_COLLECTION, await indexId(deps, id));
   let docId = '';
   try {
@@ -90,19 +113,18 @@ export async function passkeyLogin(ctx) {
   const wallet = doc.exists ? parseWallet(doc.payload) : null;
   const key = keysOf(wallet).find(k => k.id === id);
   // (Removed here, or its account gone: the kit tells the browser to forget it.)
-  if (!key) return bad(ctx, 'ECO_PASSKEY_UNKNOWN', 404);
+  if (!key) return { refused: bad(ctx, 'ECO_PASSKEY_UNKNOWN', 404) };
   let used;
   try {
     used = await verifyAssertion({ clientDataJSON: str(cred.clientDataJSON, 6000), authenticatorData: str(cred.authenticatorData, 6000), signature: str(cred.signature, 1200) }, { challenge, origins: rpOf(env), key });
   } catch {
-    return bad(ctx, 'ECO_PASSKEY_INVALID', 401);
+    return { refused: bad(ctx, 'ECO_PASSKEY_INVALID', 401) };
   }
   // A counter that went back: a copy of a key that should have none (a
   // synced passkey counts nothing, 0 every time).
-  if ((key.n || used.signCount) && used.signCount <= (key.n || 0)) return bad(ctx, 'ECO_PASSKEY_INVALID', 401);
+  if ((key.n || used.signCount) && used.signCount <= (key.n || 0)) return { refused: bad(ctx, 'ECO_PASSKEY_INVALID', 401) };
   await updateWallet(env, deps, docId, w => ({ ...w, passkeys: { ...w.passkeys, keys: keysOf(w).map(k => (k.id === id ? { ...k, n: used.signCount, used: now, bs: used.bs } : k)) } }));
-  const res = await signIn(ctx, docId);
-  return res || bad(ctx, 'ECO_PASSKEY_UNKNOWN', 404);
+  return { docId };
 }
 
 // A challenge to make a passkey for the signed-in account, with what the
@@ -116,10 +138,13 @@ export async function passkeyAddBegin(ctx) {
   if (keys.length >= PASSKEY_MAX) return bad(ctx, 'ECO_PASSKEY_FULL', 409);
   const user = s.wallet.passkeys?.user || b64url(crypto.getRandomValues(new Uint8Array(16)));
   const exp = deps.now() + PASSKEY_MS;
-  const challenge = await seal(secret, { k: 'pka', d: s.c.d, g: s.c.g, u: user, e: exp });
+  // (`p`: the owner proven as it's asked for, eco.js proven; never refused here, so the kit's challenge
+  // fetched ahead stays quiet, `proven: false` telling it to ask for the proof on the person's tap.)
+  const p = await proven(ctx, s.c);
+  const challenge = await seal(secret, { k: 'pka', d: s.c.d, g: s.c.g, u: user, e: exp, ...(p ? { p: 1 } : {}) });
   // (The account number as the Pass card shows it: its first 6.)
   const name = `Orbit Pass ${s.c.d.slice(0, 6).toUpperCase()}`;
-  return deps.json({ challenge, exp, user: { id: user, name, displayName: name }, exclude: keys.map(k => k.id) }, 200, ctx.headers);
+  return deps.json({ challenge, exp, proven: p, user: { id: user, name, displayName: name }, exclude: keys.map(k => k.id) }, 200, ctx.headers);
 }
 
 export async function passkeyAdd(ctx) {
@@ -131,6 +156,7 @@ export async function passkeyAdd(ctx) {
   const challenge = str(body.challenge, 512);
   const sealed = await unseal(secret, challenge);
   if (sealed?.k !== 'pka' || sealed.d !== s.c.d || sealed.g !== s.c.g || !(sealed.e > now)) return bad(ctx, 'ECO_PASSKEY_EXPIRED', 410);
+  if (!sealed.p && !(await proven(ctx, s.c))) return proofNeeded(ctx);
   const cred = body.credential || {};
   let made;
   try {
@@ -172,6 +198,7 @@ export async function passkeyRemove(ctx) {
   if (!s) return bad(ctx, 'ECO_TOKEN_INVALID', 401);
   const id = str(body.id, 1400);
   if (!id) return bad(ctx, 'ECO_PASSKEY_UNKNOWN', 404);
+  if (!(await proven(ctx, s.c))) return proofNeeded(ctx);
   const result = await removePasskey(env, deps, s.c.d, id);
   return result ? walletReply(ctx, result) : bad(ctx, 'ECO_SIGNED_OUT', 401);
 }

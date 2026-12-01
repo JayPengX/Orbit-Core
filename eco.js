@@ -63,7 +63,7 @@ import { storeReady, stamp } from './doc-store.js';
 import { tokenSecret, signToken, readToken, seal, unseal, sessionLimited, SESSION_MS, REFRESH_MS, HANDOFF_MS } from './orbit-token.js';
 import { admit, seenNow, limitOf, fullBody, doorShut } from './door.js';
 import { handleAdmin, readDev } from './eco-admin.js';
-import { passkeyBegin, passkeyLogin, passkeyAddBegin, passkeyAdd, passkeyRemove, passkeySummary, pointPasskeys, dropIndex, passkeyIds } from './passkey.js';
+import { passkeyBegin, passkeyLogin, passkeyAddBegin, passkeyAdd, passkeyRemove, passkeyProve, passkeySummary, pointPasskeys, dropIndex, passkeyIds } from './passkey.js';
 import { mailBegin, mailConfirm, mailRemove, mailRecoverBegin, mailRecover, signupMailBegin, signupMailProve, mailSummary, mailOf, pointMail, dropMailIndex, mailReady, claimMail } from './pass-mail.js';
 import { privacyDo } from './privacy-mail.js';
 import { PAY_WEEK, weekStart, mondayId, reliefCheck, reliefEntry } from './kit/pay.mjs';
@@ -523,6 +523,7 @@ const OPS = {
   'passkey-add-begin': passkeyAddBegin,
   'passkey-add': passkeyAdd,
   'passkey-remove': passkeyRemove,
+  'passkey-prove': passkeyProve,
   'mail-begin': mailBegin,
   'mail-confirm': mailConfirm,
   'mail-remove': mailRemove,
@@ -677,6 +678,9 @@ export async function handleEcoRequest(request, env, headers, ip, deps, waitUnti
       if (result && inboxId.startsWith(`${docId}-`)) await deps.fsDelete(env, INBOX_COLLECTION, inboxId);
       return json({ deleted: true }, 200, headers);
     }
+    // (The account, or an app's data, gone: the owner only, PROOF_MS. Nothing of Orbit's asks it with a session:
+    // privacy@'s link deletes an account.)
+    if (!(await proven({ env, deps, headers, request, ip, body }, claims))) return proofNeeded({ deps, headers });
     if (app) {
       await deps.fsDelete(env, ECO_APPS[app].collection, docId);
       return json({ deleted: true }, 200, headers);
@@ -718,7 +722,8 @@ async function readInbox(env, deps, wallet, app) {
 // reads a session ('ses') turns it away by itself; only `rotate`, which
 // replaces the pass, takes it.)
 // (`p`: a priority pass, door.js: no per-session limits, never turned away.)
-const sessionToken = (secret, c, now) => signToken(secret, { k: c.f ? 'new' : 'ses', d: c.d, a: c.a, s: c.s, g: c.g, e: now + SESSION_MS, ...(c.p ? { p: 1 } : {}) });
+// (`pt`: when this device last proved the account its own, PROOF_MS.)
+const sessionToken = (secret, c, now) => signToken(secret, { k: c.f ? 'new' : 'ses', d: c.d, a: c.a, s: c.s, g: c.g, e: now + SESSION_MS, ...(c.p ? { p: 1 } : {}), ...(c.pt ? { pt: c.pt } : {}) });
 export const priorityPass = w => Boolean(w?.sec?.priority);
 
 // ---- Levels: what a pass may spend (Jay 2026-11-14) -------------------------------
@@ -770,7 +775,34 @@ async function doorFor(ctx, id, wallet, { seat = false, from = '' } = {}) {
 export const unusedPass = w => !gen(w) && !w.entries?.length && !Object.keys(w.apps || {}).length && !w.passkeys?.keys?.length && !w.mail && !w.merged;
 export const freshPass = w => Boolean(w?.sec?.fresh);
 const markFresh = w => (freshPass(w) || !unusedPass(w) ? w : { ...w, sec: { ...(w.sec || {}), fresh: true } });
-const refreshToken = (secret, c, now) => signToken(secret, { k: 'ref', d: c.d, s: c.s, g: c.g, e: now + REFRESH_MS });
+const refreshToken = (secret, c, now) => signToken(secret, { k: 'ref', d: c.d, s: c.s, g: c.g, e: now + REFRESH_MS, ...(c.pt ? { pt: c.pt } : {}) });
+
+// ---- Proof: what only the account's owner may change ---------------------------------
+//
+// A new pass, a passkey added or taken off, the recovery email set, changed or removed, the
+// account or an app's data deleted: each stays with the account (a passkey and the email even
+// through 更換通行碼), so each needs the owner, not just a signed-in device (the security audit,
+// 2026-12-01: a session's token, 20 minutes in a stranger's hands, could make the pass theirs and
+// lock the owner out for good). Proof is a sign-in by a credential within PROOF_MS (the pass, a
+// passkey, a code mailed: the token's `pt`, carried by its device's refreshes), or the pass typed
+// with the ask, or a passkey used for it (passkey.js passkeyProve). Else ECO_PROOF_NEEDED, and the
+// kit asks (Face ID on a passkey of the account, else the pass), then asks again.
+export const PROOF_MS = 15 * 60_000;
+export async function proven(ctx, c) {
+  if (c?.pt && ctx.deps.now() - c.pt < PROOF_MS) return true;
+  const code = cleanCode(ctx.body?.passcode);
+  if (!ECO_PASSCODE_PATTERN.test(code)) return false;
+  // (A pass tried counts as a sign-in's try: ECO_LIMITS.login an hour an address.)
+  if (await limited(ctx, 'login')) return false;
+  return (await passAccount(ctx.env, ctx.deps, code)) === c.d;
+}
+// The session `c` and its device's refresh given again with `change` (passkey.js passkeyProve: the proof's time).
+export async function reissue(ctx, c, change) {
+  const next = { ...c, ...change };
+  const now = ctx.deps.now();
+  return { token: await sessionToken(ctx.secret, next, now), refresh: await refreshToken(ctx.secret, next, now) };
+}
+export const proofNeeded = ctx => ctx.deps.json({ error: { code: 'ECO_PROOF_NEEDED', message: 'ECO_PROOF_NEEDED' } }, 403, ctx.headers);
 
 // ---- Sessions -------------------------------------------------------------------
 
@@ -783,7 +815,9 @@ const refreshToken = (secret, c, now) => signToken(secret, { k: 'ref', d: c.d, s
 // code, a device code), as a pass made or renamed by this very request
 // (`passcode`) is: seated whatever the room (door.js ask). `from`: the id the
 // account had until now (rotate), whose seat this is.
-export async function signIn(ctx, docId, { passcode = null, fresh = false, seat = false, from = '' } = {}) {
+// `proof`: when the account was last proven by this sign-in's way in (PROOF_MS): now for a credential
+// (the pass, a passkey, a mailed code), the proof carried for a device code or a link of the account's own.
+export async function signIn(ctx, docId, { passcode = null, fresh = false, seat = false, from = '', proof = 0 } = {}) {
   const { env, headers, deps, secret, body, app } = ctx;
   if (!ECO_APPS[app]) return deps.errorJson('ECO_UNKNOWN_APP', 400, headers, ctx.request);
   const now = deps.now();
@@ -800,7 +834,7 @@ export async function signIn(ctx, docId, { passcode = null, fresh = false, seat 
   // on a pass never used marks it fresh before the app's use is noted.)
   const result = await updateWallet(env, deps, docId, w => goLive(touchApp(mergeWallet(passcode ? w : markFresh(w), { entries: paydayEntries(w, now) }), app, now), app, sid, now));
   if (!result) return null;
-  const c = { d: docId, s: sid, a: app, g: gen(result.wallet), f: fresh || freshPass(result.wallet), p: priorityPass(result.wallet) };
+  const c = { d: docId, s: sid, a: app, g: gen(result.wallet), f: fresh || freshPass(result.wallet), p: priorityPass(result.wallet), pt: proof || (passcode ? now : 0) };
   const out = await sessionReply(env, deps, secret, result, c, now, { app: c.f ? '' : app, inbox: !c.f && body.inbox, shelves: {} });
   out.refresh = await refreshToken(secret, c, now);
   if (passcode) out.passcode = passcode;
@@ -906,7 +940,7 @@ async function ecoLogin(ctx) {
   const found = await passAccountOf(env, deps, passcode);
   // (An old kind of id moves to its new kind now, upgradeId; the device signed in there, seated: its sign-in is spent.)
   const docId = found.old ? await upgradeId(ctx, found.id, found.key) : found.id;
-  const res = docId && (await signIn(ctx, docId, docId !== found.id ? { seat: true, from: found.id } : {}));
+  const res = docId && (await signIn(ctx, docId, { proof: deps.now(), ...(docId !== found.id ? { seat: true, from: found.id } : {}) }));
   return res || deps.errorJson('SYNC_PASSCODE_NOT_FOUND', 404, headers, request);
 }
 
@@ -924,7 +958,7 @@ async function ecoRefresh(ctx) {
   const wallet = doc.exists ? parseWallet(doc.payload) : null;
   if (!wallet || gen(wallet) !== c.g) return errorJson('ECO_SIGNED_OUT', 401, headers, request);
   if (sessionLimited(`r:${c.s}`, limitOf({ p: priorityPass(wallet) }, 30), 60_000, now)) return errorJson('RATE_LIMITED', 429, headers, request);
-  const claims = { d: c.d, s: c.s, a: app, g: c.g, f: freshPass(wallet), p: priorityPass(wallet) };
+  const claims = { d: c.d, s: c.s, a: app, g: c.g, f: freshPass(wallet), p: priorityPass(wallet), pt: c.pt };
   const live = isActive(wallet, claims);
   const w = str(body.w, 100);
   if (!live && !body.claim) return json(sameWallet({ active: false, live: liveOf(wallet, app), wallet: publicWallet(wallet), walletTime: doc.updateTime, pool: poolBalance(wallet), level: levelOf(wallet) }, w), 200, headers);
@@ -1034,7 +1068,7 @@ async function pairCreate(ctx) {
   if (sessionLimited(`p:${c.s}`, 10, 60_000, deps.now())) return deps.errorJson('RATE_LIMITED', 429, headers, request);
   const code = deps.generateCode(8);
   const exp = deps.now() + PAIR_MS;
-  await deps.fsWrite(env, PAIR_COLLECTION, code, JSON.stringify({ d: c.d, g: c.g, exp }));
+  await deps.fsWrite(env, PAIR_COLLECTION, code, JSON.stringify({ d: c.d, g: c.g, exp, ...(c.pt ? { pt: c.pt } : {}) }));
   return deps.json({ code, exp }, 200, headers);
 }
 
@@ -1058,7 +1092,7 @@ async function pairRedeem(ctx) {
   // until its owner proves it theirs, and its pass replaced first, as a recovery email's sign-in.
   if (pair.adm) await updateWallet(env, deps, pair.d, w => ({ ...w, sec: { ...(w.sec || {}), held: deps.now() } }));
   // (The code is spent: never turned away at the door.)
-  const res = await signIn(ctx, pair.d, { seat: true, fresh: Boolean(pair.adm) });
+  const res = await signIn(ctx, pair.d, { seat: true, fresh: Boolean(pair.adm), proof: pair.adm ? 0 : Number(pair.pt) || 0 });
   return res || deps.errorJson('ECO_PAIR_NOT_FOUND', 404, headers, request);
 }
 
@@ -1069,7 +1103,7 @@ async function ecoHandoff(ctx) {
   const c = await liveSession(ctx);
   if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
   if (sessionLimited(`h:${c.s}`, 10, 60_000, deps.now())) return deps.errorJson('RATE_LIMITED', 429, headers, request);
-  return deps.json({ handoff: await seal(secret, { d: c.d, g: c.g, e: deps.now() + HANDOFF_MS }) }, 200, headers);
+  return deps.json({ handoff: await seal(secret, { d: c.d, g: c.g, e: deps.now() + HANDOFF_MS, ...(c.pt ? { pt: c.pt } : {}) }) }, 200, headers);
 }
 
 async function ecoRedeem(ctx) {
@@ -1079,7 +1113,7 @@ async function ecoRedeem(ctx) {
   if (!data || data.k || !(data.e > deps.now()) || typeof data.d !== 'string') return deps.errorJson('ECO_HANDOFF_EXPIRED', 410, headers, request);
   const w = await deps.fsGet(env, WALLET_COLLECTION, data.d);
   if (!w.exists || gen(parseWallet(w.payload)) !== data.g) return deps.errorJson('ECO_HANDOFF_EXPIRED', 410, headers, request);
-  const res = await signIn(ctx, data.d);
+  const res = await signIn(ctx, data.d, { proof: Number(data.pt) || 0 });
   return res || deps.errorJson('ECO_HANDOFF_EXPIRED', 410, headers, request);
 }
 
@@ -1095,7 +1129,7 @@ async function ecoSignOutAll(ctx) {
   // from before 11-17 sends none: left as they were.)
   if (Array.isArray(ctx.body.keep)) await deps.keepDevices?.(env, c.d, ctx.body.keep).catch(() => {});
   // (Its own sign-in is spent by now: never turned away at the door, or this device was signed out with the rest.)
-  const res = await signIn({ ...ctx, app: c.a }, c.d, { seat: true });
+  const res = await signIn({ ...ctx, app: c.a }, c.d, { seat: true, proof: c.pt || 0 });
   return res || deps.errorJson('ECO_SIGNED_OUT', 401, headers, request);
 }
 
@@ -1199,6 +1233,8 @@ async function ecoRotate(ctx) {
   const c = await sessionFor(ctx, { fresh: true });
   if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
   if (sessionLimited(`rot:${c.s}`, 5, 60_000, deps.now())) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  // (The owner only, PROOF_MS; a fresh session, a pass handed over or a recovery email's, is for this alone.)
+  if (c.k !== 'new' && !(await proven(ctx, c))) return proofNeeded(ctx);
   const { passcode, docId } = await rotatedPass(env, deps, secret, c);
   const read = async () => {
     const d = await deps.fsGet(env, WALLET_COLLECTION, c.d);
