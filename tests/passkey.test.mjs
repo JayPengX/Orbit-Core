@@ -366,3 +366,62 @@ test('a passkey added (or removed) asks for a new challenge: the next add lists 
   // (A hand-over without its sealed sign-in goes as a plain link, never #qh=undefined.)
   assert.match(kit, /if \(handoff\) target = appUrl\(other/);
 });
+
+// The security audit (2026-12-01): a signed-in device's session (20 minutes, a refresh for 60 days)
+// could make a new pass, add a passkey of its own, set or remove the recovery email: a stranger holding
+// it once kept the account, or locked its owner out for good. Each now needs the owner: a sign-in within
+// 15 minutes, the pass typed with the ask, or a passkey of the account used for it.
+test('a new pass, a passkey and the recovery email need the owner: a recent sign-in, the pass, or a passkey', async () => {
+  const t = setup();
+  t.advance(7_200_000);
+  const acct = await signedIn(t);
+  const a = await authenticator();
+  // Just signed in: proven.
+  assert.equal((await addKey(t, acct, a)).status, 200);
+  // Much later, the same device (its refresh): not any more.
+  t.advance(60 * 60_000);
+  const later = (await t.post({ op: 'refresh', refresh: acct.refresh, app: 'stock' })).data;
+  assert.ok(later.token);
+  const begin = await t.post({ op: 'passkey-add-begin', qt: later.token });
+  assert.equal(begin.status, 200, 'the challenge itself is never refused (the kit fetches it ahead)');
+  assert.equal(begin.data.proven, false);
+  const b = await authenticator();
+  const add = await t.post({ op: 'passkey-add', qt: later.token, challenge: begin.data.challenge, credential: b.create(begin.data.challenge), device: 'Mac' });
+  assert.equal(add.data.error?.code, 'ECO_PROOF_NEEDED');
+  for (const ask of [{ op: 'rotate' }, { op: 'mail-remove' }, { op: 'passkey-remove', id: 'whatever' }]) {
+    const r = await t.post({ ...ask, qt: later.token });
+    assert.equal(r.data.error?.code, 'ECO_PROOF_NEEDED', ask.op);
+  }
+  // A wrong pass proves nothing; the account's own does, for that ask.
+  assert.equal((await t.post({ op: 'mail-remove', qt: later.token, passcode: 'ZZZZZZZZZZ' })).data.error?.code, 'ECO_PROOF_NEEDED');
+  assert.equal((await t.post({ op: 'mail-remove', qt: later.token, passcode: acct.passcode })).status, 200);
+  // A passkey of the account: the session given back proven, for every ask in the next 15 minutes.
+  const ch = await t.post({ op: 'passkey-begin' });
+  const prove = await t.post({ op: 'passkey-prove', qt: later.token, challenge: ch.data.challenge, credential: await a.get(ch.data.challenge) });
+  assert.equal(prove.status, 200);
+  const again = await t.post({ op: 'passkey-add-begin', qt: prove.data.token });
+  assert.equal(again.data.proven, true);
+  assert.equal((await t.post({ op: 'passkey-add', qt: prove.data.token, challenge: again.data.challenge, credential: b.create(again.data.challenge), device: 'Mac' })).status, 200);
+  // …and the device's refresh carries the proof's time, never more.
+  const back = (await t.post({ op: 'refresh', refresh: prove.data.refresh, app: 'stock' })).data;
+  assert.equal((await t.post({ op: 'rotate', qt: back.token })).status, 200);
+});
+
+test("a passkey of another account proves nothing here; a device code carries its maker's proof, an admin panel's none", async () => {
+  const t = setup();
+  t.advance(9_000_000);
+  const one = await signedIn(t);
+  const two = await signedIn(t);
+  const a = await authenticator();
+  assert.equal((await addKey(t, two, a)).status, 200);
+  t.advance(60 * 60_000);
+  const late = (await t.post({ op: 'refresh', refresh: one.refresh, app: 'stock' })).data;
+  const ch = await t.post({ op: 'passkey-begin' });
+  const r = await t.post({ op: 'passkey-prove', qt: late.token, challenge: ch.data.challenge, credential: await a.get(ch.data.challenge) });
+  assert.equal(r.data.error?.code, 'ECO_PASSKEY_OTHER');
+  // A device code from a session long signed in: the new device is no more proven than it.
+  const code = (await t.post({ op: 'pair-create', qt: late.token })).data.code;
+  const there = await t.post({ op: 'pair-redeem', code, app: 'stock' });
+  assert.equal(there.status, 200);
+  assert.equal((await t.post({ op: 'rotate', qt: there.data.token })).data.error?.code, 'ECO_PROOF_NEEDED');
+});

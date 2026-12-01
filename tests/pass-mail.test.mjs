@@ -418,3 +418,18 @@ test('a new pass needs a verified email: one account to an address, 基本, foun
   await t.settle();
   assert.equal((await t.post({ op: 'mail-recover', addr: 'me@example.com', code: t.codeIn(t.sent.at(-1)), app: 'match' })).status, 200);
 });
+
+// The security audit (2026-12-01): the address set here can take the account back, so only its owner
+// sets it: a session long signed in (a stranger's, say) is asked for the pass, or a passkey (eco.js proven).
+test('linking an address needs the owner: a sign-in within 15 minutes, or the pass with the ask', async () => {
+  const t = setup();
+  const a = await account(t);
+  t.advance(16 * 60_000);
+  const later = (await t.post({ op: 'refresh', refresh: a.refresh, app: 'match' })).data;
+  const refused = await t.post({ op: 'mail-begin', qt: later.token, addr: 'thief@example.com' });
+  assert.equal(refused.data.error?.code, 'ECO_PROOF_NEEDED');
+  await t.settle();
+  assert.equal(t.sent.length, 0, 'nothing mailed');
+  const ok = await t.post({ op: 'mail-begin', qt: later.token, addr: 'me@example.com', passcode: a.passcode });
+  assert.equal(ok.status, 200);
+});

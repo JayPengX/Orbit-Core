@@ -5,9 +5,11 @@
 // on a session that only takes `rotate` (the kit's freshGate: a new pass
 // first), so the old pass, wherever it went, stops working.
 //
-//   POST /eco { op: 'mail-begin', qt, addr, lang }      a code to link addr (10 min)
+//   POST /eco { op: 'mail-begin', qt, addr, lang, passcode? }  a code to link addr (10 min)
 //   POST /eco { op: 'mail-confirm', qt, code }          linked: the wallet
-//   POST /eco { op: 'mail-remove', qt }                 unlinked: the wallet
+//   POST /eco { op: 'mail-remove', qt, passcode? }      unlinked: the wallet
+// Setting, changing or removing it is the owner's alone (eco.js proven: a sign-in within PROOF_MS,
+// the pass typed with the ask, or a passkey used for it): the address it sets can take the account back.
 //   POST /eco { op: 'mail-recover-begin', addr, lang }  { sent: true }, always
 //   POST /eco { op: 'mail-recover', addr, code, app }   signed in, fresh
 //
@@ -25,7 +27,7 @@
 // already on another Pass is refused only once its code is typed, to the
 // person who proved it's theirs.
 
-import { WALLET_COLLECTION, parseWallet, publicWallet, poolBalance, gen, updateWallet, signIn, ECO_LIMITS, releaseHold } from './eco.js';
+import { WALLET_COLLECTION, parseWallet, publicWallet, poolBalance, gen, updateWallet, signIn, ECO_LIMITS, releaseHold, proven, proofNeeded } from './eco.js';
 import { readToken, sessionLimited, tokenSecret } from './orbit-token.js';
 import { DEV } from './kit/brand.mjs';
 import { passMailHtml } from './site/admin/mail-look.mjs';
@@ -274,6 +276,7 @@ export async function mailBegin(ctx) {
   const s = await session(ctx);
   if (!s) return bad(ctx, 'ECO_TOKEN_INVALID', 401);
   if (sessionLimited(`ml:${s.c.s}`, 5, 60_000, deps.now())) return bad(ctx, 'RATE_LIMITED', 429);
+  if (!(await proven(ctx, s.c))) return proofNeeded(ctx);
   const addr = cleanAddr(body.addr);
   if (!addr) return bad(ctx, 'ECO_MAIL_INVALID');
   if (addr === mailOf(s.wallet)) return bad(ctx, 'ECO_MAIL_SAME', 409);
@@ -326,6 +329,7 @@ export async function mailRemove(ctx) {
   const { env, deps, body, secret } = ctx;
   const s = await session(ctx);
   if (!s) return bad(ctx, 'ECO_TOKEN_INVALID', 401);
+  if (!(await proven(ctx, s.c))) return proofNeeded(ctx);
   let before = '';
   const result = await updateWallet(env, deps, s.c.d, w => {
     before = mailOf(w);
@@ -385,7 +389,7 @@ export async function mailRecover(ctx) {
   await releaseHold(env, deps, row.d);
   // A session that takes only `rotate`: the lost pass is replaced first.
   // (The mailed code is spent: never turned away at the door.)
-  const res = await signIn(ctx, row.d, { fresh: true, seat: true });
+  const res = await signIn(ctx, row.d, { fresh: true, seat: true, proof: deps.now() });
   return res || bad(ctx, 'ECO_MAIL_CODE_WRONG', 401);
 }
 
