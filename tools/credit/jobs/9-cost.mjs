@@ -29,10 +29,11 @@ const CUR = name => {
 const CANDIDATES = {
   'law-contract': [['sonnet', 'low']],
   'law-contract-read': [['haiku', 'low'], ['haiku', 'medium']],
+  'law-doc-read': [['haiku', 'low'], ['haiku', 'medium']],
   'words-photo': [['haiku', 'low'], ['haiku', 'medium']]
 };
 // (A feature that runs on Gemini now: its "current" is Haiku at its default, the candidates beside it.)
-const GEMINI_NOW = new Set(['words-photo', 'law-contract-read']);
+const GEMINI_NOW = new Set(['words-photo', 'law-contract-read', 'law-doc-read']);
 const variantsOf = name => {
   const cur = CUR(name);
   const extra = CANDIDATES[name] || (cur[0] === 'haiku' && cur[1] !== 'low' ? [['haiku', 'low']] : []);
