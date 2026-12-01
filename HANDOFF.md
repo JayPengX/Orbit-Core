@@ -191,12 +191,7 @@ them on by hand in each repo's Actions tab.
 ## 5. Where the work stands (2026-11-17)
 
 - **Waiting, Jay's call (12-01), to come back to:**
-  1. Take the hold off the admin panel's 找回帳戶 device code (Jay: "if I trust them it's my thing"):
-     its sign-in gets the data key again. Remove `vaultHeld` / `sec.held` (eco.js pairRedeem,
-     ecoVaultKey, ecoVaultEscrow, releaseHold; pass-mail.js; kit `giveKey`; the admin page's words;
-     docs/PRIVACY.md; tests/vault-held.test.mjs). With it, the never-built note on a locked screen
-     (unlock on an old device or by the recovery email) is not needed.
-  2. Move the admin panel to its own domain, apart from the apps' address (`orbit.jaypengx.com`):
+  1. Move the admin panel to its own domain, apart from the apps' address (`orbit.jaypengx.com`):
      an app's script can't reach its sign-in at all (today it is kept per tab, sessionStorage).
 
 - **Stable, not growing:** features stopped 11-15; on 11-17 Orbit was made

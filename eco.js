@@ -358,8 +358,7 @@ function touchApp(wallet, app, now) {
 export function publicWallet(w) {
   if (!w) return w;
   const { sec, passkeys, mail, vault, ...rest } = w;
-  // (A vault held, vaultHeld: said, so a device holding its key proves it, kit giveKey.)
-  return { ...rest, ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: { ...publicVault(vault), ...(sec?.held ? { held: true } : {}) } } : {}) };
+  return { ...rest, ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
 }
 
 // The live session of each app (an app opened somewhere else takes only its
@@ -1087,12 +1086,10 @@ async function pairRedeem(ctx) {
   if (!pair || !(pair.exp > deps.now())) return deps.errorJson('ECO_PAIR_NOT_FOUND', 404, headers, request);
   const w = await deps.fsGet(env, WALLET_COLLECTION, pair.d);
   if (!w.exists || gen(parseWallet(w.payload)) !== pair.g) return deps.errorJson('ECO_PAIR_NOT_FOUND', 404, headers, request);
-  // A code the owner made in the admin panel (找回帳戶, eco-admin.js `device-code`: someone who lost their
-  // pass, as they say) signs in to the account, never to its data: the account's key held (vaultHeld)
-  // until its owner proves it theirs, and its pass replaced first, as a recovery email's sign-in.
-  if (pair.adm) await updateWallet(env, deps, pair.d, w => ({ ...w, sec: { ...(w.sec || {}), held: deps.now() } }));
+  // (A code the owner made in the admin panel, 找回帳戶: the person signs in on the owner's trust, Jay 12-01, data
+  // and all; never with a sign-in's proof, eco.js PROOF_MS.)
   // (The code is spent: never turned away at the door.)
-  const res = await signIn(ctx, pair.d, { seat: true, fresh: Boolean(pair.adm), proof: pair.adm ? 0 : Number(pair.pt) || 0 });
+  const res = await signIn(ctx, pair.d, { seat: true, proof: pair.adm ? 0 : Number(pair.pt) || 0 });
   return res || deps.errorJson('ECO_PAIR_NOT_FOUND', 404, headers, request);
 }
 
@@ -1510,8 +1507,6 @@ async function ecoVaultKey(ctx) {
   // (Any signed-in device of the account, a recovery email's too: the data is
   // sealed from the database and anyone reading it, not from its owner's devices.)
   const w = parseWallet((await deps.fsGet(env, WALLET_COLLECTION, c.d)).payload);
-  // (Held, vaultHeld: an admin panel's device code signed in, and the account's data stays its owner's.)
-  if (w?.sec?.held) return deps.errorJson('ECO_VAULT_HELD', 403, headers, request);
   const out = w?.vault?.escrow ? { id: w.vault.id, escrow: w.vault.escrow } : null;
   if (!out) return deps.errorJson('ECO_VAULT_NO_RECOVERY', 403, headers, request);
   try {
@@ -1534,16 +1529,6 @@ async function ecoVaultEscrow(ctx) {
   const w = parseWallet((await deps.fsGet(env, WALLET_COLLECTION, c.d)).payload);
   const v = w?.vault;
   if (!v) return deps.errorJson('ECO_VAULT_INVALID', 400, headers, request);
-  // (Held, vaultHeld: lifted by the key itself, which must open something the account locked with it.)
-  if (w.sec?.held) {
-    if (!(await opensAny(env, deps, c.d, v.id, body.key, w))) return deps.errorJson('ECO_VAULT_INVALID', 403, headers, request);
-    const escrow = v.escrow ? null : await escrowOf(env, body.key);
-    const result = await updateWallet(env, deps, c.d, x => {
-      const { held, ...sec } = x.sec || {};
-      return { ...x, sec, ...(escrow && x.vault?.id === v.id && !x.vault.escrow ? { vault: { ...x.vault, escrow } } : {}) };
-    });
-    return deps.json({ ok: true, vault: publicWallet(result?.wallet)?.vault || publicVault(v) }, 200, headers);
-  }
   if (v.escrow) return deps.json({ ok: true, vault: publicVault(v) }, 200, headers);
   if (!(await opensSealed(env, deps, c.d, v.id, body.key))) return deps.errorJson('ECO_VAULT_INVALID', 403, headers, request);
   const escrow = await escrowOf(env, body.key);
@@ -1568,48 +1553,6 @@ async function opensSealed(env, deps, docId, id, raw) {
     }
   }
   return !any;
-}
-// The account's key held (an admin panel's device code signed in): what lifts it is its owner's proof,
-// the recovery email (pass-mail.js mailRecover, releaseHold) or a device holding the key, which opens
-// something the account locked with it (opensAny); never the pass a device code's session made itself.
-// (The security audit, 2026-12-01: a device code handed a stranger who said the pass was lost the
-// account's key with it, so its data; docs/PRIVACY.md.)
-export const vaultHeld = w => Boolean(w?.sec?.held);
-export async function releaseHold(env, deps, docId) {
-  await updateWallet(env, deps, docId, w => {
-    if (!w.sec?.held) return w;
-    const { held, ...sec } = w.sec;
-    return { ...w, sec };
-  });
-}
-// Does `raw` open something the account locked under vault `id` (an app's data, a wallet part)? Nothing
-// locked: no.
-async function opensAny(env, deps, docId, id, raw, wallet) {
-  if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(raw)) return false;
-  let key;
-  try {
-    key = await crypto.subtle.importKey('raw', unb64u(raw), 'AES-GCM', false, ['decrypt']);
-  } catch {
-    return false;
-  }
-  const texts = [];
-  for (const [app, { collection }] of Object.entries(ECO_APPS)) {
-    if (SEAL_PLAIN.has(app)) continue;
-    const doc = await deps.fsGet(env, collection, docId).catch(() => null);
-    if (doc?.exists && isSealed(doc.payload)) texts.push(doc.payload);
-    if (texts.length) break;
-  }
-  for (const v of [...Object.values(wallet?.settings || {}), ...Object.values(wallet?.snap || {})]) if (isSealed(v?.e)) texts.push(v.e);
-  for (const t of texts.filter(t => t.split(':')[1] === id).slice(0, 3)) {
-    const [, , iv, data] = t.split(':');
-    try {
-      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(iv) }, key, unb64u(data));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  return false;
 }
 async function ecoVault(ctx) {
   const { env, headers, deps, body, request } = ctx;

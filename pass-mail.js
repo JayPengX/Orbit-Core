@@ -27,7 +27,7 @@
 // already on another Pass is refused only once its code is typed, to the
 // person who proved it's theirs.
 
-import { WALLET_COLLECTION, parseWallet, publicWallet, poolBalance, gen, updateWallet, signIn, ECO_LIMITS, releaseHold, proven, proofNeeded } from './eco.js';
+import { WALLET_COLLECTION, parseWallet, publicWallet, poolBalance, gen, updateWallet, signIn, ECO_LIMITS, proven, proofNeeded } from './eco.js';
 import { readToken, sessionLimited, tokenSecret } from './orbit-token.js';
 import { DEV } from './kit/brand.mjs';
 import { passMailHtml } from './site/admin/mail-look.mjs';
@@ -385,8 +385,6 @@ export async function mailRecover(ctx) {
   const index = parse(await deps.fsGet(env, MAIL_COLLECTION, at));
   const doc = index?.d === row.d ? await deps.fsGet(env, WALLET_COLLECTION, row.d) : { exists: false };
   if (!doc.exists || mailOf(parseWallet(doc.payload)) !== addr) return bad(ctx, 'ECO_MAIL_CODE_WRONG', 401);
-  // (The recovery email is the owner's proof: a key held by an admin panel's device code is theirs again, eco.js vaultHeld.)
-  await releaseHold(env, deps, row.d);
   // A session that takes only `rotate`: the lost pass is replaced first.
   // (The mailed code is spent: never turned away at the door.)
   const res = await signIn(ctx, row.d, { fresh: true, seat: true, proof: deps.now() });
