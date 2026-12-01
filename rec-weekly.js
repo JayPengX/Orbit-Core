@@ -37,9 +37,31 @@ function small(data) {
   return { cut: t.slice(0, MAX_ENTRY) };
 }
 
+// What a report never keeps, whatever a phone sent (the security audit, 2026-12-01; the privacy
+// policy: a place is never stored, a report holds errors and device details): an address's query
+// values (a trip's ends, a place or words searched, a token a kit let through), a sign-in token, an
+// email address, a place's coordinates. Their names stay: what was asked is still plain. Run on a
+// report's JSON text, so nothing it replaces can leave a string.
+export function scrubText(text) {
+  return String(text)
+    .replace(/([?&][\w.%[\]-]{1,40})=[^&#\s"\\]*/g, '$1=…')
+    .replace(/\b[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g, '<token>')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<at>')
+    .replace(/-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/g, '<place>');
+}
+
 // A report as a phone sends it (the kit's recDump), made safe: what went
 // wrong only (no screens or app details), 300 entries at most, 200 KB.
 export function cleanReport(x, now = Date.now()) {
+  const out = shapeReport(x, now);
+  if (!out) return null;
+  try {
+    return JSON.parse(scrubText(JSON.stringify(out)));
+  } catch {
+    return null;
+  }
+}
+function shapeReport(x, now) {
   if (!x || typeof x !== 'object') return null;
   const app = s(x.app, 12);
   if (!/^[a-z]{2,12}$/.test(app)) return null;
