@@ -32,7 +32,9 @@ import { viaTaiwan } from './law-hosts.js';
 import { matchBills, readGround } from './law-ground.js';
 import { LAW_LIMITS, PCODE, ART, fail, twDay, citeKey, cited, label, readData, readList, readLaw, askKey, opening, passOf, passKey, spend, countOf, kept, keep, modelJson } from './law.js';
 
-export const CHAT_LIMITS = { maxQ: 500, maxTurns: 16, maxTurn: 1500, maxPins: 2, maxArts: 10, maxHits: 6, lyHits: 2, maxChars: 12_000, maxLaws: 6, maxDeleg: 2, maxBuckets: 16, maxCities: 3, maxBody: 64_000 };
+// (A question as long as a story needs: 2000 characters, Jay 12-01 (500 cut his off). A long one costs
+// little next to the articles quoted with it, about 12 000 characters, so it goes to the model whole.)
+export const CHAT_LIMITS = { maxQ: 2000, maxTurns: 16, maxTurn: 2000, maxPins: 2, maxArts: 10, maxHits: 6, lyHits: 2, maxChars: 12_000, maxLaws: 6, maxDeleg: 2, maxBuckets: 16, maxCities: 3, maxBody: 64_000 };
 const CHAT_TTL_S = 30 * 86_400;
 const BILL_WORDS = /修法|修正|草案|立法院|立委|三讀|二讀|一讀|法案|進度|提案|bill/i;
 // The answer's model (Jay 2026-11-10, after a blind side by side of five on ten
