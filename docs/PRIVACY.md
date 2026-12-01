@@ -108,5 +108,9 @@ holds no key that opens it.
 - **A link never changes who is signed in** (kit `takeHandoff`, `sitePage`, 11-17): a sign-in handed over in
   an address (`#qh=`) is used only by a device with no sign-in of its own, and an Orbit link (`/app/?open=`)
   opens only Orbit's own pages, never another site's page or a script.
+- **Bug reports** (除錯紀錄, sent on the person's tap; R2 `private/bugs/`, 90
+  days): kept without any address's query values, sign-in token, email address
+  or coordinates, whatever a phone sent (`rec-weekly.js` `scrubText`, 12-01), so
+  neither the store nor the Monday summary's model ever gets a place or a search.
 - **Not yet:** a passkey unlocking it (WebAuthn PRF), and a merge of two
   passes (`merge`) keeps only the target's locked data.
