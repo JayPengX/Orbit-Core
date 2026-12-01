@@ -71,11 +71,20 @@ export function folderRules(files) {
   return rules;
 }
 
+// The one wrangler every deploy runs, here and in every workflow (tests/ci-pins.test.mjs): an exact
+// version, two weeks old when set, never "the newest 4.x" fetched at deploy time with the Cloudflare
+// token beside it (a poisoned release would have had the token: the security audit, 2026-12-01).
+// Moved on by hand: a version at least two weeks old, the same string everywhere.
+export const WRANGLER = 'wrangler@4.164.0';
+
 // Every file of every site: readable by any page (the showcase loads the kit
 // from the bare domain); never taken for another type than it's sent as; and
 // shown in a frame only by a page of its own site (Orbit's /app/ holds each
-// app in one), never under someone else's page made to catch a tap.
-export const SITE_HEADERS = "/*\n  Access-Control-Allow-Origin: *\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: frame-ancestors 'self'\n";
+// app in one), never under someone else's page made to catch a tap; and only
+// over https for a year after the first visit (HSTS: a café's Wi-Fi can't hand
+// a phone a plain-http copy to sign in on; this host alone, never its
+// subdomains: the security audit, 2026-12-01).
+export const SITE_HEADERS = "/*\n  Access-Control-Allow-Origin: *\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: frame-ancestors 'self'\n  Strict-Transport-Security: max-age=31536000\n";
 
 // A repo's own _headers (its paths as on its own site, e.g. /samples/*),
 // moved under each place the build is put (/beats/samples/*).
@@ -142,7 +151,7 @@ async function main() {
   await writeFile(join(stage, 'wrangler.json'), JSON.stringify(config, null, 2));
   console.log(`${repo} → ${site.name}: ${files.length} files, ${redirects.length} redirects, routes ${site.routes.join(' ')}`);
   if (flags.includes('--dry')) return console.log('staged at', stage);
-  const run = spawnSync('npx', ['--yes', 'wrangler@4', 'deploy', '--config', join(stage, 'wrangler.json')], { stdio: 'inherit', cwd: stage });
+  const run = spawnSync('npx', ['--yes', WRANGLER, 'deploy', '--config', join(stage, 'wrangler.json')], { stdio: 'inherit', cwd: stage });
   if (run.status !== 0) process.exit(run.status || 1);
 }
 

@@ -21,6 +21,10 @@ on:
       find:
         description: "(cpu) Who called addresses holding this, 7 days, e.g. /transit/drive"
         default: ''
+# The run's GitHub token reads the code only (the security audit, 2026-12-01).
+permissions:
+  contents: read
+
 jobs:
   tail:
     runs-on: ubuntu-latest
@@ -144,9 +148,9 @@ jobs:
           FIND: ${{ inputs.find }}
       - name: Listen
         run: |
-          if [ "$CPU" != "true" ]; then timeout "$(( ${MINUTES:-6} * 60 ))" npx --yes wrangler@4 tail "$WORKER" --format pretty || true; exit 0; fi
+          if [ "$CPU" != "true" ]; then timeout "$(( ${MINUTES:-6} * 60 ))" npx --yes wrangler@4.164.0 tail "$WORKER" --format pretty || true; exit 0; fi
           # (The listener ends the pipe itself: a timeout on npx left wrangler holding it open.)
-          timeout -k 5 "$(( ${MINUTES:-6} * 60 + 20 ))" npx --yes wrangler@4 tail "$WORKER" --format json 2> "$RUNNER_TEMP/tail.err" | node -e '
+          timeout -k 5 "$(( ${MINUTES:-6} * 60 + 20 ))" npx --yes wrangler@4.164.0 tail "$WORKER" --format json 2> "$RUNNER_TEMP/tail.err" | node -e '
             const by = {}; let buf = "";
             const add = e => {
               const r = e.event?.request, c = e.event?.cron;
