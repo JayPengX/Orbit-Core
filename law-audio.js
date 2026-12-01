@@ -2,7 +2,12 @@
 // Drive hands a shared recording to anyone, ranges and all, but calls an .m4a "audio/mpeg", and Safari (the
 // iPhone) won't play an MP4 it was told is an MP3: the player gave up and sent the reader out to Drive. Here
 // the same bytes, the Range asked for passed on, the type by the file's own name. Streamed, never stored or
-// read; only Drive's file host; only audio; only our pages (a Referer, when the phone sends one, of ours).
+// read; only Drive's file host; only audio; only our pages (a Referer, when the phone sends one, of ours);
+// only for a Pass's session (Orbit Law sends the one it keeps): open to anyone, it played any public Drive
+// audio for anyone, a week at the edge under Orbit's name (the security audit, 2026-12-01).
+// (A session run out up to AUDIO_GRACE_MS ago still plays: a meeting's recording runs for hours on the
+// token it began with, each seek a new request.)
+export const AUDIO_GRACE_MS = 24 * 3_600_000;
 import { isAllowedOrigin } from './http.js';
 
 const DRIVE_ID = /^[\w-]{20,80}$/;
@@ -28,9 +33,10 @@ const ours = referer => {
   }
 };
 
-export async function handleLawAudio(request, headers, fetcher = fetch) {
+export async function handleLawAudio(request, headers, fetcher = fetch, { session = null } = {}) {
   const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
   if (!['GET', 'HEAD'].includes(request.method)) return fail(405, 'method');
+  if (!session) return fail(401, 'pass');
   const id = new URL(request.url).searchParams.get('drive') || '';
   if (!DRIVE_ID.test(id)) return fail(400, 'drive');
   if (!ours(request.headers.get('Referer'))) return fail(403, 'origin');
