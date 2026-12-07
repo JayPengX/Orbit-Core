@@ -116,3 +116,15 @@ test("F1's season results in one file for 數據, read at the app's own addresse
   assert.deepEqual(await runF1Results({ store, proxy, now: t + 3_600_000, sleep: async () => {} }), { unread: 'results 200' });
   assert.equal((await store.json(F1_RESULTS)).at, t);
 });
+
+// 12-07: Jolpica turned the run's fifth page away twice ("results 400"), so 數據's file was never written.
+test("F1's season results: a page turned away twice is asked a third time, the pages spaced out", async () => {
+  const { runF1Results, f1ResultsUrl, f1PolesUrl } = await import('../builders/f1kept.js');
+  const page = offset => ({ MRData: { total: '150', offset: String(offset), RaceTable: { season: '2026', Races: [{ round: '1', Results: [] }] } } });
+  let refused = 0;
+  const proxy = async url => (url === f1ResultsUrl(100) && refused++ < 2 ? null : url === f1PolesUrl() ? page(0) : page(url === f1ResultsUrl() ? 0 : 100));
+  const waits = [];
+  const got = await runF1Results({ store: r2Store(memoryBucket({})), proxy, now: Date.parse('2026-12-07T12:06Z'), sleep: async ms => waits.push(ms) });
+  assert.deepEqual(got, { results: 150, races: 2 });
+  assert.deepEqual(waits, [1_500, 4_000, 10_000, 1_500]);
+});
