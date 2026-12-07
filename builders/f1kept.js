@@ -132,27 +132,30 @@ export async function runF1Results({ store, proxy, now = Date.now(), sleep = ms 
   // (Jolpica turns a quick fifth page away from the proxy's shared address, 12-07: "results
   // 400" after two tries 2 s apart. Each page a second and a half after the last, a refusal
   // asked again after 4 s, then 10.)
+  // (`why`: the last refusal's reason, said with what went unread.)
+  let why = '';
   const read = async url => {
     for (const wait of [4_000, 10_000, null]) {
-      const d = await proxy(url, 'jolpica-results').catch(() => null);
+      const d = await proxy(url, 'jolpica-results', { why: true }).catch(e => ({ error: String(e?.message || e) }));
       if (d?.MRData) return d;
+      why = d?.error || 'no answer';
       if (wait) await sleep(wait);
     }
     return null;
   };
   const first = await read(f1ResultsUrl());
-  if (!first) return { unread: 'results' };
+  if (!first) return { unread: 'results', why };
   const total = Number(first.MRData.total) || 0;
   const pages = [first];
   for (let k = 1; k < Math.min(10, Math.ceil(total / 100)); k++) {
     await sleep(1_500);
     const p = await read(f1ResultsUrl(k * 100));
-    if (!p) return { unread: `results ${k * 100}` };
+    if (!p) return { unread: `results ${k * 100}`, why };
     pages.push(p);
   }
   await sleep(1_500);
   const poles = await read(f1PolesUrl());
-  if (!poles) return { unread: 'poles' };
+  if (!poles) return { unread: 'poles', why };
   const races = pages.reduce((n, p) => n + (p.MRData.RaceTable?.Races?.length || 0), 0);
   // (`at`: when read; a file the app finds too old is passed over for Jolpica.)
   await store.put(F1_RESULTS, { at: now, season: first.MRData.RaceTable?.season || '', total, pages, poles });
