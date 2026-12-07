@@ -60,3 +60,23 @@ test("a TPBL game's box score from its site's stats", async () => {
   assert.equal(box.home.totals.field_goals, '9/20');
   assert.deepEqual([box.home.players[0].name, box.home.players[0].pos, box.home.players[0].min, box.home.players[0].pts], ['基德', 'SF', 39, 22]);
 });
+
+// Jay 12-06: TPBL "need better coverage … 陣容, player image": the NBA's the benchmark. Each box
+// score row its player's id and face; a player's page and a club's list from the league's own site.
+test("TPBL's players: the box score's ids and faces, a player's page, a club's list", async () => {
+  const { parseTpblBox, slimTpblPlayer, tpblPlayerTarget, tpblRosterTarget, tpblPhoto } = await import('../asia-baseball.js');
+  const row = { id: 14982, name: '徐小龍', number: '1', positions: 'PointGuard', time_on_court: 230, score: 0 };
+  const box = parseTpblBox({ home_team: { players: { total: { 1: row } } }, away_team: {} }, new Map([['14982', 'https://assets.tpbl.basketball/x-sm.png']]));
+  assert.deepEqual([box.home.players[0].id, box.home.players[0].photo], ['14982', 'https://assets.tpbl.basketball/x-sm.png']);
+  const images = ['sm', 'md', 'lg', 'xl'].map(key => ({ key, url: `https://assets.tpbl.basketball/${key}.png` }));
+  assert.equal(tpblPhoto({ images }, 'lg'), 'https://assets.tpbl.basketball/lg.png');
+  const p = slimTpblPlayer({ id: 14982, name: '徐小龍', number: '1', team: { meta: { alt_name: 'lioneers' } }, meta: { position: 'PointGuard', alt_name: 'Jade Mel Tse', birthday: '2000-03-19', height: 185, weight: 86 }, images, stats: { game_count: 3, average_stats: { score: 4 / 3, rebounds: 4 / 3, assists: 1 / 3, time_on_court: 339.33, field_goals_made: 2 / 3, field_goals_attempted: 5 / 3, three_pointers_made: 0, three_pointers_attempted: 1 / 3, free_throws_made: 0, free_throws_attempted: 0 } } });
+  assert.deepEqual([p.id, p.en, p.no, p.pos, p.club, p.height, p.photo, p.face, p.gp], ['14982', 'Jade Mel Tse', '1', 'PG', 'lioneers', 185, 'https://assets.tpbl.basketball/lg.png', 'https://assets.tpbl.basketball/sm.png', 3]);
+  assert.deepEqual([p.avg.pts, p.avg.reb, p.avg.min, p.avg.fg, p.avg.tp, p.avg.ft], [1.3, 1.3, 5.7, 40, 0, null]);
+  assert.equal(slimTpblPlayer({ id: 1, meta: { position: 'PowerForwardAndCenter' }, stats: { game_count: 0 } }).pos, 'PF/C');
+  assert.equal(slimTpblPlayer({ id: 1, stats: { game_count: 0 } }).avg, null);
+  const u = p => new URL(`https://asia-baseball.orbit${p}`);
+  assert.equal(tpblPlayerTarget(u('/tpbl/player/14982.json')), '14982');
+  assert.equal(tpblRosterTarget(u('/tpbl/roster/lioneers.json')), 'lioneers');
+  assert.equal(tpblRosterTarget(u('/tpbl/roster/nobody.json')), null);
+});
