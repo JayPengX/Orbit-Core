@@ -417,7 +417,7 @@ function trimKambi(data) {
 
 // Opt-in (`&trim=espn-roster`) for a team's roster (Sports' players): each
 // player's id, name, position, headshot and injury, and (soccer) the
-// season's numbers, in ESPN's own shape (grouped by position or not).
+// season's numbers and which season, in ESPN's own shape (grouped by position or not).
 const TRIM_ESPN_ROSTER = 'espn-roster';
 export function trimEspnRoster(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.athletes)) return data;
@@ -434,7 +434,7 @@ export function trimEspnRoster(data) {
         : undefined
     };
   const athletes = data.athletes.map(x => (Array.isArray(x?.items) ? { position: x.position, items: x.items.map(player) } : player(x)));
-  return { team: data.team ? { id: data.team.id, displayName: data.team.displayName } : undefined, athletes };
+  return { team: data.team ? { id: data.team.id, displayName: data.team.displayName } : undefined, season: data.season ? { year: data.season.year, displayName: data.season.displayName } : undefined, athletes };
 }
 
 // Opt-in (`&trim=espn-news`) for a league's or a team's news (Sports' news
