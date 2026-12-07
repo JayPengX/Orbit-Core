@@ -117,3 +117,41 @@ export async function runF1Kept({ store, proxy, now = Date.now(), per = Infinity
   }
   return out();
 }
+
+// The season's race results and poles (Jolpica's, as Orbit Sports' 數據 reads
+// them: lib/leaders.mjs f1ResultsUrl, f1PolesUrl) in one file the app reads
+// first: Jolpica turns the shared proxy away (429) and the phone waited on
+// six pages and their retries, F1's 數據 the slowest tab (Jay 12-06). Read
+// through the proxy's route (its trim and edge cache) with each f1kept run
+// (three times an hour); a page not read leaves the last file as it was.
+export const F1_RESULTS = 'sports/f1/results.json';
+const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
+export const f1ResultsUrl = (offset = 0) => `${JOLPICA}/current/results.json?limit=100${offset ? `&offset=${offset}` : ''}`;
+export const f1PolesUrl = () => `${JOLPICA}/current/qualifying/1.json?limit=100`;
+export async function runF1Results({ store, proxy, now = Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
+  const read = async url => {
+    for (let k = 0; k < 2; k++) {
+      const d = await proxy(url, 'jolpica-results').catch(() => null);
+      if (d?.MRData) return d;
+      if (k === 0) await sleep(2_000);
+    }
+    return null;
+  };
+  const first = await read(f1ResultsUrl());
+  if (!first) return { unread: 'results' };
+  const total = Number(first.MRData.total) || 0;
+  const pages = [first];
+  for (let k = 1; k < Math.min(10, Math.ceil(total / 100)); k++) {
+    await sleep(300);
+    const p = await read(f1ResultsUrl(k * 100));
+    if (!p) return { unread: `results ${k * 100}` };
+    pages.push(p);
+  }
+  await sleep(300);
+  const poles = await read(f1PolesUrl());
+  if (!poles) return { unread: 'poles' };
+  const races = pages.reduce((n, p) => n + (p.MRData.RaceTable?.Races?.length || 0), 0);
+  // (`at`: when read; a file the app finds too old is passed over for Jolpica.)
+  await store.put(F1_RESULTS, { at: now, season: first.MRData.RaceTable?.season || '', total, pages, poles });
+  return { results: total, races };
+}

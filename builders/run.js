@@ -32,7 +32,7 @@ import { runSports, SPORTS_HOUR } from './sports.js';
 import { runPhotos, runCutouts, PHOTOS_HOUR } from './photos.js';
 import { runBuses, kickBuses, BUSES_HOUR } from './buses.js';
 import { runKept, KEPT_HOUR } from './kept.js';
-import { runF1Kept } from './f1kept.js';
+import { runF1Kept, runF1Results } from './f1kept.js';
 import { runNews, newsSite, newsClips, startNewsDesk } from './news.js';
 import { runFilings } from './filings.js';
 import { runAi } from './ai.js';
@@ -77,6 +77,8 @@ export async function runBuilders(env, { proxy, now = Date.now(), job = SLOTS[ne
     await step('newsClips', () => newsClips({ store, env, now }));
   }
   // (f1kept-count: how many are kept, none read.)
+  // (F1's season results for 數據 first: a few seconds, before the sessions' long read.)
+  if (job === 'f1kept' || only === 'f1results') await step('f1results', () => runF1Results({ store, proxy, now }));
   if (job === 'f1kept' || only === 'f1kept' || only === 'f1kept-count') await step('f1kept', () => runF1Kept({ store, proxy, now, ...(only === 'f1kept-count' ? { per: 0 } : {}) }));
   // (By hand, POST /data/build: one of the daily ones now.)
   if (only === 'asia') await step('asia', () => runAsia({ store, now }));

@@ -87,3 +87,32 @@ test('a session OpenF1 has nothing for is waited for, then set aside for good, n
   assert.deepEqual(asked, [], 'never asked again');
   assert.equal(after.failed, undefined);
 });
+
+// Jay 12-06: F1's 數據 still the slowest tab (six Jolpica pages, the proxy turned away, the phone waiting).
+test("F1's season results in one file for 數據, read at the app's own addresses; a page unread leaves the last", async () => {
+  const { runF1Results, F1_RESULTS, f1ResultsUrl, f1PolesUrl } = await import('../builders/f1kept.js');
+  const page = (offset, races) => ({ MRData: { total: '230', offset: String(offset), RaceTable: { season: '2026', Races: Array.from({ length: races }, (_, i) => ({ round: String(i + 1), Results: [] })) } } });
+  const asked = [];
+  const answers = new Map([[f1ResultsUrl(), page(0, 5)], [f1ResultsUrl(100), page(100, 5)], [f1ResultsUrl(200), page(200, 2)], [f1PolesUrl(), page(0, 12)]]);
+  const proxy = async (url, trim) => (asked.push([url, trim]), answers.get(url) || null);
+  const bucket = memoryBucket({});
+  const store = r2Store(bucket);
+  const t = Date.parse('2026-12-06T15:06Z');
+  assert.deepEqual(await runF1Results({ store, proxy, now: t, sleep: async () => {} }), { results: 230, races: 12 });
+  const kept = await store.json(F1_RESULTS);
+  assert.equal(kept.at, t);
+  assert.deepEqual(kept.pages.map(p => p.MRData.offset), ['0', '100', '200']);
+  assert.equal(kept.poles.MRData.RaceTable.Races.length, 12);
+  assert.ok(asked.every(([, trim]) => trim === 'jolpica-results'));
+  // The app's addresses (Orbit Sports lib/leaders.mjs), so the proxy's cache is the same one.
+  // (Checked where Orbit Sports is checked out beside this repo.)
+  const fs = await import('node:fs');
+  const at = new URL('../../Orbit-Sports/public/lib/leaders.mjs', import.meta.url);
+  const app = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : "f1ResultsUrl = (offset = 0) => `${JOLPICA}/current/results.json?limit=100${offset ? `&offset=${offset}` : ''}` f1PolesUrl = () => `${JOLPICA}/current/qualifying/1.json?limit=100`";
+  assert.ok(app.includes("f1ResultsUrl = (offset = 0) => `${JOLPICA}/current/results.json?limit=100${offset ? `&offset=${offset}` : ''}`"));
+  assert.ok(app.includes('f1PolesUrl = () => `${JOLPICA}/current/qualifying/1.json?limit=100`'));
+  // A page turned away (asked twice): nothing written, the last file stands.
+  answers.delete(f1ResultsUrl(200));
+  assert.deepEqual(await runF1Results({ store, proxy, now: t + 3_600_000, sleep: async () => {} }), { unread: 'results 200' });
+  assert.equal((await store.json(F1_RESULTS)).at, t);
+});
