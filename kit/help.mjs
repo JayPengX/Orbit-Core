@@ -20,7 +20,7 @@ export const HELP = {
     zh: [
       ['what', 'Orbit Pass 是什麼', [
         '你在每個 Orbit App 的帳號：Sports、Transit、Weather、Class、Money、News、Words、Beats、Law、Securities。每個 App 都用它登入，資料存在它裡面，換裝置也一樣。',
-        '通行碼是 10 個字的代碼，由分享 Orbit 給你的人發給你。知道它就能用這個帳號，所以別給別人；它只顯示一次，請記在安全的地方。',
+        '沒有的話，在登入畫面按「建立新的 Orbit Pass」，用 email 收驗證碼就能建立，不用錢；也可以用別人發給你的通行碼。通行碼是 10 個字的代碼，知道它就能用這個帳號，所以別給別人；它只顯示一次，請記在安全的地方。',
         '每個 App 右上角的頭像就是 Orbit Pass 的入口。'
       ]],
       ['install', '加入主畫面', [
@@ -61,7 +61,7 @@ export const HELP = {
     en: [
       ['what', 'What the Orbit Pass is', [
         'Your account in every Orbit app: Sports, Transit, Weather, Class, Money, News, Words, Beats, Law and Securities. Each signs in with it and keeps its data on it, the same on any device.',
-        'The pass is a 10-character code from whoever shared Orbit with you. Anyone who knows it can use the account, so keep it to yourself; it’s shown once, so write it down somewhere safe.',
+        'No pass yet? Tap “Make a new Orbit Pass” on the sign-in screen and prove your email with a code: it’s free. A pass someone gave you works too. The pass is a 10-character code: anyone who knows it can use the account, so keep it to yourself; it’s shown once, so write it down somewhere safe.',
         'The avatar at the top right of every app opens the Orbit Pass.'
       ]],
       ['install', 'Adding to the home screen', [
