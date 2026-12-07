@@ -297,6 +297,27 @@ export function placeClimbs(places = [], min = 2) {
   return out;
 }
 
+// How a climb's places came (Jay 12-06: 「升到第 3・從第 9」 said where, never why): the cars ahead
+// of it as it began (lap index i0 - 1) and no longer ahead at its end (i1), as [passed on the road,
+// stopped in it, out of the race by its end]. `placeAt(car, i)`: a car's place at a lap index (0: none);
+// `stopped(car, i0, i1)`: a stop of its in those laps; `out(car, i1)`: out of the race by then.
+export function climbHow(car, i0, i1, cars, placeAt, stopped, out) {
+  const was = placeAt(car, i0 - 1);
+  const now = placeAt(car, i1);
+  const how = [0, 0, 0];
+  if (!was || !now) return how;
+  for (const o of cars) {
+    if (o === car) continue;
+    const a = placeAt(o, i0 - 1);
+    if (!a || a >= was) continue;
+    if (out(o, i1)) how[2]++;
+    else if (placeAt(o, i1) && placeAt(o, i1) < now) continue;
+    else if (stopped(o, i0, i1)) how[1]++;
+    else how[0]++;
+  }
+  return how;
+}
+
 // What turned a race, from OpenF1 once it's over: the safety car, the
 // virtual one and red flags ([[from lap, to lap, 'sc' | 'vsc' | 'red']]), and
 // for the drivers drawn their pit stops and a retirement ([[lap, 'pit' |
@@ -377,9 +398,20 @@ export async function raceEvents(start, getJson, laps, names) {
     }
     return p;
   };
+  // (Each with how its places came: passed on the road, others' stops, others out.)
+  const cars = [...new Set(drivers.map(d => d.driver_number))];
+  const at = new Map();
+  const placeOf = (car, i) => {
+    const key = `${car}:${i}`;
+    if (!at.has(key)) at.set(key, i < 0 || !laps[i] ? 0 : placeAt(car, laps[i].t));
+    return at.get(key);
+  };
+  const lapOf = i => laps[i]?.lap ?? i;
+  const stopped = (car, i0, i1) => pits.some(p => p.driver_number === car && p.lap_number >= lapOf(i0) && p.lap_number <= lapOf(i1));
+  const out = (car, i1) => result.some(r => r.driver_number === car && (r.dnf || r.dns) && r.number_of_laps < lapOf(i1));
   numbers.forEach((car, k) => {
     if (car == null) return;
-    for (const c of placeClimbs(laps.map(l => placeAt(car, l.t)))) ev.push([laps[c.lap1]?.lap ?? c.lap1, 'climb', k, c.from, c.to, laps[c.lap0]?.lap ?? c.lap0]);
+    for (const c of placeClimbs(laps.map((l, i) => placeOf(car, i)))) ev.push([lapOf(c.lap1), 'climb', k, c.from, c.to, lapOf(c.lap0), climbHow(car, c.lap0, c.lap1, cars, placeOf, stopped, out)]);
   });
   return { bands, events: ev.sort((a, b) => a[0] - b[0]) };
 }
