@@ -129,11 +129,14 @@ const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
 export const f1ResultsUrl = (offset = 0) => `${JOLPICA}/current/results.json?limit=100${offset ? `&offset=${offset}` : ''}`;
 export const f1PolesUrl = () => `${JOLPICA}/current/qualifying/1.json?limit=100`;
 export async function runF1Results({ store, proxy, now = Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
+  // (Jolpica turns a quick fifth page away from the proxy's shared address, 12-07: "results
+  // 400" after two tries 2 s apart. Each page a second and a half after the last, a refusal
+  // asked again after 4 s, then 10.)
   const read = async url => {
-    for (let k = 0; k < 2; k++) {
+    for (const wait of [4_000, 10_000, null]) {
       const d = await proxy(url, 'jolpica-results').catch(() => null);
       if (d?.MRData) return d;
-      if (k === 0) await sleep(2_000);
+      if (wait) await sleep(wait);
     }
     return null;
   };
@@ -142,12 +145,12 @@ export async function runF1Results({ store, proxy, now = Date.now(), sleep = ms 
   const total = Number(first.MRData.total) || 0;
   const pages = [first];
   for (let k = 1; k < Math.min(10, Math.ceil(total / 100)); k++) {
-    await sleep(300);
+    await sleep(1_500);
     const p = await read(f1ResultsUrl(k * 100));
     if (!p) return { unread: `results ${k * 100}` };
     pages.push(p);
   }
-  await sleep(300);
+  await sleep(1_500);
   const poles = await read(f1PolesUrl());
   if (!poles) return { unread: 'poles' };
   const races = pages.reduce((n, p) => n + (p.MRData.RaceTable?.Races?.length || 0), 0);
