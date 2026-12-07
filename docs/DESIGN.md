@@ -352,3 +352,38 @@ pass may fold the layer into the kit's own rules and drop the mark.
 - **Switches move like a switch** (`.q-switch`): the knob glides on a
   spring, stretches while pressed, can be dragged across, and is felt
   (`haptic`). Never an app's own switch.
+
+
+## 12. One way to move: places, pages, sheets
+
+Jay 2026-12-07: "Cross all the apps we need a unified way to navigate cause
+it's messy as fuck, some transition tab, some open a separate pop up". Every
+app was read first (tabs, pages pushed in a tab, sheets, sheets over sheets,
+a sheet's page changed in place, a sheet put away to open the next, a jump
+to another tab from a sheet); what was mixed is now one set of rules, as
+iOS's:
+
+- **A tab is a place.** Only the tab bar, a home card's 全部 › and a sheet's
+  head naming its place (Sports' league name over a game: 賽事 on that
+  league, Jay 2026-10-30) move between places, the tab lighting as it goes;
+  a page of its own (a shared link, a tab tapped) puts every sheet away.
+- **A level of the tab's own list is a page in that tab** (a law in 法規, a
+  league in 賽事, a kind, a topic): it slides in with ‹ at its top left, the
+  kit's `edgeBack` swipe goes back, and back is where the list was scrolled.
+- **A thing opens as a sheet over where you are**, whatever tab it was
+  tapped on (a game, a bill, an article, an entry, a story), and ✕, a swipe
+  down or Escape is back exactly there.
+- **A sheet's link opens over it.** Sheets stack: closing the top one shows
+  the one under it as it was, drawn again when what changed it was saved
+  (an account's balance after 轉帳, 固定收支's list after a repeat). A sheet
+  never puts itself away to open the next; only a picker closes on its
+  choice, and a sheet whose job is done (saved, deleted).
+- **The same thing's own steps stay in its sheet** (an account → 編輯 → a
+  card; a permission's page in 資格): its page changes in place with ‹ in
+  the head, and a swipe in from the sheet's left edge goes back.
+- **"The whole thing" from a sheet opens over it too, working as its page
+  does**: Law's 打開整部法規 and a law tapped in 問法律 open the reader itself
+  in a full sheet (`readOver`), never a jump to 法規. What is read over
+  something is looked at, not read: it isn't 最近看過 or 繼續閱讀.
+- **Out of the app** only for what the app can't show (an outlet's page,
+  another site); another Orbit app opens that app.
