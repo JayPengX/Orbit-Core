@@ -1,5 +1,6 @@
 // The AI door's parts no other test reached (the hand-testing list, 2026-11-12): taps too
 // quick, the guard's pace, a shared answer kept for everyone, every model down, everyone's cap.
+import { SHOW_DAY } from '../showcase.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAi } from '../ai.js';
@@ -105,7 +106,8 @@ test('the showcase\'s 問 Orbit is shared: the same question over the same cards
 });
 
 test('a feature\'s own day (dayCap) holds under the family\'s cap: the showcase\'s, which anyone can mint a pass for', async () => {
-  assert.ok(FEATURES['showcase-ask'].dayCap > 0 && FEATURES['showcase-ask'].dayCap <= 60);
+  // (Under the showcase's AI day for everyone, showcase.js: Jay 12-07 wanted it to answer, not run out.)
+  assert.ok(FEATURES['showcase-ask'].dayCap > 0 && FEATURES['showcase-ask'].dayCap <= SHOW_DAY.ai);
   forgetPace();
   forgetLawCounts();
   const f = FEATURES['sec-filing'];
