@@ -113,7 +113,7 @@ test("F1's season results in one file for 數據, read at the app's own addresse
   assert.ok(app.includes('f1PolesUrl = () => `${JOLPICA}/current/qualifying/1.json?limit=100`'));
   // A page turned away (asked twice): nothing written, the last file stands.
   answers.delete(f1ResultsUrl(200));
-  assert.deepEqual(await runF1Results({ store, proxy, now: t + 3_600_000, sleep: async () => {} }), { unread: 'results 200' });
+  assert.deepEqual(await runF1Results({ store, proxy, now: t + 3_600_000, sleep: async () => {} }), { unread: 'results 200', why: 'no answer' });
   assert.equal((await store.json(F1_RESULTS)).at, t);
 });
 
