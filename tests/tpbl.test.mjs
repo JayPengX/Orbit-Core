@@ -80,3 +80,23 @@ test("TPBL's players: the box score's ids and faces, a player's page, a club's l
   assert.equal(tpblRosterTarget(u('/tpbl/roster/lioneers.json')), 'lioneers');
   assert.equal(tpblRosterTarget(u('/tpbl/roster/nobody.json')), null);
 });
+
+// Jay 12-06: TPBL's live data "like NBA": each game's plays, slim, with its box score.
+test("a TPBL game's plays: each one's side, player, what, the score before it", async () => {
+  const { parseTpblPlays } = await import('../asia-baseball.js');
+  const cp = (h, a) => ({ home_team: { id: 4, points: h }, away_team: { id: 6, points: a } });
+  const big = { id: 76, name: '曾柏喻', team: { id: 4 }, meta: { height: 190 }, images: [{ key: 'sm', url: 'https://x/sm.png' }] };
+  const plays = parseTpblPlays({
+    rounds: [
+      { round: 1, events: [
+        { quarter: 1, event_quarter_time: 697981, event_type: 'TwoPointer', event_outcome: 'Made', shoot_action: 'DrivingLayup', player: big, team: { id: 4 }, current_points: cp(0, 0) },
+        { quarter: 1, event_quarter_time: 564000, event_type: 'Timeout', event_outcome: 'Regular', shoot_action: null, player: null, team: { id: 6 }, current_points: cp(2, 0) }
+      ] }
+    ]
+  });
+  assert.deepEqual(plays, [
+    { q: 1, left: 698, side: 'home', pid: '76', name: '曾柏喻', type: 'TwoPointer', out: 'Made', shot: 'DrivingLayup', home: 0, away: 0 },
+    { q: 1, left: 564, side: 'away', pid: '', name: '', type: 'Timeout', out: 'Regular', shot: '', home: 2, away: 0 }
+  ]);
+  assert.deepEqual(parseTpblPlays(null), []);
+});
