@@ -69,6 +69,7 @@ import { weatherCheck } from './weather.js';
 import { tdxGet, tdxRequest } from './transit.js';
 import { bodyText } from './http.js';
 import { BRANDS } from './kit/brand.mjs';
+import { DOMAIN } from './kit/domain.mjs';
 import { LEAGUES, parseStatus, overByRule, finalWords } from './kit/sports-espn.mjs';
 import { cpblDay } from './asia-baseball.js';
 
@@ -115,7 +116,7 @@ export async function vapidKeys(env) {
 async function vapidHeader(env, endpoint) {
   const { pub, key } = await vapidKeys(env);
   const head = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
-  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:orbit@jaypengx.com' })));
+  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: `mailto:hello@${DOMAIN}` })));
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${body}`));
   return `vapid t=${head}.${body}.${b64u(sig)}, k=${pub}`;
 }

@@ -3778,6 +3778,171 @@ dialog.q-moved::backdrop {
   background: var(--q-good);
 }
 
+/* Jay answered in 聯絡 Orbit, not read yet (contact.mjs): the dot turns red, and its row says so. */
+.q-account.q-has-reply .q-account-dot {
+  background: var(--q-red);
+  width: 9px;
+  height: 9px;
+}
+.q-contact-new small {
+  color: var(--q-blue);
+  font-weight: 600;
+}
+
+/* ---- 聯絡 Orbit (contact.mjs): a message to Jay, screenshots, and the conversations so far ---- */
+.q-contact-lede {
+  margin: 0 0 var(--q-s-3);
+  color: var(--q-label-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.q-contact .q-seg {
+  margin-bottom: var(--q-s-3);
+}
+.q-contact-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 120px;
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.q-contact-replying:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-s-2);
+  margin-bottom: var(--q-s-2);
+  color: var(--q-label-2);
+  font-size: 14px;
+}
+.q-contact-replying > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.q-contact-shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-s-2);
+  margin-top: var(--q-s-3);
+}
+.q-contact-shot {
+  position: relative;
+  width: 72px;
+  height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--q-fill-3);
+}
+.q-contact-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.q-contact-shot-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 11px;
+  line-height: 22px;
+  padding: 0;
+}
+.q-contact-add {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 72px;
+  height: 96px;
+  border: 1.5px dashed var(--q-sep-opaque);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--q-blue);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  padding: 6px;
+  text-align: center;
+}
+.q-contact-add-ic svg {
+  width: 22px;
+  height: 22px;
+}
+.q-contact-hint {
+  margin: var(--q-s-2) 0 var(--q-s-3);
+  color: var(--q-label-3);
+  font-size: 13px;
+}
+.q-contact-send {
+  width: 100%;
+  margin-top: var(--q-s-3);
+}
+.q-contact-mail {
+  margin: var(--q-s-3) 0 0;
+  text-align: center;
+  color: var(--q-label-2);
+  font-size: 14px;
+}
+.q-contact-mail a {
+  color: var(--q-blue);
+}
+.q-contact-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-s-2);
+  padding: var(--q-s-3);
+  margin-bottom: var(--q-s-3);
+  border-radius: var(--q-r-card);
+  background: var(--q-grouped-2);
+}
+.q-contact-thread.new {
+  box-shadow: inset 0 0 0 1.5px var(--q-blue);
+}
+.q-contact-thread > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-s-2);
+}
+.q-contact-thread > .q-chip {
+  align-self: flex-start;
+}
+.q-contact-msg {
+  max-width: 86%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--q-fill-3);
+}
+.q-contact-msg.mine {
+  align-self: flex-end;
+  background: var(--q-blue);
+  color: #fff;
+}
+.q-contact-msg p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.q-contact-msg small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.72;
+}
+
 /* ---- The account card in the pass sheet: the look worn and the milestones (no balance: money is Securities') ---- */
 .q-pass-card {
   display: grid;

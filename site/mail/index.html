@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Orbit 信箱</title>
+<link rel="icon" href="/Orbit-Core/brand/pass.svg?v=2" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/Orbit-Core/icons/apple-touch-icon.png?v=2" />
+<link rel="stylesheet" href="/Orbit-Core/kit/orbit.css" />
+<style>
+  /* Jay's mailbox (Jay 2026-12-07; Orbit-Core inbox.js): hello@ and jay@ and the apps' 聯絡 Orbit,
+     on its own host (mail.<domain>, deploy/cf-site.mjs), signed in with the admin key as the panel is. */
+  :root { --q-accent: #4f46e5; --q-page-max: 100000px; }
+  body { margin: 0; background: var(--q-page); color: var(--q-text); font-family: var(--q-font); }
+  [hidden] { display: none !important; }
+  button { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 0; background: var(--q-fill-2); color: var(--q-accent); cursor: pointer; white-space: nowrap; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button.primary { background: var(--q-accent); color: #fff; }
+  button.danger { color: var(--q-red); background: color-mix(in srgb, var(--q-red) 14%, transparent); }
+  button.small { padding: 7px 13px; font-size: 14px; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input, select, textarea { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: var(--q-r-cell); border: 0; background: var(--q-fill-3); color: var(--q-text); min-width: 0; box-sizing: border-box; }
+  textarea { resize: vertical; line-height: 1.55; width: 100%; }
+  .muted { color: var(--q-muted); font-size: 14px; }
+  .error { color: var(--q-bad); font-weight: 600; margin: 8px 0 0; }
+  .ok { color: var(--q-good); font-weight: 600; margin: 8px 0 0; }
+  .error:empty, .ok:empty { display: none; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1 1 0; min-width: 0; }
+  .icon-btn { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .sr-user { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+  .card { border-radius: var(--q-r-card); background: var(--q-surface); padding: 16px 18px; }
+  .gate { max-width: 440px; margin: 18vh auto 0; text-align: center; }
+  .gate h2 { margin: 12px 0 4px; }
+  .gate .row { margin-top: 14px; }
+  .mark { display: block; overflow: hidden; border-radius: 22%; width: 34px; height: 34px; flex: none; }
+  .mark img { display: block; width: 100%; height: 100%; }
+  .gate .mark { width: 64px; height: 64px; margin: 0 auto; }
+
+  /* The box: the list beside the open thread on a wide screen; one at a time on a phone. */
+  .box { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); height: 100dvh; }
+  .side { display: flex; flex-direction: column; min-height: 0; border-right: 0.5px solid var(--q-sep); background: var(--q-page); }
+  .side-head { display: grid; gap: 10px; padding: calc(env(safe-area-inset-top) + 12px) 14px 10px; border-bottom: 0.5px solid var(--q-sep); }
+  .side-top { display: flex; align-items: center; gap: 10px; }
+  .side-top h1 { flex: 1 1 0; margin: 0; font-size: 22px; }
+  .find { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; background: var(--q-fill-3); }
+  .find input { flex: 1 1 0; padding: 9px 0; background: none; border-radius: 0; }
+  .find input:focus { outline: none; }
+  .find svg { width: 17px; height: 17px; color: var(--q-muted); display: block; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; padding: 6px 12px; font-size: 13.5px; background: var(--q-fill-3); color: var(--q-text); }
+  .chips button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
+  .chips button b { margin-left: 4px; font-weight: 500; opacity: 0.8; }
+  .list { flex: 1 1 0; overflow: auto; margin: 0; padding: 4px 0 24px; list-style: none; }
+  .item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 11px 14px; cursor: pointer; border-bottom: 0.5px solid var(--q-sep); position: relative; }
+  .item:hover { background: var(--q-fill-4); }
+  .item[aria-current='true'] { background: color-mix(in srgb, var(--q-accent) 12%, transparent); }
+  .item.unseen::before { content: ''; position: absolute; left: 4px; top: 22px; width: 7px; height: 7px; border-radius: 50%; background: var(--q-accent); }
+  .item.done { opacity: 0.62; }
+  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; overflow: hidden; }
+  .face img { width: 100%; height: 100%; display: block; }
+  .item-top { display: flex; gap: 8px; align-items: baseline; }
+  .item-who { flex: 1 1 0; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.unseen .item-who, .item.unseen .item-sub { font-weight: 700; }
+  .item-at { flex: none; color: var(--q-muted); font-size: 12.5px; }
+  .item-sub { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-snip { color: var(--q-muted); font-size: 13.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
+  .badges { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+  .badge { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--q-fill-3); color: var(--q-muted); }
+  .badge.app { background: color-mix(in srgb, var(--q-accent) 14%, transparent); color: var(--q-accent); }
+  .badge.warn { background: color-mix(in srgb, var(--q-orange) 16%, transparent); color: var(--q-orange); }
+  .empty { padding: 40px 20px; text-align: center; color: var(--q-muted); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--q-page); }
+  .main-head { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 0.5px solid var(--q-sep); }
+  .main-head h2 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .back { display: none; }
+  .thread { flex: 1 1 0; overflow: auto; padding: 16px 16px 8px; }
+  .who-card { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .who-card .face { width: 44px; height: 44px; }
+  .who-card b { display: block; }
+  .msg { max-width: min(680px, 92%); margin: 0 0 14px; }
+  .msg.me { margin-left: auto; }
+  .msg-meta { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--q-muted); margin: 0 4px 4px; }
+  .msg.me .msg-meta { justify-content: flex-end; }
+  .msg-meta button { padding: 2px 8px; font-size: 12px; background: none; }
+  .bubble { padding: 11px 14px; border-radius: 18px; background: var(--q-surface); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 15px; }
+  .msg.me .bubble { background: var(--q-accent); color: #fff; }
+  .msg.fwd .bubble { background: var(--q-fill-3); color: var(--q-text); font-size: 14px; }
+  .bubble iframe { width: 100%; min-height: 360px; border: 0; border-radius: 12px; background: #fff; display: block; }
+  .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .shot { width: 120px; height: 160px; border-radius: 12px; overflow: hidden; background: var(--q-fill-3); cursor: zoom-in; padding: 0; border: 0; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .file { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 12px; background: var(--q-fill-3); color: var(--q-text); font-size: 13.5px; }
+  details.diag { margin-top: 8px; border-radius: 14px; background: var(--q-fill-4); padding: 8px 12px; font-size: 13.5px; }
+  details.diag summary { cursor: pointer; font-weight: 600; }
+  .diag-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
+  .diag-kv span { color: var(--q-muted); }
+  .diag-log { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .diag-log li { padding: 6px 8px; border-radius: 8px; background: var(--q-fill-3); }
+  .diag-log code { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; display: block; }
+  .reply { padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px); border-top: 0.5px solid var(--q-sep); display: grid; gap: 8px; background: var(--q-page); }
+  .reply textarea { min-height: 84px; max-height: 40vh; }
+  .quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .quick button { flex: none; padding: 5px 11px; font-size: 13px; font-weight: 500; background: var(--q-fill-3); color: var(--q-text); }
+  .reply-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .reply-acts label { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--q-muted); }
+  .reply-acts select { padding: 7px 10px; font-size: 14px; }
+  .hint { font-size: 12.5px; color: var(--q-muted); margin: 0; }
+  .blank { flex: 1 1 0; display: grid; place-items: center; color: var(--q-muted); text-align: center; padding: 24px; }
+  .zoom { max-width: 96vw; max-height: 94vh; padding: 0; border: 0; border-radius: 14px; background: transparent; }
+  .zoom::backdrop { background: rgba(0, 0, 0, 0.8); }
+  .zoom img { max-width: 96vw; max-height: 94vh; display: block; border-radius: 14px; }
+  @media (max-width: 799px) {
+    .box { grid-template-columns: 1fr; }
+    .box.open .side { display: none; }
+    .box:not(.open) .main { display: none; }
+    .back { display: grid; }
+    .side { border-right: 0; }
+  }
+
+  /* 寫信: moved from the admin panel (Jay 12-07: the panel keeps only the settings); mail-look.mjs draws the preview as sent. */
+  dialog.sheet { width: min(980px, 100vw); max-width: 100vw; max-height: 92vh; margin: auto auto 0; border: 0; padding: 0; border-radius: 22px 22px 0 0; background: var(--q-page); color: var(--q-text); box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.3); }
+  @media (min-width: 760px) { dialog.sheet { margin: auto; border-radius: 22px; } }
+  dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.45); }
+  .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; background: var(--q-page); border-bottom: 1px solid var(--q-divider); }
+  .sheet-head h2 { margin: 0; font-size: 19px; }
+  .sheet-body { padding: 4px 18px 28px; }
+  .compose { display: grid; gap: 18px; }
+  @media (min-width: 900px) { .compose { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: start; } .compose-view { position: sticky; top: 64px; } }
+  .compose-form { display: grid; gap: 12px; }
+  .compose-form label { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--q-muted); }
+  .compose-form input, .compose-form textarea, .compose-form select { width: 100%; }
+  .compose-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+  .looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .looks button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 9px; border-radius: 14px; background: var(--q-fill-3); color: var(--q-text); font-size: 13px; font-weight: 600; border: 2px solid transparent; }
+  .looks button[aria-pressed='true'] { border-color: var(--q-accent); background: color-mix(in srgb, var(--q-accent) 10%, var(--q-fill-3)); }
+  .looks .look-pic { width: 100%; max-width: 54px; height: 38px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+  .looks .look-pic b { display: block; height: 14px; background: var(--c); }
+  .looks .look-pic.note b { height: 3px; }
+  .looks .look-pic.thanks b { height: 8px; }
+  .looks .look-pic u { display: block; margin: 5px 6px 0; height: 3px; border-radius: 2px; background: #cbd5e1; text-decoration: none; box-shadow: 0 6px 0 #e2e8f0, 0 12px 0 #e2e8f0; }
+  .looks .look-pic.thanks u { margin-inline: 12px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches button { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--q-page); box-shadow: 0 0 0 1px var(--q-divider); }
+  .swatches button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--c); }
+  .langs { display: flex; gap: 6px; }
+  .langs button { padding: 6px 12px; font-size: 13.5px; background: var(--q-fill-3); color: var(--q-text); }
+  .langs button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
+  .compose-view { display: grid; gap: 8px; }
+  .inbox-head { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--q-fill-3); font-size: 13.5px; }
+  .inbox-head b { font-size: 15px; overflow-wrap: anywhere; }
+  .inbox-head span { color: var(--q-muted); overflow-wrap: anywhere; }
+  .compose-view iframe { width: 100%; height: 620px; border: 0; border-radius: 16px; background: #eef0f7; }
+  @media (max-width: 899px) { .compose-view iframe { height: 520px; } }
+  .compose-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; position: sticky; bottom: 0; padding: 10px 0 2px; background: var(--q-page); }
+  @media (max-width: 420px) { .looks { gap: 5px; } .looks button { font-size: 12px; padding-inline: 2px; } .compose-two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<section id="gate" class="card gate" hidden>
+  <span class="mark" id="gate-mark"></span>
+  <h2>Orbit 信箱</h2>
+  <p class="muted">貼上管理金鑰（和管理面板同一把）。只在這個分頁記住。</p>
+  <form id="gate-form" class="row" method="post" action="#"><input class="sr-user" type="text" name="username" autocomplete="username" value="Orbit 管理" readonly tabindex="-1" aria-hidden="true" /><input id="key" class="grow" type="password" name="password" autocomplete="current-password" placeholder="管理金鑰" /><button class="primary" type="submit">進入</button></form>
+  <p id="gate-error" class="error"></p>
+</section>
+
+<div id="box" class="box" hidden>
+  <aside class="side">
+    <div class="side-head">
+      <div class="side-top"><span class="mark" id="mark"></span><h1>信箱</h1><button id="refresh" class="icon-btn" aria-label="重新整理" title="重新整理"></button><button id="write" class="primary small">寫信</button></div>
+      <label class="find"><span id="find-ic"></span><input id="q" type="search" placeholder="搜尋寄件人、主旨、內容" autocomplete="off" enterkeyhint="search" aria-label="搜尋" /></label>
+      <div class="chips" id="filters" role="group" aria-label="篩選"></div>
+    </div>
+    <ul class="list" id="list" aria-label="信件"></ul>
+  </aside>
+  <section class="main" id="main">
+    <div class="blank" id="blank"><div><p style="font-size:17px;font-weight:600;margin:0 0 6px">選一封信</p><p class="muted" id="blank-sub"></p></div></div>
+    <div id="open" hidden style="display:contents">
+      <header class="main-head"><button class="icon-btn back" id="back" aria-label="回信箱"></button><h2 id="t-subject"></h2><button id="t-done" class="small"></button><button id="t-more" class="icon-btn" aria-label="更多"></button></header>
+      <div class="thread" id="thread"></div>
+      <div class="reply" id="reply">
+        <div class="quick" id="quick"></div>
+        <textarea id="r-text" rows="3" placeholder="回覆…"></textarea>
+        <div class="reply-acts">
+          <label id="r-from-wrap">寄件人 <select id="r-from"></select></label>
+          <label><input type="checkbox" id="r-done" checked /> 回覆後標成已處理</label>
+          <span class="grow"></span>
+          <button id="r-send" class="primary">送出</button>
+        </div>
+        <p class="hint" id="r-hint"></p>
+        <p class="error" id="r-error"></p>
+      </div>
+    </div>
+  </section>
+</div>
+<dialog class="zoom" id="zoom"><img id="zoom-img" alt="" /></dialog>
+
+<dialog id="compose" class="sheet" aria-labelledby="compose-title">
+  <div class="sheet-head"><h2 id="compose-title">寫信</h2><button id="compose-close" class="icon-btn" aria-label="關閉"></button></div>
+  <div class="sheet-body">
+    <div class="compose">
+      <div class="compose-form">
+        <div class="looks" id="cm-looks" role="group" aria-label="樣式"></div>
+        <div class="row" style="justify-content:space-between"><div class="swatches" id="cm-colors" role="group" aria-label="顏色"></div><div class="langs" id="cm-lang"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div></div>
+        <label>收件人<textarea id="cm-to" rows="2" placeholder="a@example.com, b@example.com" autocomplete="off" spellcheck="false"></textarea></label>
+        <div class="compose-two"><label>寄件人<select id="cm-from"></select></label><label>名字<input id="cm-name" maxlength="60" placeholder="Orbit" /></label></div>
+        <label>主旨<input id="cm-subject" maxlength="200" placeholder="信的主旨" /></label>
+        <label data-f="headline">標題<input id="cm-headline" maxlength="120" /></label>
+        <label>內容<textarea id="cm-body" rows="8"></textarea><span class="muted" style="font-size:12.5px">空一行分段，「- 」開頭是一點，**粗體**，https 網址會變成連結。<span id="cm-digest-hint" hidden>更新：每一點「標題：說明」是一張卡片。</span></span></label>
+        <label data-f="code">Orbit Pass（選填）<input id="cm-code" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" /></label>
+        <div class="compose-two" data-f="button"><label>按鈕<input id="cm-button" maxlength="40" /></label><label>連結<input id="cm-link" type="url" inputmode="url" placeholder="https://" /></label></div>
+        <label data-f="sign">署名<input id="cm-sign" maxlength="60" /></label>
+        <p id="cm-error" class="error"></p>
+        <p id="cm-ok" class="ok"></p>
+        <div class="compose-acts"><button id="cm-sample" class="small">放範例</button><button id="cm-try" class="small">寄給我看看</button><button id="cm-send" class="primary">寄出</button></div>
+      </div>
+      <div class="compose-view">
+        <div class="inbox-head"><b id="cm-v-subject"></b><span id="cm-v-from"></span></div>
+        <iframe id="cm-frame" title="預覽" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script type="importmap">{"imports":{"#kit/":"/Orbit-Core/kit/"}}</script>
+<script type="module">
+import { BRANDS, appIcon, familyMark } from '/Orbit-Core/kit/brand.mjs';
+import { icons, escHtml, toast } from '/Orbit-Core/kit/ui.mjs';
+import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
+import { MAIL_LOOKS, MAIL_ACCENTS, mailRender } from './mail-look.mjs';
+
+const $ = id => document.getElementById(id);
+const ic = name => icons[name] || '';
+const svgUrl = svg => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+const el = (tag, props = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) if (v != null) k === 'text' ? (n.textContent = v) : k === 'class' ? (n.className = v) : k === 'html' ? (n.innerHTML = v) : k.startsWith('on') ? (n[k] = v) : n.setAttribute(k, v);
+  for (const c of [].concat(kids)) if (c != null && c !== false) n.append(c);
+  return n;
+};
+
+// ---- Signing in: the admin key, traded for the panel's 14-day sign-in (eco-admin.js), kept in this tab only ----
+const KEY = 'orbit.mail';
+let token = (() => {
+  try {
+    return sessionStorage.getItem(KEY) || '';
+  } catch {
+    return '';
+  }
+})();
+const keep = v => {
+  token = v;
+  try {
+    v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY);
+  } catch {}
+};
+const WHY = {
+  FORBIDDEN: '管理金鑰不對，或登入過期了。',
+  RATE_LIMITED: '太頻繁了，等一下再試。',
+  BOX_NOT_FOUND: '找不到這封信（可能刪掉了）。',
+  BOX_EMPTY: '先寫點什麼。',
+  MAIL_BAD_ADDRESS: '信箱格式不對。',
+  MAIL_NO_TO: '先填收件人。',
+  MAIL_TOO_MANY: '一次最多寄給 20 個信箱。',
+  MAIL_NO_SUBJECT: '信要有主旨。',
+  ECO_BUSY: '剛好有別的更新，再試一次。',
+  ADMIN_FAILED: '伺服器出錯了，再試一次。'
+};
+async function admin(action, extra = {}) {
+  const res = await fetch(`${API}/eco`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'admin', token, action, ...extra }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const code = data?.error?.code || data?.code || data?.error || `HTTP ${res.status}`;
+    if (code === 'FORBIDDEN' && token.includes('.')) (keep(''), showGate());
+    throw Object.assign(new Error(WHY[code] || `出錯了：${code}`), { code });
+  }
+  return data;
+}
+const busy = async (btn, fn) => {
+  btn.disabled = true;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+  }
+};
+function showGate() {
+  $('gate').hidden = false;
+  $('box').hidden = true;
+}
+$('gate-form').onsubmit = async e => {
+  e.preventDefault();
+  $('gate-error').textContent = '';
+  const key = $('key').value.trim();
+  try {
+    keep(key);
+    const r = await admin('session');
+    keep(r.token || key);
+    $('key').value = '';
+    await start();
+  } catch (err) {
+    keep('');
+    $('gate-error').textContent = err.message;
+  }
+};
+
+// ---- Words and pictures ----
+const APP_NAME = Object.fromEntries(Object.entries(BRANDS).map(([id, b]) => [id, b.short]));
+const APP_PIC = Object.fromEntries(Object.keys(BRANDS).map(id => [id, svgUrl(appIcon(id, { crisp: true }))]));
+const tint = s => `hsl(${[...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 48% 48%)`;
+const whoName = t => (t.ch === 'app' ? `${APP_NAME[t.who.app] || 'Orbit'} · 帳戶 ${t.who.ref}` : t.who.name || t.who.addr);
+const face = t =>
+  t.ch === 'app' && APP_PIC[t.who.app]
+    ? el('span', { class: 'face' }, [el('img', { src: APP_PIC[t.who.app], alt: '' })])
+    : el('span', { class: 'face', style: `background:${tint(t.who.addr || t.who.ref || '')}`, text: (t.who.name || t.who.addr || '?').trim().slice(0, 1).toUpperCase() });
+const day = t => {
+  const d = new Date(t);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (now - d < 6 * 86_400_000) return d.toLocaleDateString('zh-TW', { weekday: 'short' });
+  return d.toLocaleDateString('zh-TW', d.getFullYear() === now.getFullYear() ? { month: 'numeric', day: 'numeric' } : { year: 'numeric', month: 'numeric', day: 'numeric' });
+};
+const full = t => new Date(t).toLocaleString('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const KIND = { bug: '問題回報', idea: '建議', ask: '問題' };
+const device = (ua = '') => {
+  const ios = /OS (\d+)[_.]\d/.exec(ua)?.[1];
+  if (/iPhone/.test(ua)) return `iPhone${ios ? `（iOS ${ios}）` : ''}`;
+  if (/iPad/.test(ua)) return `iPad${ios ? `（iOS ${ios}）` : ''}`;
+  if (/Macintosh/.test(ua)) return 'Mac';
+  if (/Android/.test(ua)) return 'Android';
+  if (/Windows/.test(ua)) return 'Windows';
+  return ua.slice(0, 60) || '—';
+};
+
+// ---- The list ----
+let all = [];
+let me = { to: '', name: 'Orbit', boxes: [] };
+let filter = 'open';
+let openId = '';
+const FILTERS = [
+  ['open', '待處理', t => !t.done],
+  ['unseen', '未讀', t => !t.seen && !t.done],
+  ['app', 'App 內', t => t.ch === 'app'],
+  ['mail', '信件', t => t.ch === 'mail'],
+  ['done', '已處理', t => t.done],
+  ['all', '全部', () => true]
+];
+function drawFilters() {
+  $('filters').replaceChildren(
+    ...FILTERS.map(([id, name, f]) => {
+      const n = all.filter(f).length;
+      return el('button', { type: 'button', 'aria-pressed': String(id === filter), onclick: () => ((filter = id), drawFilters(), drawList()) }, [name, n && id !== 'all' && id !== 'done' ? el('b', { text: String(n) }) : null]);
+    })
+  );
+}
+function drawList() {
+  const f = FILTERS.find(x => x[0] === filter)[2];
+  const shown = all.filter(f);
+  $('list').replaceChildren(
+    ...(shown.length
+      ? shown.map(t =>
+          el('li', { class: `item${t.seen ? '' : ' unseen'}${t.done ? ' done' : ''}`, 'aria-current': String(t.id === openId), onclick: () => openThread(t.id) }, [
+            face(t),
+            el('div', {}, [
+              el('div', { class: 'item-top' }, [el('span', { class: 'item-who', text: whoName(t) }), el('span', { class: 'item-at', text: day(t.last) })]),
+              el('div', { class: 'item-sub', text: t.subject || '（沒有主旨）' }),
+              el('div', { class: 'item-snip', text: `${t.by === 'me' ? '你：' : ''}${t.snippet}` }),
+              el('div', { class: 'badges' }, [
+                t.ch === 'app' ? el('span', { class: 'badge app', text: 'App 內' }) : el('span', { class: 'badge', text: `${t.box}@` }),
+                t.files ? el('span', { class: 'badge', text: `${t.files} 個附件` }) : null,
+                t.log ? el('span', { class: 'badge warn', text: '除錯資料' }) : null,
+                t.n > 1 ? el('span', { class: 'badge', text: `${t.n} 則` }) : null
+              ])
+            ])
+          ])
+        )
+      : [el('li', { class: 'empty', text: filter === 'open' ? '都處理完了' : '沒有信' })])
+  );
+  const unseen = all.filter(t => !t.seen && !t.done).length;
+  document.title = unseen ? `(${unseen}) Orbit 信箱` : 'Orbit 信箱';
+  $('blank-sub').textContent = all.length ? `${all.filter(t => !t.done).length} 封待處理${unseen ? `，${unseen} 封未讀` : ''}` : '寄到 hello@ 和 jay@ 的信，還有 App 裡「聯絡 Orbit」傳來的訊息，都會在這裡。';
+}
+async function loadList() {
+  const r = await admin('box', { q: $('q').value.trim() });
+  all = r.threads;
+  me = { to: r.me, name: r.name, boxes: r.boxes };
+  drawFilters();
+  drawList();
+}
+
+// ---- One thread ----
+let thread = null;
+const fileCache = new Map();
+async function fileUrl(id, key) {
+  if (fileCache.has(key)) return fileCache.get(key);
+  const r = await admin('box-file', { id, key });
+  const bytes = Uint8Array.from(atob(r.data), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: r.type }));
+  const out = { url, type: r.type, name: r.name, bytes };
+  fileCache.set(key, out);
+  return out;
+}
+function filesOf(t, m) {
+  if (!m.files?.length) return null;
+  const box = el('div', { class: 'files' });
+  for (const f of m.files) {
+    if (/^image\//.test(f.type)) {
+      const b = el('button', { type: 'button', class: 'shot', 'aria-label': f.name, onclick: async () => {
+        const x = await fileUrl(t.id, f.key);
+        $('zoom-img').src = x.url;
+        $('zoom').showModal();
+      } });
+      box.append(b);
+      fileUrl(t.id, f.key).then(x => b.append(el('img', { src: x.url, alt: f.name }))).catch(() => (b.textContent = '讀不到'));
+    } else
+      box.append(
+        el('button', { type: 'button', class: 'file', onclick: async () => {
+          const x = await fileUrl(t.id, f.key);
+          el('a', { href: x.url, download: f.name || 'file' }).click();
+        } }, [el('span', { html: ic('list') }), `${f.name}（${Math.max(1, Math.round(f.size / 1024))} KB）`])
+      );
+  }
+  return box;
+}
+// What went wrong on that phone (kit contactLog → inbox.js, scrubbed): the device and the errors, newest last.
+function diagOf(t, m) {
+  if (!m.log) return null;
+  const d = el('details', { class: 'diag' }, [el('summary', { text: '除錯資料' })]);
+  d.addEventListener('toggle', async () => {
+    if (!d.open || d.dataset.done) return;
+    d.dataset.done = '1';
+    try {
+      const x = await fileUrl(t.id, m.log);
+      const r = JSON.parse(new TextDecoder().decode(x.bytes));
+      const errs = (r.log || []).filter(e => e.kind === 'error' || e.kind === 'proxy-fail' || e.kind === 'slow');
+      d.append(
+        el('div', { class: 'diag-kv' }, [el('span', { text: '裝置' }), el('b', { text: device(r.ua) }), el('span', { text: '畫面' }), el('b', { text: r.screen || '—' }), el('span', { text: '已加到主畫面' }), el('b', { text: r.installed ? '是' : '否' }), el('span', { text: 'Kit 版本' }), el('b', { text: (r.kit || '—').slice(0, 12) }), el('span', { text: '紀錄' }), el('b', { text: `${(r.log || []).length} 筆，其中錯誤 ${errs.length} 筆` })]),
+        el('ul', { class: 'diag-log' }, (r.log || []).slice(-25).reverse().map(e => el('li', {}, [el('small', { class: 'muted', text: `${full(e.at)} · ${e.kind}` }), el('code', { text: e.data?.message ? `${e.data.message}${e.data.at ? `\n${e.data.at}` : ''}${e.data.stack ? `\n${String(e.data.stack).split('\n').slice(0, 4).join('\n')}` : ''}` : JSON.stringify(e.data).slice(0, 600) })]))),
+        el('button', { type: 'button', class: 'small', text: '下載完整資料', onclick: () => el('a', { href: x.url, download: `orbit-${t.id}.json` }).click() })
+      );
+    } catch (e) {
+      d.append(el('p', { class: 'error', text: e.message }));
+    }
+  });
+  return d;
+}
+function bodyOf(m) {
+  if (m.html && m.by === 'them') {
+    const wrap = el('div', { class: 'bubble' });
+    const frame = el('iframe', { sandbox: 'allow-same-origin allow-popups allow-popups-to-escape-sandbox', title: '信件內容' });
+    frame.srcdoc = `<base target="_blank"><style>body{margin:12px;font:15px/1.55 -apple-system,'PingFang TC',sans-serif;color:#111;word-wrap:break-word}img{max-width:100%;height:auto}</style>${m.html}`;
+    frame.addEventListener('load', () => {
+      try {
+        frame.style.height = `${Math.min(1600, frame.contentDocument.documentElement.scrollHeight + 8)}px`;
+      } catch {}
+    });
+    const plain = el('div', { text: m.text, hidden: '' });
+    const flip = el('button', { type: 'button', text: '純文字', onclick: () => ((plain.hidden = !plain.hidden), (frame.hidden = !plain.hidden), (flip.textContent = plain.hidden ? '純文字' : '原本的樣子')) });
+    wrap.append(frame, plain);
+    return [wrap, flip];
+  }
+  return [el('div', { class: 'bubble', text: m.text || (m.files?.length ? '（只有附件）' : '') })];
+}
+function drawThread(t) {
+  thread = t;
+  $('t-subject').textContent = t.subject || '（沒有主旨）';
+  $('t-done').textContent = t.done ? '移回待處理' : '標成已處理';
+  const head = el('div', { class: 'who-card' }, [
+    face(t),
+    el('div', {}, [
+      el('b', { text: whoName(t) }),
+      el('small', { class: 'muted', text: t.ch === 'app' ? `${KIND[t.kind] || '訊息'} · 從 App 裡的「聯絡 Orbit」 · ${t.who.lang === 'en' ? '英文介面' : '中文介面'}` : `${t.who.addr} → ${t.box}@${DOMAIN}` })
+    ])
+  ]);
+  const msgs = t.msgs.map(m => {
+    const fwd = m.fwd?.length;
+    const who = m.by === 'me' ? (fwd ? `轉寄給 ${m.fwd.join('、')}` : `你${m.via === 'app' ? '（回到 App 裡）' : m.from ? `（${m.from}）` : ''}`) : t.ch === 'app' ? '對方' : t.who.name || t.who.addr;
+    const meta = el('div', { class: 'msg-meta' }, [el('span', { text: `${who} · ${full(m.at)}` }), m.by === 'them' && t.ch === 'mail' ? el('button', { type: 'button', text: '轉寄', onclick: () => forward(t, m) }) : null, m.by === 'them' && t.ch === 'app' ? el('button', { type: 'button', text: '轉寄', onclick: () => forward(t, m) }) : null]);
+    return el('div', { class: `msg ${m.by === 'me' ? 'me' : ''}${fwd ? ' fwd' : ''}` }, [meta, ...(fwd && !m.text ? [] : bodyOf(m)), filesOf(t, m), diagOf(t, m)]);
+  });
+  $('thread').replaceChildren(head, ...msgs);
+  $('thread').scrollTop = $('thread').scrollHeight;
+  const app = t.ch === 'app';
+  $('r-from-wrap').hidden = app;
+  $('r-from').replaceChildren(...['hello', 'jay'].map(b => el('option', { value: b, text: `${b}@${DOMAIN}`, ...(b === (t.box || 'hello') ? { selected: '' } : {}) })));
+  $('r-hint').textContent = app ? '回覆會出現在對方的 App 裡（Pass › 聯絡 Orbit），也會通知對方。' : `用 ${me.name || 'Orbit'} 的名義、Orbit 的信件樣式寄出；對方回信會回到這裡。`;
+  $('r-text').placeholder = app ? '回覆（會出現在對方的 App 裡）…' : `回覆 ${t.who.addr}…`;
+  $('quick').replaceChildren(
+    ...(app
+      ? [
+          ['謝謝回報', '謝謝你的回報！我找到原因了，下一版會修好。'],
+          ['已修好', '謝謝你告訴我，這個問題已經修好了，重新打開 App 就會是新的版本。'],
+          ['謝謝建議', '謝謝你的建議，我記下來了，會認真考慮。'],
+          ['想多問', '謝謝你！可以再多說一點嗎？例如在哪個畫面、做了什麼之後出現的？']
+        ]
+      : [
+          ['謝謝來信', '謝謝你的來信！'],
+          ['已修好', '謝謝你告訴我，這個問題已經修好了。'],
+          ['收到', '收到，我看一下再回覆你。']
+        ]
+    ).map(([label, text]) => el('button', { type: 'button', text: label, onclick: () => (($('r-text').value = $('r-text').value ? `${$('r-text').value}\n${text}` : text), $('r-text').focus()) }))
+  );
+  $('r-error').textContent = '';
+}
+async function openThread(id, { push = true } = {}) {
+  openId = id;
+  $('blank').hidden = true;
+  $('open').hidden = false;
+  $('box').classList.add('open');
+  if (push && location.hash !== `#t=${id}`) history.pushState(null, '', `#t=${id}`);
+  drawList();
+  $('thread').replaceChildren(el('p', { class: 'muted', text: '讀取中…' }));
+  try {
+    const r = await admin('box-thread', { id });
+    if (openId !== id) return;
+    drawThread(r.thread);
+    const row = all.find(t => t.id === id);
+    if (row && !row.seen) ((row.seen = true), drawFilters(), drawList());
+  } catch (e) {
+    $('thread').replaceChildren(el('p', { class: 'error', text: e.message }));
+  }
+}
+function closeThread() {
+  openId = '';
+  thread = null;
+  $('open').hidden = true;
+  $('blank').hidden = false;
+  $('box').classList.remove('open');
+  drawList();
+}
+$('back').onclick = () => (history.length > 1 && location.hash ? history.back() : (history.replaceState(null, '', location.pathname), closeThread()));
+addEventListener('popstate', () => {
+  const id = location.hash.match(/^#t=(\w+)/)?.[1];
+  if (id) openThread(id, { push: false });
+  else closeThread();
+});
+$('r-send').onclick = () =>
+  busy($('r-send'), async () => {
+    $('r-error').textContent = '';
+    const text = $('r-text').value.trim();
+    if (!text || !thread) return void ($('r-error').textContent = WHY.BOX_EMPTY);
+    try {
+      const r = await admin('box-reply', { id: thread.id, text, from: $('r-from').value, done: $('r-done').checked, name: me.name });
+      if (r.failed) return void ($('r-error').textContent = `沒寄出：${r.failed}`);
+      $('r-text').value = '';
+      drawThread(r.thread);
+      toast(thread.ch === 'app' ? (r.told === 'sent' ? '已回覆，也通知對方了' : '已回覆（對方下次打開 App 會看到）') : '已寄出');
+      await loadList();
+    } catch (e) {
+      $('r-error').textContent = e.message;
+    }
+  });
+$('t-done').onclick = () =>
+  busy($('t-done'), async () => {
+    if (!thread) return;
+    await admin('box-set', { id: thread.id, done: !thread.done });
+    thread.done = !thread.done;
+    $('t-done').textContent = thread.done ? '移回待處理' : '標成已處理';
+    await loadList();
+    if (thread.done && matchMedia('(max-width: 799px)').matches) $('back').click();
+  });
+$('t-more').onclick = async () => {
+  if (!thread) return;
+  const act = await choose(['標成未讀', '刪除這封信']);
+  if (act === 0) {
+    await admin('box-set', { id: thread.id, seen: false });
+    await loadList();
+    closeThread();
+  } else if (act === 1 && confirm(`刪除「${thread.subject}」和它的附件？刪了就找不回來。`)) {
+    await admin('box-delete', { id: thread.id });
+    await loadList();
+    closeThread();
+    toast('已刪除');
+  }
+};
+// A small choice under the ⋯ button: the kit's menu look.
+function choose(labels) {
+  return new Promise(resolve => {
+    document.querySelector('.q-menu')?.remove();
+    const m = el('div', { class: 'q-menu', role: 'menu' }, labels.map((l, i) => el('button', { type: 'button', role: 'menuitem', class: i === labels.length - 1 ? 'danger' : '', onclick: () => (m.remove(), resolve(i)) }, [el('span', { text: l })])));
+    const r = $('t-more').getBoundingClientRect();
+    Object.assign(m.style, { position: 'fixed', top: `${r.bottom + 6}px`, right: `${innerWidth - r.right}px` });
+    document.body.append(m);
+    setTimeout(() => document.addEventListener('pointerdown', e => !m.contains(e.target) && (m.remove(), resolve(-1)), { once: true }));
+  });
+}
+async function forward(t, m) {
+  const to = prompt('轉寄給誰？（信箱，可以多個，用逗號分開）');
+  if (!to?.trim()) return;
+  const note = prompt('要加一句話嗎？（可以空白）') || '';
+  try {
+    const r = await admin('box-forward', { id: t.id, msg: m.id, to, text: note, from: t.box || 'hello' });
+    toast(r.sent.length ? `已轉寄給 ${r.sent.join('、')}` : '沒轉寄出去');
+    if (r.failed.length) alert(r.failed.map(f => `${f.to}：${f.why}`).join('\n'));
+    openThread(t.id, { push: false });
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// ---- 寫信 (moved from the admin panel): a look, the words, the preview beside it ----
+const compose = $('compose');
+const CM = ['to', 'name', 'subject', 'headline', 'body', 'code', 'button', 'link', 'sign'];
+const DRAFT = 'orbit.mail.draft.v1';
+let cm = { look: 'announce', accent: 'orbit', lang: 'zh' };
+try {
+  Object.assign(cm, JSON.parse(localStorage.getItem(DRAFT) || '{}'));
+} catch {}
+const cmFields = () => ({ ...cm, ...Object.fromEntries(CM.map(k => [k, $(`cm-${k}`).value])), from: $('cm-from').value || 'hello' });
+$('cm-looks').innerHTML = Object.entries(MAIL_LOOKS).map(([k, l]) => `<button type="button" data-look="${k}" title="${escHtml(l.about.zh)}"><span class="look-pic ${k}" style="--c:#4f46e5"><b></b><u></u></span>${escHtml(l.zh)}</button>`).join('');
+$('cm-colors').innerHTML = MAIL_ACCENTS.map(a => `<button type="button" data-accent="${a.id}" style="--c:${a.color}" title="${escHtml(a.zh)}" aria-label="${escHtml(a.zh)}"></button>`).join('');
+$('cm-from').replaceChildren(...['hello', 'jay'].map(b => el('option', { value: b, text: `${b}@${DOMAIN}` })));
+let cmTimer = 0;
+function cmDraw() {
+  const f = cmFields();
+  const look = MAIL_LOOKS[f.look] || MAIL_LOOKS.announce;
+  const color = (MAIL_ACCENTS.find(a => a.id === f.accent) || MAIL_ACCENTS[0]).color;
+  for (const b of $('cm-looks').children) (b.setAttribute('aria-pressed', String(b.dataset.look === f.look)), b.querySelector('.look-pic').style.setProperty('--c', color));
+  for (const b of $('cm-colors').children) b.setAttribute('aria-pressed', String(b.dataset.accent === f.accent));
+  for (const b of $('cm-lang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === f.lang));
+  for (const n of compose.querySelectorAll('[data-f]')) n.hidden = !look.fields.includes(n.dataset.f);
+  $('cm-digest-hint').hidden = f.look !== 'digest';
+  const m = mailRender(f);
+  $('cm-v-subject').textContent = m.subject || '（沒有主旨）';
+  $('cm-v-from').textContent = `${f.name || me.name || 'Orbit'} <${f.from}@${DOMAIN}> · 回信會回到這個信箱`;
+  $('cm-frame').srcdoc = m.html.replace('<head>', '<head><base target="_blank">');
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify(f));
+  } catch {}
+}
+const cmSoon = () => (clearTimeout(cmTimer), (cmTimer = setTimeout(cmDraw, 150)));
+function cmSample(force) {
+  const s = MAIL_LOOKS[cm.look].sample[cm.lang];
+  for (const k of ['subject', 'headline', 'body', 'button', 'link', 'code', 'sign']) if (force || !$(`cm-${k}`).value.trim()) $(`cm-${k}`).value = s[k] || '';
+  cmDraw();
+}
+$('cm-looks').onclick = e => {
+  const b = e.target.closest('[data-look]');
+  if (!b) return;
+  const was = MAIL_LOOKS[cm.look].sample[cm.lang];
+  const same = ['subject', 'headline', 'body', 'button', 'link', 'sign'].every(k => !$(`cm-${k}`).value.trim() || $(`cm-${k}`).value === (was[k] || ''));
+  cm = { ...cmFields(), look: b.dataset.look };
+  cmSample(same);
+};
+$('cm-colors').onclick = e => {
+  const b = e.target.closest('[data-accent]');
+  if (b) ((cm = { ...cmFields(), accent: b.dataset.accent }), cmDraw());
+};
+$('cm-lang').onclick = e => {
+  const b = e.target.closest('[data-lang]');
+  if (b) ((cm = { ...cmFields(), lang: b.dataset.lang }), cmDraw());
+};
+compose.addEventListener('input', cmSoon);
+compose.addEventListener('change', cmSoon);
+$('cm-sample').onclick = () => cmSample(true);
+$('compose-close').onclick = () => compose.close();
+$('write').onclick = () => {
+  for (const k of CM) $(`cm-${k}`).value = cm[k] ?? '';
+  $('cm-from').value = cm.from || 'hello';
+  if (!$('cm-name').value) $('cm-name').value = me.name || 'Orbit';
+  $('cm-error').textContent = $('cm-ok').textContent = '';
+  if (!$('cm-body').value.trim()) cmSample(false);
+  else cmDraw();
+  compose.showModal();
+};
+const toList = raw => [...new Set(String(raw).replace(/[^,;\n，；<]*<([^>]+)>/g, ' $1 ').split(/[\s,;，；]+/).map(a => a.trim().toLowerCase()).filter(Boolean))];
+async function cmSend(test) {
+  $('cm-error').textContent = $('cm-ok').textContent = '';
+  const f = cmFields();
+  const to = test ? [] : toList(f.to);
+  if (test && !me.to) throw new Error('先在管理面板 › 工具 › 郵件 存好你的信箱，才能寄給自己看看。');
+  if (!test && !to.length) throw new Error(WHY.MAIL_NO_TO);
+  if (!test && to.length > 20) throw new Error(WHY.MAIL_TOO_MANY);
+  if (!test && !confirm(`寄給 ${to.length} 個人？「${mailRender(f).subject}」，一人一封，寄出就收不回來。`)) return;
+  const r = await admin('box-new', { ...f, to: to.join(','), test });
+  const ok = r.sent.length;
+  $('cm-ok').textContent = ok ? (test ? `已寄到 ${me.to}，看看收件匣。` : `已寄出 ${ok} 封，每個人一個對話。`) : '';
+  $('cm-error').textContent = r.failed.length ? `${r.failed.length} 封沒寄出：${r.failed.map(b => `${b.to}（${b.why}）`).join('、')}` : '';
+  if (ok && !test) loadList();
+}
+$('cm-try').onclick = () => busy($('cm-try'), () => cmSend(true).catch(e => ($('cm-error').textContent = e.message)));
+$('cm-send').onclick = () => busy($('cm-send'), () => cmSend(false).catch(e => ($('cm-error').textContent = e.message)));
+
+// ---- Start ----
+$('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;
+$('refresh').innerHTML = ic('history');
+$('find-ic').innerHTML = ic('search');
+$('back').innerHTML = `<span style="display:block;transform:scaleX(-1)">${ic('chevron')}</span>`;
+$('t-more').textContent = '⋯';
+$('compose-close').innerHTML = ic('x');
+$('refresh').onclick = () => busy($('refresh'), loadList).catch(e => toast(e.message));
+let qTimer = 0;
+$('q').addEventListener('input', () => (clearTimeout(qTimer), (qTimer = setTimeout(() => loadList().catch(() => {}), 300))));
+async function start() {
+  $('gate').hidden = true;
+  $('box').hidden = false;
+  await loadList();
+  const id = location.hash.match(/^#t=(\w+)/)?.[1];
+  if (id) openThread(id, { push: false });
+  // (A mail that comes while it's open: the list checks every minute while the tab is shown.)
+  setInterval(() => document.visibilityState === 'visible' && !compose.open && loadList().catch(() => {}), 60_000);
+}
+if (token) start().catch(() => showGate());
+else showGate();
+</script>
+</body>
+</html>

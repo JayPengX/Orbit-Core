@@ -5,7 +5,8 @@
 //   https://<DOMAIN>/          Jay's own homepage, and /showcase/
 //   https://longshot.<DOMAIN>/ only a notice that Longshot has shut down (site.js)
 //   https://api.<DOMAIN>       the proxy (orbit-workers-proxy)
-//   <anything>@<DOMAIN>        Orbit Money's mail-in invoices
+//   https://mail.<DOMAIN>      Jay's mailbox (site/mail/: hello@ and jay@, and the apps' 聯絡 Orbit)
+//   hello@<DOMAIN>             the family's address for people (inbox.js); privacy@ is answered by code
 // deploy.yml attaches the hostnames to their Workers; workers.dev stays the
 // proxy's address off the domain (a local preview, the Workers themselves).
 export const DOMAIN = 'jaypengx.com';
@@ -18,8 +19,8 @@ export function homes(domain, host) {
   if (!d) throw new Error('no domain');
   const h = String(host || '').toLowerCase();
   // On the domain: the apps' host, or the bare domain (the showcase loads the kit too).
-  // (And the owner's panel's own host, admin.<domain>: deploy/cf-site.mjs Orbit-Core-admin.)
-  const on = h === `orbit.${d}` || h === d || h === `admin.${d}`;
+  // (And the owner's panel's own host, admin.<domain>, and the mailbox's, mail.<domain>: deploy/cf-site.mjs.)
+  const on = h === `orbit.${d}` || h === d || h === `admin.${d}` || h === `mail.${d}`;
   return {
     domain: d,
     // Where the apps live now: the address shared, put in a QR code or a notice.
@@ -28,8 +29,11 @@ export function homes(domain, host) {
     home: `https://${d}`,
     // The owner's panel, on a host of its own (Jay 12-01).
     admin: `https://admin.${d}`,
+    // Jay's mailbox (Jay 12-07), and the address people write to.
+    mail: `https://mail.${d}`,
+    hello: `hello@${d}`,
     // The pages allowed to call the Workers (http.js).
-    origins: [`https://orbit.${d}`, `https://${d}`, `https://admin.${d}`],
+    origins: [`https://orbit.${d}`, `https://${d}`, `https://admin.${d}`, `https://mail.${d}`],
     // The proxy, as this page should reach it: from a page on the domain, at
     // the page's own address under /api (a Cloudflare route to the proxy: no
     // second connection, no CORS preflight; api.<domain> still answers);
@@ -42,7 +46,7 @@ export function homes(domain, host) {
       try {
         const u = new URL(url, globalThis.location?.href);
         const h = u.hostname;
-        return h.endsWith('.workers.dev') || h === `api.${d}` || ((h === `orbit.${d}` || h === d || h === `admin.${d}`) && u.pathname.startsWith('/api/'));
+        return h.endsWith('.workers.dev') || h === `api.${d}` || ((h === `orbit.${d}` || h === d || h === `admin.${d}` || h === `mail.${d}`) && u.pathname.startsWith('/api/'));
       } catch {
         return false;
       }
@@ -54,6 +58,8 @@ const here = homes(DOMAIN, globalThis.location?.hostname);
 export const SITE = here.site;
 export const HOME = here.home;
 export const ADMIN = here.admin;
+export const MAILBOX = here.mail;
+export const HELLO = here.hello;
 export const ORIGINS = here.origins;
 export const API = here.api;
 export const onDomain = here.on;

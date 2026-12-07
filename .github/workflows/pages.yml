@@ -70,9 +70,10 @@ jobs:
           if [ -d site ]; then cp -r site/. _site/; fi
           node kit/stamp.mjs _site "$(git rev-parse HEAD)"
       - name: Publish to Cloudflare
-        # (The admin panel first, on its own host: admin.<domain>; then the rest, without it.)
+        # (The admin panel and the mailbox first, each on its own host: admin.<domain>, mail.<domain>; then the rest, without them.)
         run: |
           node deploy/cf-site.mjs Orbit-Core-admin _site
+          node deploy/cf-site.mjs Orbit-Core-mail _site
           node deploy/cf-site.mjs Orbit-Core _site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

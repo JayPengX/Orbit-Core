@@ -2713,6 +2713,8 @@ function makeSession(app, { lang, heartbeat }) {
     // The first open of an app with a guide on this account: the one quiet offer (coach.mjs).
     if (!first?.offline) setTimeout(() => import('./coach.mjs').then(m => m.guideOffer(s, quietTip)).catch(() => {}), 9_500);
     if (!first?.offline) setTimeout(() => passkeyOffer(s).then(shown => shown || mailOffer(s)).catch(() => {}), 12_000);
+    // Jay's answer in 聯絡 Orbit not read yet: said once a page (contact.mjs).
+    if (!first?.offline) setTimeout(() => contactOffer(s), 5_000);
     // (The data locked and this device without its key yet: taken quietly, nothing asked.)
     s.on?.('locked', () => keyWait(s));
     if (s.locked) keyWait(s);
@@ -3491,9 +3493,12 @@ export function accountButton(s, { extra = null } = {}) {
     else btn.innerHTML = PERSON_SVG;
     btn.append(dot);
     btn.classList.toggle('signed', Boolean(s.wallet));
+    // (Jay answered in 聯絡 Orbit and it isn't read yet: the dot turns red.)
+    btn.classList.toggle('q-has-reply', contactUnread(s) > 0);
   };
   paint();
   s.on('wallet', paint);
+  contactPaints.add(paint);
   // The sheet's code is fetched while the app sits idle, and again from the
   // finger's touch: fetched only at the tap, a phone on 4G waited a second
   // for it after each kit deploy (Jay 2026-10-27, "sometimes slow").
@@ -3720,7 +3725,7 @@ export function passAccount(s, { extra = null, close = () => {}, looks = () => {
     ...group(T('通知', 'Notifications'), notifyRows(s, note)),
     ...group(T('隱私', 'Privacy'), usageRows(s)),
     // (一般's label is 測試工具's door: seven taps, as 除錯紀錄's was.)
-    ...group('', [inHomeApp() ? linkRows(s) : null, recRows(s, note), testerOn() ? act('wrench', 'var(--q-gray)', T('測試工具', 'Tester tools'), () => (close(), openTester(s))) : null], testerHead(s, T('一般', 'General'), close)),
+    ...group('', [contactRow(s, act), inHomeApp() ? linkRows(s) : null, recRows(s, note), testerOn() ? act('wrench', 'var(--q-gray)', T('測試工具', 'Tester tools'), () => (close(), openTester(s))) : null], testerHead(s, T('一般', 'General'), close)),
     node('div', { class: 'q-rows q-pass-group q-pass-out' }, [
       node('button', {
         class: 'q-row-btn danger',
@@ -7299,8 +7304,8 @@ function recMark() {
   document.documentElement.classList.toggle('q-recording', recOn());
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('error', e => recOn() && rec('error', { message: e.message, at: `${e.filename || ''}:${e.lineno || 0}:${e.colno || 0}`, stack: String(e.error?.stack || '').slice(0, 1500) }));
-  window.addEventListener('unhandledrejection', e => recOn() && rec('error', { message: String(e.reason?.message || e.reason), stack: String(e.reason?.stack || '').slice(0, 1500) }));
+  window.addEventListener('error', e => errSeen({ message: e.message, at: `${e.filename || ''}:${e.lineno || 0}:${e.colno || 0}`, stack: String(e.error?.stack || '').slice(0, 1500) }, e.filename));
+  window.addEventListener('unhandledrejection', e => errSeen({ message: String(e.reason?.message || e.reason), stack: String(e.reason?.stack || '').slice(0, 1500) }));
   window.addEventListener('hashchange', () => recOn() && rec('screen', { hash: location.hash }));
   // A notice tapped while the app is open (sw.js notificationclick): to where it points, here.
   globalThis.navigator?.serviceWorker?.addEventListener?.('message', e => {
@@ -7312,6 +7317,114 @@ if (typeof window !== 'undefined') {
   });
   if (document.documentElement) recMark();
 }
+// ---- An app's errors, gathered by themselves (Jay 12-07: "automatically detect bug and error and
+// send to server as a list I can view in admin panel") ----
+// Every uncaught error is kept in memory (the last ERR_KEEP, for 聯絡 Orbit's 除錯資料) and in the
+// 除錯紀錄 while it records; each kind once a page, ERR_SEND at most, goes to the proxy a few seconds
+// after (/eco { op: 'errors' }: Orbit-Core app-errors.js, which groups and counts them for the admin
+// panel), never a network failure, another site's script or a browser extension's, nor from a page
+// on this computer or under a test browser. No account, no address: the error, the page, the kit.
+const ERR_KEEP = 20;
+const ERR_SEND = 8;
+const errRing = [];
+const errSent = new Set();
+let errQueue = [];
+let errTimer = 0;
+export const errNoise = (d, file = '') =>
+  !String(d?.message || '').trim() ||
+  /^Script error\.?$|ResizeObserver loop|AbortError|aborted|^(TypeError: )?(Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|Network request failed)$/i.test(String(d.message)) ||
+  /(chrome|moz|safari(-web)?)-extension:|webkit-masked-url:/i.test(`${d.at || ''} ${d.stack || ''}`) ||
+  (Boolean(file) && typeof location !== 'undefined' && (() => {
+    try {
+      return new URL(file, location.href).origin !== location.origin;
+    } catch {
+      return false;
+    }
+  })());
+function errSeen(d, file = '') {
+  const entry = { at: Date.now(), kind: 'error', data: d };
+  errRing.push(entry);
+  if (errRing.length > ERR_KEEP) errRing.shift();
+  if (recOn()) rec('error', d);
+  else recLast.set('error', entry);
+  if (errNoise(d, file) || typeof location === 'undefined' || /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname) || globalThis.navigator?.webdriver) return;
+  const key = `${d.message}|${String(d.stack || d.at || '').split('\n')[1] || d.at || ''}`;
+  if (errSent.has(key) || errSent.size >= ERR_SEND) return;
+  errSent.add(key);
+  errQueue.push({ message: d.message, where: d.at || '', stack: d.stack || '', page: location.pathname + location.hash });
+  clearTimeout(errTimer);
+  errTimer = setTimeout(errFlush, 4000);
+}
+function errFlush() {
+  const errors = errQueue.splice(0);
+  if (!errors.length) return;
+  const app = dataSession?.app || (globalThis.__DEMO ? 'showcase' : location.pathname.split('/')[1] || 'home');
+  // (Plain text: no preflight from a page off the proxy's own host.)
+  fetch(`${API}/eco`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ op: 'errors', app: String(app).slice(0, 12), kit: globalThis.ORBIT_KIT?.version || '', ua: navigator.userAgent.slice(0, 200), demo: Boolean(globalThis.__DEMO), errors }) }).catch(() => {});
+}
+// What 聯絡 Orbit attaches: what went wrong lately (the errors kept in memory and the 除錯紀錄's), the
+// device and the page, as 傳給 Orbit sends (only REC_SEND's kinds).
+export function contactLog(app = dataSession?.app || '') {
+  const d = JSON.parse(recDump(app));
+  const log = d.log || [];
+  const recent = errRing.filter(e => !log.some(x => x.at === e.at && x.kind === e.kind));
+  d.log = [...recent, ...log].filter(e => REC_SEND.has(e.kind)).sort((a, b) => a.at - b.at).slice(-300);
+  d.last = Object.fromEntries(Object.entries(d.last || {}).filter(([k]) => REC_SEND.has(k)));
+  delete d.layout;
+  delete d.layers;
+  return d;
+}
+
+// ---- 聯絡 Orbit (contact.mjs): the Pass sheet's row, the account's dot, the one tip ----
+// Jay's answers not read: the wallet says how many and when the last came (Orbit-Core inbox.js,
+// eco.js publicWallet); read here once the sheet has listed them, until the wallet catches up.
+const CONTACT_READ = 'orbit.contactRead';
+const contactPaints = new Set();
+export function contactUnread(s) {
+  const c = s?.wallet?.contact;
+  if (!c?.unread) return 0;
+  return (c.at || 1) > Number(readStore(CONTACT_READ) || 0) ? c.unread : 0;
+}
+export function openContactSheet(s) {
+  return import('./contact.mjs').then(m =>
+    m.openContact(s, {
+      log: () => contactLog(s.app),
+      seen: () => {
+        writeStore(CONTACT_READ, String(Date.now()));
+        contactPaints.forEach(f => f());
+      }
+    })
+  );
+}
+function contactRow(s, act) {
+  const en = s.lang === 'en';
+  const n = contactUnread(s);
+  const row = act('chat', 'var(--q-blue)', en ? 'Contact Orbit' : '聯絡 Orbit', () => openContactSheet(s), { sub: n ? (en ? 'Jay replied' : 'Jay 回覆你了') : en ? 'Report a problem or share an idea' : '回報問題、提建議' });
+  if (n) row.classList.add('q-contact-new');
+  return row;
+}
+let contactTold = false;
+function contactOffer(s) {
+  const tryNow = () => {
+    if (contactTold || !contactUnread(s) || document.querySelector('dialog[open]')) return;
+    const en = s.lang === 'en';
+    if (
+      quietTip({
+        accent: '#0a84ff',
+        mark: node('span', { class: 'q-tip-mark', html: icons.chat || '' }),
+        label: en ? 'Contact Orbit' : '聯絡 Orbit',
+        title: en ? 'Jay replied' : 'Jay 回覆你了',
+        line: en ? 'Your message to Orbit has an answer.' : '你傳給 Orbit 的訊息有回覆了。',
+        go: en ? 'Read' : '查看',
+        onGo: () => openContactSheet(s)
+      })
+    )
+      contactTold = true;
+  };
+  tryNow();
+  s.on?.('wallet', () => setTimeout(tryNow, 1500));
+}
+
 function recRows(s, note) {
   const en = s.lang === 'en';
   const T = (zh, e) => (en ? e : zh);

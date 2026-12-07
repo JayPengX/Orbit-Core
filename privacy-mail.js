@@ -27,6 +27,7 @@ import { WALLET_COLLECTION, INBOX_COLLECTION, NOW_COLLECTION, FAMILY_SHELF, ECO_
 import { signToken, readToken, tokenSecret } from './orbit-token.js';
 import { BRANDS } from './kit/brand.mjs';
 import * as look from './site/admin/mail-look.mjs';
+import { accountThreads } from './inbox.js';
 
 export const PRIVACY_USER = 'privacy';
 export const PRIVACY_COLLECTION = 'eco-privacy';
@@ -288,8 +289,8 @@ export function classNamed(v) {
 }
 // What a copy says it is, in the language of the page that asked.
 const ABOUT = {
-  zh: '你的 Orbit Pass 帳戶在下載這一刻存的所有資料。「apps」是每個 App 存的內容（Orbit 存的樣子，已解開成可讀的 JSON）；「account」是帳戶本身；「betweenApps」是 App 之間共用的。使用統計不含帳號，所以不在這裡。Orbit 平常把這些資料上鎖存放（只有你的裝置打得開）；這份副本是你本人要求的，所以已替你解開。請像保管密碼一樣保管這個檔案。',
-  en: 'Everything your Orbit Pass account held when this was downloaded. "apps" is what each app keeps (unpacked from how Orbit stores it into readable JSON); "account" is the account itself; "betweenApps" is what the apps share. Usage stats have no account in them, so there are none here. Orbit keeps this data locked (only your devices open it); this copy, asked for by you, is unlocked for you. Keep the file as safe as a password.'
+  zh: '你的 Orbit Pass 帳戶在下載這一刻存的所有資料。「apps」是每個 App 存的內容（Orbit 存的樣子，已解開成可讀的 JSON）；「account」是帳戶本身；「betweenApps」是 App 之間共用的；「contactOrbit」是你在「聯絡 Orbit」寫的和收到的回覆。使用統計不含帳號，所以不在這裡。Orbit 平常把這些資料上鎖存放（只有你的裝置打得開）；這份副本是你本人要求的，所以已替你解開。請像保管密碼一樣保管這個檔案。',
+  en: 'Everything your Orbit Pass account held when this was downloaded. "apps" is what each app keeps (unpacked from how Orbit stores it into readable JSON); "account" is the account itself; "betweenApps" is what the apps share; "contactOrbit" is what you wrote in Contact Orbit and the replies. Usage stats have no account in them, so there are none here. Orbit keeps this data locked (only your devices open it); this copy, asked for by you, is unlocked for you. Keep the file as safe as a password.'
 };
 // (A part locked under a vault the account no longer has: said so, never shown as its locked text.)
 const LOST = { zh: '🔒 已上鎖，無法開啟', en: '🔒 Locked, can’t be opened' };
@@ -353,7 +354,8 @@ export async function exportOf(env, deps, docId, now = Date.now(), lang = 'zh') 
     account,
     apps,
     betweenApps: between,
-    inbox
+    inbox,
+    contactOrbit: await accountThreads(env, deps, docId).catch(() => [])
   });
 }
 

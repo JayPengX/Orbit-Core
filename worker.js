@@ -36,6 +36,7 @@ import { watchRelay, flushSources, asSourceCall, pruneSources, takeBeacon, readS
 import { takeUsage, flushUsage, pruneUsage, topErrors } from './usage.js';
 import { pruneReports } from './rec-weekly.js';
 import { privacyMail } from './privacy-mail.js';
+import { mailIn, boxOf, moveAccountThreads, dropAccountThreads } from './inbox.js';
 import { SOURCES, freshAt, sourceState } from './kit/sources.mjs';
 import { handleLawAsk, useLawSite, addOne, countOf, twDay } from './law.js';
 import { handleLawChat, lawChatTimes, lawCompare, COMPARE_QS } from './law-chat.js';
@@ -51,7 +52,7 @@ import { aiSpend, aiMay, aiBack, moveUse } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
 import { handleShowcasePass, showcaseOf, SHOW_PER_MIN } from './showcase.js';
-import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate } from './push.js';
+import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather } from './weather.js';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
@@ -1297,6 +1298,8 @@ const ECO_DEPS = {
     const deps = { fsGet: DOCS.get, fsWrite: DOCS.write, fsDelete: DOCS.delete, fsList: DOCS.list, now: () => Date.now() };
     await moveBook(env, deps, from, to, now);
     await moveAlertAccount(env, deps, from, to);
+    // (Its 聯絡 Orbit threads: inbox.js.)
+    await moveAccountThreads(env, deps, from, to);
     if (!whole) return;
     const checked = await DOCS.get(env, VERIFIED_COLLECTION, from);
     if (checked.exists) {
@@ -1306,8 +1309,13 @@ const ECO_DEPS = {
     await movePushes(env, from, to);
     await moveUse(env, from, to);
   },
-  // An account gone: its notices with it (push.js forgetPushes).
-  dropRecords: (env, id) => forgetPushes(env, id),
+  // An account gone: its notices with it (push.js forgetPushes), and its 聯絡 Orbit threads (inbox.js).
+  dropRecords: async (env, id) => {
+    await forgetPushes(env, id);
+    await dropAccountThreads(env, { fsGet: DOCS.get, fsWrite: DOCS.write, fsDelete: DOCS.delete }, id);
+  },
+  // Jay's answer told to the account's phone (inbox.js box-reply).
+  notifyNow: (env, account, app, kind, make) => notifyNow(env, account, app, kind, make),
   // Devices signed out by the Pass: only `keep` (the asking device's own) are sent its notices from now on (push.js keepDevices).
   keepDevices: (env, id, keep) => keepDevices(env, id, keep),
   // A new pass: the account's kept versions under its new id (doc-store.js moveKept).
@@ -1961,11 +1969,12 @@ export default {
   // The cron (wrangler.toml [triggers]): the notices that are due (push.js),
   // F1's laps, the builders and the guard, all run by the Runner's alarms
   // (runner.js: a cron run gets 10 ms on the Free plan); cronTick below.
-  // Mail to the domain (Email Routing's catch-all): only privacy@ has a
-  // mailbox, a robot's (Orbit Money's mail-in was removed 2026-10-27).
-  // privacy@ is answered by code (privacy-mail.js: a reply with links to
-  // a copy, deletion, usage stats off); anything else refused.
-  async email(message, env) {
+  // Mail to the domain (Email Routing): hello@ and jay@ (and a reply to
+  // pass@ or alerts@) are Jay's mailbox (inbox.js, read at mail.<domain>);
+  // privacy@ is answered by code (privacy-mail.js: a reply with links to a
+  // copy, deletion, usage stats off); anything else refused.
+  async email(message, env, ctx) {
+    if (boxOf(message.to)) return void (await mailIn(message, env, ECO_DEPS, { waitUntil: p => ctx?.waitUntil?.(p) }).catch(e => console.log('inbox mail failed', String(e?.message || e).slice(0, 160))));
     await privacyMail(message, env, ECO_DEPS).catch(e => console.log('privacy mail failed', String(e?.message || e).slice(0, 160)));
   },
 

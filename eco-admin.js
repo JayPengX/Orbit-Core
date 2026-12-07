@@ -41,9 +41,11 @@ import { readSources } from './sources.js';
 import { readUsage } from './usage.js';
 import { SOURCES } from './kit/sources.mjs';
 import { lawFetch, DATA as LAW_DATA } from './law.js';
-import { mailSettings, setMailSettings, sendMail, sentCounts, mailLog, addressesOf, isAddress, MAX_TO, RESEND_DAY, RESEND_MONTH } from './mail.js';
+import { mailSettings, setMailSettings, sendMail, sentCounts, mailLog, isAddress, MAX_TO, RESEND_DAY, RESEND_MONTH } from './mail.js';
 import { alertState, gather } from './mail-alerts.js';
-import { mailRender, alertMail } from './site/admin/mail-look.mjs';
+import { alertMail } from './site/admin/mail-look.mjs';
+import { boxOps } from './inbox.js';
+import { errorOps } from './app-errors.js';
 
 // The developer settings (kit/devconfig.mjs), one document; GET /config
 // answers them to everyone (worker.js), the panel's 開發 changes them.
@@ -494,6 +496,9 @@ const HEALTH = [
 ];
 
 export const ADMIN_TOOLS = {
+  // Jay's mailbox (inbox.js; read at mail.<domain>, site/mail/) and the apps' own errors (app-errors.js).
+  ...boxOps,
+  ...errorOps,
   // The whole pass at a glance: accounts, who’s active, the money, each
   // app's users, the last 14 days' sign-ups and last uses.
   async overview({ env, deps }) {
@@ -1052,7 +1057,7 @@ export const ADMIN_TOOLS = {
     const told = await tell(env, account, lang => ({ title: lang === 'en' ? 'Orbit admin: a test notice' : 'Orbit 管理：測試通知', body: lang === 'en' ? 'Bill alerts arrive here.' : '帳單警示會送到這裡。', tag: 'ops:test', kind: 'bill', url: `${SITE}/admin/` }));
     return { told };
   },
-  // ---- 郵件 (mail.js, mail-alerts.js): the alert mails' address and switches, and 寫信 ----
+  // ---- 郵件 (mail.js, mail-alerts.js): the alert mails' address and switches ----
   async mail({ env, deps }) {
     const [settings, counts, log, alerts] = await Promise.all([mailSettings(env, deps), sentCounts(env, deps.now()), mailLog(env), alertState(env)]);
     return { settings, counts: { ...counts, dayMax: RESEND_DAY, monthMax: RESEND_MONTH }, log: log.slice(0, 15), alerts, cloudflare: !!env.MAIL, resend: !!env.RESEND_API_KEY, maxTo: MAX_TO };
@@ -1074,27 +1079,7 @@ export const ADMIN_TOOLS = {
   async 'mail-check'({ env, deps }) {
     return { issues: await gather(env, deps, ['fast', 'mid', 'slow']) };
   },
-  // 寫信: one look (site/admin/mail-look.mjs) to each address, one mail each; `test` to the owner only.
-  async 'mail-send'({ env, deps, body }) {
-    const set = await mailSettings(env, deps);
-    const to = body.test ? [set.to].filter(Boolean) : addressesOf(body.to);
-    if (!to.length) return { error: 'MAIL_NO_TO', status: 400 };
-    if (to.length > MAX_TO) return { error: 'MAIL_TOO_MANY', status: 400 };
-    const bad = to.filter(a => !isAddress(a));
-    if (bad.length) return { error: 'MAIL_BAD_ADDRESS', status: 400, bad };
-    const m = mailRender(body);
-    if (!m.subject) return { error: 'MAIL_NO_SUBJECT', status: 400 };
-    const sent = [];
-    const failed = [];
-    for (const a of to) {
-      try {
-        sent.push({ to: a, ...(await sendMail(env, { to: a, ...m, from: { name: String(body.name || set.name || 'Orbit').slice(0, 60), user: 'hello' }, replyTo: set.to, kind: body.test ? 'try' : 'compose' }, { now: deps.now() })) });
-      } catch (e) {
-        failed.push({ to: a, why: e.why || String(e?.message || e) });
-      }
-    }
-    return { sent, failed };
-  },
+  // (寫信 is the mailbox's now: inbox.js `box-new`, site/mail/.)
   // One tiny Gemini call through the relay.
   async 'gemini-check'({ env, deps }) {
     return deps.geminiCheck ? deps.geminiCheck(env) : { ok: false, error: 'not here' };

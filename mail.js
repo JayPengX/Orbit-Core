@@ -85,9 +85,11 @@ const WHY = {
 };
 export const whyOf = e => WHY[e?.code] || (/destination address|not verified|recipient/i.test(String(e?.message || '')) ? WHY.E_RECIPIENT_NOT_ALLOWED : String(e?.message || e).slice(0, 160));
 
-// One mail: { to, subject, html, text, from: { name, user }, replyTo, kind }.
+// One mail: { to, subject, html, text, from: { name, user }, replyTo, kind, headers, attachments }.
+// (`headers`: a reply's In-Reply-To and References, so it lands in its thread; `attachments`:
+// [{ filename, content (base64) }], a forward's files. Resend's alone: Cloudflare's sends neither.)
 // → { via, id } or throws an Error whose `why` is the panel's words.
-export async function sendMail(env, { to, subject, html, text, from = {}, replyTo = '', kind = 'mail' }, { fetchImpl = fetch, now = Date.now() } = {}) {
+export async function sendMail(env, { to, subject, html, text, from = {}, replyTo = '', kind = 'mail', headers = {}, attachments = [] }, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!isAddress(to)) throw Object.assign(new Error('bad address'), { why: '信箱格式不對' });
   const sender = { email: `${from.user || 'hello'}@${DOMAIN}`, name: from.name || 'Orbit' };
   // Resend first (any address, nothing to verify), while its free day and month last.
@@ -100,7 +102,7 @@ export async function sendMail(env, { to, subject, html, text, from = {}, replyT
         const res = await fetchImpl('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: `${sender.name.replace(/[<>"]/g, '')} <${sender.email}>`, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+          body: JSON.stringify({ from: `${sender.name.replace(/[<>"]/g, '')} <${sender.email}>`, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}), ...(Object.keys(headers).length ? { headers } : {}), ...(attachments.length ? { attachments } : {}) }),
           signal: AbortSignal.timeout(15_000)
         });
         const body = await res.json().catch(() => ({}));

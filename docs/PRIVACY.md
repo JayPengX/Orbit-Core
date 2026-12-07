@@ -115,5 +115,12 @@ holds no key that opens it.
   days): kept without any address's query values, sign-in token, email address
   or coordinates, whatever a phone sent (`rec-weekly.js` `scrubText`, 12-01), so
   neither the store nor the Monday summary's model ever gets a place or a search.
+- **聯絡 Orbit** (12-07, `inbox.js`): what a person writes, their pictures and,
+  if left on, their diagnostics (scrubbed as above) are kept plain in D1
+  `orbit-mail` and R2 `private/mail/`, for Jay to read and answer at `mail.`;
+  the person sees only their own threads; deleting the account deletes them,
+  a new pass moves them, and the data copy (`exportOf`) holds them.
+- **App errors** (12-07, `app-errors.js`): an error's words, place, page (no
+  query), kit and browser, never an account or an address; grouped, 21 days.
 - **Not yet:** a passkey unlocking it (WebAuthn PRF), and a merge of two
   passes (`merge`) keeps only the target's locked data.
