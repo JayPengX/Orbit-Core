@@ -85,6 +85,8 @@ export const FEATURES = {
   'money-ask': {
     app: 'money',
     tap: true,
+    // (Follow-ups read with the chat's earlier turns: ai.js readHistory.)
+    chat: true,
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 7900,
@@ -133,6 +135,8 @@ export const FEATURES = {
   'class-ask': {
     app: 'orbit',
     tap: true,
+    // (Follow-ups read with the chat's earlier turns: ai.js readHistory.)
+    chat: true,
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 7000,
@@ -487,6 +491,8 @@ export const FEATURES = {
   'sports-ask': {
     app: 'match',
     tap: true,
+    // (Follow-ups read with the chat's earlier turns: ai.js readHistory.)
+    chat: true,
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 7900,

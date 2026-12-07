@@ -166,12 +166,37 @@ export const twChars = v =>
 // A feature's answer: each of its models in turn until one answers JSON
 // its check keeps (null from `clean`: nothing usable, the next model tried).
 const SICK_MS = 15 * 60_000;
-export async function runFeature(env, ctx, name, input, { gemini = null, answers = [] } = {}) {
+// ---- A chat's memory: one way for every AI chat (Jay 12-07: "make sure they
+// all like law ai has history, context … use the same backbone") ----
+// A feature marked `chat` takes its earlier turns (input.history, the kit's
+// aiThread): [{ role: 'user' | 'model', text }], the newest kept, each cut
+// short, all within CHAT_HISTORY, so a follow-up (「那上一場呢？」) reads
+// with what came before. The facts stay today's: the turns are only context.
+export const CHAT_HISTORY = { turns: 8, each: 500, chars: 2400 };
+export function readHistory(raw) {
+  const turns = (Array.isArray(raw) ? raw : [])
+    .filter(t => t && (t.role === 'user' || t.role === 'model') && typeof t.text === 'string' && t.text.trim())
+    .slice(-CHAT_HISTORY.turns)
+    .map(t => ({ role: t.role, text: t.text.trim().slice(0, CHAT_HISTORY.each) }));
+  let n = 0;
+  const out = [];
+  for (const t of turns.reverse()) {
+    if ((n += t.text.length) > CHAT_HISTORY.chars) break;
+    out.unshift(t);
+  }
+  return out;
+}
+export const historyText = turns =>
+  `Earlier in this chat, oldest first (only to read the question that follows, a follow-up such as 「那上一場呢？」 or 「那下個月呢？」; answer from the facts given below, never from an earlier answer's figures):\n${turns.map(t => `${t.role === 'user' ? 'Q' : 'A'}: ${t.text}`).join('\n')}\n\n`;
+
+export async function runFeature(env, ctx, name, input, { gemini = null, answers = [], history = [] } = {}) {
   const f = FEATURES[name];
   let parts = await f.parts(input, env);
   // (Lean input, Jay 11-10: code picks the facts; a feature's prompt past its size is a bug, never sent.)
   const size = parts.reduce((n, p) => n + (p.text?.length || 0), 0);
   if (size > (f.maxIn || 12_000)) throw new Error(`${name}: input ${size} chars, over ${f.maxIn || 12_000}`);
+  // (A chat's earlier turns go first, apart from the facts' size: CHAT_HISTORY's at most.)
+  if (f.chat && history.length) parts = [{ text: historyText(history) }, ...parts];
   let schema = f.schema;
   if (f.clarify) ({ parts, schema } = withAsk(parts, schema, answers, !!input?.en, f.pick || []));
   let last = null;
@@ -244,8 +269,9 @@ export async function handleAi(request, env, ctx, headers, session, { cap = 0, g
   if ((await paceOf(env)).pace >= 2) return json({ error: 'paused' }, 503, headers);
   const input = f.input(body?.input);
   if (!input) return json({ error: 'input' }, 400, headers);
+  const history = f.chat ? readHistory(body?.input?.history) : [];
   // (A `shared` feature's answer is kept for everyone a week, by what it was asked: the same filing, one call.)
-  const keptKey = f.shared && (env.RATE_LIMIT_KV || env.DATA) ? `ai:kept:${name}:${(await sha256Hex(JSON.stringify(input))).slice(0, 32)}` : '';
+  const keptKey = f.shared && (env.RATE_LIMIT_KV || env.DATA) ? `ai:kept:${name}:${(await sha256Hex(JSON.stringify(history.length ? { input, history } : input))).slice(0, 32)}` : '';
   const kept = keptKey ? await keptRead(env, keptKey) : null;
   if (kept?.out) return json({ out: kept.out, ask: null, left: f.perPass, model: kept.model || null, kept: true }, 200, headers);
   // Spent before the call: the Pass's count first (a capped one adds nothing to the day's).
@@ -258,7 +284,7 @@ export async function handleAi(request, env, ctx, headers, session, { cap = 0, g
   const used = await addOne(env, who, day);
   const left = Math.max(0, f.perPass - used);
   try {
-    const { out, ask, model } = await runFeature(env, ctx, name, input, { gemini, answers: f.clarify ? answersOf(body?.input?.answers) : [] });
+    const { out, ask, model } = await runFeature(env, ctx, name, input, { gemini, answers: f.clarify ? answersOf(body?.input?.answers) : [], history });
     if (keptKey && out && !ask) {
       const put = keptPut(env, keptKey, { out, model: providerOf(model) }, 8 * 86_400);
       if (ctx?.waitUntil) ctx.waitUntil(put);
