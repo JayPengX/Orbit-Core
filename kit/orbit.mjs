@@ -33,7 +33,7 @@
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
 import { encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
-import { API, SITE as HOME, isApi, onDomain } from './domain.mjs';
+import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, tile, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
@@ -7398,6 +7398,8 @@ export function openContactSheet(s) {
 }
 function contactRow(s, act) {
   const en = s.lang === 'en';
+  // (A showcase demo has no Pass of its own to write from: the mail address, then.)
+  if (globalThis.__DEMO) return act('chat', 'var(--q-blue)', en ? 'Contact Orbit' : '聯絡 Orbit', () => (location.href = `mailto:${HELLO}`), { sub: HELLO });
   const n = contactUnread(s);
   const row = act('chat', 'var(--q-blue)', en ? 'Contact Orbit' : '聯絡 Orbit', () => openContactSheet(s), { sub: n ? (en ? 'Jay replied' : 'Jay 回覆你了') : en ? 'Report a problem or share an idea' : '回報問題、提建議' });
   if (n) row.classList.add('q-contact-new');
