@@ -245,3 +245,16 @@ test("TPBL's askable days run autumn to spring", async () => {
   const b = await asiaBounds('tpbl', async (_, ym) => games[ym] || [], Date.parse('2026-11-30T12:00:00Z'));
   assert.deepEqual(b, { from: '2026-10-17', to: '2027-05-31' });
 });
+
+// Jay 12-07: from New Year CPBL's bounds ran to this November with no game of the year listed,
+// and its season, over in October, read as on in 賽事 until April. Last year's until one is listed.
+test("CPBL's askable days stay last season's until a game of the new year is listed", async () => {
+  const { asiaBounds } = await import('../builders/sports.js');
+  const games = { '2026-03': [{ start: '2026-03-28T09:35:00Z', state: 'post' }], '2026-10': [{ start: '2026-10-25T10:35:00Z', state: 'post' }] };
+  const read = list => async (_, ym) => list[ym] || [];
+  const newYear = Date.parse('2027-01-10T04:00:00Z');
+  assert.deepEqual(await asiaBounds('cpbl', read(games), newYear), { from: '2026-03-28', to: '2026-11-30' });
+  const listed = { ...games, '2027-03': [{ start: '2027-03-27T09:35:00Z', state: 'pre' }] };
+  assert.deepEqual(await asiaBounds('cpbl', read(listed), newYear), { from: '2026-03-28', to: '2027-11-30' });
+  assert.deepEqual(await asiaBounds('cpbl', read(listed), Date.parse('2027-04-10T04:00:00Z')), { from: '2027-03-27', to: '2027-11-30' });
+});

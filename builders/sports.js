@@ -143,7 +143,8 @@ export function lastPossible(l, board) {
 // Asia's leagues' askable days (their own month lists, no ESPN): from the
 // kept year's first game (season.mjs yearSeason: this year's once begun),
 // to this year's last game listed, the end of November at the earliest
-// (its playoffs are listed as they're set). Unread: March of the kept year on.
+// (its playoffs are listed as they're set); before a game of this year's is
+// listed, last year's. Unread: March of the kept year on.
 export async function asiaBounds(league, asiaMonth, now = Date.now()) {
   const pad = m => String(m).padStart(2, '0');
   const month = async (yy, m) => ((await asiaMonth(league, `${yy}-${pad(m)}`)) || []).filter(g => g.state !== 'void' && Date.parse(g.start));
@@ -178,10 +179,14 @@ export async function asiaBounds(league, asiaMonth, now = Date.now()) {
   };
   const y = new Date(now + 8 * 3_600_000).getUTCFullYear();
   const now0 = await firstOf(y);
-  const from = yearSeason(now0.games, now).begun ? now0.t : (await firstOf(y - 1)).t;
-  let last = Date.UTC(y, 10, 30);
+  const begun = yearSeason(now0.games, now).begun;
+  const from = begun ? now0.t : (await firstOf(y - 1)).t;
+  // (Ends with last year's season until a game of this year's is listed: from New Year it ran to
+  // this November's end with nothing listed, and an over 中華職棒 read as in season to April.)
+  const ends = begun || now0.games.length ? y : y - 1;
+  let last = Date.UTC(ends, 10, 30);
   for (let m = 12; m >= 9; m--) {
-    const games = await month(y, m);
+    const games = await month(ends, m);
     if (games.length) {
       last = Math.max(last, ...games.map(g => Date.parse(g.start)));
       break;
@@ -235,13 +240,17 @@ export async function runSports({ store, get = fetch, now = Date.now(), sleep = 
     const events = (await Promise.all([y, y + 1].map(pack))).flatMap(p => p?.events || []);
     const season = seasonState(board, events, now);
     const years = yearsAt(new Date(now), start, season.begun !== true);
+    // (A race series' season is over with its last race, not ESPN's year end: F1's next year went
+    // unread for most of a December with its season done, Jay 12-07.)
+    const lastRace = l.espn.startsWith('racing/') ? Math.max(-Infinity, ...((await pack(y))?.events || []).map(e => Date.parse(e.date) || -Infinity)) : NaN;
+    const over = Number.isFinite(lastRace) ? lastRace + 3 * DAY : end;
     for (const year of years) {
       try {
         // Next season's schedule: read once this season's last possible day
         // has passed; before that a year wholly after it is an empty pack.
-        if (Date.UTC(year, 0, 1) > end && now < end) {
-          await store.put(`sports/${key}/${year}.json`, { leagues: [], events: [], from: new Date(end).toISOString() });
-          entry.years[year] = { events: 0, bytes: 0, from: new Date(end).toISOString() };
+        if (Date.UTC(year, 0, 1) > over && now < over) {
+          await store.put(`sports/${key}/${year}.json`, { leagues: [], events: [], from: new Date(over).toISOString() });
+          entry.years[year] = { events: 0, bytes: 0, from: new Date(over).toISOString() };
           continue;
         }
         const { carried: _c, read: _r, ...fresh } = await leagueYear(page, l.espn, year, await pack(year), now);

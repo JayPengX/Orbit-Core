@@ -69,3 +69,30 @@ test("a game whose hour isn't set is a game day the app's own way", () => {
   assert.deepEqual(seasonDays([tbd]), ['2027-02-20']);
   assert.deepEqual(seasonDays([{ date: '2027-02-19T05:00Z', competitions: [{ timeValid: true }] }]), ['2027-02-19']);
 });
+
+// Jay 12-07: F1's season ended with its race on 12-06, but its next year was read only after ESPN's
+// year end (12-31): a calendar listed in December went unseen. Read from the last race on.
+test("a race series' next year is read once its last race is run, not at ESPN's year end", async () => {
+  const { runSports } = await import('../builders/sports.js');
+  const { r2Store } = await import('../builders/store.js');
+  const { memoryBucket } = await import('./fixtures/bucket.mjs');
+  const ev = (id, date, state) => ({ id, date, season: { year: Number(date.slice(0, 4)) }, status: { type: { state, completed: state === 'post' } }, competitions: [{ date, competitors: [] }] });
+  const store = r2Store(memoryBucket({ 'sports/f1/2026.json': { leagues: [], events: [ev('1', '2026-03-06T01:30Z', 'post'), ev('2', '2026-12-04T09:30Z', 'post')] } }));
+  const get = async url => {
+    const dates = new URL(String(url)).searchParams.get('dates') || '';
+    if (!dates) return new Response(JSON.stringify({ leagues: [{ season: { year: 2026, startDate: '2026-01-01T08:00Z', endDate: '2026-12-31T08:00Z' } }] }));
+    if (/^\d{4}$/.test(dates)) return new Response(JSON.stringify({ leagues: [{ id: '2030', calendar: [] }] }));
+    if (dates === '202703') return new Response(JSON.stringify({ events: [ev('9', '2027-03-05T01:30Z', 'pre')] }));
+    return new Response(JSON.stringify({ events: [] }));
+  };
+  const r = await runSports({ store, get, now: Date.parse('2026-12-08T16:00:00Z'), only: ['f1'], sleep: async () => {} });
+  assert.deepEqual(r.failed, []);
+  assert.deepEqual((await store.json('sports/f1/2027.json')).events.map(e => e.id), ['9']);
+  const days = await store.json('sports/f1/days.json');
+  assert.equal(days.to, '2027-03-05');
+  assert.ok(days.days.includes('2027-03-05'));
+  // Before its last race: next year still an empty pack.
+  const early = r2Store(memoryBucket({ 'sports/f1/2026.json': { leagues: [], events: [ev('1', '2026-03-06T01:30Z', 'post'), ev('2', '2026-12-04T09:30Z', 'pre')] } }));
+  await runSports({ store: early, get, now: Date.parse('2026-11-20T16:00:00Z'), only: ['f1'], sleep: async () => {} });
+  assert.deepEqual((await early.json('sports/f1/2027.json')).events, []);
+});
