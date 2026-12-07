@@ -224,7 +224,8 @@ export function trimF1Live(r, now = Date.now()) {
     // race has hundreds, each to one car being lapped; a sector's yellow and
     // its clear too: twenty a crash pushed out what was said, the flag's
     // sectors are in `yellow`).
-    messages: rcAll.filter(m => m?.Message && !/^WAVED BLUE FLAG|IN TRACK SECTOR \d+$/i.test(m.Message)).slice(-12).reverse().map(m => ({ text: m.Message, at: m.Utc || '', lap: Number(m.Lap) || 0, flag: m.Flag || '', category: m.Category || '' })),
+    // (20, the app leaving out an incident's earlier steps and trivia: eight still to show, Jay 12-06.)
+    messages: rcAll.filter(m => m?.Message && !/^WAVED BLUE FLAG|IN TRACK SECTOR \d+$/i.test(m.Message)).slice(-20).reverse().map(m => ({ text: m.Message, at: m.Utc || '', lap: Number(m.Lap) || 0, flag: m.Flag || '', category: m.Category || '' })),
     // Every word that turned the session, the whole of it (Orbit Sports' flag
     // and its reason, the red flag's restart, the race chart's bands, 過程):
     // all but the noise (blue flags, a sector's yellow, a lap deleted, the
