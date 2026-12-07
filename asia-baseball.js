@@ -243,7 +243,7 @@ export function slimTpblPlayer(p) {
     born: m.birthday || '',
     height: Number(m.height) || 0,
     weight: Number(m.weight) || 0,
-    photo: tpblPhoto(p, 'lg'),
+    photo: tpblPhoto(p, 'md'),
     face: tpblPhoto(p, 'sm'),
     gp: Number(p?.stats?.game_count) || 0,
     avg: p?.stats?.game_count ? { min: n((Number(avg.time_on_court) || 0) / 60), pts: n(avg.score), reb: n(avg.rebounds), ast: n(avg.assists), stl: n(avg.steals), blk: n(avg.blocks), to: n(avg.turnovers), fg: pct(avg.field_goals_made, avg.field_goals_attempted), tp: pct(avg.three_pointers_made, avg.three_pointers_attempted), ft: pct(avg.free_throws_made, avg.free_throws_attempted), eff: n(avg.efficiency) } : null
