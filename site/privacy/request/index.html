@@ -36,16 +36,20 @@ button:disabled{opacity:.5}
 (() => {
   const hash = new URLSearchParams(location.hash.slice(1));
   const n = navigator.languages?.length ? navigator.languages : [navigator.language || 'zh-TW'];
-  let en = !n.some(x => /^zh/i.test(x));
-  try { const l = localStorage.getItem('orbit.lang'); if (l === 'en' || l === 'zh') en = l === 'en'; } catch {}
-  // (The mail's own language, which the link carries.)
-  if (hash.get('l') === 'en' || hash.get('l') === 'zh') en = hash.get('l') === 'en';
+  // The reader's language (Jay 12-03, "no Chinese"): the one chosen in Orbit, else a phone that
+  // reads Chinese at all; the mail's own (the link's l) only for a phone that reads none.
+  let en = !n.some(x => /^zh/i.test(x)) && hash.get('l') !== 'zh';
+  try { const l = sessionStorage.getItem('privacy.lang') || localStorage.getItem('orbit.lang'); if (l === 'en' || l === 'zh') en = l === 'en'; } catch {}
   if (en) document.documentElement.lang = 'en';
   const T = (zh, e) => (en ? e : zh);
   const $ = id => document.getElementById(id);
   if (en) for (const a of document.querySelectorAll('.top [data-en]')) a.textContent = a.dataset.en;
+  // (A switch to the other language, for this visit only (never the apps' own), the page drawn again.)
+  const other = Object.assign(document.createElement('a'), { href: '#', textContent: en ? '中文' : 'English', lang: en ? 'zh-Hant' : 'en' });
+  other.onclick = e => { e.preventDefault(); try { sessionStorage.setItem('privacy.lang', en ? 'zh' : 'en'); } catch {} location.hash = hash.toString(); location.reload(); };
+  document.querySelector('.top nav').append(' · ', other);
   const token = hash.get('t') || '';
-  // (The link's address taken off the page: it isn't left in the history.)
+  // (The link's address taken off the page: it isn't left in the history. The switch puts it back to read again.)
   if (token) history.replaceState(null, '', location.pathname);
   let c = null;
   try { c = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); } catch {}
@@ -84,46 +88,123 @@ button:disabled{opacity:.5}
     a.remove();
   };
   // The same copy as a page anyone can read (no script in it: it opens anywhere, even in Files).
+  // Readable (Jay 12-03, "no Chinese, low quality"): each app's records as tables with named
+  // columns in the reader's language, its settings as labelled lines; what has no name here keeps its own.
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
-  const plain = v => (typeof v === 'string' && ISO.test(v) ? new Date(v).toLocaleString(en ? 'en' : 'zh-TW', { dateStyle: 'medium', timeStyle: 'short' }) : typeof v === 'boolean' ? (v ? T('是', 'yes') : T('否', 'no')) : v === null || v === '' ? '—' : String(v));
-  const html = v => {
-    if (Array.isArray(v)) {
-      if (!v.length) return '—';
-      if (v.every(x => x === null || typeof x !== 'object')) return esc(v.map(plain).join(', '));
-      return `<ol>${v.map(x => `<li>${html(x)}</li>`).join('')}</ol>`;
-    }
-    if (v && typeof v === 'object') {
-      const e = Object.entries(v);
-      return e.length ? `<dl>${e.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${html(x)}</dd>`).join('')}</dl>` : '—';
-    }
+  const NAMES = {
+    // The account
+    id: ['編號', 'ID'], recoveryEmail: ['救援信箱', 'Recovery email'], appsOpened: ['用過的 App', 'Apps used'], passkeys: ['通行密鑰', 'Passkeys'], settings: ['設定', 'Settings'], snap: ['App 的摘要', 'App summaries'],
+    created: ['建立', 'Created'], device: ['裝置', 'Device'], via: ['經由', 'Via'], added: ['加入', 'Added'], lastUsed: ['上次使用', 'Last used'], value: ['值', 'Value'], usage: ['使用統計', 'Usage stats'],
+    // Common
+    name: ['名稱', 'Name'], note: ['備註', 'Note'], t: ['時間', 'Time'], u: ['更新', 'Updated'], at: ['時間', 'Time'], date: ['日期', 'Date'], d: ['日期', 'Date'], day: ['日期', 'Day'], kind: ['種類', 'Kind'], type: ['類型', 'Type'],
+    title: ['標題', 'Title'], text: ['內容', 'Text'], url: ['網址', 'Link'], start: ['開始', 'Start'], end: ['結束', 'End'], order: ['順序', 'Order'], on: ['開啟', 'On'], items: ['項目', 'Items'], recent: ['最近', 'Recent'],
+    // Money
+    accts: ['帳戶', 'Accounts'], cards: ['卡片', 'Cards'], entries: ['記帳', 'Entries'], budgets: ['預算', 'Budgets'], recur: ['固定收支', 'Recurring'], cats: ['分類', 'Categories'], open: ['期初餘額', 'Opening balance'], inTotal: ['算進總額', 'In total'],
+    brand: ['銀行或品牌', 'Brand'], net: ['卡別', 'Network'], pay: ['扣款帳戶', 'Paid from'], close: ['結帳日', 'Statement day'], due: ['繳款日', 'Due'], last4: ['末四碼', 'Last 4'], acct: ['帳戶', 'Account'], reload: ['自動加值', 'Auto top-up'],
+    k: ['收支', 'In or out'], amt: ['金額', 'Amount'], cat: ['分類', 'Category'], sub: ['細項', 'Subcategory'], a: ['帳戶', 'Account'], to: ['轉入', 'To'], inv: ['發票', 'Receipt'], seller: ['商店', 'Shop'], total: ['合計', 'Total'],
+    // Securities
+    events: ['紀錄', 'History'], orders: ['委託', 'Orders'], symbol: ['代號', 'Symbol'], market: ['市場', 'Market'], currency: ['幣別', 'Currency'], side: ['買賣', 'Side'], qty: ['數量', 'Quantity'], price: ['價格', 'Price'], amount: ['金額', 'Amount'],
+    fee: ['手續費', 'Fee'], tax: ['稅', 'Tax'], commission: ['手續費', 'Commission'], rate: ['匯率', 'Rate'], from: ['從', 'From'], received: ['收到', 'Received'], status: ['狀態', 'Status'], watch: ['自選', 'Watchlist'],
+    // Sports
+    leagues: ['看的聯賽', 'Leagues'], follows: ['追蹤', 'Following'], league: ['聯賽', 'League'], logo: ['標誌', 'Logo'], players: ['球員', 'Players'], teams: ['球隊', 'Teams'],
+    // Law
+    laws: ['追蹤的法律', 'Laws followed'], people: ['追蹤的立委', 'Legislators followed'], marks: ['標記', 'Marks'],
+    // Class
+    subjects: ['科目與老師', 'Subjects and teachers'], subject: ['科目', 'Subject'], teacher: ['老師', 'Teacher'], room: ['教室', 'Room'], code: ['代號', 'Code'], week: ['每週課表', 'Weekly timetable'], periods: ['節次', 'Periods'], period: ['節', 'Period'],
+    breaks: ['休息時間', 'Breaks'], countdowns: ['倒數', 'Countdowns'], swaps: ['調課', 'Class swaps'], todos: ['待辦', 'To-dos'], done: ['完成', 'Done'], minutes: ['分鐘', 'Minutes'], plan: ['計畫', 'Plan'], doneOn: ['完成日', 'Done on'], school: ['學校', 'School'], grade: ['年級', 'Grade'], look: ['外觀', 'Look'],
+    sun: ['週日', 'Sun'], mon: ['週一', 'Mon'], tue: ['週二', 'Tue'], wed: ['週三', 'Wed'], thu: ['週四', 'Thu'], fri: ['週五', 'Fri'], sat: ['週六', 'Sat'],
+    // Weather, Transit, Words, Beats, News
+    games: ['比賽', 'Games'], audio: ['語音', 'Audio'], theme: ['外觀', 'Theme'], renew: ['續訂', 'Renewals'], family: ['全家共用', 'Family'], lang: ['語言', 'Language'],
+    places: ['地點', 'Places'], trips: ['行程', 'Trips'], stops: ['站牌', 'Stops'], routes: ['路線', 'Routes'], words: ['單字', 'Words'], songs: ['歌曲', 'Songs'], saved: ['收藏', 'Saved'], read: ['讀過', 'Read']
+  };
+  const VALUES = { out: ['支出', 'out'], in: ['收入', 'in'], move: ['轉帳', 'transfer'], buy: ['買', 'buy'], sell: ['賣', 'sell'], deposit: ['存入', 'deposit'], fill: ['成交', 'fill'], fx: ['換匯', 'exchange'], cash: ['現金', 'cash'], bank: ['銀行', 'bank'], credit: ['信用卡', 'credit card'], wallet: ['電子支付', 'wallet'], ticket: ['票卡', 'transit card'], on: ['開', 'on'], off: ['關', 'off'], auto: ['自動', 'auto'] };
+  const label = k => (NAMES[k] ? T(...NAMES[k]) : k);
+  // (Not for a person: a format's version, a copy's own id where it already names the row.)
+  const HIDE = new Set(['v']);
+  const plain = v => (typeof v === 'string' && ISO.test(v) ? new Date(v).toLocaleString(en ? 'en' : 'zh-TW', { dateStyle: 'medium', timeStyle: 'short' }) : typeof v === 'boolean' ? (v ? T('是', 'yes') : T('否', 'no')) : v === null || v === '' ? '—' : typeof v === 'number' ? v.toLocaleString(en ? 'en' : 'zh-TW', { maximumFractionDigits: 6 }) : typeof v === 'string' && VALUES[v] ? T(...VALUES[v]) : String(v));
+  const scalar = x => x === null || typeof x !== 'object';
+  const cell = v => {
+    if (typeof v === 'string' && /^https?:\/\//.test(v)) return `<a href="${esc(v)}">${esc(v.replace(/^https?:\/\/(www\.)?/, '').slice(0, 32))}${v.length > 40 ? '…' : ''}</a>`;
+    if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) return `<span class="sw" style="background:${v}"></span>${esc(v)}`;
+    if (Array.isArray(v) && v.every(scalar)) return v.length ? esc(v.map(plain).join('、')) : '—';
+    if (v && typeof v === 'object') return `<small>${esc(Object.entries(v).filter(([k]) => !HIDE.has(k)).map(([k, x]) => `${label(k)} ${scalar(x) ? plain(x) : '…'}`).join(' · '))}</small>`;
     return esc(plain(v));
   };
+  // Records (a list, or an object of them by id) as a table, its columns the keys they share.
+  const records = v => {
+    const rows = Array.isArray(v) ? v : Object.values(v);
+    return rows.length > 0 && rows.every(r => r && typeof r === 'object' && !Array.isArray(r)) && rows.some(r => Object.values(r).some(scalar));
+  };
+  const table = v => {
+    const rows = Array.isArray(v) ? v : Object.values(v);
+    const seen = new Map();
+    for (const r of rows) for (const k of Object.keys(r)) if (!HIDE.has(k)) seen.set(k, (seen.get(k) || 0) + 1);
+    // (A copy's id the same as its key in the object: said once, by the row.)
+    const byId = !Array.isArray(v) && Object.entries(v).every(([key, r]) => r.id === key);
+    const cols = [...seen.keys()].filter(k => !(k === 'id' && byId) && rows.some(r => r[k] !== '' && r[k] != null));
+    // (An object's rows named by a word of their own (settings' usage): that name first.)
+    const named = !Array.isArray(v) && !byId ? Object.keys(v) : null;
+    return `<div class="tw"><table><thead><tr>${named ? '<th></th>' : ''}${cols.map(k => `<th>${esc(label(k))}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr>${named ? `<th>${esc(label(named[i]))}</th>` : ''}${cols.map(k => `<td>${r[k] === undefined ? '' : k !== 'id' && typeof r[k] === 'string' && ids.has(r[k]) ? esc(ids.get(r[k])) : cell(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  };
+  // A timetable (Class's week): days as columns, periods as rows.
+  const timetable = w => {
+    const days = Object.keys(w);
+    const n = Math.max(...days.map(d => w[d].length));
+    return `<div class="tw"><table><thead><tr><th></th>${days.map(d => `<th>${esc(label(d))}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><th>${i + 1}</th>${days.map(d => `<td>${esc(w[d][i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  };
+  const view = (v, key = '') => {
+    if (scalar(v)) return cell(v);
+    if (Array.isArray(v) && !v.length) return '—';
+    if (Array.isArray(v) && v.every(scalar)) return cell(v);
+    if (key === 'week' && Object.values(v).every(x => Array.isArray(x) && x.every(scalar))) return timetable(v);
+    if (records(v)) return table(v);
+    if (Array.isArray(v)) return `<ol>${v.map(x => `<li>${view(x)}</li>`).join('')}</ol>`;
+    const e = Object.entries(v).filter(([k]) => !HIDE.has(k));
+    if (!e.length) return '—';
+    // (An object of plain values: label and value on a line each; a bigger part under its own heading.)
+    const flat = e.filter(([, x]) => scalar(x) || (Array.isArray(x) && x.every(scalar)));
+    const deep = e.filter(x => !flat.includes(x));
+    return (flat.length ? `<dl>${flat.map(([k, x]) => `<dt>${esc(label(k))}</dt><dd>${cell(x)}</dd>`).join('')}</dl>` : '') + deep.map(([k, x]) => `<h4>${esc(label(k))}<small>${count(x)}</small></h4>${view(x, k)}`).join('');
+  };
+  // (Within one app, a record's id written elsewhere (an entry's account a1) shown by that record's name.)
+  let ids = new Map();
+  const idsOf = v => {
+    const m = new Map();
+    const walk = x => (Array.isArray(x) ? x.forEach(walk) : x && typeof x === 'object' && (typeof x.id === 'string' && typeof x.name === 'string' && x.name && m.set(x.id, x.name), Object.values(x).forEach(walk)));
+    walk(v);
+    return m;
+  };
+  const count = x => (Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.keys(x).length : 0) || '';
   const size = v => { const n = new Blob([JSON.stringify(v)]).size; return n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`; };
   const PARTS = [['account', T('帳戶', 'Account')], ['apps', T('各 App 存的資料', 'What each app keeps')], ['betweenApps', T('App 之間共用的', 'Shared between apps')], ['inbox', T('收件匣', 'Inbox')]];
+  // One line on what an app keeps: its biggest parts and how many each.
+  const gist = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).filter(([k, x]) => !HIDE.has(k) && count(x)).sort((a, b) => count(b[1]) - count(a[1])).slice(0, 3).map(([k, x]) => `${label(k)} ${count(x)}`).join(' · ') : '');
   const readable = f => {
     const part = ([k, name]) => {
       const v = f[k];
       if (!v || (typeof v === 'object' && !Object.keys(v).length)) return '';
-      // (The account's own lines in the open; anything bigger, and each app, folded.)
-      const fold = ([name, x]) => `<details><summary>${esc(name)} <small>${size(x)}</small></summary>${html(x)}</details>`;
-      const big = x => x && typeof x === 'object' && Object.keys(x).length > 0;
-      const inner = k === 'account' ? html(Object.fromEntries(Object.entries(v).filter(([, x]) => !big(x)))) + Object.entries(v).filter(([, x]) => big(x)).map(fold).join('') : Object.entries(v).map(fold).join('');
-      return `<h2>${esc(name)}</h2>${inner}`;
+      if (k === 'account') return `<h2>${esc(name)}</h2><section>${view(v)}</section>`;
+      return `<h2>${esc(name)}</h2>${Object.entries(v).map(([app, x]) => ((ids = idsOf(x)), `<details${size(x).endsWith(' B') || Object.keys(v).length < 4 ? ' open' : ''}><summary>${esc(app)}<small>${esc(gist(x) || size(x))}</small></summary>${view(x)}</details>`)).join('')}`;
     };
     return `<!doctype html><html lang="${en ? 'en' : 'zh-Hant'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(T('我的 Orbit Pass 資料', 'My Orbit Pass data'))}</title><style>
-:root{color-scheme:light dark}body{font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 8px}p{color:#6b7280;margin:0 0 4px}
-details{border:1px solid #8883;border-radius:12px;padding:10px 14px;margin:8px 0}summary{font-weight:600;cursor:pointer}summary small{color:#6b7280;font-weight:400;margin-left:6px}
-dl{margin:4px 0 4px 2px;padding-left:10px;border-left:2px solid #8882}dt{font-weight:600;font-size:13px;color:#4f46e5;margin-top:6px;overflow-wrap:anywhere}dd{margin:0 0 2px;overflow-wrap:anywhere}ol{margin:4px 0;padding-left:22px}
-@media (prefers-color-scheme:dark){body{background:#05051a;color:#eee}dt{color:#a5b4fc}}
+:root{color-scheme:light dark;--line:#8883;--soft:#6b7280;--key:#4f46e5;--card:#fff;--page:#f2f2f7}
+body{font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;max-width:860px;margin:0 auto;padding:20px 16px 48px;background:var(--page);color:#111}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:28px 0 10px}h4{font-size:15px;margin:16px 0 6px}h4 small,summary small{color:var(--soft);font-weight:400;margin-left:8px;font-size:13px}
+p{color:var(--soft);margin:0 0 4px}section,details{background:var(--card);border-radius:16px;padding:12px 16px;margin:10px 0}
+summary{font-weight:600;font-size:17px;cursor:pointer}details[open] summary{margin-bottom:6px}
+dl{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:4px 14px;margin:6px 0}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.tw{overflow-x:auto;margin:4px -4px}table{border-collapse:collapse;font-size:14px;min-width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+th{color:var(--soft);font-weight:600;font-size:13px}td small{white-space:normal;color:var(--soft)}tbody tr:last-child>*{border-bottom:0}a{color:var(--key)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}ol{margin:4px 0;padding-left:22px}
+@media (prefers-color-scheme:dark){:root{--card:#16162e;--page:#05051a;--key:#a5b4fc}body{color:#eee}}
 </style></head><body><h1>${esc(T('我的 Orbit Pass 資料', 'My Orbit Pass data'))}</h1><p>${esc(plain(f.downloadedAt))} · ${esc(T('帳戶', 'Account'))} ${esc(f.account?.id || '')}</p><p>${esc(f.about || '')}</p>${PARTS.map(part).join('')}</body></html>`;
   };
   // After the download: what's in it, and the readable page.
   const shown = f => {
     const list = document.createElement('ul');
     list.className = 'got';
-    for (const [app, v] of Object.entries(f.apps || {})) list.append(Object.assign(document.createElement('li'), { textContent: `${app} · ${size(v)}` }));
+    for (const [app, v] of Object.entries(f.apps || {})) list.append(Object.assign(document.createElement('li'), { textContent: `${app} · ${gist(v) || size(v)}` }));
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: T('下載易讀版（網頁）', 'Download a readable copy (web page)') });
     b.onclick = () => save(readable(f), 'text/html', 'html');
     $('say').after(list, b);

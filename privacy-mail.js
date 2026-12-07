@@ -259,7 +259,7 @@ export async function unpack(v) {
   return v;
 }
 // (A number that is a moment, by its name and size: 2017 to 2049.)
-const WHEN = /^(t|at|ts|time|created|updated|used|lastUsed|first|last|since|until|added|saved|v2|e|exp|when|start|end|[a-z]+(At|Time|T))$/;
+const WHEN = /^(t|u|at|ts|time|created|updated|used|lastUsed|first|last|since|until|added|saved|v2|e|exp|when|start|end|[a-z]+(At|Time|T))$/;
 function dated(v, key = '') {
   if (Array.isArray(v)) return v.map(x => dated(x));
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dated(x, k)]));
@@ -267,6 +267,25 @@ function dated(v, key = '') {
   return v;
 }
 const appName = id => BRANDS[id]?.name || id;
+// Orbit Class keeps its timetable as a packed list (its editor-backup.js v2): named here, each
+// period by its subject, so the copy reads as a timetable (Jay 12-03, "low quality").
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+export function classNamed(v) {
+  if (!Array.isArray(v) || !Array.isArray(v[1]) || !Array.isArray(v[2])) return v;
+  const [, teachers, week, bells, breaks, countdowns, , accent, secondary, , , swaps, icons, colors, todos, school] = v;
+  const subject = new Map((teachers || []).map(([code, name]) => [code, name || code]));
+  return {
+    subjects: (teachers || []).map(([code, name, teacher, room]) => ({ code, subject: name || '', teacher: teacher || '', room: room || '' })),
+    week: Object.fromEntries(DAYS.map((d, i) => [d, (week[i] || []).map(c => subject.get(c) || c || '')]).filter(([, list]) => list.length)),
+    periods: (bells || []).map(([start, end], i) => ({ period: i + 1, start, end })),
+    breaks: (breaks || []).map(([name, start, end]) => ({ name, start, end })),
+    countdowns: (countdowns || []).map(([name, start, end]) => ({ name, start, end })),
+    swaps: (swaps || []).map(([dateA, periodA, dateB, periodB]) => ({ dateA, periodA, dateB, periodB })),
+    todos: (todos || []).map(([id, kind, subj, text, due, done, min, plan, doneOn]) => ({ id, kind, subject: subj, text, due, done: Boolean(done), minutes: min || 0, plan: plan || '', doneOn: doneOn || '' })),
+    school: Array.isArray(school) ? { name: school[0], url: school[1], grade: school[2] } : null,
+    look: { accent, secondary, icons: icons || {}, colors: colors || {} }
+  };
+}
 // What a copy says it is, in the language of the page that asked.
 const ABOUT = {
   zh: '你的 Orbit Pass 帳戶在下載這一刻存的所有資料。「apps」是每個 App 存的內容（Orbit 存的樣子，已解開成可讀的 JSON）；「account」是帳戶本身；「betweenApps」是 App 之間共用的。使用統計不含帳號，所以不在這裡。Orbit 平常把這些資料上鎖存放（只有你的裝置打得開）；這份副本是你本人要求的，所以已替你解開。請像保管密碼一樣保管這個檔案。',
@@ -297,7 +316,7 @@ export async function exportOf(env, deps, docId, now = Date.now(), lang = 'zh') 
   const apps = {};
   for (const [app, { collection }] of Object.entries(ECO_APPS)) {
     const v = await read(collection, docId);
-    if (v != null) apps[appName(app)] = v;
+    if (v != null) apps[appName(app)] = app === 'orbit' ? classNamed(v) : v;
   }
   const between = {};
   for (const name of [...Object.keys(ECO_APPS), FAMILY_SHELF]) {
