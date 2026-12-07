@@ -10,7 +10,8 @@
 // the hosts' DNS and certificates.
 //   an app (kit/brand.mjs SHORT)  orbit.<d>/<slug>…  → orbit-<slug>
 //   Orbit-Core                    orbit.<d>/… bar the apps: / (the family's home),
-//                                 (the owner's panel: orbit-admin, admin.<domain>),
+//                                 (the owner's panel: orbit-admin, admin.<domain>;
+//                                 the mailbox: orbit-mail, mail.<domain>),
 //                                 /app/ (Orbit, every app in one: kit/suite.mjs),
 //                                 /privacy/, /terms/ (the policy and terms),
 //                                 /Orbit-Core/ (the kit and the pictures);
@@ -41,7 +42,7 @@ export function siteFor(repo, domain = DOMAIN) {
       name: 'orbit-pass',
       put: [['', '/Orbit-Core'], ['index.html', '/index.html'], ['app', '/app'], ['privacy', '/privacy'], ['terms', '/terms'], ['favicon.ico', '/favicon.ico'], ['icons/apple-touch-icon.png', '/apple-touch-icon.png'], ['icons/apple-touch-icon.png', '/apple-touch-icon-precomposed.png']],
       // (The root's pages only at the root: not a second copy under /Orbit-Core/.)
-      skip: ['index.html', 'app', 'admin', 'privacy', 'terms'],
+      skip: ['index.html', 'app', 'admin', 'mail', 'privacy', 'terms'],
       // (Each Orbit's own path on Android, /app/o/<id>/: /app/'s files, rewritten, never a copy. kit/orbit-mine.mjs ownPath.)
       rewrites: ['/app/o/:id/ /app/index.html 200', '/app/o/:id/* /app/:splat 200'],
       // The whole orbit. host bar the apps' paths (theirs are more
@@ -58,8 +59,18 @@ export function siteFor(repo, domain = DOMAIN) {
     return {
       name: 'orbit-admin',
       put: [['admin', '/'], ['', '/Orbit-Core'], ['favicon.ico', '/favicon.ico']],
-      skip: ['index.html', 'app', 'admin', 'privacy', 'terms'],
+      skip: ['index.html', 'app', 'admin', 'mail', 'privacy', 'terms'],
       routes: [`admin.${d}/*`]
+    };
+  }
+  // Jay's mailbox on a host of its own too (Jay 12-07; inbox.js): the same sign-in as the panel's, the
+  // mail looks beside it (the panel's mail-look.mjs, one copy), the kit and the pictures at their paths.
+  if (repo === 'Orbit-Core-mail') {
+    return {
+      name: 'orbit-mail',
+      put: [['mail', '/'], ['admin/mail-look.mjs', '/mail-look.mjs'], ['', '/Orbit-Core'], ['favicon.ico', '/favicon.ico']],
+      skip: ['index.html', 'app', 'admin', 'mail', 'privacy', 'terms'],
+      routes: [`mail.${d}/*`]
     };
   }
   if (repo === 'Orbit-Showcase') {

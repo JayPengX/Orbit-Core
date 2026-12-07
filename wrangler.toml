@@ -28,7 +28,8 @@ workers_dev = true
 routes = [
   { pattern = "orbit.jaypengx.com/api/*", zone_name = "jaypengx.com" },
   { pattern = "jaypengx.com/api/*", zone_name = "jaypengx.com" },
-  { pattern = "admin.jaypengx.com/api/*", zone_name = "jaypengx.com" }
+  { pattern = "admin.jaypengx.com/api/*", zone_name = "jaypengx.com" },
+  { pattern = "mail.jaypengx.com/api/*", zone_name = "jaypengx.com" }
 ]
 
 # No [placement]: the proxy runs at the colo each request comes in through,

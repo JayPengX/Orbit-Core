@@ -66,6 +66,8 @@ import { handleAdmin, readDev } from './eco-admin.js';
 import { passkeyBegin, passkeyLogin, passkeyAddBegin, passkeyAdd, passkeyRemove, passkeyProve, passkeySummary, pointPasskeys, dropIndex, passkeyIds } from './passkey.js';
 import { mailBegin, mailConfirm, mailRemove, mailRecoverBegin, mailRecover, signupMailBegin, signupMailProve, mailSummary, mailOf, pointMail, dropMailIndex, mailReady, claimMail } from './pass-mail.js';
 import { privacyDo } from './privacy-mail.js';
+import { contactOp } from './inbox.js';
+import { errorsOp } from './app-errors.js';
 import { PAY_WEEK, weekStart, mondayId, reliefCheck, reliefEntry } from './kit/pay.mjs';
 import { aiLeft } from './ai-allow.js';
 
@@ -358,7 +360,8 @@ function touchApp(wallet, app, now) {
 export function publicWallet(w) {
   if (!w) return w;
   const { sec, passkeys, mail, vault, ...rest } = w;
-  return { ...rest, ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
+  // (`contact`: Jay's answers not read yet, inbox.js: the Pass sheet's row and the account's dot.)
+  return { ...rest, ...(sec?.contact?.unread ? { contact: { unread: sec.contact.unread, at: sec.contact.at || 0 } } : {}), ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
 }
 
 // The live session of each app (an app opened somewhere else takes only its
@@ -514,6 +517,10 @@ const OPS = {
   past: ecoPast,
   now: ecoNow,
   bug: ecoBug,
+  // 聯絡 Orbit (the Pass sheet: kit/contact.mjs): a message to Jay's mailbox, and his answers (inbox.js).
+  contact: async ctx => contactOp(ctx, await liveSession(ctx)),
+  // An app's uncaught errors, sent by the kit itself, signed in or not (app-errors.js).
+  errors: errorsOp,
   // A data request's confirm page (privacy-mail.js: the link privacy@ mailed back).
   privacy: ctx => privacyDo(ctx),
   admin: ctx => handleAdmin(ctx),

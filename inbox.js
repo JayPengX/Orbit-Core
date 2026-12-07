@@ -1,0 +1,441 @@
+// ---- inbox.js: Orbit's one mailbox (Jay 2026-12-07) ----
+//
+// Jay: "a new way to report bug, people can write, have in-app screenshot and
+// we get the logs and it get send to the new mail.jaypengx.com … I can there
+// thank them … or come back with them inside the app", "not only bug report
+// but people should be able to reach me via the in app system, and email
+// should still be there". One mailbox, two ways in:
+//   - in the app (the Pass sheet's 聯絡 Orbit, kit/contact.mjs): /eco
+//     { op: 'contact' }, words, up to 3 pictures and, if the person leaves it
+//     on, what went wrong lately on that phone (the kit's error list: never a
+//     pass, a token or a place). Jay's answer goes back into the app (the
+//     thread, a notice, the Pass sheet's row and the account's dot).
+//   - by mail: hello@ and jay@ (and a reply to pass@ or alerts@) come in
+//     through Email Routing to the proxy's email() (worker.js), are read
+//     (mime.js) and kept here; Jay answers from hello@ or jay@ (Resend, the
+//     family's look: site/admin/mail-look.mjs), forwards, or writes anew.
+// Each new message mails Jay's own address (the panel's 郵件 `to`) a short
+// alert with a link to the thread (mail.<DOMAIN>, site/mail/).
+//
+// Kept: D1 docs `orbit-mail`, one thread a document (`t…`), an account's
+// threads listed in `a_<account>`, message ids in `_mids` (to thread a
+// reply); files in R2 `private/mail/<thread>/…` (never served: the mailbox
+// reads them through the admin op `box-file`). A deleted account takes its
+// in-app threads with it; a new pass takes them along (eco.js).
+
+import { DOMAIN } from './kit/domain.mjs';
+import { BRANDS } from './kit/brand.mjs';
+import { parseMail, textOfHtml } from './mime.js';
+import { changeDoc, parseDoc } from './doc-store.js';
+import { mailSettings, sendMail, isAddress, addressesOf, MAX_TO } from './mail.js';
+import { updateWallet } from './eco.js';
+import { sessionLimited } from './orbit-token.js';
+import { cleanReport } from './rec-weekly.js';
+import { mailRender, cardMailHtml, esc } from './site/admin/mail-look.mjs';
+
+export const BOX_COLL = 'orbit-mail';
+// The addresses with a mailbox (privacy@ is answered by code: privacy-mail.js).
+export const BOXES = ['hello', 'jay'];
+// Mail to these is a reply to something Orbit sent: kept with hello@'s.
+const SENDERS = ['pass', 'alerts'];
+export const MIDS_ID = '_mids';
+const MIDS_MAX = 3000;
+export const FILE_PREFIX = 'private/mail/';
+export const APP_TEXT_MAX = 4000;
+const MAIL_TEXT_MAX = 60_000;
+const MAIL_HTML_MAX = 400_000;
+export const SHOTS_MAX = 3;
+export const SHOT_BYTES = 1_500_000;
+const FILE_BYTES = 10_000_000;
+// What one account may send in the app: a session 6 an hour, an account 30 a day.
+export const APP_HOUR = 6;
+export const APP_DAY = 30;
+const ALERT_EVERY = 10 * 60_000;
+const DAY = 86_400_000;
+const SITE = `https://orbit.${DOMAIN}`;
+export const BOX_SITE = `https://mail.${DOMAIN}`;
+const twDay = t => new Date(t + 8 * 3_600_000).toISOString().slice(0, 10);
+const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => (b % 36).toString(36)).join('');
+export const threadId = now => `t${now.toString(36)}${rand(4)}`;
+const msgId = now => `m${now.toString(36)}${rand(3)}`;
+const accountIndex = account => `a_${account}`;
+const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+const appName = (app, lang = 'zh') => BRANDS[app]?.short || (lang === 'en' ? 'Orbit' : 'Orbit');
+// A subject without its Re:/Fwd:/回覆: marks (to find the thread a reply belongs to).
+export const bareSubject = s => String(s || '').replace(/^(\s*(re|fwd?|aw|sv|回覆|回复|轉寄|转发)\s*[:：]\s*)+/i, '').trim().toLowerCase();
+
+// ---- The store ----
+const readThread = async (env, deps, id) => (/^t[0-9a-z]{4,20}$/.test(id) ? parseDoc(await deps.fsGet(env, BOX_COLL, id)) : null);
+// (A listing's rows carry no `exists`.)
+const listed = d => parseDoc({ exists: true, payload: d.payload });
+// A thread kept under D1's row size: the oldest messages' HTML goes first (their words stay), then the oldest messages.
+export const THREAD_MAX = 1_500_000;
+export function fit(t) {
+  if (!t || JSON.stringify(t).length <= THREAD_MAX) return t;
+  const msgs = t.msgs.map(m => ({ ...m }));
+  for (const m of msgs) {
+    if (JSON.stringify({ ...t, msgs }).length <= THREAD_MAX) break;
+    delete m.html;
+  }
+  while (msgs.length > 1 && JSON.stringify({ ...t, msgs }).length > THREAD_MAX) msgs.shift();
+  return { ...t, msgs };
+}
+const changeThread = (env, deps, id, change) => changeDoc(env, deps, BOX_COLL, id, change, { write: fit });
+async function putFile(env, key, bytes, type, name) {
+  await env.DATA.put(key, bytes, { httpMetadata: { contentType: type || 'application/octet-stream' }, customMetadata: { name: String(name || '').slice(0, 200) } });
+}
+// A thread's line in a list (no words but the last message's start).
+export function summaryOf(t) {
+  const last = t.msgs[t.msgs.length - 1] || {};
+  return {
+    id: t.id,
+    ch: t.ch,
+    box: t.box,
+    subject: t.subject,
+    who: t.who,
+    at: t.at,
+    last: t.last,
+    seen: !!t.seen,
+    done: !!t.done,
+    n: t.msgs.length,
+    by: last.by || '',
+    snippet: String(last.text || '').replace(/\s+/g, ' ').slice(0, 140),
+    files: t.msgs.reduce((n, m) => n + (m.files?.length || 0), 0),
+    log: t.msgs.some(m => m.log),
+    unreadThem: t.unreadThem || 0
+  };
+}
+// Message ids (theirs and ours) → their thread, so a reply finds its thread.
+async function rememberMids(env, deps, id, mids) {
+  const list = mids.map(m => String(m || '').trim()).filter(Boolean);
+  if (!list.length) return;
+  await changeDoc(env, deps, BOX_COLL, MIDS_ID, v => {
+    const map = { ...(v?.map || {}) };
+    for (const m of list) map[m] = id;
+    const keys = Object.keys(map);
+    if (keys.length > MIDS_MAX) for (const k of keys.slice(0, keys.length - MIDS_MAX)) delete map[k];
+    return { map };
+  }).catch(() => {});
+}
+const midsOf = s => String(s || '').match(/<[^<>\s]+>/g) || [];
+
+// Jay's own address told of a new message (at most once in ALERT_EVERY a thread), with a link to it.
+async function alertJay(env, deps, t, m) {
+  const set = await mailSettings(env, deps).catch(() => null);
+  if (!set?.to || (t.alerted && deps.now() - t.alerted < ALERT_EVERY)) return false;
+  const who = t.ch === 'app' ? `${appName(t.who.app)} · 帳戶 ${t.who.ref}` : t.who.name ? `${t.who.name} <${t.who.addr}>` : t.who.addr;
+  const link = `${BOX_SITE}/#t=${t.id}`;
+  const extra = [m.files?.length ? `附 ${m.files.length} 個檔案` : '', m.log ? '附除錯資料' : ''].filter(Boolean).join('、');
+  const html = cardMailHtml({
+    eyebrow: t.ch === 'app' ? 'App 內來信' : `寄到 ${t.box}@`,
+    headline: t.subject || '（沒有主旨）',
+    paras: [`來自 ${who}`, String(m.text || '').slice(0, 600), ...(extra ? [extra] : [])],
+    buttons: [{ label: '打開信箱回覆', link }],
+    foot: `Orbit 信箱 · ${BOX_SITE.replace('https://', '')}`
+  });
+  const text = `來自 ${who}\n\n${String(m.text || '').slice(0, 1200)}\n\n${extra}\n打開信箱回覆：${link}`;
+  try {
+    await sendMail(env, { to: set.to, subject: `[Orbit 信箱] ${t.subject || who}`.slice(0, 200), html, text, from: { name: 'Orbit 信箱', user: 'alerts' }, kind: 'inbox' }, { now: deps.now() });
+    await changeThread(env, deps, t.id, x => (x ? { ...x, alerted: deps.now() } : x));
+    return true;
+  } catch (e) {
+    console.log('inbox: alert not sent', String(e?.why || e?.message || e).slice(0, 160));
+    return false;
+  }
+}
+
+// ---- Mail in (worker.js email()) ----
+// Whether a mail to `to` is the mailbox's: hello@, jay@, and replies to pass@ or alerts@.
+export function boxOf(to) {
+  const m = String(to || '').trim().toLowerCase().match(/^([^@+]+)(?:\+[^@]*)?@(.+)$/);
+  if (!m || m[2] !== DOMAIN) return '';
+  if (BOXES.includes(m[1])) return m[1];
+  return SENDERS.includes(m[1]) ? 'hello' : '';
+}
+export async function mailIn(message, env, deps, { raw = null, waitUntil = null } = {}) {
+  const box = boxOf(message.to);
+  if (!box) return 'not ours';
+  const bytes = raw || new Uint8Array(await new Response(message.raw).arrayBuffer());
+  const mail = parseMail(bytes);
+  const now = deps.now();
+  const from = mail.from.addr || String(message.from || '').toLowerCase();
+  if (!isAddress(from)) return 'no sender';
+  let text = (mail.text || textOfHtml(mail.html)).slice(0, MAIL_TEXT_MAX);
+  const m = { id: msgId(now), by: 'them', at: now, text, ...(mail.html ? { html: mail.html.slice(0, MAIL_HTML_MAX) } : {}), files: [], mid: mail.messageId, to: mail.to, cc: mail.cc, ...(mail.auto ? { auto: true } : {}) };
+  // Its thread: the one a message it answers belongs to, else the same sender's same subject in 60 days, else a new one.
+  const mids = parseDoc(await deps.fsGet(env, BOX_COLL, MIDS_ID))?.map || {};
+  let id = [...midsOf(mail.inReplyTo), ...midsOf(mail.references).reverse()].map(x => mids[x]).find(Boolean) || '';
+  if (!id && deps.fsList) {
+    const want = bareSubject(mail.subject);
+    const all = (await deps.fsList(env, BOX_COLL, 300)).map(listed).filter(t => t?.id && t.ch === 'mail');
+    id = all.find(t => t.who.addr === from && bareSubject(t.subject) === want && now - t.last < 60 * DAY)?.id || '';
+  }
+  id ||= threadId(now);
+  for (const [i, f] of mail.files.entries()) {
+    if (f.bytes.length > FILE_BYTES || i >= 20) continue;
+    const key = `${FILE_PREFIX}${id}/${m.id}-${i}`;
+    if (env.DATA) await putFile(env, key, f.bytes, f.type, f.name).catch(() => {});
+    m.files.push({ key, name: f.name, type: f.type, size: f.bytes.length, ...(f.cid ? { cid: f.cid } : {}) });
+  }
+  const t = await changeThread(env, deps, id, x =>
+    x
+      ? { ...x, last: now, seen: false, done: false, msgs: [...x.msgs, m].slice(-200) }
+      : { id, ch: 'mail', box, subject: mail.subject.slice(0, 300), who: { name: mail.from.name.slice(0, 120), addr: from }, at: now, last: now, seen: false, done: false, msgs: [m] }
+  );
+  if (!t) throw new Error('inbox: thread busy');
+  await rememberMids(env, deps, id, [mail.messageId]);
+  // (An automatic mail, a bounce or an auto-reply, is kept but never alerted.)
+  if (!mail.auto && !/^(mailer-daemon|postmaster)@/i.test(from)) {
+    const job = alertJay(env, deps, t, m);
+    if (waitUntil) waitUntil(job);
+    else await job;
+  }
+  return id;
+}
+
+// ---- In the app (/eco { op: 'contact' }) ----
+// `c`: the session (eco.js liveSession), or null.
+export async function contactOp(ctx, c) {
+  const { env, headers, deps, request, body, waitUntil } = ctx;
+  if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
+  const now = deps.now();
+  const what = str(body.do, 12);
+  const idx = parseDoc(await deps.fsGet(env, BOX_COLL, accountIndex(c.d))) || { threads: [] };
+  const mine = async () => (await Promise.all(idx.threads.slice(0, 30).map(id => readThread(env, deps, id)))).filter(t => t?.who?.account === c.d);
+  if (what === 'list') {
+    if (sessionLimited(`contact-list:${c.s}`, 30, 60_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+    const list = await mine();
+    // (Read now: what Jay wrote is no longer new, here or on the account's dot.)
+    for (const t of list.filter(t => t.unreadThem)) await changeThread(env, deps, t.id, x => (x ? { ...x, unreadThem: 0 } : x)).catch(() => {});
+    await updateWallet(env, deps, c.d, w => (w.sec?.contact ? { ...w, sec: { ...w.sec, contact: null } } : w)).catch(() => {});
+    return deps.json({ threads: list.map(personView) }, 200, headers);
+  }
+  if (what !== 'send') return deps.errorJson('INVALID_JSON', 400, headers, request);
+  if (!env.DATA) return deps.errorJson('MISSING_STORE', 500, headers, request);
+  const text = str(body.text, APP_TEXT_MAX).trim();
+  const shots = Array.isArray(body.shots) ? body.shots.slice(0, SHOTS_MAX) : [];
+  if (!text && !shots.length) return deps.errorJson('INVALID_JSON', 400, headers, request);
+  if (sessionLimited(`contact:${c.s}`, APP_HOUR, 3_600_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  const list = await mine();
+  const today = list.reduce((n, t) => n + t.msgs.filter(m => m.by === 'them' && twDay(m.at) === twDay(now)).length, 0);
+  if (today >= APP_DAY) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  let id = str(body.thread, 24);
+  if (id && !list.some(t => t.id === id)) return deps.errorJson('INVALID_JSON', 400, headers, request);
+  id ||= threadId(now);
+  const m = { id: msgId(now), by: 'them', at: now, text, files: [] };
+  for (const [i, s] of shots.entries()) {
+    const data = str(s?.data, SHOT_BYTES * 1.4).replace(/^data:[^,]*,/, '');
+    const type = /^image\/(jpeg|png|webp)$/.test(s?.type) ? s.type : 'image/jpeg';
+    let bytes;
+    try {
+      bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+    } catch {
+      continue;
+    }
+    if (!bytes.length || bytes.length > SHOT_BYTES) continue;
+    const key = `${FILE_PREFIX}${id}/${m.id}-${i}`;
+    await putFile(env, key, bytes, type, `截圖 ${i + 1}.${type.split('/')[1]}`);
+    m.files.push({ key, name: `截圖 ${i + 1}`, type, size: bytes.length });
+  }
+  // What went wrong lately on that phone (scrubbed as 傳給 Orbit's is: rec-weekly.js).
+  const report = body.log ? cleanReport(body.log, now) : null;
+  if (report) {
+    const key = `${FILE_PREFIX}${id}/${m.id}-log.json`;
+    await putFile(env, key, JSON.stringify(report), 'application/json', 'log.json');
+    m.log = key;
+  }
+  const app = str(body.app, 12) || c.a || '';
+  const lang = body.lang === 'en' ? 'en' : 'zh';
+  const kind = ['bug', 'idea', 'ask'].includes(body.kind) ? body.kind : 'ask';
+  const subject = { bug: '問題回報', idea: '建議', ask: '問題' }[kind];
+  const t = await changeThread(env, deps, id, x =>
+    x
+      ? { ...x, last: now, seen: false, done: false, msgs: [...x.msgs, m].slice(-200) }
+      : { id, ch: 'app', box: 'hello', kind, subject: `${appName(app)}：${subject}`, who: { account: c.d, ref: String(c.d).slice(0, 8), app, lang }, at: now, last: now, seen: false, done: false, msgs: [m] }
+  );
+  if (!t) return deps.errorJson('ECO_BUSY', 409, headers, request);
+  if (!idx.threads.includes(id)) await changeDoc(env, deps, BOX_COLL, accountIndex(c.d), v => ({ threads: [id, ...(v?.threads || []).filter(x => x !== id)].slice(0, 50) }));
+  const job = alertJay(env, deps, t, m);
+  if (waitUntil) waitUntil(job);
+  else await job;
+  return deps.json({ ok: true, thread: personView(t) }, 200, headers);
+}
+// What the person sees of a thread: the words both ways, how many pictures, never Jay's notes.
+export function personView(t) {
+  return { id: t.id, subject: t.subject, kind: t.kind || 'ask', at: t.at, last: t.last, unread: t.unreadThem || 0, msgs: t.msgs.filter(m => m.by === 'them' || m.via === 'app').map(m => ({ by: m.by, at: m.at, text: m.text, files: m.files?.length || 0, log: !!m.log })) };
+}
+
+// ---- The mailbox (site/mail/, the admin ops `box…`: eco-admin.js) ----
+export const boxOps = {
+  // Every thread, newest first; `q`: words to find.
+  async box({ env, deps, body }) {
+    if (!deps.fsList) return { threads: [] };
+    const q = str(body.q, 80).trim().toLowerCase();
+    const all = (await deps.fsList(env, BOX_COLL, 300)).filter(d => d.id.startsWith('t')).map(listed).filter(t => t?.id);
+    const hit = t => !q || [t.subject, t.who?.name, t.who?.addr, t.who?.ref, ...t.msgs.map(m => m.text)].some(s => String(s || '').toLowerCase().includes(q));
+    const threads = all.filter(hit).sort((a, b) => b.last - a.last).map(summaryOf);
+    const set = await mailSettings(env, deps).catch(() => ({}));
+    return { threads, unseen: threads.filter(t => !t.seen && !t.done).length, me: set.to || '', name: set.name || 'Orbit', boxes: BOXES.map(b => `${b}@${DOMAIN}`) };
+  },
+  // One thread, opened: seen from now.
+  async 'box-thread'({ env, deps, body }) {
+    const t = await readThread(env, deps, str(body.id, 24));
+    if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
+    if (!t.seen && body.peek !== true) await changeThread(env, deps, t.id, x => (x ? { ...x, seen: true } : x));
+    return { thread: { ...t, seen: true } };
+  },
+  // A file of a thread, as base64 (a picture shown, a file saved).
+  async 'box-file'({ env, deps, body }) {
+    const key = str(body.key, 200);
+    const t = await readThread(env, deps, str(body.id, 24));
+    const known = t?.msgs.some(m => m.log === key || m.files?.some(f => f.key === key));
+    if (!known || !env.DATA) return { error: 'BOX_NOT_FOUND', status: 404 };
+    const obj = await env.DATA.get(key);
+    if (!obj) return { error: 'BOX_NOT_FOUND', status: 404 };
+    const bytes = new Uint8Array(await obj.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { type: obj.httpMetadata?.contentType || 'application/octet-stream', name: obj.customMetadata?.name || '', data: btoa(s) };
+  },
+  async 'box-set'({ env, deps, body }) {
+    const t = await changeThread(env, deps, str(body.id, 24), x => (x ? { ...x, ...(typeof body.done === 'boolean' ? { done: body.done } : {}), ...(typeof body.seen === 'boolean' ? { seen: body.seen } : {}) } : x));
+    return t ? { thread: summaryOf(t) } : { error: 'BOX_NOT_FOUND', status: 404 };
+  },
+  async 'box-delete'({ env, deps, body }) {
+    const t = await readThread(env, deps, str(body.id, 24));
+    if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
+    await dropThread(env, deps, t);
+    return { deleted: t.id };
+  },
+  // An answer: to the app (the thread, a notice, the account's dot) or by mail from hello@ or jay@.
+  async 'box-reply'({ env, deps, body }) {
+    const t = await readThread(env, deps, str(body.id, 24));
+    if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
+    const text = str(body.text, 20_000).trim();
+    if (!text) return { error: 'BOX_EMPTY', status: 400 };
+    const now = deps.now();
+    const m = { id: msgId(now), by: 'me', at: now, text, files: [] };
+    if (t.ch === 'app') {
+      m.via = 'app';
+      const next = await changeThread(env, deps, t.id, x => (x ? { ...x, last: now, seen: true, done: body.done === true ? true : x.done, unreadThem: (x.unreadThem || 0) + 1, msgs: [...x.msgs, m].slice(-200) } : x));
+      if (!next) return { error: 'ECO_BUSY', status: 409 };
+      await updateWallet(env, deps, t.who.account, w => ({ ...w, sec: { ...(w.sec || {}), contact: { unread: ((w.sec?.contact?.unread || 0) + 1), at: now } } })).catch(() => null);
+      const told = deps.notifyNow
+        ? await deps.notifyNow(env, t.who.account, t.who.app || 'orbit', 'reply', lang => ({ title: lang === 'en' ? 'Orbit replied' : 'Orbit 回覆你了', body: text.slice(0, 120), tag: `contact:${t.id}`, kind: 'reply', url: `${SITE}/${BRANDS[t.who.app]?.slug || 'app'}/` })).catch(e => `failed ${e?.message || e}`)
+        : 'off';
+      return { thread: next, told };
+    }
+    const from = BOXES.includes(body.from) ? body.from : t.box || 'hello';
+    const set = await mailSettings(env, deps);
+    const last = [...t.msgs].reverse().find(x => x.by === 'them' && x.mid);
+    const quote = last ? `\n\n${new Date(last.at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false })}，${t.who.name || t.who.addr} 寫道：\n${String(last.text || '').split('\n').slice(0, 30).map(l => `> ${l}`).join('\n')}` : '';
+    const look = mailRender({ look: 'note', lang: body.lang === 'en' ? 'en' : 'zh', subject: /^re\s*:/i.test(t.subject) ? t.subject : `Re: ${t.subject || ''}`.trim(), body: text, sign: str(body.sign, 60) });
+    const refs = [...new Set([...midsOf(last?.mid), ...t.msgs.flatMap(x => midsOf(x.mid))])].slice(-10).join(' ');
+    try {
+      const sent = await sendMail(env, { to: t.who.addr, subject: look.subject, html: look.html, text: `${look.text}${quote}`, from: { name: str(body.name, 60) || set.name || 'Orbit', user: from }, kind: 'reply', headers: last?.mid ? { 'In-Reply-To': last.mid, References: refs } : {} }, { now });
+      m.to = [t.who.addr];
+      m.from = `${from}@${DOMAIN}`;
+      m.via = sent.via;
+    } catch (e) {
+      return { failed: e.why || String(e?.message || e) };
+    }
+    const next = await changeThread(env, deps, t.id, x => (x ? { ...x, last: now, seen: true, done: body.done === true ? true : x.done, msgs: [...x.msgs, m].slice(-200) } : x));
+    return { thread: next };
+  },
+  // A message sent on to someone else (its words and files), noted in the thread.
+  async 'box-forward'({ env, deps, body }) {
+    const t = await readThread(env, deps, str(body.id, 24));
+    if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
+    const to = addressesOf(body.to);
+    if (!to.length || to.length > MAX_TO || to.some(a => !isAddress(a))) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
+    const src = t.msgs.find(x => x.id === body.msg) || t.msgs[t.msgs.length - 1];
+    const now = deps.now();
+    const note = str(body.text, 8000).trim();
+    const who = t.ch === 'app' ? `${appName(t.who.app)} 帳戶 ${t.who.ref}` : `${t.who.name || ''} <${t.who.addr}>`.trim();
+    const head = `---------- 轉寄的訊息 ----------\n寄件人：${src.by === 'me' ? 'Orbit' : who}\n日期：${new Date(src.at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false })}\n主旨：${t.subject}`;
+    const attachments = [];
+    if (env.DATA)
+      for (const f of src.files || []) {
+        const obj = await env.DATA.get(f.key).catch(() => null);
+        if (!obj) continue;
+        const bytes = new Uint8Array(await obj.arrayBuffer());
+        let s = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        attachments.push({ filename: f.name, content: btoa(s) });
+      }
+    const html = `${note ? `<p style="font:15px/1.6 -apple-system,'PingFang TC',sans-serif;white-space:pre-wrap">${esc(note)}</p>` : ''}<div style="border-left:3px solid #c7d2fe;padding:4px 0 4px 14px;margin-top:14px;color:#334155;font:14px/1.6 -apple-system,'PingFang TC',sans-serif"><p style="white-space:pre-wrap;color:#64748b">${esc(head)}</p>${src.html ? src.html : `<p style="white-space:pre-wrap">${esc(src.text)}</p>`}</div>`;
+    const set = await mailSettings(env, deps);
+    const sent = [];
+    const failed = [];
+    for (const a of to)
+      try {
+        await sendMail(env, { to: a, subject: `Fwd: ${t.subject}`.slice(0, 200), html, text: `${note}\n\n${head}\n\n${src.text}`, from: { name: set.name || 'Orbit', user: BOXES.includes(body.from) ? body.from : t.box || 'hello' }, kind: 'forward', attachments }, { now });
+        sent.push(a);
+      } catch (e) {
+        failed.push({ to: a, why: e.why || String(e?.message || e) });
+      }
+    if (sent.length) await changeThread(env, deps, t.id, x => (x ? { ...x, msgs: [...x.msgs, { id: msgId(now), by: 'me', at: now, text: note, fwd: sent, of: src.id, files: [] }].slice(-200) } : x));
+    return { sent, failed };
+  },
+  // A new mail (the family's looks: mail-look.mjs), one thread a person, from hello@ or jay@; `test`: to Jay alone, kept nowhere.
+  async 'box-new'({ env, deps, body }) {
+    const set = await mailSettings(env, deps);
+    const to = body.test ? [set.to].filter(Boolean) : addressesOf(body.to);
+    if (!to.length) return { error: 'MAIL_NO_TO', status: 400 };
+    if (to.length > MAX_TO) return { error: 'MAIL_TOO_MANY', status: 400 };
+    if (to.some(a => !isAddress(a))) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
+    const look = mailRender(body);
+    if (!look.subject) return { error: 'MAIL_NO_SUBJECT', status: 400 };
+    const from = BOXES.includes(body.from) ? body.from : 'hello';
+    const sent = [];
+    const failed = [];
+    for (const a of to) {
+      const now = deps.now();
+      try {
+        const r = await sendMail(env, { to: a, ...look, from: { name: str(body.name, 60) || set.name || 'Orbit', user: from }, kind: body.test ? 'try' : 'compose' }, { now });
+        sent.push({ to: a, ...r });
+        if (body.test) continue;
+        const id = threadId(now);
+        await deps.fsWrite(env, BOX_COLL, id, JSON.stringify(fit({ id, ch: 'mail', box: from, subject: look.subject, who: { name: '', addr: a }, at: now, last: now, seen: true, done: false, msgs: [{ id: msgId(now), by: 'me', at: now, text: look.text, html: look.html, files: [], to: [a], from: `${from}@${DOMAIN}`, via: r.via }] })), { exists: false });
+      } catch (e) {
+        failed.push({ to: a, why: e.why || String(e?.message || e) });
+      }
+    }
+    return { sent, failed };
+  }
+};
+
+// A thread and its files gone.
+async function dropThread(env, deps, t) {
+  if (env.DATA) for (const m of t.msgs) for (const key of [...(m.files || []).map(f => f.key), m.log].filter(Boolean)) await env.DATA.delete(key).catch(() => {});
+  await deps.fsDelete(env, BOX_COLL, t.id);
+  if (t.who?.account) await changeDoc(env, deps, BOX_COLL, accountIndex(t.who.account), v => (v ? { threads: (v.threads || []).filter(x => x !== t.id) } : v), { write: v => (v?.threads?.length ? v : null) }).catch(() => {});
+}
+// An account deleted (eco.js deleteAccount): its in-app threads with it.
+export async function dropAccountThreads(env, deps, account) {
+  const idx = parseDoc(await deps.fsGet(env, BOX_COLL, accountIndex(account)));
+  for (const id of idx?.threads || []) {
+    const t = await readThread(env, deps, id);
+    if (t?.who?.account === account) await dropThread(env, deps, t);
+  }
+  await deps.fsDelete(env, BOX_COLL, accountIndex(account)).catch(() => {});
+}
+// An account under a new id (a new pass, eco.js moveAccount): its threads point there.
+export async function moveAccountThreads(env, deps, from, to) {
+  const idx = parseDoc(await deps.fsGet(env, BOX_COLL, accountIndex(from)));
+  if (!idx?.threads?.length) return 0;
+  for (const id of idx.threads) await changeThread(env, deps, id, x => (x && x.who?.account === from ? { ...x, who: { ...x.who, account: to, ref: String(to).slice(0, 8) } } : x));
+  await changeDoc(env, deps, BOX_COLL, accountIndex(to), v => ({ threads: [...new Set([...(v?.threads || []), ...idx.threads])].slice(0, 50) }));
+  await deps.fsDelete(env, BOX_COLL, accountIndex(from)).catch(() => {});
+  return idx.threads.length;
+}
+// What an account's copy of its data holds (privacy-mail.js): its in-app threads' words.
+export async function accountThreads(env, deps, account) {
+  const idx = parseDoc(await deps.fsGet(env, BOX_COLL, accountIndex(account)));
+  const out = [];
+  for (const id of idx?.threads || []) {
+    const t = await readThread(env, deps, id);
+    if (t?.who?.account === account) out.push(personView(t));
+  }
+  return out;
+}
