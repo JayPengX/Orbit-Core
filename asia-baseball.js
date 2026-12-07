@@ -197,12 +197,14 @@ export const tpblBoxTarget = url => {
   return m ? { id: Number(m[1]) } : null;
 };
 const POS = { PointGuard: 'PG', ShootingGuard: 'SG', SmallForward: 'SF', PowerForward: 'PF', Center: 'C', Guard: 'G', Forward: 'F' };
-export function parseTpblBox(data) {
+export function parseTpblBox(data, photos = new Map()) {
   const side = t => {
     const rounds = t?.teams?.rounds || {};
     const lines = Object.keys(rounds).map(Number).sort((a, b) => a - b).map(k => Number(rounds[k].won_score) || 0);
     const x = t?.teams?.total || {};
     const players = Object.values(t?.players?.total || {}).map(p => ({
+      // (His id and face: his page opens from the box score, as an NBA player's does; Jay 12-06.)
+      id: String(p.id ?? ''), photo: photos.get(String(p.id)) || '',
       name: p.name || '', no: String(p.number ?? ''), pos: String(p.positions || '').split(/[,\s]+/).map(q => POS[q] || '').filter(Boolean).join('/'),
       starter: Boolean(p.is_starting), min: Math.round((Number(p.time_on_court) || 0) / 60), pts: Number(p.score) || 0,
       fg: p.field_goals || '0/0', tp: p.three_pointers || '0/0', ft: p.free_throws || '0/0', reb: p.rebounds || 0, oreb: p.offensive_rebounds || 0, dreb: p.defensive_rebounds || 0,
@@ -216,7 +218,68 @@ export function parseTpblBox(data) {
 async function fetchTpblBox(id) {
   const r = await fetch(`${TPBL_API}/games/${id}/stats`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT) });
   if (!r.ok) throw new Error(`tpbl box ${r.status}`);
-  return parseTpblBox(await r.json());
+  const [data, photos] = await Promise.all([r.json(), tpblGamePhotos(id).catch(() => new Map())]);
+  return parseTpblBox(data, photos);
+}
+// ---- TPBL's players: each one's page, each club's list (its site's) -----------------
+// (Jay 12-06: TPBL "need better coverage … 陣容, player image": the NBA's the benchmark.)
+const tpblJson = (path, ttl) => fetch(`${TPBL_API}${path}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT), cf: { cacheTtl: ttl, cacheEverything: true } }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`tpbl ${r.status}`))));
+export const tpblPhoto = (p, size = 'md') => (p?.images || []).find(i => i.key === size)?.url || p?.images?.[0]?.url || '';
+const TPBL_POS = { PointGuard: 'PG', ShootingGuard: 'SG', SmallForward: 'SF', PowerForward: 'PF', Center: 'C', Guard: 'G', Forward: 'F', GuardAndForward: 'G/F', ForwardAndGuard: 'F/G', PowerForwardAndCenter: 'PF/C', ForwardAndCenter: 'F/C', SmallForwardAndPowerForward: 'SF/PF', PointGuardAndShootingGuard: 'PG/SG', ShootingGuardAndSmallForward: 'SG/SF' };
+const tpblPos = v => TPBL_POS[v] || String(v || '').replace(/And/g, '/').replace(/PointGuard/g, 'PG').replace(/ShootingGuard/g, 'SG').replace(/SmallForward/g, 'SF').replace(/PowerForward/g, 'PF').replace(/Center/g, 'C').replace(/Guard/g, 'G').replace(/Forward/g, 'F');
+// One player as the app reads him: who, his club (its slug), his face, his season so far.
+export function slimTpblPlayer(p) {
+  const m = p?.meta || {};
+  const avg = p?.stats?.average_stats || {};
+  const n = v => Math.round((Number(v) || 0) * 10) / 10;
+  const pct = (made, tried) => (Number(tried) > 0 ? Math.round((Number(made) / Number(tried)) * 1000) / 10 : null);
+  return {
+    id: String(p?.id ?? ''),
+    name: p?.name || '',
+    en: m.alt_name || '',
+    no: String(p?.number ?? ''),
+    pos: tpblPos(m.position),
+    club: p?.team?.meta?.alt_name || '',
+    born: m.birthday || '',
+    height: Number(m.height) || 0,
+    weight: Number(m.weight) || 0,
+    photo: tpblPhoto(p, 'lg'),
+    face: tpblPhoto(p, 'sm'),
+    gp: Number(p?.stats?.game_count) || 0,
+    avg: p?.stats?.game_count ? { min: n((Number(avg.time_on_court) || 0) / 60), pts: n(avg.score), reb: n(avg.rebounds), ast: n(avg.assists), stl: n(avg.steals), blk: n(avg.blocks), to: n(avg.turnovers), fg: pct(avg.field_goals_made, avg.field_goals_attempted), tp: pct(avg.three_pointers_made, avg.three_pointers_attempted), ft: pct(avg.free_throws_made, avg.free_throws_attempted), eff: n(avg.efficiency) } : null
+  };
+}
+// The season's regular-season list (its division with the most games) and a game's own record.
+async function tpblRegular() {
+  const seasons = await tpblJson('/seasons', 6 * 3600);
+  const now = Date.now();
+  const on = [...(seasons || [])].filter(x => Date.parse(x.started_at) - 31 * 86_400_000 < now).sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0];
+  if (!on) return null;
+  const games = await tpblJson(`/seasons/${on.id}/games`, 6 * 3600);
+  const count = new Map();
+  for (const g of games || []) count.set(g.division_id, (count.get(g.division_id) || 0) + 1);
+  const division = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return division ? { division, games } : null;
+}
+async function tpblGamePhotos(id) {
+  const game = await tpblJson(`/games/${id}`, 6 * 3600);
+  const lists = await Promise.all([game.home_team?.id, game.away_team?.id].map(t => (t ? tpblJson(`/divisions/${game.division_id}/teams/${t}/players`, 6 * 3600).catch(() => []) : [])));
+  return new Map(lists.flat().map(p => [String(p.id), tpblPhoto(p, 'sm')]).filter(([, u]) => u));
+}
+// `/tpbl/player/<id>.json`, `/tpbl/roster/<club slug>.json` (lioneers, dea, …).
+export const tpblPlayerTarget = url => /^\/tpbl\/player\/(\d{1,7})\.json$/.exec(url.pathname)?.[1] || null;
+export const tpblRosterTarget = url => {
+  const slug = /^\/tpbl\/roster\/([a-z]{2,20})\.json$/.exec(url.pathname)?.[1];
+  return slug && TPBL_CLUBS[slug] ? slug : null;
+};
+async function fetchTpblRoster(slug) {
+  const reg = await tpblRegular();
+  if (!reg) throw new Error('tpbl no season');
+  const g = (reg.games || []).find(x => x.home_team?.meta?.alt_name === slug || x.away_team?.meta?.alt_name === slug);
+  const team = g ? (g.home_team?.meta?.alt_name === slug ? g.home_team : g.away_team) : null;
+  if (!team) throw new Error('tpbl no club');
+  const list = await tpblJson(`/divisions/${reg.division}/teams/${team.id}/players`, 6 * 3600);
+  return { club: slug, players: (list || []).filter(p => p.is_listing !== false).map(slimTpblPlayer) };
 }
 
 // ---- A CPBL game's box score (the league's own: its box page's getlive) -----------
@@ -355,6 +418,16 @@ export async function asiaBaseballResponse(url) {
   if (day) {
     try {
       return new Response(JSON.stringify(await cpblDay(day)), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    } catch (error) {
+      return new Response(JSON.stringify({ error: String(error.message || error) }), { status: 502, headers: { 'Content-Type': 'application/json' } });
+    }
+  }
+  const tplayer = tpblPlayerTarget(url);
+  const troster = tpblRosterTarget(url);
+  if (tplayer || troster) {
+    try {
+      const got = tplayer ? slimTpblPlayer(await tpblJson(`/players/${tplayer}`, 1800)) : await fetchTpblRoster(troster);
+      return new Response(JSON.stringify(got), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (error) {
       return new Response(JSON.stringify({ error: String(error.message || error) }), { status: 502, headers: { 'Content-Type': 'application/json' } });
     }
