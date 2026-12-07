@@ -379,7 +379,7 @@ Rules:
 - answer: then 1 to 3 plain sentences (at most 120 Chinese characters) that explain the verdict. When the reader describes their own situation, make the call: apply the rules to their facts and say who is likely in the right, what they can claim or must pay, the likely penalty or outcome (ranges exactly as the articles state them), and what it turns on. Say which assumption you made and which missing fact would change the answer. Don't just restate the articles. When the question is about bills, legislators, votes, budgets or meetings, answer it directly from those lines.
 - points: up to 5, the legal reasoning step by step, each one short sentence (at most 40 Chinese characters); its cites lists the cite of every article, rule or case it rests on, exactly as given in quotes (e.g. "B0000001:184", a case's id, a rule's id). Never a point without a cite, never a cite not listed above.
 - consequences: penalties, fines, damages or remedies exactly as the articles state them, each with its cites; leave it empty when none apply.
-- Similar cases: when a given court case is like the reader's, use it in a point (cite it) to say how the court decided and why; say it's a comparable case, not their case.
+- Similar cases: cite a given court case only when it decided the reader's own question (the same kind of act, on the point the reader needs): say what the court held on that point and why, and that it's a comparable case, not their case. Never cite one for a side point the reader didn't ask about (罪數, 想像競合, 集合犯, sentencing, procedure), nor for what the lower court found when the court only dismissed the appeal (上訴駁回 because the appeal was improper decides no law). A case that doesn't fit: leave it out; no case is better than an off one.
 - agency: the one specific authority the reader should deal with (e.g. 臺北市政府勞動局), only if a given article names it; never a generic one like 直轄市、縣（市）主管機關 (its name as written there, and that article's cite); otherwise leave it out.
 - Do the work yourself: answer what the reader would otherwise have to look up (which cities, which agency, how much, by when) from what is given. Never tell them to check, look up, consult or verify something elsewhere, and never send them to a lawyer unless the case truly needs one in court.
 - next: only concrete steps the reader can take now, naming the actual office, form, deadline or amount from what is given (e.g. 「30 日內向勞工局申請調解」); leave it empty rather than give generic advice. Each at most 24 Chinese characters (evidence to keep, who to write to, deadlines from the articles, where to file); never a law that isn't above.
@@ -602,7 +602,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     // (司法院's judgment pages serve only Taiwan: read through the relay there.)
     const fetcher = env?.GEMINI_RELAY ? (u, init) => (viaTaiwan(u) ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, { headers: init?.headers, signal: init?.signal }) : fetch(u, init)) : fetch;
     // (A judgment's gist, once read, kept 90 days: 司法院's site is the slowest read of a turn.)
-    const gists = env.RATE_LIMIT_KV || env.DATA ? { get: jid => kept(env, `law:jd:v1:${jid}`), put: (jid, t) => keep(env, ctx, `law:jd:v1:${jid}`, t, 90 * 86_400) } : null;
+    const gists = env.RATE_LIMIT_KV || env.DATA ? { get: jid => kept(env, `law:jd:v2:${jid}`), put: (jid, t) => keep(env, ctx, `law:jd:v2:${jid}`, t, 90 * 86_400) } : null;
     // (The councils and 代表會 a question names: law-local.js, alongside.)
     const [more, local] = await Promise.all([
       moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: plan.mine ? chat.mine : null, items, today: day, cities: chat.city, fetcher, gists }),
@@ -614,7 +614,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     stage({ stage: 'write', arts: articles.length, cases: more.cases.length, rules: more.rules.length, people: more.people.map(p => p.n), votes: more.votes.length, bills: ground.bills.length, budgets: ground.budgets?.length || 0, news: ground.news.length + ground.facts.length });
     const extra = { ...groundOut(ground), ...moreOut(more), ...localOut(local) };
     const versions = [...new Set(articles.map(a => `${a.p}@${a.m}`))].sort().join(',');
-    const answerKey = first && `law:chat:v3:${await sha256Hex([askKey(chat.q), pin, chat.lang, chat.doc?.text || '', versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
+    const answerKey = first && `law:chat:v4:${await sha256Hex([askKey(chat.q), pin, chat.lang, chat.doc?.text || '', versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
     const hit = answerKey && !ms && (await kept(env, answerKey));
     const leftNow = async () => left(used ?? (await countOf(env, who, day)));
     if (hit) return json({ ...hit, ...shownOf(extra, hit), cached: true, left: await leftNow() }, 200, headers);

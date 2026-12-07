@@ -95,11 +95,22 @@ export function judgmentGist(html, max = MORE_LIMITS.caseChars) {
     .replace(/[ \t　]+/g, '')
     .replace(/\n+/g, '\n');
   const main = text.match(/主\s*文\n?([\s\S]*?)\n(?:理\s*由|事\s*實|事實及理由)/)?.[1] || '';
-  const why = text.split(/\n(?:理\s*由|事實及理由|事\s*實)\n/)[1] || '';
   const flat = t => t.replace(/\n/g, '');
+  // (Without the 第三審's recital of when an appeal is allowed: a third of the
+  // gist, and nothing this case decided. Jay 12-07: a 上訴駁回 was cited for a
+  // side point in the lower court's list, not what the court held.)
+  const why = flat(text.split(/\n(?:理\s*由|事實及理由|事\s*實)\n/)[1] || '').replace(BOILER, '');
   const m = cut(flat(main), 300);
-  return m || why ? `主文：${m}${why ? `／理由：${cut(flat(why), Math.max(200, max - m.length))}` : ''}` : '';
+  if (!m && !why) return '';
+  // What the court itself held (惟查…) goes in, after the start of the reasons.
+  const held = why.search(/惟查[:：]?/);
+  const room = Math.max(200, max - m.length);
+  const why2 = held > 0 ? `${cut(why.slice(0, held), Math.min(260, room / 3))}／本院認為：${cut(why.slice(held).replace(/^惟查[:：]?/, ''), room - Math.min(260, room / 3))}` : cut(why, room);
+  return `主文：${m}${why ? `／理由：${why2}` : ''}`;
 }
+// The 第三審's recital (刑事訴訟法 第377條 or 民事訴訟法 第467條, through
+// its 係屬二事 when it has one, else the 駁回 it threatens), and a heading 壹、… 部分 before it.
+const BOILER = /(?:[壹貳參肆][、，][^。]{0,30}?部分)?[一1][、，]?按?(?:刑事訴訟法第37[67]條|民事訴訟法第46[78]條)[^。]*?(?:不得為之|為理由)。(?:[^]{0,500}?係屬二事。|[^]{0,400}?(?:予以駁回|即屬不合法)。)/;
 
 // 釋字 and 憲判字 like the question, at most 2: one on an article found
 // whose name or question shares a pair with it, or one sharing 5.
