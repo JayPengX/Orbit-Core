@@ -145,6 +145,14 @@ export function readPlan(raw) {
   return { laws, terms, arts, mine: raw?.mine === true };
 }
 
+// The plan: the quick model's, and when its JSON doesn't parse (cut short,
+// or not JSON at all), Gemini's Flash once more before the question fails
+// (Jay 12-07: a first ask failed, the same one again worked).
+export async function planFor(gemini, prompt, thinking = null) {
+  const once = model => modelJson((parts, schema) => gemini(parts, schema, model, { thinking: model ? null : thinking }), prompt, PLAN);
+  return readPlan(await once(undefined).catch(() => once(ANSWER_LAST)));
+}
+
 // ---- 2. Find ---------------------------------------------------------------------
 
 // Orbit Law's short names (its refs.mjs SHORT_NAMES), to the full name.
@@ -272,6 +280,32 @@ export function delegArts(arts, want, max = 2) {
   if (!scored.length) return arts.filter(x => !/^本\S{1,6}依\S+(?:訂定|規定)/.test(x[2])).slice(0, 1);
   return scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, max).sort((a, b) => a[1] - b[1]).map(([, , x]) => x);
 }
+// Each article's 章 (and 節) as the law's headings name it, 編 left out
+// (分則 says nothing): 「第二十八章之一 妨害性隱私及不實性影像罪」 is the 罪名
+// a 刑法 article carries (Jay 12-07: an answer gave A to E their articles,
+// never their 罪名). rows: a law's a ([kind, key, text]) → Map key → heading.
+const chapters = new WeakMap();
+const DEPTH = /第\s*[0-9零一二三四五六七八九十百]+\s*(?:之\s*[0-9一二三四五六七八九十]+\s*)?([編章節款目])/;
+export function chapterOf(rows) {
+  if (!Array.isArray(rows)) return new Map();
+  if (chapters.has(rows)) return chapters.get(rows);
+  const out = new Map();
+  const stack = [];
+  for (const r of rows) {
+    if (!Array.isArray(r)) continue;
+    if (r[0] === 'C') {
+      const d = '編章節款目'.indexOf(String(r[2]).match(DEPTH)?.[1] ?? '章');
+      stack.length = Math.min(stack.length, d);
+      stack[d] = String(r[2] || '').replace(/\s+/g, ' ').replace(/第 (\S+) ([章節款目])/, '第$1$2').trim();
+    } else if (r[0] === 'A') {
+      const h = stack.slice(1).filter(Boolean).join('　');
+      if (h) out.set(String(r[1]), h);
+    }
+  }
+  chapters.set(rows, out);
+  return out;
+}
+
 export async function find(chat, plan, ly = false) {
   const laws = await readList('index.json');
   const row = resolver(laws);
@@ -304,7 +338,7 @@ export async function find(chat, plan, ly = false) {
     seen.add(`${p}:${key}`);
     chars += art[2].length;
     const l = texts.get(p);
-    out.push({ p, n: l.n, m: l.m, key, text: art[2] });
+    out.push({ p, n: l.n, m: l.m, key, text: art[2], ...(chapterOf(l.a).get(key) ? { ch: chapterOf(l.a).get(key) } : {}) });
   };
   for (const a of all) {
     if (!arts.has(a.p)) continue;
@@ -355,7 +389,7 @@ const ANSWER = {
 };
 
 export function answerPrompt(chat, articles, nameOf, ground = null, more = null, ly = false, local = null) {
-  const body = articles.map(a => `[cite "${a.p}:${a.key}"] 「${a.n}」${label(a.key, 'zh')}\n${a.text}`).join('\n\n');
+  const body = articles.map(a => `[cite "${a.p}:${a.key}"] 「${a.n}」${label(a.key, 'zh')}${a.ch ? `（${a.ch}）` : ''}\n${a.text}`).join('\n\n');
   const before = turnsText(chat, nameOf, CHAT_LIMITS.maxTurn);
   const en = chat.lang === 'en';
   const g = groundPrompt(ground) + morePrompt(more) + localPrompt(local);
@@ -378,6 +412,7 @@ Rules:
 - timeline: for a question about progress (a bill, a budget, a case's steps), up to 5 steps in order as { d: date as given, t: what happened, at most 16 characters }; otherwise empty. Only the current cycle (the newest year or term given) unless the reader asks about an older one.
 - answer: then 1 to 3 plain sentences (at most 120 Chinese characters) that explain the verdict. When the reader describes their own situation, make the call: apply the rules to their facts and say who is likely in the right, what they can claim or must pay, the likely penalty or outcome (ranges exactly as the articles state them), and what it turns on. Say which assumption you made and which missing fact would change the answer. Don't just restate the articles. When the question is about bills, legislators, votes, budgets or meetings, answer it directly from those lines.
 - points: up to 5, the legal reasoning step by step, each one short sentence (at most 40 Chinese characters); its cites lists the cite of every article, rule or case it rests on, exactly as given in quotes (e.g. "B0000001:184", a case's id, a rule's id). Never a point without a cite, never a cite not listed above.
+- Crimes: whenever an act may be a crime, name the crime (罪名) as the courts write it, not only its article: 「未經他人同意散布他人性影像罪（刑法第319條之3）」, 「恐嚇危害安全罪（刑法第305條）」. An article's heading in （） beside it is its 章, the family of crimes it belongs to; name the crime that article itself defines within it. In the answer, the points and the consequences alike, each person's line starts from their 罪名 (「A、C：未經他人同意散布他人性影像罪，5年以下有期徒刑…」).
 - consequences: penalties, fines, damages or remedies exactly as the articles state them, each with its cites; leave it empty when none apply.
 - Similar cases: cite a given court case only when it decided the reader's own question (the same kind of act, on the point the reader needs): say what the court held on that point and why, and that it's a comparable case, not their case. Never cite one for a side point the reader didn't ask about (罪數, 想像競合, 集合犯, sentencing, procedure), nor for what the lower court found when the court only dismissed the appeal (上訴駁回 because the appeal was improper decides no law). A case that doesn't fit: leave it out; no case is better than an off one.
 - agency: the one specific authority the reader should deal with (e.g. 臺北市政府勞動局), only if a given article names it; never a generic one like 直轄市、縣（市）主管機關 (its name as written there, and that article's cite); otherwise leave it out.
@@ -575,7 +610,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     if (!plan) {
       if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
       if (!(await turn())) return fail('cap', 429, headers, { left: 0 });
-      plan = readPlan(await modelJson((parts, schema) => gemini(parts, schema, undefined, { thinking: tune.plan }), planPrompt(chat, nameOf), PLAN));
+      plan = await planFor(gemini, planPrompt(chat, nameOf), tune.plan);
       if (first && !ms) keep(env, ctx, planKey, plan, CHAT_TTL_S);
     }
     mark('plan');
@@ -614,7 +649,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     stage({ stage: 'write', arts: articles.length, cases: more.cases.length, rules: more.rules.length, people: more.people.map(p => p.n), votes: more.votes.length, bills: ground.bills.length, budgets: ground.budgets?.length || 0, news: ground.news.length + ground.facts.length });
     const extra = { ...groundOut(ground), ...moreOut(more), ...localOut(local) };
     const versions = [...new Set(articles.map(a => `${a.p}@${a.m}`))].sort().join(',');
-    const answerKey = first && `law:chat:v4:${await sha256Hex([askKey(chat.q), pin, chat.lang, chat.doc?.text || '', versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
+    const answerKey = first && `law:chat:v5:${await sha256Hex([askKey(chat.q), pin, chat.lang, chat.doc?.text || '', versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
     const hit = answerKey && !ms && (await kept(env, answerKey));
     const leftNow = async () => left(used ?? (await countOf(env, who, day)));
     if (hit) return json({ ...hit, ...shownOf(extra, hit), cached: true, left: await leftNow() }, 200, headers);
