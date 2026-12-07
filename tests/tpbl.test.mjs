@@ -100,3 +100,14 @@ test("a TPBL game's plays: each one's side, player, what, the score before it", 
   ]);
   assert.deepEqual(parseTpblPlays(null), []);
 });
+
+// Jay 12-06: the NBA's coverage the benchmark: TPBL's league 數據 from each player's season.
+test("TPBL's season numbers, each player's, slim for the league's 數據", async () => {
+  const { slimTpblStats, tpblStatsTarget } = await import('../asia-baseball.js');
+  assert.equal(tpblStatsTarget(new URL('https://asia-baseball.orbit/tpbl/stats.json')), true);
+  const got = slimTpblStats([
+    { player: { id: 5948, name: '克雷格', images: [{ key: 'sm', url: 'https://x/sm.png' }] }, team: { meta: { alt_name: 'kings' } }, game_count: 6, average_stats: { time_on_court: 1945, score: 19, rebounds: 5.1666, assists: 4.5, steals: 2, blocks: 0.5, three_pointers_made: 1.8333 }, accumulated_stats: { field_goals_made: 35, three_pointers_made: 11, free_throws_made: 33 }, percentage_stats: { field_goals_percentage: '42.2', three_pointers_percentage: '31.4', free_throws_percentage: '82.5' } },
+    { player: { id: 7, name: '沒上場' }, game_count: 0 }
+  ]);
+  assert.deepEqual(got, [{ id: '5948', name: '克雷格', club: 'kings', face: 'https://x/sm.png', g: 6, min: 32.4, pts: 19, reb: 5.2, ast: 4.5, stl: 2, blk: 0.5, tpm: 1.8, fgm: 35, tpmTotal: 11, ftm: 33, fgp: 42.2, tpp: 31.4, ftp: 82.5 }]);
+});

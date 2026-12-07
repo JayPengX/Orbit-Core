@@ -16,7 +16,7 @@ import { graceShut, limitOf, fullBody } from './door.js';
 import { paceOf } from './pace.js';
 import { readToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
 import { BRANDS } from './kit/brand.mjs';
-import { ASIA_HOST, asiaBaseballResponse, asiaTarget, cpblBoxTarget, tpblBoxTarget, tpblPlayerTarget, tpblRosterTarget, useCpblRelay } from './asia-baseball.js';
+import { ASIA_HOST, asiaBaseballResponse, asiaTarget, cpblBoxTarget, tpblBoxTarget, tpblPlayerTarget, tpblRosterTarget, tpblStatsTarget, useCpblRelay } from './asia-baseball.js';
 import { FUND_HOST, fundNavResponse } from './fund-nav.js';
 import { TAIFEX_HOST, taifexResponse } from './taifex.js';
 import { F1_LIVE_HOST, f1LiveResponse, doLog, sampleLive } from './f1-live.js';
@@ -241,7 +241,7 @@ const CACHE_ASIA_PAST = { tier: 'asia-past', fresh: 12 * HOUR, stale: 7 * DAY };
 function asiaPolicy(url) {
   if (cpblBoxTarget(url) || tpblBoxTarget(url)) return CACHE_LIVE;
   // (A TPBL player's page and a club's list: a game day's numbers, so half an hour.)
-  if (tpblPlayerTarget(url) || tpblRosterTarget(url)) return CACHE_STANDINGS;
+  if (tpblPlayerTarget(url) || tpblRosterTarget(url) || tpblStatsTarget(url)) return CACHE_STANDINGS;
   const target = asiaTarget(url);
   if (!target) return CACHE_LIVE;
   const now = new Date();
