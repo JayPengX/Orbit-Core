@@ -12,10 +12,11 @@
 // and the proxy serves each tag's manifest from it (orbit-manifest.js). Once
 // open, Orbit takes the tag out of the address (docs/ORBIT.md).
 //
-// Apps added or taken out later, inside an Orbit, are kept per tag
-// (MINE_KEY: Android's Orbits share one storage) and on the Pass (wallet
-// setting 'orbits', newest wins per tag), so the same Orbit on another phone
-// follows. The name and icon are the phone's: fixed when it was added.
+// Apps added or taken out later, inside an Orbit, are kept per tag on this
+// device only (MINE_KEY: Android's Orbits share one storage): an iPad's Orbit
+// and a phone's hold the apps each was set to (Jay 12-03: the plain Orbit's
+// change on one followed to every device). The name and icon are the phone's:
+// fixed when it was added.
 import { APP_ORDER, BRANDS, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
 
 export const MINE_KEY = 'orbit.mine.v1';
@@ -176,27 +177,4 @@ export function setApps(tag, apps, now = Date.now()) {
   write('localStorage', MINE_KEY, { ...mineSaved(), [tag]: { apps: clean, t: now } });
   globalThis.dispatchEvent?.(new CustomEvent('orbit-mine'));
   return true;
-}
-
-// The Pass's copy (wallet.settings.orbits = { value: { [tag]: { apps, t } }, t })
-// and this phone's, made one: the newer per tag wins. Returns what to send up
-// (null when the Pass has it all).
-export function mergeMine(local, held) {
-  const out = { ...local };
-  let changed = false;
-  for (const [tag, v] of Object.entries(held && typeof held === 'object' ? held : {})) {
-    const apps = cleanApps(v?.apps);
-    if (apps.length && Number(v.t) > (Number(out[tag]?.t) || 0)) {
-      out[tag] = { apps, t: Number(v.t) };
-      changed = true;
-    }
-  }
-  const up = Object.entries(out).some(([tag, v]) => (Number(v?.t) || 0) > (Number(held?.[tag]?.t) || 0));
-  // (The Pass keeps a setting of at most 4,000 characters: the newest Orbits first.)
-  const keep = Object.fromEntries(
-    Object.entries(out)
-      .sort((a, b) => (Number(b[1]?.t) || 0) - (Number(a[1]?.t) || 0))
-      .filter((_, i, all) => JSON.stringify(Object.fromEntries(all.slice(0, i + 1))).length < 3800)
-  );
-  return { local: out, changed, up: up ? keep : null };
 }
