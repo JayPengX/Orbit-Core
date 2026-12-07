@@ -7,10 +7,10 @@
 // anything: a step that would is a `show` (the ring and 下一步, no tap).
 // A step whose target isn't on screen within a few seconds is skipped; one
 // whose target goes away (redrawn: found again; its sheet closed: moved on;
-// else 下一步 shows) is never stuck. Started from the Pass sheet's 說明 (帶我走一遍), or once from a quiet
-// offer the first time an account opens the app (guideOffer, orbit.mjs boot);
-// 'offered' (the moment it's shown), 'done' or 'no' is kept on the account (settings guide_<app>),
-// so it's offered once a Pass, on any phone.
+// else 下一步 shows) is never stuck. Started from the Pass sheet's 說明 (帶我走一遍), or by itself the first
+// time an account opens the app (guideOffer, orbit.mjs boot; Jay 12-07: "mandatory … it always
+// shows it", 略過導覽 kept); 'offered' (the moment it starts), 'done' or 'no' is kept on the
+// account (settings guide_<app>), so it runs by itself once a Pass, on any phone.
 //
 // GUIDES[app] = [{ tap | show (a selector), say: [zh, en], wait (ms after the tap), optional }, …]
 // A step with neither is a line with 下一步 (the opening one).
@@ -22,7 +22,7 @@ export const GUIDES = {
     { say: ['今天在台灣看得到的比賽，放在一起；中場、暫停也有倒數。', 'Today’s games you can watch in Taiwan, together, with a countdown through every break.'] },
     { tap: '.sport-list > :nth-child(1) > .sp-row', optional: true, say: ['先選你最常看的運動', 'First the sport you watch most'] },
     { tap: '.sp-done', optional: true, wait: 4000, say: ['選好了，看今天的比賽', 'Done: today’s games'] },
-    { tap: 'button.event-row:not(.wide)', wait: 2000, say: ['點一場比賽', 'Tap a game'] },
+    { tap: 'button.event-row:not(.wide), .hero-game, .score-card', wait: 2000, say: ['點一場比賽', 'Tap a game'] },
     { tap: '.match-tabs .q-seg button:last-child', wait: 1500, say: ['兩隊在聯賽排第幾', 'Where both sides stand in the league'] },
     { tap: 'dialog[open] .q-close', say: ['看完關掉', 'Close it'] },
     { tap: '#tab-matches', wait: 1500, say: ['每個聯賽的賽程和排名', 'Every league’s games and table'] },
@@ -41,7 +41,7 @@ export const GUIDES = {
     { tap: '.ot-hero', say: ['點開今天每小時的天氣', 'Open today hour by hour'] },
     { tap: 'dialog[open] .q-close', say: ['看完關掉', 'Close it'] },
     { tap: '.ot-g[data-metric="rain"]', say: ['會不會下雨？', 'Will it rain?'] },
-    { tap: '[data-range="rain:10d"]', say: ['十天內哪天會下雨', 'Which of the next ten days it rains'] },
+    { tap: '[data-range="rain:10d"]', optional: true, say: ['十天內哪天會下雨', 'Which of the next ten days it rains'] },
     { tap: 'dialog[open] .q-close', say: ['關掉', 'Close it'] },
     { tap: '#tab-places', say: ['存好家和學校，預報跟著你一天走', 'Save home and school; the forecast follows your day'] }
   ],
@@ -68,7 +68,7 @@ export const GUIDES = {
   vocab: [
     { say: ['6,169 個大考單字：記憶模型算出你快忘記的時候，那時才考你。', '6,169 exam words: a memory model asks each one just before you’d forget it.'] },
     { show: '.q-hc-btn', say: ['每天的字從這裡開始', 'Each day’s words start here'] },
-    { tap: '#tab-list', wait: 1200, say: ['6,169 個字都在這', 'All 6,169 words'] },
+    { tap: '#tab-list', wait: 1200, say: ['6,169 個字都在這裡', 'All 6,169 words'] },
     { tap: '#tab-progress', wait: 1200, say: ['你記住了多少', 'How many you know'] }
   ],
   beats: [
@@ -89,7 +89,7 @@ export const GUIDES = {
   ],
   law: [
     { say: ['法律、判決、立法院和地方議會，全部互相連結，用白話看懂。', 'Laws, rulings, the legislature and local councils, all linked, in plain words.'] },
-    { tap: '.nv-topic', wait: 1500, say: ['依生活的事找法規，例如「勞動」', 'Find laws by what they’re about: work, say'] },
+    { tap: '.nv-topic', wait: 1500, say: ['從生活裡的事找法規，例如「勞動」', 'Find laws by what they’re about: work, say'] },
     { tap: '.lw-quick-q', wait: 2500, say: ['問一個常見問題', 'A common question'] },
     { tap: '.lw-find-card', wait: 2500, say: ['直接找到答案在哪一條', 'Straight to the article that answers it'] },
     { tap: '.lw-rul', wait: 2500, say: ['這一條，法院怎麼判', 'How courts have ruled on it'] },
@@ -160,13 +160,14 @@ const waitFor = (sel, ms = FIND_MS) =>
   });
 
 // coachTour(steps, { lang, onEnd(finished) }): runs the steps over the page.
-export function coachTour(steps, { lang = 'zh', onEnd = () => {} } = {}) {
+export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false } = {}) {
   running?.end(false);
   const ring = h('div', { class: 'q-coach-ring', 'aria-hidden': 'true', hidden: true });
   const say = h('p', { class: 'q-coach-say', 'aria-live': 'polite' });
   const n = h('span', { class: 'q-coach-n' });
-  // (結束, not 略過: it ends the guide, not the step; read as "skip this one" it ended it all, Jay 11-20)
-  const skip = h('button', { class: 'q-coach-skip', type: 'button', text: T(lang, ['結束', 'End']) });
+  // (結束, not a bare 略過: it ends the guide, not the step; read as "skip this one" it ended it all,
+  // Jay 11-20. Started by itself on a first open: 略過導覽, the whole guide, said whole.)
+  const skip = h('button', { class: 'q-coach-skip', type: 'button', text: T(lang, first ? ['略過導覽', 'Skip guide'] : ['結束', 'End']) });
   const next = h('button', { class: 'q-coach-next', type: 'button' });
   const tip = h('span', { class: 'q-coach-tip', 'aria-hidden': 'true' });
   const bubble = h('div', { class: 'q-coach', role: 'dialog', 'aria-label': T(lang, ['導覽', 'Guide']) }, [say, h('div', { class: 'q-coach-foot' }, [n, h('span', { class: 'q-coach-acts' }, [skip, next])]), tip]);
@@ -325,7 +326,8 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {} } = {}) {
   addEventListener('scroll', scrolls, { capture: true, passive: true });
   addEventListener('wheel', wheel, { capture: true, passive: true });
 
-  function end(finished) {
+  // (why: 'lost' when it stopped by itself, its screen not the one it knows; else the person's.)
+  function end(finished, why = '') {
     if (!running || running.end !== end) return;
     running = null;
     turn++;
@@ -337,7 +339,7 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {} } = {}) {
     bubble.classList.add('out');
     ring.remove();
     setTimeout(() => bubble.remove(), 200);
-    onEnd(finished);
+    onEnd(finished, why);
   }
 
   async function go(i) {
@@ -378,8 +380,8 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {} } = {}) {
         // rather than skip on unseen.)
         // (A sheet's ✕ isn't a miss of its own: the step before it opened that sheet, or didn't.)
         if (!s.optional && !/^dialog\[open\]/.test(sel) && ++missed >= 2) {
-          toast(T(lang, ['導覽先停在這裡', 'The guide stopped here']));
-          return end(false);
+          toast(T(lang, ['導覽先停在這裡，可以在 Pass › 說明 再看一次', 'The guide stopped here; see it again in Pass › Help']));
+          return end(false, 'lost');
         }
         return (skipped++, go(i + 1));
       }
@@ -421,45 +423,40 @@ export async function goHome(steps) {
 }
 
 // 帶我走一遍: the app's own guide, from the Pass sheet's 說明 (pass.mjs) or the offer, from its home.
-export async function startGuide(s, app = s?.app, lang = s?.lang || 'zh') {
+export async function startGuide(s, app = s?.app, lang = s?.lang || 'zh', { first = false } = {}) {
   const steps = GUIDES[app];
   if (!steps) return null;
   await goHome(steps);
+  const en = lang === 'en';
   return coachTour(steps, {
     lang,
-    onEnd: done => {
-      if (done) toast(lang === 'en' ? 'Guide done' : '導覽完成');
-      keep(s, app, 'done');
+    first,
+    onEnd: (done, why) => {
+      // (Where to see it again, said as it ends: skipped or done; stopped by itself says its own.)
+      if (done) toast(en ? 'Guide done' : '導覽完成');
+      else if (first && why !== 'lost') toast(en ? 'Guide skipped. See it any time: Pass › Help' : '已略過。隨時可以在 Pass › 說明 再看');
+      keep(s, app, done ? 'done' : 'no');
     }
   });
 }
 
 const keep = (s, app, value) => s?.write?.({ wallet: { settings: { [GUIDE_KEY(app)]: { value, t: Date.now() } } } }).catch(() => {});
 
-// The one offer, the first time an account opens an app that has a guide: a
-// quiet banner (orbit.mjs quietTip), never a dialog, never started by itself.
-// 不用了 or the guide itself keeps the answer on the account. Another banner
-// or a sheet up (a new account's first open has the usage note): it waits its
-// turn, a few times, never over it.
-export function guideOffer(s, quietTip, tries = 5) {
+// The first time an account opens an app that has a guide, the guide runs by
+// itself (Jay 12-07: "make tour the first time someone use a app mandatory but
+// the skip option still exist"), 略過導覽 on every step. It waits its turn: never
+// over a sheet the person opened (as long as it takes), nor at once over the
+// first open's usage note (a few tries, then beside it); kept as offered the
+// moment it starts, so it runs by itself once a Pass, on any phone.
+export function guideOffer(s, tries = 3) {
   const app = s?.app;
   if (!GUIDES[app] || typeof document === 'undefined' || globalThis.navigator?.webdriver || globalThis.__DEMO) return false;
   if (!s.wallet || s.wallet.settings?.[GUIDE_KEY(app)]?.value != null) return false;
-  const later = () => (tries > 1 && setTimeout(() => guideOffer(s, quietTip, tries - 1), 6_000), false);
-  if (document.querySelector('dialog[open], .q-banner') || document.visibilityState === 'hidden' || running) return later();
-  const en = s.lang === 'en';
-  const shown = quietTip({
-    mark: h('span', { class: 'q-tip-mark', 'aria-hidden': 'true', html: icons.compass || '' }),
-    label: en ? 'Guide' : '導覽',
-    title: en ? 'New here? Let me show you around' : '第一次用？帶你走一遍',
-    line: en ? 'Thirty seconds on your own screen; nothing changes.' : '30 秒，不會改到任何東西。',
-    go: en ? 'Show me' : '好',
-    never: en ? 'No thanks' : '不用了',
-    onGo: () => startGuide(s, app),
-    onNever: () => keep(s, app, 'no')
-  });
-  // (Shown once a Pass: kept as offered the moment it's up, so a banner let go by or closed isn't back
-  // each opening (Jay 11-26: "only show once of that pass"). 帶我走一遍 in the Pass sheet's 說明 still starts it.)
-  if (shown) keep(s, app, 'offered');
-  return shown ? true : later();
+  const later = left => (setTimeout(() => guideOffer(s, left), 4_000), false);
+  if (running) return false;
+  if (document.querySelector('dialog[open]') || document.visibilityState === 'hidden') return later(tries);
+  if (document.querySelector('.q-banner') && tries > 1) return later(tries - 1);
+  keep(s, app, 'offered');
+  startGuide(s, app, s.lang, { first: true }).catch(() => {});
+  return true;
 }

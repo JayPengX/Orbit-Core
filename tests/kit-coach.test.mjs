@@ -22,22 +22,31 @@ test('each guide: both languages, a selector or a line, an app with Help, nothin
   }
 });
 
-// Jay 11-26: the guide's offer came back each opening until answered; it's shown once a Pass.
-test("the guide's offer is kept as offered the moment it's shown", async () => {
+// Jay 11-26: shown once a Pass. Jay 12-07: "make tour the first time someone use a app mandatory
+// but the skip option still exist": no banner to answer, the guide itself starts, never over a sheet.
+test('the guide runs by itself on an app’s first open, once a Pass, never over an open sheet', async () => {
   const { guideOffer } = await import('../kit/coach.mjs');
-  const had = { document: globalThis.document };
-  globalThis.document = { querySelector: () => null, visibilityState: 'visible', createElement: () => ({ setAttribute() {}, append() {}, classList: { add() {} }, style: {} }) };
+  const had = { document: globalThis.document, setTimeout: globalThis.setTimeout };
+  let sheet = true;
+  const later = [];
+  globalThis.setTimeout = (f, ms) => (later.push(ms), 0);
+  globalThis.document = { querySelector: sel => (sel === 'dialog[open]' && sheet ? {} : null), querySelectorAll: () => [], visibilityState: 'visible', createElement: () => ({ setAttribute() {}, append() {}, classList: { add() {} }, style: {} }) };
   try {
     const writes = [];
     const app = Object.keys(GUIDES)[0];
     const s = { app, wallet: { settings: {} }, lang: 'zh', write: async x => (writes.push(x), true) };
-    assert.equal(guideOffer(s, () => true), true);
+    assert.equal(guideOffer(s), false, 'a sheet open: waits');
+    assert.equal(writes.length, 0);
+    assert.equal(later.length, 1, 'and tries again');
+    sheet = false;
+    assert.equal(guideOffer(s), true, 'started, with no banner to answer first');
     const kept = writes.map(w => Object.values(w.wallet.settings)[0]?.value);
     assert.deepEqual(kept, ['offered']);
-    // (Kept: never offered again.)
+    // (Kept: never by itself again.)
     s.wallet.settings = writes[0].wallet.settings;
-    assert.equal(guideOffer(s, () => true), false);
+    assert.equal(guideOffer(s), false);
   } finally {
+    globalThis.setTimeout = had.setTimeout;
     globalThis.document = had.document;
   }
 });
