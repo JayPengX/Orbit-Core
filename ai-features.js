@@ -300,35 +300,6 @@ export const FEATURES = {
     }
   },
 
-  'money-month': {
-    app: 'money',
-    tap: true,
-    models: ['haiku', 'luna', 'lite'],
-    effort: { luna: 'low' },
-    maxIn: 3200,
-    perPass: 4,
-    perMinute: 3,
-    input(raw) {
-      const facts = String(raw?.facts || '').slice(0, 1200);
-      return facts.length > 20 ? { facts, en: raw?.lang === 'en' } : null;
-    },
-    parts: ({ facts, en }) =>
-      text(
-        [
-          'A student or young person in Taiwan keeps their own money book. Here is last month, added up by the app.',
-          `Write ONE suggestion for next month in ${en ? 'English, one sentence, at most 25 words' : 'Traditional Chinese (台灣用語，全形標點), one sentence with no ；, at most 45 字'}: honest, kind and concrete. Give exactly one small action to try, about ONE place or ONE category named in the facts, never both: no second action joined by 並, 也, 再, ； or a comma. Never tell them to cut a need such as 房租, 學費, 醫療, 診所, 交通, 捷運 or 保險; use another line instead. The card already shows the lines starting "Spent", "Income" and "Most went to" (and any line before a [bracketed] note): never repeat those figures or say the month went up or down. Base the action on the other lines (what grew most, the place visited most, and any other line given). Choose the single one where a small change helps most: usually the category that grew most, or the place visited most when it is many small visits. If no other line gives something fair to change, tie one small planning action to the Most went to category by name only, without its figure. Never mention weekends, small buys, a biggest buy or any pattern unless a line states it. If the Income line says spending passed income, aim that one action at closing the gap through the one place or category you chose, without scolding. Not a lecture; no investing, borrowing or credit advice; no markdown.`,
-          'Prefer no numbers at all. If you write one, copy it exactly from the facts (no thousands commas). Never invent an amount, target, sum or percentage, in digits or in Chinese numerals (not "少花 200", not "少花一千"); a count of actions in words such as 少去一次 is fine.',
-          facts
-        ].join('\n')
-      ),
-    schema: obj({ tip: S }),
-    clean: (raw, { facts, en }) => {
-      const tip = str(raw?.tip, 400);
-      if (!tip || tip.length > (en ? 180 : 60)) return null;
-      return numbersFrom(tip, facts) ? { tip } : null;
-    }
-  },
-
   // Orbit Words: 檢查我的句子. A sentence the learner wrote with the word,
   // corrected, with one line on why (in Chinese, or English on English phones).
   'words-check': {

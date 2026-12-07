@@ -242,7 +242,7 @@ export const DEV = {
   aiLaw: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['law-ask', 'law-chat'], zh: '法律 AI（Law）', en: 'Law AI', note: '白話解釋和問法律一起算；0 = 暫停' },
   aiMoneyRead: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['money-read'], zh: '拍照記帳（Money）', en: 'Money photo entries', note: '0 = 暫停' },
   // The AI door's features (ai.js, ai-features.js), one count an app's (taps and builds together).
-  aiMoneyMore: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['money-say', 'money-ask', 'money-month'], zh: '記帳 AI（Money）', en: 'Money AI', note: '用說的記帳、問我的帳、每月回顧；0 = 暫停' },
+  aiMoneyMore: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['money-say', 'money-ask'], zh: '記帳 AI（Money）', en: 'Money AI', note: '用說的記帳、問我的帳；0 = 暫停' },
   aiWords: { def: 1500, min: 0, max: 10000, unit: '次', group: 'ai', ai: ['words-check', 'words-photo', 'words-chat'], zh: '單字 AI（Words）', en: 'Words AI', note: '檢查句子、拍照、用新字聊天；0 = 暫停' },
   aiSports: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['sports-ask'], zh: '比賽 AI（Sports）', en: 'Sports AI', note: '問比賽；0 = 暫停' },
   aiTransit: { def: 400, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['transit-say'], zh: '交通 AI（Transit）', en: 'Transit AI', note: '用說的查路線；0 = 暫停' },
