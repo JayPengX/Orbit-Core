@@ -229,14 +229,14 @@ test('a bill\'s 對照表 row tells its article', () => {
   assert.deepEqual(readAsk({ ...BILL_ASK, lang: 'en' }), { mode: 'bill', bill: '202110000010000', lang: 'en' });
 });
 
-test('a bill is explained from its own 對照表 only, each change citing an article the table has; kept 30 days by bill and language', async () => {
+test('a bill is explained from its own 對照表 only, each change merged across the articles it rests on (only those the table has); kept 30 days by bill and language', async () => {
   const env = envOf();
-  reply = { answer: '放寬聲請人並設押金上限。', changes: [{ text: '押金最多兩個月', article: '第421條之1' }, { text: '別的條文', article: '99' }, { text: '', article: '15-1' }], who: ['房客', '房東', '監護人', '法院', '第五'], covered: true };
+  reply = { answer: '放寬聲請人並設押金上限。', changes: [{ text: '輔助宣告可由法院為之，押金最多兩個月', articles: ['15-1', '第421條之1', '99'] }, { text: '別的條文', articles: ['99'] }, { text: '', articles: ['15-1'] }], who: ['房客', '房東', '監護人', '法院', '第五'], covered: true };
   try {
     const r = await ask(BILL_ASK, { env, pass: 'bill' });
     assert.equal(r.status, 200);
     const j = await r.json();
-    assert.deepEqual(j, { answer: '放寬聲請人並設押金上限。', changes: [{ text: '押金最多兩個月', article: '421-1' }], who: ['房客', '房東', '監護人', '法院'], covered: true, bill: { id: '202110000010000', n: '民法部分條文修正草案', by: '本院委員甲等16人' }, cached: false, left: LAW_LIMITS.perPass - 1 });
+    assert.deepEqual(j, { answer: '放寬聲請人並設押金上限。', changes: [{ text: '輔助宣告可由法院為之，押金最多兩個月', articles: ['15-1', '421-1'] }], who: ['房客', '房東', '監護人', '法院'], covered: true, bill: { id: '202110000010000', n: '民法部分條文修正草案', by: '本院委員甲等16人' }, cached: false, left: LAW_LIMITS.perPass - 1 });
     const sent = gemini.at(-1);
     const prompt = sent.contents[0].parts[0].text;
     assert.match(prompt, /\[key "15-1"\]/);
@@ -249,12 +249,13 @@ test('a bill is explained from its own 對照表 only, each change citing an art
     const again = await (await ask(BILL_ASK, { env, pass: 'bill' })).json();
     assert.equal(gemini.length, calls);
     assert.deepEqual([again.cached, again.left, again.changes], [true, LAW_LIMITS.perPass - 1, j.changes]);
-    assert.ok(await keptRead(env, 'law:bill:v1:202110000010000|zh'));
+    assert.ok(await keptRead(env, 'law:bill:v2:202110000010000|zh'));
+    assert.match(prompt, /articles that work together are one change/);
     assert.equal((await (await ask({ ...BILL_ASK, lang: 'en' }, { env, pass: 'bill' })).json()).cached, false);
   } finally {
     reply = { answer: '輔助宣告由法院為之。', points: [{ text: '可聲請輔助宣告', cites: ['第15條之1'] }, { text: '外部條文', cites: ['16'] }, { text: '沒有出處', cites: [] }], covered: true };
   }
-  assert.deepEqual(checkBill({ answer: 'x', changes: [{ text: 'y', article: '9' }], who: [], covered: true }, ['1']), { answer: 'x', changes: [], who: [], covered: false });
+  assert.deepEqual(checkBill({ answer: 'x', changes: [{ text: 'y', articles: ['9'] }], who: [], covered: true }, ['1']), { answer: 'x', changes: [], who: [], covered: false });
 });
 
 test('a bill not there, or with no 對照表, is a 404 {error:"bill"}; 立法院\'s API failing a 502; nothing asked', async () => {
