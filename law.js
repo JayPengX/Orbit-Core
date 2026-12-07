@@ -376,7 +376,7 @@ const BILL_SCHEMA = {
   type: 'object',
   properties: {
     answer: { type: 'string' },
-    changes: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, article: { type: 'string' } }, required: ['text', 'article'] } },
+    changes: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, articles: { type: 'array', items: { type: 'string' } } }, required: ['text', 'articles'] } },
     who: { type: 'array', items: { type: 'string' } },
     covered: { type: 'boolean' }
   },
@@ -391,21 +391,22 @@ ${rows.map(rowText).join('\n\n')}
 
 Rules:
 - answer: 2 to 3 sentences in plain words: what the bill would change.
-- changes: up to 8, each one change in plain words, and article: the key of the article it's in, exactly as given in quotes (e.g. "15" or "15-1"). Never a key not listed above.
+- changes: up to 6, what the bill does, merged: articles that work together are one change (who runs it, how it's paid and who does the work: one line), not a line per article; articles: the key of every article that change rests on, exactly as given in quotes (e.g. "15" or "15-1"). Never a key not listed above. Merging loses nothing: every amount, date, deadline, who, condition, exception and 「不」 an article states stays in its line. Leave out what only says why (立法目的) or names the agency, unless that is the change; never a line that only restates an article's number.
 - who: up to 4 short names of the groups of people it affects.
 - Use only the table and 案由 above; don't fill gaps. covered: false if they're too thin to say what changes.
 - Describe what the bill proposes, neutrally; it isn't law unless passed.
 - Write everything in ${lang === 'en' ? 'plain English' : 'Traditional Chinese as used in Taiwan (繁體中文)'}.`;
 }
 
-// The model's explanation, checked: a change stays only if its article is
-// one the table has; none left, not covered.
+// The model's explanation, checked: a change keeps only the articles the
+// table has, and stays only with one; none left, not covered. (Merged, a line
+// for what works together: Jay 12-07, a line per article read as a list.)
 export function checkBill(raw, keys) {
   const given = new Set(keys);
   const changes = (Array.isArray(raw?.changes) ? raw.changes : [])
-    .map(c => ({ text: typeof c?.text === 'string' ? c.text.trim() : '', article: citeKey(c?.article) }))
-    .filter(c => c.text && given.has(c.article))
-    .slice(0, 8);
+    .map(c => ({ text: typeof c?.text === 'string' ? c.text.trim() : '', articles: [...new Set((Array.isArray(c?.articles) ? c.articles : []).map(citeKey).filter(k => given.has(k)))].slice(0, 6) }))
+    .filter(c => c.text && c.articles.length)
+    .slice(0, 6);
   const who = (Array.isArray(raw?.who) ? raw.who : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).slice(0, 4);
   const answer = typeof raw?.answer === 'string' ? raw.answer.trim() : '';
   return { answer, changes, who, covered: raw?.covered === true && changes.length > 0 };
@@ -422,7 +423,7 @@ ${body}
 
 Rules:
 - answer: 2 to 3 sentences in plain words: what changed, and what that means in practice.
-- points: each one change in plain words; its cites lists the key of every article it rests on, exactly as given in quotes (e.g. "15" or "15-1"). Never a point without a cite, never a key not listed above.
+- points: each one change in plain words, merged: articles changed together for one purpose are one point, not a point per article; its cites lists the key of every article it rests on, exactly as given in quotes (e.g. "15" or "15-1"). Never a point without a cite, never a key not listed above. Merging loses nothing: every amount, date, who, condition, exception and 「不」 stays.
 - Use only the text above; no other law, ruling or outside knowledge; don't fill gaps. covered: false if the text doesn't show what changed.
 - This is general information, not legal advice.
 - Write everything in ${lang === 'en' ? 'plain English' : 'Traditional Chinese as used in Taiwan (繁體中文)'}.`;
@@ -573,7 +574,7 @@ const JOBS = {
     const rows = bill ? billRows(bill.rows, LAW_LIMITS.billChars) : [];
     if (!rows.length) return fail('bill', 404, headers);
     return {
-      key: `law:bill:v1:${bill.id}|${ask.lang}`,
+      key: `law:bill:v2:${bill.id}|${ask.lang}`,
       ttl: BILL_TTL_S,
       info: { bill: { id: bill.id, n: bill.n, by: bill.by } },
       prompt: billPrompt(bill, rows, ask.lang),
@@ -591,7 +592,7 @@ const JOBS = {
     const keys = arts.map(([k]) => k);
     const law = { p: ask.p, n: (await rowOf(ask.p))?.[1] || '', m: String(diff.m ?? ''), was: String(diff.was ?? '') };
     return {
-      key: `law:diff:v1:${await sha256Hex([law.p, law.m, [...keys].sort().join(','), ask.lang].join('|'))}`,
+      key: `law:diff:v2:${await sha256Hex([law.p, law.m, [...keys].sort().join(','), ask.lang].join('|'))}`,
       ttl: DIFF_TTL_S,
       info: { law },
       prompt: diffPrompt(law, arts, ask.lang),
