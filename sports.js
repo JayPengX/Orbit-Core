@@ -946,6 +946,22 @@ export function trimPolymarketGames(events) {
       };
     });
 }
+// Opt-in (`&trim=polymarket-futures`) for Gamma's /public-search (Orbit
+// Sports' 奪冠機率 and 獎項機率, lib/futures.mjs): each event's title and end,
+// each market's name and price, and whether it's open and traded. ~170 KB a
+// search falls to a few.
+const TRIM_POLYMARKET_FUTURES = 'polymarket-futures';
+export function trimPolymarketFutures(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.events)) return data;
+  return {
+    events: data.events.map(e => ({
+      title: e.title,
+      endDate: e.endDate,
+      closed: e.closed,
+      markets: (Array.isArray(e.markets) ? e.markets : []).map(m => ({ groupItemTitle: m.groupItemTitle, outcomePrices: m.outcomePrices, active: m.active, closed: m.closed, volumeNum: m.volumeNum }))
+    }))
+  };
+}
 function trimPolymarketEvents(events) {
   if (!Array.isArray(events)) return events;
   return events.map(event => ({
@@ -1156,7 +1172,7 @@ async function fetchUpstreamRaw(upstreamUrl, trim) {
     if (trim) {
       try {
         const parsed = JSON.parse(new TextDecoder().decode(body));
-        body = JSON.stringify(trim === TRIM_KAMBI_EVENTS ? trimKambi(parsed) : trim === TRIM_ESPN_ROSTER ? trimEspnRoster(parsed) : trim === TRIM_ESPN_ATHLETES ? trimEspnAthletes(parsed) : trim === TRIM_ESPN_TEAMS ? trimEspnTeams(parsed) : trim === TRIM_ESPN_NEWS ? trimEspnNews(parsed) : trim === TRIM_ESPN_LEADERS ? trimEspnLeaders(parsed) : trim === TRIM_JOLPICA_RESULTS ? trimJolpicaResults(parsed) : trim === TRIM_FOTMOB_PAGE || trim === TRIM_FOTMOB_TEAM ? trimFotmobPage(parsed) : trim === TRIM_FOTMOB_STAT ? trimFotmobStat(parsed) : trim === TRIM_FOTMOB_PLAYER ? trimFotmobPlayer(parsed) : trim === TRIM_FOTMOB_SEARCH ? trimFotmobSearch(parsed) : trim === TRIM_ESPN_CAREER ? trimEspnCareer(parsed) : trim === TRIM_ESPN_INJURIES ? trimEspnInjuries(parsed) : trim === TRIM_ELTA ? trimElta(parsed) : trim === TRIM_POLYMARKET_GAMES ? trimPolymarketGames(parsed) : trimPolymarketEvents(parsed));
+        body = JSON.stringify(trim === TRIM_KAMBI_EVENTS ? trimKambi(parsed) : trim === TRIM_ESPN_ROSTER ? trimEspnRoster(parsed) : trim === TRIM_ESPN_ATHLETES ? trimEspnAthletes(parsed) : trim === TRIM_ESPN_TEAMS ? trimEspnTeams(parsed) : trim === TRIM_ESPN_NEWS ? trimEspnNews(parsed) : trim === TRIM_ESPN_LEADERS ? trimEspnLeaders(parsed) : trim === TRIM_JOLPICA_RESULTS ? trimJolpicaResults(parsed) : trim === TRIM_FOTMOB_PAGE || trim === TRIM_FOTMOB_TEAM ? trimFotmobPage(parsed) : trim === TRIM_FOTMOB_STAT ? trimFotmobStat(parsed) : trim === TRIM_FOTMOB_PLAYER ? trimFotmobPlayer(parsed) : trim === TRIM_FOTMOB_SEARCH ? trimFotmobSearch(parsed) : trim === TRIM_ESPN_CAREER ? trimEspnCareer(parsed) : trim === TRIM_ESPN_INJURIES ? trimEspnInjuries(parsed) : trim === TRIM_ELTA ? trimElta(parsed) : trim === TRIM_POLYMARKET_GAMES ? trimPolymarketGames(parsed) : trim === TRIM_POLYMARKET_FUTURES ? trimPolymarketFutures(parsed) : trimPolymarketEvents(parsed));
       } catch {
         // Not the JSON shape expected - pass it through untouched.
       }
@@ -1299,6 +1315,7 @@ function trimFor(trimParam, upstreamUrl) {
   if (upstreamUrl.hostname === YT_HOST) return upstreamUrl.pathname === '/watch' ? TRIM_YT_VIDEO : TRIM_YT_SEARCH;
   if (trimParam === TRIM_POLYMARKET_EVENTS && upstreamUrl.hostname === 'gamma-api.polymarket.com' && upstreamUrl.pathname === '/events') return TRIM_POLYMARKET_EVENTS;
   if (trimParam === TRIM_POLYMARKET_GAMES && upstreamUrl.hostname === 'gamma-api.polymarket.com' && upstreamUrl.pathname === '/events') return TRIM_POLYMARKET_GAMES;
+  if (trimParam === TRIM_POLYMARKET_FUTURES && upstreamUrl.hostname === 'gamma-api.polymarket.com' && upstreamUrl.pathname === '/public-search') return TRIM_POLYMARKET_FUTURES;
   if (trimParam === TRIM_KAMBI_EVENTS && upstreamUrl.hostname === 'eu-offering-api.kambicdn.com') return TRIM_KAMBI_EVENTS;
   if (trimParam === TRIM_ESPN_ROSTER && upstreamUrl.hostname === 'site.api.espn.com' && upstreamUrl.pathname.endsWith('/roster')) return TRIM_ESPN_ROSTER;
   if (trimParam === TRIM_ESPN_ATHLETES && upstreamUrl.hostname === 'site.api.espn.com' && upstreamUrl.pathname.endsWith('/statistics/byathlete')) return TRIM_ESPN_ATHLETES;
