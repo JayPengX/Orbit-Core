@@ -1135,35 +1135,53 @@ export function headline(resp, now) {
   return parts.length ? parts.join('，') + '。' : '';
 }
 
-// The morning brief (push.js, check { weather }): today, in one line.
+// The morning brief (push.js, check { weather }): today, in a few short sentences.
 // The title the app's own name for it ("{title}": 家 今天天氣), the line under it
-// the day's high and low first, then the rest: a phone's title is one line and
-// "Weather・家 今天天氣 22° / 1…" lost the low (Jay 11-25: "text wrap").
-// English words for the brief (a subscriber whose app is in English: push.js
-// record.lang); the zh words are the advice's and the air reading's own.
-const UV_EN = { 低: 'low', 中: 'moderate', 高: 'high', 過量: 'very high', 危險: 'extreme' };
-const AQI_EN = { 良好: 'good', 普通: 'moderate', 對敏感族群不健康: 'unhealthy for sensitive groups', 對所有族群不健康: 'unhealthy', 非常不健康: 'very unhealthy', 危害: 'hazardous' };
-const WEAR_EN = { coat: 'wear a coat', jacket: 'bring a light jacket', sleeves: 'long or short sleeves', light: 'light short sleeves' };
+// the day's range first: a phone's title is one line and "Weather・家 今天天氣 22° / 1…"
+// lost the low (Jay 11-25: "text wrap"). In English for a subscriber whose app is (push.js record.lang).
 // Where a notice is about, in its reader's language: the township's English name for an English
 // reader (the kit's, format.mjs; "信義區  Rain from 3 PM" on an English phone, 11-18).
 export const noticePlace = (resp, lang = 'zh') => {
   const town = resp?.place?.town || '';
   return lang === 'en' ? placeEn(town) || town : town;
 };
+// Plain sentences (Jay 12-03, "text messy"): the day's sky and its range, then what to do: rain
+// and what to carry, a warning worth knowing (thunder, bad air, heat, strong sun, strong wind), what
+// to wear. Nothing routine (空氣良好, a moderate UV): "UV 11–14 點中，空氣良好，輕薄短袖" was a list.
+const WEAR_DO = { coat: ['穿外套', 'Wear a coat'], jacket: ['帶件薄外套', 'Bring a light jacket'], sleeves: ['長袖短袖都可以', 'Long or short sleeves'], light: ['穿輕薄短袖', 'Light short sleeves'] };
+const STRONG_UV = new Set(['高', '過量', '危險']);
 export function briefText(resp, now, lang = 'zh') {
   const tz = resp.tz;
   const en = lang === 'en';
-  const parts = [];
-  const rain = rainPhrase(resp.hours, now, 14, tz, lang);
-  if (rain) parts.push(rain);
+  const say = (zh, e) => (en ? e : zh);
+  const of = kind => resp.advice?.find(a => a.kind === kind && a.level !== 'none');
   const d = resp.days?.find(x => x.date === twDay(now)) || resp.days?.[0];
-  const temps = d?.hi != null ? `${Math.round(d.hi)}°${d.lo != null ? ` / ${Math.round(d.lo)}°` : ''}` : '';
-  const sun = resp.advice?.find(a => a.kind === 'sun' && a.level !== 'none');
-  if (sun) parts.push(en ? `UV ${UV_EN[sun.level] || sun.level} ${hourIn(sun.why.from, tz)}:00–${hourIn(sun.why.to, tz)}:00` : `UV ${hourIn(sun.why.from, tz)}–${hourIn(sun.why.to, tz)} 點${sun.level}`);
-  if (resp.air?.level) parts.push(en ? (AQI_EN[resp.air.level] ? `air ${AQI_EN[resp.air.level]}` : resp.air.aqi != null ? `AQI ${resp.air.aqi}` : '') : `空氣${resp.air.level}`);
-  const wear = resp.advice?.find(a => a.kind === 'wear');
-  if (wear) parts.push(en ? `${WEAR_EN[wear.level] || ''}${wear.why?.layers ? `${WEAR_EN[wear.level] ? ', ' : ''}layers for morning and evening` : ''}` : wear.text.replace(/^穿著：/, ''));
-  return { title: '{title}', body: [temps, ...parts].filter(Boolean).join(en ? '; ' : '，'), place: noticePlace(resp, lang) };
+  const sky = en ? '' : d?.day?.condition?.text || '';
+  const range = d?.hi != null ? (d.lo != null ? `${Math.round(d.lo)}–${Math.round(d.hi)}°` : `${say('最高', 'High ')}${Math.round(d.hi)}°`) : '';
+  const lead = [sky, range].filter(Boolean).join(say('，', ''));
+  // Rain over the next 14 hours: when, how likely, what to carry.
+  const next = (resp.hours || []).filter(h => h.t + HOUR > now && h.t < now + 14 * HOUR && h.pop != null);
+  const wet = next.find(h => h.pop >= ADVICE.umbrella);
+  const top = next.reduce((a, h) => (!a || h.pop > a.pop ? h : a), null);
+  let rain = '';
+  if (wet) rain = wet.t <= now ? say(`現在或快要下雨（${wet.pop}%），記得帶傘`, `Rain now or soon (${wet.pop}%): take an umbrella`) : say(`${hourIn(wet.t, tz)} 點起可能下雨（${Math.max(wet.pop, top.pop)}%），記得帶傘`, `Rain likely from ${hourIn(wet.t, tz)}:00 (${Math.max(wet.pop, top.pop)}%): take an umbrella`);
+  else if (top?.pop >= ADVICE.umbrellaMaybe) rain = say(`${hourIn(top.t, tz)} 點前後可能有雨（${top.pop}%），帶把摺疊傘`, `${top.pop}% chance of rain around ${hourIn(top.t, tz)}:00: a small umbrella will do`);
+  else if (top) rain = say('不太會下雨', 'Little chance of rain');
+  const warn = [];
+  const thunder = of('thunder');
+  if (thunder) warn.push(say(`${hourIn(thunder.why.from, tz)} 點後可能打雷`, `Thunder possible from ${hourIn(thunder.why.from, tz)}:00`));
+  const mask = of('mask');
+  if (mask) warn.push(say(`空氣不佳（AQI ${mask.why.aqi}），出門戴口罩`, `Poor air (AQI ${mask.why.aqi}): wear a mask`));
+  const heat = of('heat');
+  if (heat) warn.push(say(`體感 ${Math.round(heat.why.feels)}°，多喝水`, `Feels like ${Math.round(heat.why.feels)}°: drink water`));
+  const sun = of('sun');
+  if (sun && STRONG_UV.has(sun.level)) warn.push(say(`${hourIn(sun.why.from, tz)}–${hourIn(sun.why.to, tz)} 點紫外線${sun.level}，要防曬`, `Strong sun ${hourIn(sun.why.from, tz)}:00–${hourIn(sun.why.to, tz)}:00 (UV ${sun.why.uv}): use sunscreen`));
+  const wind = of('wind');
+  if (wind) warn.push(say(`陣風 ${Math.round(wind.why.gust)} km/h`, `Gusts up to ${Math.round(wind.why.gust)} km/h`));
+  const wear = of('wear');
+  const dress = wear && WEAR_DO[wear.level] ? say(...WEAR_DO[wear.level]) + (wear.why?.layers ? say('，早晚加件', ', add a layer morning and evening') : '') : '';
+  const lines = [lead, rain, ...warn.slice(0, 2), dress].filter(Boolean);
+  return { title: '{title}', body: lines.map(x => x + say('。', '.')).join(say('', ' ')), place: noticePlace(resp, lang) };
 }
 
 // A notice's check (push.js): { weather: { lat, lon, kind: 'brief' | 'rain' } }.

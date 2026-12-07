@@ -553,9 +553,13 @@ test('one sentence and the morning brief, from the numbers', async () => {
   assert.match(resp.headline, /明天最高 \d+°、最低 \d+°。$/, 'evening: tomorrow');
   const morning = NOW + 11 * 3_600_000; // 06:46 the next day
   const b = briefText(resp, morning);
-  // The title the app's own name only (one line on a phone: the low was cut off, 11-25); the high and low lead the line under it.
+  // The title the app's own name only (one line on a phone: the low was cut off, 11-25); the day's sky and range lead
+  // the line under it, then plain sentences with what to do (Jay 12-03, "text messy"): nothing routine.
   assert.equal(b.title, '{title}');
-  assert.match(b.body, /^\d+° \/ \d+°，/);
+  assert.equal(b.body, '小雨，24–28°。13 點前後可能有雨（40%），帶把摺疊傘。穿輕薄短袖。');
+  assert.ok(!/UV|空氣良好|點中/.test(b.body), b.body);
+  const bad = { ...resp, advice: [...resp.advice.map(a => (a.kind === 'sun' ? { ...a, level: '過量', why: { ...a.why, uv: 9 } } : a)), { kind: 'mask', level: 'bad', why: { aqi: 132 } }] };
+  assert.match(briefText(bad, morning).body, /。空氣不佳（AQI 132），出門戴口罩。11–14 點紫外線過量，要防曬。穿輕薄短袖。$/);
   assert.equal(b.place, '信義區');
   for (const w of ['Google', 'google', 'CWA', '氣象署']) assert.ok(!b.body.includes(w) && !resp.headline.includes(w));
   const t = h => Date.parse('2026-10-03T00:00:00+08:00') + h * 3_600_000;
@@ -566,7 +570,7 @@ test('one sentence and the morning brief, from the numbers', async () => {
   // An English subscriber's brief is in English, the place's name too (it was 信義區, 11-18).
   const en = briefText(resp, morning, 'en');
   assert.equal(en.title, '{title}');
-  assert.match(en.body, /^\d+° \/ \d+°; /);
+  assert.equal(en.body, '24–28°. 40% chance of rain around 13:00: a small umbrella will do. Light short sleeves.');
   assert.equal(en.place, 'Xinyi');
   assert.ok(en.body && !/[\u4e00-\u9fff]/.test(en.body), en.body);
   assert.equal(rainPhrase([{ t: t(8), pop: 10 }, { t: t(15), pop: 70 }], t(8), 12, undefined, 'en'), 'Rain likely from 15:00 (70%)');
@@ -598,7 +602,7 @@ test('the rain alert answers only when the next 2 hours turn wet', async () => {
   const DATA = { get: async (k, o) => ({ customMetadata: { at: String(at - 10 * 60_000), motion: still }, arrayBuffer: async () => new ArrayBuffer(o.range.length) }) };
   assert.equal(await weatherCheck({ ...e, DATA }, { lat: 25.034, lon: 121.565, kind: 'rain' }, { fetchFn: upstream(), now: at }), null);
   const brief = await weatherCheck(e, { lat: 25.034, lon: 121.565, kind: 'brief' }, { fetchFn: upstream(), now: at });
-  assert.match(brief.body, /^\d+° \/ \d+°，/);
+  assert.match(brief.body, /^小雨，\d+–\d+°。/);
 });
 
 test('opened cells are noted for the scoring, at most every 6 hours', async () => {
