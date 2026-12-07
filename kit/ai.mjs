@@ -15,6 +15,7 @@
 //   aiNote(text)                          the quiet line under what AI wrote ("AI 整理，送出前可以改")
 //   aiSays(error, left)                   why an ask was turned away, in words
 //   aiTap(label, onTap, { block })        an AI action on a tap (重點摘要, 白話解釋): quiet, the mark its one colour
+//   aiThread()                            a chat's turns: history() sent with the next ask (input.history), add(q, a) after each answer
 //
 // Code first: an app parses what it can itself and calls these only for the rest.
 import { h, sheet, search, cell, icons } from './ui.mjs';
@@ -25,6 +26,25 @@ export async function aiCall(feature, input, { answers = [], timeout = 40_000 } 
   const r = await workerJson('/ai', 'v=1', { body: JSON.stringify({ feature, input: { ...input, answers } }), timeout, errors: true });
   // (No answer: offline only when the phone is; else the AI took too long, 「AI 現在沒有回應」.)
   return r || { error: globalThis.navigator?.onLine === false || netState?.() === 'offline' ? 'offline' : 'timeout' };
+}
+
+// A chat's memory, the same in every app (Jay 12-07: every AI chat like 問法律,
+// history and context, one backbone): each answered turn added, the last ones
+// sent with the next question as input.history (the proxy's ai.js readHistory
+// keeps 8 turns, 2,400 characters). Never kept past the page.
+export function aiThread({ turns = 8, each = 500 } = {}) {
+  const said = [];
+  return {
+    history: () => said.slice(-turns),
+    add(q, a) {
+      if (!String(q || '').trim() || !String(a || '').trim()) return;
+      said.push({ role: 'user', text: String(q).trim().slice(0, each) }, { role: 'model', text: String(a).trim().slice(0, each) });
+    },
+    clear: () => void (said.length = 0),
+    get size() {
+      return said.length / 2;
+    }
+  };
 }
 
 // A picture for the AI (a photo, a screenshot): drawn upright at most `side`
