@@ -295,6 +295,32 @@ export const tpblRosterTarget = url => {
   const slug = /^\/tpbl\/roster\/([a-z]{2,20})\.json$/.exec(url.pathname)?.[1];
   return slug && TPBL_CLUBS[slug] ? slug : null;
 };
+// `/tpbl/stats.json`: the regular season's players, each one's numbers (its site's
+// /games/stats/players, 1 MB, slim): [{ id, name, club, face, g, min, pts, reb, ast,
+// stl, blk, tpm: a game's; fgm, tpmTotal, ftm: the season's; fgp, tpp, ftp: per cent }],
+// for the league's 數據 as the NBA's (Jay 12-06: the NBA's coverage the benchmark).
+export const tpblStatsTarget = url => url.pathname === '/tpbl/stats.json';
+export function slimTpblStats(list) {
+  const r1 = v => Math.round((Number(v) || 0) * 10) / 10;
+  return (Array.isArray(list) ? list : [])
+    .filter(x => x?.player?.id != null && Number(x.game_count) > 0)
+    .map(x => {
+      const a = x.average_stats || {};
+      const t = x.accumulated_stats || {};
+      const pc = x.percentage_stats || {};
+      return {
+        id: String(x.player.id), name: x.player.name || '', club: x.team?.meta?.alt_name || x.player.team?.meta?.alt_name || '', face: tpblPhoto(x.player, 'sm'), g: Number(x.game_count) || 0,
+        min: r1((Number(a.time_on_court) || 0) / 60), pts: r1(a.score), reb: r1(a.rebounds), ast: r1(a.assists), stl: r1(a.steals), blk: r1(a.blocks), tpm: r1(a.three_pointers_made),
+        fgm: Number(t.field_goals_made) || 0, tpmTotal: Number(t.three_pointers_made) || 0, ftm: Number(t.free_throws_made) || 0,
+        fgp: r1(pc.field_goals_percentage), tpp: r1(pc.three_pointers_percentage), ftp: r1(pc.free_throws_percentage)
+      };
+    });
+}
+async function fetchTpblStats() {
+  const reg = await tpblRegular();
+  if (!reg) throw new Error('tpbl no season');
+  return { players: slimTpblStats(await tpblJson(`/games/stats/players?division_id=${reg.division}`, 1800)) };
+}
 async function fetchTpblRoster(slug) {
   const reg = await tpblRegular();
   if (!reg) throw new Error('tpbl no season');
@@ -447,9 +473,10 @@ export async function asiaBaseballResponse(url) {
   }
   const tplayer = tpblPlayerTarget(url);
   const troster = tpblRosterTarget(url);
-  if (tplayer || troster) {
+  const tstats = tpblStatsTarget(url);
+  if (tplayer || troster || tstats) {
     try {
-      const got = tplayer ? slimTpblPlayer(await tpblJson(`/players/${tplayer}`, 1800)) : await fetchTpblRoster(troster);
+      const got = tstats ? await fetchTpblStats() : tplayer ? slimTpblPlayer(await tpblJson(`/players/${tplayer}`, 1800)) : await fetchTpblRoster(troster);
       return new Response(JSON.stringify(got), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (error) {
       return new Response(JSON.stringify({ error: String(error.message || error) }), { status: 502, headers: { 'Content-Type': 'application/json' } });
