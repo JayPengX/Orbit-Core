@@ -29,7 +29,7 @@ test('a showcase pass: from the showcase only, short, and never a Pass session',
   assert.equal(await readToken(SECRET, qt, 'ses'), null);
   // Read back only from the showcase and the address it went to.
   const ask = (origin, from) => showcaseOf(new Request(`https://w/transit/eta?qt=${encodeURIComponent(qt)}`), env, { ip: from, origin });
-  assert.deepEqual(await ask(SHOW, ip), { s: `show:${placeOf(ip)}`, showcase: true });
+  assert.deepEqual(await ask(SHOW, ip), { s: `show:${placeOf(ip)}`, place: placeOf(ip), showcase: true });
   // (another address of the same /24: a carrier moving it around)
   assert.ok(await ask(SHOW, ip.replace(/\.7$/, '.200')));
   assert.equal(await ask('https://elsewhere.example', ip), null);

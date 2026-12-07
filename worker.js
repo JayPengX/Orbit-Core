@@ -51,7 +51,7 @@ import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLEC
 import { aiSpend, aiMay, aiBack, moveUse } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
-import { handleShowcasePass, showcaseOf, SHOW_PER_MIN } from './showcase.js';
+import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_AI_WEIGHT, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather } from './weather.js';
 import { weatherCron, skillReport } from './weather-skill.js';
@@ -1502,9 +1502,20 @@ async function route(request, env, ctx, headers, origin) {
     // (Flash stuck or failing: Flash-Lite's answer instead, then Haiku's, then Luna's: geminiAnswer.)
     return geminiAnswer(m, parts, schema, env, headers, ctx, feature, { timeoutMs: 40_000, liteMs: 25_000, thinking: level, onText, backups });
   };
+  // (A showcase demo's 問法律: its pass, out of the showcase's AI day, showcase.js showAi.)
+  const showAsk = async (signed, app) => {
+    const show = !signed && request.method === 'POST' && (await showcaseOf(request, env, { ip, origin, read: false }));
+    if (!show) return null;
+    const why = await showAi(env, show, SHOW_AI_WEIGHT[path.slice(1)] || 1);
+    return why === true ? { ...show, a: app, d: show.s } : why;
+  };
+  const showFull = () => json({ error: 'cap', left: 0 }, 429, headers);
   if (path === '/law-ask' || path === '/law-chat') {
-    const session = await sessionOf(request, env);
-    const spend = spendFor(session);
+    const signed = await sessionOf(request, env);
+    const show = path === '/law-chat' ? await showAsk(signed, 'law') : null;
+    if (typeof show === 'string') return showFull();
+    const session = signed || show;
+    const spend = show ? async () => true : spendFor(session);
     // (問法律's every turn asks a model: taken here. A quick question may be kept: taken only when it isn't.)
     if (path === '/law-chat' && request.method === 'POST' && session) {
       const why = await spend();
@@ -1570,10 +1581,14 @@ async function route(request, env, ctx, headers, origin) {
   if (path === '/ai') {
     const text = request.method === 'POST' ? await bodyText(request, AI_BODY_MAX) : undefined;
     const feature = text ? featureIn(text) : '';
-    // (The showcase's 問 Orbit: its own pass, never a Pass session's door.)
-    const show = FEATURES[feature]?.app === 'showcase';
-    const session = show ? await showcaseOf(request, env, { ip, origin }) : await sessionOf(request, env);
-    const spend = show ? async () => (session ? true : 'level') : spendFor(session);
+    // (The showcase's 問 Orbit: its own pass, never a Pass session's door; a demo's AI box: a
+    // showcase pass on the quick features, showcase.js showAiOk. Either out of the showcase's AI day.)
+    const own = FEATURES[feature]?.app === 'showcase';
+    const signed = own ? null : await sessionOf(request, env);
+    const show = own || showAiOk(FEATURES[feature]) ? await showAsk(signed, FEATURES[feature]?.app) : null;
+    if (typeof show === 'string') return showFull();
+    const session = own ? show && { s: show.s, place: show.place, showcase: true } : signed || show;
+    const spend = show ? async () => true : own ? async () => 'level' : spendFor(session);
     return paidFor(session, spend, handleAi(request, env, ctx, headers, session, { text, cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }), spend }));
   }
   // Orbit Class's 學校公告摘要 (class-news.js): a school's list read by code, worded once an hour by the AI, kept in R2.
