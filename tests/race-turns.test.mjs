@@ -26,3 +26,16 @@ test('placeClimbs: each run a driver never lost a place in that gained two or mo
   assert.deepEqual(placeClimbs([8, 5, 5, 6, 0, 3, 3, 1]), [{ from: 8, to: 5, lap0: 1, lap1: 1 }, { from: 6, to: 1, lap0: 5, lap1: 7 }]);
   assert.deepEqual(placeClimbs([3, 2, 2, 3]), []);
 });
+
+// Jay 12-06: 「Verstappen 升到第 3・從第 9」 said where, never why.
+test("climbHow: the cars a climb went by, passed on the road, stopped, or out", async () => {
+  const { climbHow } = await import('../kit/sports-winprob.mjs');
+  // Lap indexes 0..3; car 1 from P5 (index 0) to P2 (index 3).
+  const places = { 1: [5, 4, 3, 2], 2: [1, 1, 1, 1], 3: [2, 6, 6, 6], 4: [3, 3, 4, 3], 5: [4, 0, 0, 0], 6: [6, 5, 5, 5] };
+  const placeAt = (car, i) => places[car]?.[i] || 0;
+  const stopped = (car, i0, i1) => car === 3 && i0 <= 1 && i1 >= 1;
+  const out = (car, i1) => car === 5 && i1 >= 1;
+  // Ahead at the start: 2 (still ahead), 3 (stopped), 4 (passed), 5 (out).
+  assert.deepEqual(climbHow(1, 1, 3, [1, 2, 3, 4, 5, 6], placeAt, stopped, out), [1, 1, 1]);
+  assert.deepEqual(climbHow(1, 1, 3, [1, 2], placeAt, stopped, out), [0, 0, 0]);
+});
