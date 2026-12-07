@@ -191,7 +191,7 @@ const FETCHERS = { cpbl, tpbl };
 //
 // `/tpbl/box/<id>.json` -> { home: { lines: [points a quarter], totals: { …team
 // numbers }, players: [{ name, no, pos, starter, min, pts, fg, tp, ft, reb, oreb,
-// dreb, ast, stl, blk, to, pf, pm }] }, away } (an overtime a line more).
+// dreb, ast, stl, blk, to, pf, pm }] }, away, plays } (an overtime a line more).
 export const tpblBoxTarget = url => {
   const m = /^\/tpbl\/box\/(\d{1,7})\.json$/.exec(url.pathname);
   return m ? { id: Number(m[1]) } : null;
@@ -215,11 +215,34 @@ export function parseTpblBox(data, photos = new Map()) {
   };
   return { home: side(data?.home_team), away: side(data?.away_team) };
 }
+// The game's plays (its /broadcasts, 2 MB with every player's whole record on each
+// play), slim: [{ q, left: seconds left in the quarter, side: 'home' | 'away' | '',
+// pid, name, type, out, shot, home, away: the score before it }] in order (each
+// player's face is the box score's, by id). Jay 12-06: TPBL's live coverage "like
+// NBA"; the app words them as ESPN's.
+export function parseTpblPlays(data) {
+  const all = (data?.rounds || []).flatMap(r => r.events || []);
+  return all.map(e => {
+    const cp = e.current_points || {};
+    const tid = e.team?.id ?? e.player?.team?.id;
+    const side = tid == null ? '' : tid === cp.home_team?.id ? 'home' : tid === cp.away_team?.id ? 'away' : '';
+    return {
+      q: Number(e.quarter) || 0, left: Math.round((Number(e.event_quarter_time) || 0) / 100) / 10, side,
+      pid: e.player?.id != null ? String(e.player.id) : '', name: e.player?.name || '',
+      type: e.event_type || '', out: e.event_outcome || '', shot: e.shoot_action || '',
+      home: Number(cp.home_team?.points) || 0, away: Number(cp.away_team?.points) || 0
+    };
+  });
+}
 async function fetchTpblBox(id) {
   const r = await fetch(`${TPBL_API}/games/${id}/stats`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT) });
   if (!r.ok) throw new Error(`tpbl box ${r.status}`);
-  const [data, photos] = await Promise.all([r.json(), tpblGamePhotos(id).catch(() => new Map())]);
-  return parseTpblBox(data, photos);
+  const plays = fetch(`${TPBL_API}/games/${id}/broadcasts`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT) })
+    .then(x => (x.ok ? x.json() : null))
+    .then(parseTpblPlays)
+    .catch(() => []);
+  const [data, photos, list] = await Promise.all([r.json(), tpblGamePhotos(id).catch(() => new Map()), plays]);
+  return { ...parseTpblBox(data, photos), plays: list };
 }
 // ---- TPBL's players: each one's page, each club's list (its site's) -----------------
 // (Jay 12-06: TPBL "need better coverage … 陣容, player image": the NBA's the benchmark.)
