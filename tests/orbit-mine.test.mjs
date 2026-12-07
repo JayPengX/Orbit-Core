@@ -5,7 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { APP_ORDER, BRANDS, LOOKS, DEFAULT_LOOK, lookApp, orbitIcon, familyMark } from '../kit/brand.mjs';
-import { encodeSetup, decodeSetup, cleanSetup, orbitManifest, lookFiles, startOf, mergeMine, defaultLook, newId, appsOf } from '../kit/orbit-mine.mjs';
+import { encodeSetup, decodeSetup, cleanSetup, orbitManifest, lookFiles, startOf, defaultLook, newId, appsOf } from '../kit/orbit-mine.mjs';
+import * as mine from '../kit/orbit-mine.mjs';
 import { handleOrbitManifest } from '../orbit-manifest.js';
 
 test('the plain Orbit has no tag; any other setup round-trips through its tag', () => {
@@ -74,16 +75,12 @@ test("Orbit's page reads an app look's icon by the app's slug, as kit/brand.mjs 
   for (const id of APP_ORDER) assert.equal(map[id] || id, BRANDS[id].slug, id);
 });
 
-test("apps changed in an Orbit: the newer of the phone's and the Pass's wins, per Orbit", () => {
-  const local = { a: { apps: ['money'], t: 10 }, b: { apps: ['news'], t: 5 } };
-  const held = { a: { apps: ['news'], t: 8 }, b: { apps: ['beats'], t: 9 }, c: { apps: ['law', 'nope'], t: 3 } };
-  const r = mergeMine(local, held);
-  assert.deepEqual(r.local.a.apps, ['money']);
-  assert.deepEqual(r.local.b.apps, ['beats']);
-  assert.deepEqual(r.local.c.apps, ['law']);
-  assert.ok(r.changed);
-  assert.ok(r.up.a);
-  assert.equal(mergeMine({ a: { apps: ['money'], t: 1 } }, { a: { apps: ['money'], t: 1 } }).up, null);
+test('apps changed in an Orbit stay on this device: never sent to the Pass or taken from it (Jay 12-03)', async () => {
+  // (The plain Orbit is the same tag on every device: an iPad's change was every phone's.)
+  const kit = await readFile(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
+  assert.ok(!/settings:\s*\{\s*orbits\b/.test(kit) && !/settings\?\.orbits/.test(kit), 'the Pass holds no Orbit apps');
+  assert.equal(mine.mergeMine, undefined);
+  assert.deepEqual(appsOf('', { '': { apps: ['money', 'news'], t: 1 } }), ['money', 'news']);
 });
 
 test('every Orbit added has its own id, so apps changed in one never show up in another', () => {

@@ -32,7 +32,7 @@
 
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
-import { encodeSetup, startOf, newId, mineSaved, mergeMine, MINE_KEY, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, SITE as HOME, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, tile, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -2289,7 +2289,6 @@ function makeSession(app, { lang, heartbeat }) {
     adoptUsage(w);
     emit('wallet', w);
     setTimeout(() => syncPrefs(s), 0);
-    setTimeout(() => syncOrbits(s), 0);
   }
   function setActive(next, where = null) {
     // (Live for the Worker but another tab here has it: still quiet.)
@@ -4325,26 +4324,6 @@ export async function syncPrefs(s) {
     if (notifyPrefs().t !== at) syncPrefs(s);
   });
   return syncingPrefs;
-}
-
-// Which apps each Orbit holds, changed inside it (kit/orbit-mine.mjs), and
-// the Pass's copy (setting 'orbits'), made one: the newer per Orbit wins; a
-// newer one here goes up when this app may write.
-let syncingOrbits = false;
-export async function syncOrbits(s) {
-  if (!s?.wallet || syncingOrbits) return;
-  syncingOrbits = true;
-  try {
-    const held = s.wallet.settings?.orbits?.value;
-    const { local, changed, up } = mergeMine(mineSaved(), held);
-    if (changed) {
-      writeStore(MINE_KEY, JSON.stringify(local));
-      globalThis.dispatchEvent?.(new CustomEvent('orbit-mine'));
-    }
-    if (up && s.active) await s.write({ wallet: { settings: { orbits: { value: up, t: Date.now() } } } }).catch(() => null);
-  } finally {
-    syncingOrbits = false;
-  }
 }
 
 // Notices were turned on for the pass (on another device or in another
