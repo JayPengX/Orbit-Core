@@ -35,6 +35,8 @@ test('every page at one address: nothing forwarded, no second copy under the kit
   assert.ok(admin.put.some(([from, to]) => from === 'admin' && to === '/'));
   assert.ok(admin.skip.includes('admin') && admin.skip.includes('app'));
   for (const s of ['admin', 'app', 'index.html']) assert.ok(core.skip.includes(s), s);
+  // (The homepage, 大學選系 at /apply/ in it, only at jaypengx.com/: never again under /showcase/home/.)
+  assert.ok(siteFor('Orbit-Showcase', 'example.tw').skip.includes('home'));
   for (const repo of ['Orbit-Core', 'Orbit-Showcase', 'Orbit-Law']) assert.equal(siteFor(repo, 'example.tw').redirects, undefined, repo);
   assert.deepEqual(core.put.filter(([from]) => from === '').map(([, to]) => to), ['/Orbit-Core']);
   // Its own _headers block moves with it, not under the shared copies.
