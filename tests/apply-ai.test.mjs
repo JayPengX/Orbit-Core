@@ -46,5 +46,8 @@ test('升學顧問 keeps only numbers from the facts and 校系 the facts name',
   assert.deepEqual(good.codes, [code], 'a code not in the facts dropped, each once');
   assert.equal(ask.clean({ answer: '台大法律錄取率約 6.83%。', codes: [], calc: [] }, x), null, 'a figure the facts don’t have');
   assert.ok(ask.clean({ answer: '接下來做 3 件事。', codes: [], calc: [] }, x), 'a small count is a sentence’s own');
+  assert.equal(ask.clean({ answer: `東吳法律（${code}）是邊緣。`, codes: [code], calc: [] }, x).answer, '東吳法律是邊緣。', 'a code in the words taken out: its tap says it');
+  const long = ask.clean({ answer: '先補學習歷程。'.repeat(200), codes: [], calc: [] }, x).answer;
+  assert.ok(long.length <= 900 && long.endsWith('。'), 'a long answer cut at a sentence’s end');
   assert.equal(ask.input({ question: '?', facts: '太短' }), null);
 });
