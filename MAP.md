@@ -84,7 +84,7 @@ first screen's modules for modulepreload.
 | --- | --- |
 | `orbit.mjs` | The core: the session, data reads, device storage (§5), the economy's tables, looks, milestones, notices, the frame (`tabBar`, `topActions`, `accountButton`, `ask`/`tell`), screens, fitting, live beats, break countdowns, picks (`rank`, `affinity`), 除錯紀錄 (`rec`), its own errors sent (`errSeen`); on import: no pinch zoom, sheets over the keys (`watchKeyboard`, `landField`), presses only when pressed; `switchGlide` |
 | `orbit.css` | The design system: iOS 27's tokens (colour, type, space, radius, Liquid Glass, springs) and every `q-` component; the apps' accents (`tools/accent-css.mjs`); at its end Orbit's own look (`data-look="native"`, DESIGN §11) |
-| `ui.mjs` | The builders (§3.3) and their HTML-string twins (`…Html`); loads `hold-place.mjs` |
+| `ui.mjs` | The builders (§3.3) and their HTML-string twins (`…Html`), `picViewer` (pictures full screen); loads `hold-place.mjs` |
 | `hold-place.mjs` | A redraw never moves page, sheet or panel; a tap holds the control under the finger; not a drawing (`loose`); a sized sheet keeps its height (`--q-sheet-floor`); `scrollBusy()` holds `everyDev`; `freshScreen()`: a new screen at the top; `letGo()`: a drag carries its grip away |
 | `steady-pics.mjs` | A picture drawn again is eager and decoded at once |
 | `usage.mjs` | Usage as counts, no id (`usageStep`), to `/usage`; Pass › 使用統計; `site/privacy/` |
@@ -96,24 +96,24 @@ first screen's modules for modulepreload.
 | `passkey.mjs`, `pass-mail.mjs` | Passkeys in the browser (`passkeyHere()`); the recovery email's screens |
 | `news-outlets.mjs` | News' outlets: owner, place (藍綠, 統獨, left–right), sources (`BASIS`); `TOPICS`; `sideOf`, `partiesIn`, `topicsOf`, `namesRe` |
 | `ai.mjs`, `family.mjs`, `act.mjs` | AI (mark `icons.ai`, `--q-ai`; `.q-ai-ref` a name chip): `aiCall`, `aiFlow` (asks back), `pickList`/`picker`, `aiBar`, `aiPicture`, `aiAnswer`, `aiAnswerWait` (answers drawn), `aiThread` (a chat's turns); the family notebook (`tell`/`heard`); `act.mjs` `readAct`: a command in an ask box (a focus, a countdown, a team to follow) read by code |
-| `testtools.mjs` | 測試工具, hidden until unlocked (seven taps on 除錯紀錄 in 4 s): a moved or fast clock, a place, a trip played back (`playTrip`), the network off/slow/failing (`boot.js`, `orbit.tester`), test notices (`pushTest`), each app's switches (`ORBIT_TEST_TOOLS`, `ORBIT_TEST?.flags?.x`), versions; a pill while anything is on |
+| `testtools.mjs` | 測試工具 (seven taps on 除錯紀錄 in 4 s): a clock, a place, a trip played back (`playTrip`), the network off/slow (`orbit.tester`), test notices (`pushTest`), each app's switches (`ORBIT_TEST_TOOLS`); a pill while on |
 | `suite.mjs` | Orbit (`site/app/`; `inSuite()`): each app a frame of `host`, kept running (`toClose`), tabs, the ⌄ switcher; behaviour: `docs/ORBIT.md` |
 | `notice-kinds.mjs` | Notice kinds |
 | `orbit-mine.mjs` | An Orbit's setup (name, apps, look) as its icon's tag (`/app/?o=`), manifest, apps changed (Pass `orbits`) |
 | `vault.mjs` | Data sealed (§5.3) |
 | `pass-sync.mjs` | An app's payload kept in step with the Pass's copy (`passSync`: read and merged before any write); Weather, Words, Money, Law, Beats |
-| `share.mjs`, `qrcode.mjs` | The share sheet (`shareSheet`): the link and its QR code in the person's own style, saved as PNG or SVG; `qrcode.mjs`: qrcode-generator 2.0.4 (MIT), vendored |
+| `share.mjs`, `qrcode.mjs` | The share sheet (`shareSheet`): the link and its QR code, saved as PNG or SVG; qrcode-generator 2.0.4 (MIT), vendored |
 | `lang.mjs`, `format.mjs` | `lang`, `en`, `W(zh, en)`, `makeT`, `place()` (English place names); `money`, `price`, `pct`, `num`, `compact`, `DASH`, `twDay`/`twMonth` (Taiwan's), `localDay` (the phone's), `addDays`, `placeEn` (the Worker's too) |
 | `feedback.mjs` | Every app's picks, one engine: `shown`, `picked`, `passed`, `did` → weights per key (30-day half-life); `scorer`, `lifter`, `chance`, `whyOf` (常看), `hitRate`; on the Pass: `fb:<app>` |
-| `holidays.mjs`, `dayoff.mjs`, `rain-now.mjs` | Taiwan's days off (人事行政總處's published years, then the holiday law's rules on the lunar dates to 2036); typhoon days off (停班停課) by who decides them; `radar` as rain (`rainNow`) |
+| `holidays.mjs`, `dayoff.mjs`, `rain-now.mjs` | Taiwan's days off (published years, then the law's rules to 2036); typhoon days off (停班停課); `radar` as rain (`rainNow`) |
 | `catalog.mjs`, `logos.mjs`, `names.mjs`, `photos.mjs`, `photo-urls.mjs` | Sports' leagues once; logos (ESPN, TheSportsDB, flags, F1, old names); teams in Chinese; studio headshots; photos' addresses alone |
 | `f1live.mjs`, `postseason.mjs`, `sports-espn.mjs`, `sports-broadcast.mjs`, `sports-highlights.mjs`, `sports-winprob.mjs` | F1's timing read one way; MLB's postseason; ESPN's scoreboards as events (proxy, phone); where to watch in Taiwan (else `eltaGuess`, 預估); highlights; win chances |
-| `stock-account.mjs`, `stock-access.mjs`, `stock-credit.mjs`, `stock-markets.mjs`, `stock-quotes.mjs`, `stock-bonds.mjs`, `stock-savings.mjs`, `stock-ipo.mjs`, `stock-holidays.mjs`, `stock-hk-lots.mjs`, `stock-jp-lists.mjs`, `stock-codec.mjs` | Securities' ledger, broker rules, markets, prices, bonds, savings, IPOs, holidays, lot sizes, saved-copy codec; shared with the Worker |
+| `stock-account.mjs`, `stock-access.mjs`, `stock-credit.mjs`, `stock-markets.mjs`, `stock-quotes.mjs`, `stock-bonds.mjs`, `stock-savings.mjs`, `stock-ipo.mjs`, `stock-holidays.mjs`, `stock-hk-lots.mjs`, `stock-jp-lists.mjs`, `stock-codec.mjs` | Securities' rules and records, as named; shared with the Worker |
 | `pay.mjs`, `gov.mjs` | The weekly pay and relief (rules only; the Worker alone writes them); what the government took and gave one account |
-| `flight.mjs`, `ebus.mjs`, `ebus-read.mjs` | A real plane in the air on a sphere (`/flight`, Class's 專注飛行); bus sites' ETAs, notices as TDX's (臺中, 桃園, 臺南: phones, then proxy; 高雄: phones) |
+| `flight.mjs`, `ebus.mjs`, `ebus-read.mjs` | A real plane on a sphere (`/flight`, 專注飛行); bus sites' ETAs as TDX's (臺中, 桃園, 臺南, 高雄) |
 | `domain.mjs`, `devconfig.mjs`, `mirror.mjs`, `data-pack.mjs`, `img/` | The family's domain (one place); `DEV` for the Workers; the nightly mirror's addresses; small data files in packs (`packReader`: the 20,000-file cap); the kit's pictures |
-| `sw.js`, `sw-images.js` | The one service worker every app imports (page and own pictures first, refreshed behind; `?v=` files from the cache, checked against their hash); other sites' pictures in one cache for all |
-| `apps.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: the apps' snippets; `.kit` links; modulepreload; the content-hashed builds; `frameFaults` (only colours on the tab bar); tests offline |
+| `sw.js`, `sw-images.js` | The one service worker (page first, refreshed behind; `?v=` files cached by hash); other sites' pictures in one cache |
+| `apps.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, `frameFaults`, tests offline |
 
 ### 3.3 Component patterns: what to use for what
 
@@ -446,7 +446,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
-  `orbit-mail` the mailbox (`mail.`). Mail in (an Email Routing rule each, to the proxy): hello@, jay@ (`inbox.js`); privacy@. `deploy.yml`
+  `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy (`deploy.yml`): privacy@ by code, Jay's addresses (`mail.js` `boxes`) kept, others refused. `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
 - **Moving Orbit** (another account, host, team or agent): `HANDOFF.md`

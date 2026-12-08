@@ -54,6 +54,16 @@
   .chips button { flex: none; padding: 6px 12px; font-size: 13.5px; background: var(--q-fill-3); color: var(--q-text); }
   .chips button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
   .chips button b { margin-left: 4px; font-weight: 500; opacity: 0.8; }
+  /* The groups (Orbit, 個人, ones Jay names): by the address a mail came to; under them, where it stands. */
+  .cats button { font-weight: 600; }
+  .cats button[aria-pressed='true'] { background: var(--q-text); color: var(--q-page); }
+  .addr-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .addr-row input, .addr-row select { width: 100%; padding: 8px 10px; font-size: 15px; }
+  .addr-user { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .addr-user span { flex: none; color: var(--q-muted); font-size: 13px; }
+  .addr-row .icon-btn { width: 36px; height: 36px; color: var(--q-red); background: none; }
+  .addr-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; font-size: 12.5px; color: var(--q-muted); margin: 0 0 4px; }
+  @media (max-width: 520px) { .addr-row, .addr-head { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px; } .addr-row .addr-name, .addr-head .addr-name, .addr-user span { display: none; } }
   .list { flex: 1 1 0; overflow: auto; margin: 0; padding: 4px 0 24px; list-style: none; }
   .item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 11px 14px; cursor: pointer; border-bottom: 0.5px solid var(--q-sep); position: relative; }
   .item:hover { background: var(--q-fill-4); }
@@ -76,7 +86,13 @@
 
   .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--q-page); }
   .main-head { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 0.5px solid var(--q-sep); }
-  .main-head h2 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-text { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+  .main-head h2 { margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { justify-self: start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--q-fill-3); color: var(--q-muted); }
+  .state[hidden] { display: none; }
+  .state.open { background: color-mix(in srgb, var(--q-orange) 16%, transparent); color: var(--q-orange); }
+  .state.answered { background: color-mix(in srgb, var(--q-accent) 14%, transparent); color: var(--q-accent); }
+  .state.closed { background: color-mix(in srgb, var(--q-green) 16%, transparent); color: var(--q-green); }
   .back { display: none; }
   .thread { flex: 1 1 0; overflow: auto; padding: 16px 16px 8px; }
   .who-card { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
@@ -90,11 +106,22 @@
   .bubble { padding: 11px 14px; border-radius: 18px; background: var(--q-surface); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 15px; }
   .msg.me .bubble { background: var(--q-accent); color: #fff; }
   .msg.fwd .bubble { background: var(--q-fill-3); color: var(--q-text); font-size: 14px; }
-  .bubble iframe { width: 100%; min-height: 360px; border: 0; border-radius: 12px; background: #fff; display: block; }
+  .quoted { display: block; margin-top: 8px; color: var(--q-muted); }
+  .quote-btn { margin-top: 6px; padding: 2px 10px; font-size: 13px; font-weight: 600; background: var(--q-fill-3); color: var(--q-muted); }
+  .msg.me .quote-btn { background: rgb(255 255 255 / 0.2); color: #fff; }
+  /* A mail as it was written (its HTML): a white card the thread's width, as tall as the mail, never a box in a bubble. */
+  .msg.mail { max-width: 100%; }
+  .mailcard { border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.5px var(--q-sep); }
+  .mailcard iframe { display: block; width: 100%; height: 120px; border: 0; background: #fff; }
   .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .shot { width: 120px; height: 160px; border-radius: 12px; overflow: hidden; background: var(--q-fill-3); cursor: zoom-in; padding: 0; border: 0; }
-  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .file { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 12px; background: var(--q-fill-3); color: var(--q-text); font-size: 13.5px; }
+  .msg.me .files { justify-content: flex-end; }
+  .thumb { display: block; height: 150px; min-width: 70px; max-width: 240px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--q-fill-3); box-shadow: 0 0 0 0.5px var(--q-sep); cursor: zoom-in; }
+  .thumb img { display: block; height: 100%; width: auto; max-width: 240px; object-fit: cover; }
+  .thumb.failed { width: 110px; font-size: 12.5px; color: var(--q-muted); cursor: default; }
+  .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px; border-radius: 12px; background: var(--q-fill-3); color: var(--q-text); font-size: 13.5px; font-weight: 500; }
+  .file svg { width: 18px; height: 18px; flex: none; color: var(--q-accent); }
+  .file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file small { flex: none; color: var(--q-muted); }
   details.diag { margin-top: 8px; border-radius: 14px; background: var(--q-fill-4); padding: 8px 12px; font-size: 13.5px; }
   details.diag summary { cursor: pointer; font-weight: 600; }
   .diag-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
@@ -102,18 +129,31 @@
   .diag-log { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .diag-log li { padding: 6px 8px; border-radius: 8px; background: var(--q-fill-3); }
   .diag-log code { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; display: block; }
-  .reply { padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px); border-top: 0.5px solid var(--q-sep); display: grid; gap: 8px; background: var(--q-page); }
-  .reply textarea { min-height: 84px; max-height: 40vh; }
+  /* The answer: one line that grows as it's written, files above it, the choices under it. */
+  .reply { padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); border-top: 0.5px solid var(--q-sep); display: grid; gap: 8px; background: var(--q-page); }
+  .r-row { display: flex; align-items: flex-end; gap: 8px; }
+  .r-row textarea { flex: 1 1 0; min-height: 42px; max-height: 40vh; resize: none; border-radius: 21px; padding: 10px 16px; line-height: 1.4; }
+  .r-row .icon-btn { width: 42px; height: 42px; background: var(--q-fill-3); color: var(--q-text); }
+  .r-row .primary { height: 42px; }
   .quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .quick button { flex: none; padding: 5px 11px; font-size: 13px; font-weight: 500; background: var(--q-fill-3); color: var(--q-text); }
-  .reply-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .reply-acts label { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--q-muted); }
-  .reply-acts select { padding: 7px 10px; font-size: 14px; }
-  .hint { font-size: 12.5px; color: var(--q-muted); margin: 0; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick button, .chip { flex: none; padding: 5px 11px; font-size: 13px; font-weight: 500; background: var(--q-fill-3); color: var(--q-text); }
+  .r-opts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .r-opts label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--q-muted); }
+  .r-opts select { padding: 5px 8px; font-size: 13px; border-radius: 999px; }
+  .r-opts .grow { min-width: 4px; }
+  .pending { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pending[hidden] { display: none; }
+  .pending span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--q-fill-3); font-size: 13px; }
+  .pending b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+  .pending button { width: 22px; height: 22px; padding: 0; font-size: 11px; background: var(--q-fill-2); color: var(--q-text); }
   .blank { flex: 1 1 0; display: grid; place-items: center; color: var(--q-muted); text-align: center; padding: 24px; }
-  .zoom { max-width: 96vw; max-height: 94vh; padding: 0; border: 0; border-radius: 14px; background: transparent; }
-  .zoom::backdrop { background: rgba(0, 0, 0, 0.8); }
-  .zoom img { max-width: 96vw; max-height: 94vh; display: block; border-radius: 14px; }
+  /* Sheets of the kit (forward, a reply's look, its preview, asking): their insides. */
+  .q-sheet .field { display: grid; gap: 5px; margin: 0 0 12px; font-size: 13px; color: var(--q-muted); }
+  .q-sheet .field input, .q-sheet .field textarea { width: 100%; }
+  .sheet-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
+  .preview-frame { display: block; width: 100%; height: 62vh; border: 0; border-radius: 16px; background: #eef0f7; }
+  .ask-body { margin: 0 0 16px; color: var(--q-muted); line-height: 1.5; }
   @media (max-width: 799px) {
     .box { grid-template-columns: 1fr; }
     .box.open .side { display: none; }
@@ -135,12 +175,13 @@
   .compose-form label { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--q-muted); }
   .compose-form input, .compose-form textarea, .compose-form select { width: 100%; }
   .compose-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
-  .looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   .looks button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 9px; border-radius: 14px; background: var(--q-fill-3); color: var(--q-text); font-size: 13px; font-weight: 600; border: 2px solid transparent; }
   .looks button[aria-pressed='true'] { border-color: var(--q-accent); background: color-mix(in srgb, var(--q-accent) 10%, var(--q-fill-3)); }
   .looks .look-pic { width: 100%; max-width: 54px; height: 38px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
   .looks .look-pic b { display: block; height: 14px; background: var(--c); }
   .looks .look-pic.note b { height: 3px; }
+  .looks .look-pic.plain b { height: 0; }
   .looks .look-pic.thanks b { height: 8px; }
   .looks .look-pic u { display: block; margin: 5px 6px 0; height: 3px; border-radius: 2px; background: #cbd5e1; text-decoration: none; box-shadow: 0 6px 0 #e2e8f0, 0 12px 0 #e2e8f0; }
   .looks .look-pic.thanks u { margin-inline: 12px; }
@@ -157,7 +198,9 @@
   .compose-view iframe { width: 100%; height: 620px; border: 0; border-radius: 16px; background: #eef0f7; }
   @media (max-width: 899px) { .compose-view iframe { height: 520px; } }
   .compose-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; position: sticky; bottom: 0; padding: 10px 0 2px; background: var(--q-page); }
-  @media (max-width: 420px) { .looks { gap: 5px; } .looks button { font-size: 12px; padding-inline: 2px; } .compose-two { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .compose-two { grid-template-columns: 1fr; } }
+  .cm-files { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -172,7 +215,8 @@
 <div id="box" class="box" hidden>
   <aside class="side">
     <div class="side-head">
-      <div class="side-top"><span class="mark" id="mark"></span><h1>信箱</h1><button id="refresh" class="icon-btn" aria-label="重新整理" title="重新整理"></button><button id="write" class="primary small">寫信</button></div>
+      <div class="side-top"><span class="mark" id="mark"></span><h1>信箱</h1><button id="refresh" class="icon-btn" aria-label="重新整理" title="重新整理"></button><button id="addrs" class="icon-btn" aria-label="信箱地址" title="信箱地址"></button><button id="write" class="primary small">寫信</button></div>
+      <div class="chips cats" id="cats" role="group" aria-label="分類"></div>
       <label class="find"><span id="find-ic"></span><input id="q" type="search" placeholder="搜尋寄件人、主旨、內容" autocomplete="off" enterkeyhint="search" aria-label="搜尋" /></label>
       <div class="chips" id="filters" role="group" aria-label="篩選"></div>
     </div>
@@ -181,24 +225,25 @@
   <section class="main" id="main">
     <div class="blank" id="blank"><div><p style="font-size:17px;font-weight:600;margin:0 0 6px">選一封信</p><p class="muted" id="blank-sub"></p></div></div>
     <div id="open" hidden style="display:contents">
-      <header class="main-head"><button class="icon-btn back" id="back" aria-label="回信箱"></button><h2 id="t-subject"></h2><button id="t-done" class="small"></button><button id="t-more" class="icon-btn" aria-label="更多"></button></header>
+      <header class="main-head"><button class="icon-btn back" id="back" aria-label="回信箱"></button><div class="head-text"><h2 id="t-subject"></h2><span class="state" id="t-state" hidden></span></div><button id="t-done" class="small"></button><button id="t-more" class="icon-btn" aria-label="更多"></button></header>
       <div class="thread" id="thread"></div>
       <div class="reply" id="reply">
         <div class="quick" id="quick"></div>
-        <textarea id="r-text" rows="3" placeholder="回覆…"></textarea>
-        <div class="reply-acts">
+        <div class="pending" id="r-files" hidden></div>
+        <div class="r-row"><button id="r-attach" class="icon-btn" aria-label="附加檔案" title="附加檔案"></button><textarea id="r-text" rows="1" placeholder="回覆…"></textarea><button id="r-send" class="primary">送出</button></div>
+        <div class="r-opts">
           <label id="r-from-wrap">寄件人 <select id="r-from"></select></label>
-          <label><input type="checkbox" id="r-done" checked /> 回覆後標成已處理</label>
+          <button id="r-look" class="chip" type="button"></button>
+          <button id="r-preview" class="chip" type="button">預覽</button>
           <span class="grow"></span>
-          <button id="r-send" class="primary">送出</button>
+          <label><input type="checkbox" id="r-done" /> <span id="r-done-label"></span></label>
         </div>
-        <p class="hint" id="r-hint"></p>
         <p class="error" id="r-error"></p>
+        <input type="file" id="r-file" multiple hidden />
       </div>
     </div>
   </section>
 </div>
-<dialog class="zoom" id="zoom"><img id="zoom-img" alt="" /></dialog>
 
 <dialog id="compose" class="sheet" aria-labelledby="compose-title">
   <div class="sheet-head"><h2 id="compose-title">寫信</h2><button id="compose-close" class="icon-btn" aria-label="關閉"></button></div>
@@ -215,6 +260,7 @@
         <label data-f="code">Orbit Pass（選填）<input id="cm-code" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" /></label>
         <div class="compose-two" data-f="button"><label>按鈕<input id="cm-button" maxlength="40" /></label><label>連結<input id="cm-link" type="url" inputmode="url" placeholder="https://" /></label></div>
         <label data-f="sign">署名<input id="cm-sign" maxlength="60" /></label>
+        <div class="cm-files"><button id="cm-attach" class="small" type="button">附加檔案</button><span class="pending" id="cm-files" hidden></span><input type="file" id="cm-file" multiple hidden /></div>
         <p id="cm-error" class="error"></p>
         <p id="cm-ok" class="ok"></p>
         <div class="compose-acts"><button id="cm-sample" class="small">放範例</button><button id="cm-try" class="small">寄給我看看</button><button id="cm-send" class="primary">寄出</button></div>
@@ -230,10 +276,10 @@
 <script type="importmap">{"imports":{"#kit/":"/Orbit-Core/kit/"}}</script>
 <script type="module">
 import { BRANDS, appIcon, familyMark } from '/Orbit-Core/kit/brand.mjs';
-import { icons, escHtml, toast } from '/Orbit-Core/kit/ui.mjs';
+import { icons, escHtml, toast, sheet, menu, picViewer } from '/Orbit-Core/kit/ui.mjs';
 import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
 import { deviceOf } from '/Orbit-Core/kit/format.mjs';
-import { MAIL_LOOKS, MAIL_ACCENTS, mailRender } from './mail-look.mjs';
+import { MAIL_LOOKS, MAIL_ACCENTS, mailRender, replyMail, replyLook, bareFrom, splitQuote } from './mail-look.mjs';
 
 const $ = id => document.getElementById(id);
 const ic = name => icons[name] || '';
@@ -269,6 +315,10 @@ const WHY = {
   MAIL_NO_TO: '先填收件人。',
   MAIL_TOO_MANY: '一次最多寄給 20 個信箱。',
   MAIL_NO_SUBJECT: '信要有主旨。',
+  BOX_BAD_FILE: '有個檔案讀不出來，換一個試試。',
+  BOX_BAD_USER: '地址只能用英文小寫、數字和 . _ -，也不能是 privacy、pass、alerts。',
+  BOX_TOO_MANY: '最多 30 個地址。',
+  BOX_FILES_TOO_BIG: '檔案加起來最多 5 MB。',
   ECO_BUSY: '剛好有別的更新，再試一次。',
   ADMIN_FAILED: '伺服器出錯了，再試一次。'
 };
@@ -331,8 +381,15 @@ const KIND = { bug: '問題回報', idea: '建議', ask: '問題' };
 
 // ---- The list ----
 let all = [];
-let me = { to: '', name: 'Orbit', boxes: [] };
+let me = { to: '', name: 'Orbit', boxes: [], reply: null };
 let filter = 'open';
+let cat = 'all';
+// The groups: a mail is in its address's (an app's 聯絡 Orbit in hello@'s); Orbit and 個人 first.
+const CAT_NAME = { orbit: 'Orbit', personal: '個人' };
+const catName = c => CAT_NAME[c] || c;
+const catOf = t => (me.boxes || []).find(b => b.user === t.box)?.cat || (t.box === 'hello' ? 'orbit' : 'personal');
+const cats = () => [...new Set(['orbit', 'personal', ...(me.boxes || []).map(b => b.cat)])].filter(c => c === 'orbit' || (me.boxes || []).some(b => b.cat === c) || all.some(t => catOf(t) === c));
+const inCat = t => cat === 'all' || catOf(t) === cat;
 let openId = '';
 const FILTERS = [
   ['open', '待處理', t => !t.done],
@@ -343,16 +400,18 @@ const FILTERS = [
   ['all', '全部', () => true]
 ];
 function drawFilters() {
+  const unseenIn = c => all.filter(t => !t.seen && !t.done && (c === 'all' || catOf(t) === c)).length;
+  $('cats').replaceChildren(...[['all', '全部'], ...cats().map(c => [c, catName(c)])].map(([id, name]) => el('button', { type: 'button', 'aria-pressed': String(id === cat), onclick: () => ((cat = id), drawFilters(), drawList()) }, [name, unseenIn(id) ? el('b', { text: String(unseenIn(id)) }) : null])));
   $('filters').replaceChildren(
     ...FILTERS.map(([id, name, f]) => {
-      const n = all.filter(f).length;
+      const n = all.filter(t => inCat(t) && f(t)).length;
       return el('button', { type: 'button', 'aria-pressed': String(id === filter), onclick: () => ((filter = id), drawFilters(), drawList()) }, [name, n && id !== 'all' && id !== 'done' ? el('b', { text: String(n) }) : null]);
     })
   );
 }
 function drawList() {
   const f = FILTERS.find(x => x[0] === filter)[2];
-  const shown = all.filter(f);
+  const shown = all.filter(t => inCat(t) && f(t));
   $('list').replaceChildren(
     ...(shown.length
       ? shown.map(t =>
@@ -363,7 +422,8 @@ function drawList() {
               el('div', { class: 'item-sub', text: t.subject || '（沒有主旨）' }),
               el('div', { class: 'item-snip', text: `${t.by === 'me' ? '你：' : ''}${t.snippet}` }),
               el('div', { class: 'badges' }, [
-                t.ch === 'app' ? el('span', { class: 'badge app', text: 'App 內' }) : el('span', { class: 'badge', text: `${t.box}@` }),
+                t.ch === 'app' ? el('span', { class: 'badge app', text: 'App 內' }) : el('span', { class: 'badge', text: `${t.box}@${cat === 'all' ? ` · ${catName(catOf(t))}` : ''}` }),
+                t.ch === 'app' && t.closed ? el('span', { class: 'badge', text: t.closed === 'them' ? '對方結束了' : '已結案' }) : null,
                 t.files ? el('span', { class: 'badge', text: `${t.files} 個附件` }) : null,
                 t.log ? el('span', { class: 'badge warn', text: '除錯資料' }) : null,
                 t.n > 1 ? el('span', { class: 'badge', text: `${t.n} 則` }) : null
@@ -375,12 +435,14 @@ function drawList() {
   );
   const unseen = all.filter(t => !t.seen && !t.done).length;
   document.title = unseen ? `(${unseen}) Orbit 信箱` : 'Orbit 信箱';
-  $('blank-sub').textContent = all.length ? `${all.filter(t => !t.done).length} 封待處理${unseen ? `，${unseen} 封未讀` : ''}` : '寄到 hello@ 和 jay@ 的信，還有 App 裡「聯絡 Orbit」傳來的訊息，都會在這裡。';
+  $('blank-sub').textContent = all.length ? `${all.filter(t => !t.done).length} 封待處理${unseen ? `，${unseen} 封未讀` : ''}` : '寄到你網域信箱的信，還有 App 裡「聯絡 Orbit」傳來的訊息，都會在這裡。';
 }
 async function loadList() {
   const r = await admin('box', { q: $('q').value.trim() });
   all = r.threads;
-  me = { to: r.me, name: r.name, boxes: r.boxes };
+  if (!me.reply) rs = replyLook(r.reply);
+  me = { to: r.me, name: r.name, boxes: r.boxes || [], reply: r.reply };
+  fillFrom();
   drawFilters();
   drawList();
 }
@@ -389,32 +451,47 @@ async function loadList() {
 let thread = null;
 const fileCache = new Map();
 async function fileUrl(id, key) {
-  if (fileCache.has(key)) return fileCache.get(key);
-  const r = await admin('box-file', { id, key });
-  const bytes = Uint8Array.from(atob(r.data), c => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: r.type }));
-  const out = { url, type: r.type, name: r.name, bytes };
-  fileCache.set(key, out);
-  return out;
+  if (!fileCache.has(key))
+    fileCache.set(
+      key,
+      admin('box-file', { id, key }).then(r => {
+        const bytes = Uint8Array.from(atob(r.data), c => c.charCodeAt(0));
+        return { url: URL.createObjectURL(new Blob([bytes], { type: r.type })), type: r.type, name: r.name, bytes };
+      }).catch(e => (fileCache.delete(key), Promise.reject(e)))
+    );
+  return fileCache.get(key);
 }
+const isPic = f => /^image\/(png|jpe?g|gif|webp|heic|avif|svg\+xml)$/i.test(f.type || '');
+const kb = n => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
+// A mail's own pictures (cid:) that its words show in place: never listed again as files.
+const cidOf = f => String(f.cid || '').replace(/^<|>$/g, '');
+const shownInline = m => new Set((m.files || []).filter(f => f.cid && m.html?.includes(`cid:${cidOf(f)}`)).map(f => f.key));
+// Every picture of the thread, in order: the viewer steps through them all.
+let threadPics = [];
 function filesOf(t, m) {
-  if (!m.files?.length) return null;
+  const inline = shownInline(m);
+  const files = (m.files || []).filter(f => !inline.has(f.key));
+  if (!files.length) return null;
   const box = el('div', { class: 'files' });
-  for (const f of m.files) {
-    if (/^image\//.test(f.type)) {
-      const b = el('button', { type: 'button', class: 'shot', 'aria-label': f.name, onclick: async () => {
-        const x = await fileUrl(t.id, f.key);
-        $('zoom-img').src = x.url;
-        $('zoom').showModal();
-      } });
+  for (const f of files) {
+    if (isPic(f)) {
+      const b = el('button', { type: 'button', class: 'thumb', 'aria-label': f.name || '圖片', onclick: () => picViewer(threadPics.map(p => ({ name: p.name, load: () => fileUrl(t.id, p.key).then(x => x.url) })), { start: threadPics.findIndex(p => p.key === f.key) }) });
       box.append(b);
-      fileUrl(t.id, f.key).then(x => b.append(el('img', { src: x.url, alt: f.name }))).catch(() => (b.textContent = '讀不到'));
+      fileUrl(t.id, f.key)
+        .then(x => b.append(el('img', { src: x.url, alt: f.name || '' })))
+        .catch(() => ((b.textContent = '讀不到'), b.classList.add('failed')));
     } else
       box.append(
-        el('button', { type: 'button', class: 'file', onclick: async () => {
-          const x = await fileUrl(t.id, f.key);
-          el('a', { href: x.url, download: f.name || 'file' }).click();
-        } }, [el('span', { html: ic('list') }), `${f.name}（${Math.max(1, Math.round(f.size / 1024))} KB）`])
+        el('button', { type: 'button', class: 'file', title: f.name, onclick: async () => {
+          try {
+            const x = await fileUrl(t.id, f.key);
+            // (What a browser shows itself, a PDF or plain text, opens; anything else is saved.)
+            if (/^(application\/pdf|text\/plain)$/.test(x.type)) open(x.url, '_blank');
+            else el('a', { href: x.url, download: f.name || 'file' }).click();
+          } catch (e) {
+            toast(e.message);
+          }
+        } }, [el('span', { html: ic('list'), style: 'display:contents' }), el('span', { text: f.name || '檔案' }), el('small', { text: kb(f.size || 0) })])
       );
   }
   return box;
@@ -441,47 +518,101 @@ function diagOf(t, m) {
   });
   return d;
 }
-function bodyOf(m) {
-  if (m.html && m.by === 'them') {
-    const wrap = el('div', { class: 'bubble' });
-    const frame = el('iframe', { sandbox: 'allow-same-origin allow-popups allow-popups-to-escape-sandbox', title: '信件內容' });
-    frame.srcdoc = `<base target="_blank"><style>body{margin:12px;font:15px/1.55 -apple-system,'PingFang TC',sans-serif;color:#111;word-wrap:break-word}img{max-width:100%;height:auto}</style>${m.html}`;
-    frame.addEventListener('load', () => {
-      try {
-        frame.style.height = `${Math.min(1600, frame.contentDocument.documentElement.scrollHeight + 8)}px`;
-      } catch {}
-    });
-    const plain = el('div', { text: m.text, hidden: '' });
-    const flip = el('button', { type: 'button', text: '純文字', onclick: () => ((plain.hidden = !plain.hidden), (frame.hidden = !plain.hidden), (flip.textContent = plain.hidden ? '純文字' : '原本的樣子')) });
-    wrap.append(frame, plain);
-    return [wrap, flip];
+// Plain words with what they answer folded away under a button (mail-look.mjs splitQuote).
+function wordsOf(m, fallback = '') {
+  const [own, quoted] = splitQuote(m.text || '');
+  const b = el('div', { class: 'bubble', text: own || fallback });
+  if (quoted) {
+    const q = el('span', { class: 'quoted', text: quoted, hidden: '' });
+    const btn = el('button', { type: 'button', class: 'quote-btn', text: '⋯', 'aria-label': '顯示引用', title: '顯示引用', onclick: () => (q.hidden = !q.hidden) });
+    b.append(el('br'), btn, q);
   }
-  return [el('div', { class: 'bubble', text: m.text || (m.files?.length ? '（只有附件）' : '') })];
+  return b;
+}
+// A mail with HTML: drawn as it was written, in a white card as tall as it is; its own pictures in place.
+function mailCard(t, m) {
+  const card = el('div', { class: 'mailcard' });
+  const frame = el('iframe', { sandbox: 'allow-same-origin allow-popups allow-popups-to-escape-sandbox', title: '信件內容' });
+  card.append(frame);
+  const fit = () => {
+    try {
+      const h = frame.contentDocument.documentElement.scrollHeight;
+      if (h) frame.style.height = `${Math.min(6000, h)}px`;
+    } catch {}
+  };
+  frame.addEventListener('load', () => {
+    fit();
+    try {
+      const doc = frame.contentDocument;
+      new ResizeObserver(fit).observe(doc.documentElement);
+      for (const img of doc.images) img.addEventListener('load', fit);
+    } catch {}
+  });
+  (async () => {
+    let html = m.html;
+    for (const f of m.files || [])
+      if (f.cid && html.includes(`cid:${cidOf(f)}`))
+        try {
+          const x = await fileUrl(t.id, f.key);
+          html = html.split(`cid:${cidOf(f)}`).join(x.url);
+        } catch {}
+    frame.srcdoc = `<base target="_blank"><meta name="color-scheme" content="light"><style>html,body{margin:0;background:#fff}body{padding:14px 16px;font:15px/1.55 -apple-system,'PingFang TC',sans-serif;color:#111;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style>${html}`;
+  })();
+  return card;
+}
+const STATE = { open: ['等你回覆', 'open'], answered: ['已回覆，等對方', 'answered'], closed: ['已結案', 'closed'] };
+const caseOf = t => (t.closed ? 'closed' : t.msgs ? (t.msgs.filter(m => m.by === 'them' || m.via === 'app').at(-1)?.by === 'me' ? 'answered' : 'open') : t.by === 'me' ? 'answered' : 'open');
+function paintHead(t) {
+  const app = t.ch === 'app';
+  $('t-subject').textContent = t.subject || '（沒有主旨）';
+  const st = app ? STATE[caseOf(t)] : t.done ? ['已處理', 'closed'] : null;
+  $('t-state').hidden = !st;
+  if (st) ((($('t-state').textContent = t.closed === 'them' || t.closed?.by === 'them' ? '對方結束了對話' : st[0]), ($('t-state').className = `state ${st[1]}`)));
+  $('t-done').textContent = app ? (t.closed ? '重新打開' : '結案') : t.done ? '移回待處理' : '標成已處理';
 }
 function drawThread(t) {
   thread = t;
-  $('t-subject').textContent = t.subject || '（沒有主旨）';
-  $('t-done').textContent = t.done ? '移回待處理' : '標成已處理';
+  paintHead(t);
+  threadPics = t.msgs.flatMap(m => {
+    const inline = shownInline(m);
+    return (m.files || []).filter(f => isPic(f) && !inline.has(f.key));
+  });
+  const app = t.ch === 'app';
   const head = el('div', { class: 'who-card' }, [
     face(t),
-    el('div', {}, [
-      el('b', { text: whoName(t) }),
-      el('small', { class: 'muted', text: t.ch === 'app' ? `${KIND[t.kind] || '訊息'} · 從 App 裡的「聯絡 Orbit」 · ${t.who.lang === 'en' ? '英文介面' : '中文介面'}` : `${t.who.addr} → ${t.box}@${DOMAIN}` })
-    ])
+    el('div', {}, [el('b', { text: whoName(t) }), el('small', { class: 'muted', text: app ? `${KIND[t.kind] || '訊息'} · App 內 · ${t.who.lang === 'en' ? '英文介面' : '中文介面'}` : `${t.who.addr} → ${t.box}@${DOMAIN}` })])
   ]);
   const msgs = t.msgs.map(m => {
     const fwd = m.fwd?.length;
-    const who = m.by === 'me' ? (fwd ? `轉寄給 ${m.fwd.join('、')}` : `你${m.via === 'app' ? '（回到 App 裡）' : m.from ? `（${m.from}）` : ''}`) : t.ch === 'app' ? '對方' : t.who.name || t.who.addr;
-    const meta = el('div', { class: 'msg-meta' }, [el('span', { text: `${who} · ${full(m.at)}` }), m.by === 'them' && t.ch === 'mail' ? el('button', { type: 'button', text: '轉寄', onclick: () => forward(t, m) }) : null, m.by === 'them' && t.ch === 'app' ? el('button', { type: 'button', text: '轉寄', onclick: () => forward(t, m) }) : null]);
-    return el('div', { class: `msg ${m.by === 'me' ? 'me' : ''}${fwd ? ' fwd' : ''}` }, [meta, ...(fwd && !m.text ? [] : bodyOf(m)), filesOf(t, m), diagOf(t, m)]);
+    const mine = m.by === 'me';
+    const who = mine ? (fwd ? `轉寄給 ${m.fwd.join('、')}` : `你${m.via === 'app' ? '（App 內）' : m.from ? `（${m.from}）` : ''}`) : app ? '對方' : t.who.name || t.who.addr;
+    const asMail = !mine && m.html;
+    const meta = el('div', { class: 'msg-meta' }, [
+      el('span', { text: `${who} · ${full(m.at)}` }),
+      asMail ? el('button', { type: 'button', text: '純文字', onclick: e => {
+        const n = e.target.closest('.msg');
+        const plain = n.querySelector('.bubble');
+        const card = n.querySelector('.mailcard');
+        plain.hidden = !plain.hidden;
+        card.hidden = !plain.hidden;
+        e.target.textContent = plain.hidden ? '純文字' : '原本的樣子';
+      } }) : null,
+      mine && m.html ? el('button', { type: 'button', text: '寄出的樣子', onclick: () => showHtml(t.subject, m.html) }) : null,
+      !mine ? el('button', { type: 'button', text: '轉寄', onclick: () => forward(t, m) }) : null
+    ]);
+    const body = fwd && !m.text ? [] : asMail ? [mailCard(t, m), (() => { const b = wordsOf(m); b.hidden = true; return b; })()] : [wordsOf(m, m.files?.length ? '（只有附件）' : '')];
+    return el('div', { class: `msg${mine ? ' me' : ''}${fwd ? ' fwd' : ''}${asMail ? ' mail' : ''}` }, [meta, ...body, filesOf(t, m), diagOf(t, m)]);
   });
   $('thread').replaceChildren(head, ...msgs);
   $('thread').scrollTop = $('thread').scrollHeight;
-  const app = t.ch === 'app';
-  $('r-from-wrap').hidden = app;
-  $('r-from').replaceChildren(...['hello', 'jay'].map(b => el('option', { value: b, text: `${b}@${DOMAIN}`, ...(b === (t.box || 'hello') ? { selected: '' } : {}) })));
-  $('r-hint').textContent = app ? '回覆會出現在對方的 App 裡（Pass › 聯絡 Orbit），也會通知對方。' : `用 ${me.name || 'Orbit'} 的名義、Orbit 的信件樣式寄出；對方回信會回到這裡。`;
-  $('r-text').placeholder = app ? '回覆（會出現在對方的 App 裡）…' : `回覆 ${t.who.addr}…`;
+  $('r-from-wrap').hidden = $('r-look').hidden = $('r-preview').hidden = app;
+  $('r-from').replaceChildren(...fromOptions(t.box || 'hello'));
+  $('r-from').value = me.boxes.some(b => b.user === t.box) ? t.box : 'hello';
+  // (An app case stays open after an answer unless closed with it; a mail is Jay's to mark done.)
+  $('r-done-label').textContent = app ? '回覆後結案' : '回覆後標成已處理';
+  $('r-done').checked = !app;
+  $('r-text').placeholder = app ? '回覆到對方的 App…' : '回覆…';
+  paintLook();
   $('quick').replaceChildren(
     ...(app
       ? [
@@ -495,11 +626,12 @@ function drawThread(t) {
           ['已修好', '謝謝你告訴我，這個問題已經修好了。'],
           ['收到', '收到，我看一下再回覆你。']
         ]
-    ).map(([label, text]) => el('button', { type: 'button', text: label, onclick: () => (($('r-text').value = $('r-text').value ? `${$('r-text').value}\n${text}` : text), $('r-text').focus()) }))
+    ).map(([label, text]) => el('button', { type: 'button', text: label, onclick: () => (($('r-text').value = $('r-text').value ? `${$('r-text').value}\n${text}` : text), grow(), $('r-text').focus()) }))
   );
   $('r-error').textContent = '';
 }
 async function openThread(id, { push = true } = {}) {
+  if (openId !== id) (pending.reply.splice(0), paintPending('reply'), ($('r-text').value = ''), grow());
   openId = id;
   $('blank').hidden = true;
   $('open').hidden = false;
@@ -531,17 +663,108 @@ addEventListener('popstate', () => {
   if (id) openThread(id, { push: false });
   else closeThread();
 });
+
+// ---- Files to send (an answer's, a new mail's): read as base64, at most 5, 5 MB in all (inbox.js OUT_FILES, OUT_BYTES) ----
+const OUT_FILES = 5;
+const OUT_BYTES = 5_000_000;
+const pending = { reply: [], compose: [] };
+const readFile = f =>
+  new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res({ name: f.name, type: f.type || 'application/octet-stream', size: f.size, data: String(r.result).replace(/^data:[^,]*,/, '') });
+    r.onerror = rej;
+    r.readAsDataURL(f);
+  });
+function paintPending(which) {
+  const box = $(which === 'reply' ? 'r-files' : 'cm-files');
+  box.hidden = !pending[which].length;
+  box.replaceChildren(...pending[which].map((f, i) => el('span', {}, [el('b', { text: f.name }), el('small', { class: 'muted', text: kb(f.size) }), el('button', { type: 'button', text: '✕', 'aria-label': `移除 ${f.name}`, onclick: () => (pending[which].splice(i, 1), paintPending(which)) })])));
+}
+async function addFiles(which, list, err) {
+  for (const f of list) {
+    const now = pending[which].reduce((n, x) => n + x.size, 0);
+    if (pending[which].length >= OUT_FILES) return void (err.textContent = `一次最多 ${OUT_FILES} 個檔案。`);
+    if (now + f.size > OUT_BYTES) return void (err.textContent = `檔案加起來最多 5 MB（${f.name} 放不下）。`);
+    pending[which].push(await readFile(f));
+  }
+  paintPending(which);
+}
+$('r-attach').onclick = () => $('r-file').click();
+$('r-file').onchange = () => addFiles('reply', [...$('r-file').files], $('r-error')).finally(() => ($('r-file').value = ''));
+$('cm-attach').onclick = () => $('cm-file').click();
+$('cm-file').onchange = () => addFiles('compose', [...$('cm-file').files], $('cm-error')).finally(() => ($('cm-file').value = ''));
+const outFiles = which => pending[which].map(({ name, type, data }) => ({ name, type, data }));
+
+// ---- How an answer by mail looks: Jay's default (kept on the Worker), or one chosen for this answer ----
+let rs = replyLook();
+function paintLook() {
+  $('r-look').textContent = `樣式：${MAIL_LOOKS[rs.look]?.zh || '簡單'}`;
+}
+const grow = () => {
+  const ta = $('r-text');
+  ta.style.height = 'auto';
+  ta.style.height = `${Math.min(ta.scrollHeight + 2, innerHeight * 0.4)}px`;
+};
+$('r-text').addEventListener('input', grow);
+const replyBody = () => ({ text: $('r-text').value.trim(), look: rs.look, accent: rs.accent, sign: rs.sign, lang: rs.lang || 'zh' });
+function previewHtml() {
+  const r = replyMail(thread, replyBody(), { reply: rs });
+  return mailRender({ ...r, bare: bareFrom(r.look, boxOfUser($('r-from').value).cat) });
+}
+function showHtml(subject, html, head = '') {
+  sheet({ title: '預覽', cls: 'mail-sheet', detent: 'large', body: [head ? el('div', { class: 'inbox-head', style: 'margin-bottom:10px' }, [el('b', { text: subject }), el('span', { text: head })]) : null, (() => { const f = el('iframe', { class: 'preview-frame', sandbox: 'allow-popups allow-popups-to-escape-sandbox', title: '預覽' }); f.srcdoc = html.replace('<head>', '<head><base target="_blank">'); return f; })()] });
+}
+$('r-preview').onclick = () => {
+  if (!thread) return;
+  const m = previewHtml();
+  showHtml(m.subject, m.html, `${boxOfUser($('r-from').value).name || me.name || 'Orbit'} <${$('r-from').value}@${DOMAIN}> → ${thread.who.addr}${pending.reply.length ? ` · ${pending.reply.length} 個附件` : ''}`);
+};
+$('r-look').onclick = () => {
+  const frame = el('iframe', { class: 'preview-frame', sandbox: 'allow-popups allow-popups-to-escape-sandbox', title: '預覽', style: 'height:46vh' });
+  const looks = el('div', { class: 'looks', role: 'group', 'aria-label': '樣式' });
+  const colors = el('div', { class: 'swatches', role: 'group', 'aria-label': '顏色' });
+  const langs = el('div', { class: 'langs' });
+  const sign = el('input', { maxlength: '60', value: rs.sign, placeholder: 'Jay' });
+  const saved = el('p', { class: 'ok' });
+  const paint = () => {
+    const color = (MAIL_ACCENTS.find(a => a.id === rs.accent) || MAIL_ACCENTS[0]).color;
+    looks.replaceChildren(...Object.entries(MAIL_LOOKS).map(([k, l]) => el('button', { type: 'button', 'aria-pressed': String(k === rs.look), title: l.about.zh, onclick: () => ((rs = { ...rs, look: k }), paint()) }, [el('span', { class: `look-pic ${k}`, style: `--c:${color}` }, [el('b'), el('u')]), l.zh])));
+    colors.replaceChildren(...MAIL_ACCENTS.map(a => el('button', { type: 'button', style: `--c:${a.color}`, title: a.zh, 'aria-label': a.zh, 'aria-pressed': String(a.id === rs.accent), onclick: () => ((rs = { ...rs, accent: a.id }), paint()) })));
+    langs.replaceChildren(...[['zh', '中文'], ['en', 'English']].map(([id, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String((rs.lang || 'zh') === id), onclick: () => ((rs = { ...rs, lang: id }), paint()) })));
+    if (thread) frame.srcdoc = previewHtml().html.replace('<head>', '<head><base target="_blank">');
+    paintLook();
+  };
+  sign.addEventListener('input', () => ((rs = { ...rs, sign: sign.value }), paint()));
+  const keep = el('button', { type: 'button', class: 'small', text: '存成預設', onclick: () =>
+    busy(keep, async () => {
+      try {
+        const r = await admin('box-prefs', { reply: rs });
+        me.reply = r.reply;
+        saved.textContent = '之後的回信都會用這個樣式。';
+      } catch (e) {
+        saved.textContent = '';
+        toast(e.message);
+      }
+    }) });
+  paint();
+  sheet({ title: '回信樣式', cls: 'mail-sheet', detent: 'large', body: [looks, el('div', { class: 'row', style: 'justify-content:space-between;margin:12px 0' }, [colors, langs]), el('label', { class: 'field' }, ['署名', sign]), frame, el('div', { class: 'sheet-acts' }, [saved, keep])] });
+};
+
 $('r-send').onclick = () =>
   busy($('r-send'), async () => {
     $('r-error').textContent = '';
-    const text = $('r-text').value.trim();
-    if (!text || !thread) return void ($('r-error').textContent = WHY.BOX_EMPTY);
+    const b = replyBody();
+    if ((!b.text && !pending.reply.length) || !thread) return void ($('r-error').textContent = WHY.BOX_EMPTY);
+    const app = thread.ch === 'app';
     try {
-      const r = await admin('box-reply', { id: thread.id, text, from: $('r-from').value, done: $('r-done').checked, name: me.name });
+      const r = await admin('box-reply', { id: thread.id, ...b, files: outFiles('reply'), from: $('r-from').value, ...(app ? { close: $('r-done').checked } : { done: $('r-done').checked }) });
       if (r.failed) return void ($('r-error').textContent = `沒寄出：${r.failed}`);
       $('r-text').value = '';
+      grow();
+      pending.reply.splice(0);
+      paintPending('reply');
       drawThread(r.thread);
-      toast(thread.ch === 'app' ? (r.told === 'sent' ? '已回覆，也通知對方了' : '已回覆（對方下次打開 App 會看到）') : '已寄出');
+      toast(app ? (r.told === 'sent' ? '已回覆，也通知對方了' : '已回覆（對方下次打開 App 會看到）') : '已寄出');
       await loadList();
     } catch (e) {
       $('r-error').textContent = e.message;
@@ -550,50 +773,108 @@ $('r-send').onclick = () =>
 $('t-done').onclick = () =>
   busy($('t-done'), async () => {
     if (!thread) return;
-    await admin('box-set', { id: thread.id, done: !thread.done });
-    thread.done = !thread.done;
-    $('t-done').textContent = thread.done ? '移回待處理' : '標成已處理';
+    const app = thread.ch === 'app';
+    const r = await admin('box-set', app ? { id: thread.id, closed: !thread.closed } : { id: thread.id, done: !thread.done });
+    thread.done = r.thread.done;
+    thread.closed = r.thread.closed ? { by: r.thread.closed } : null;
+    paintHead(thread);
+    if (app) toast(thread.closed ? '已結案，對方會看到' : '已重新打開');
     await loadList();
-    if (thread.done && matchMedia('(max-width: 799px)').matches) $('back').click();
+    if (thread?.done && matchMedia('(max-width: 799px)').matches) $('back').click();
   });
-$('t-more').onclick = async () => {
-  if (!thread) return;
-  const act = await choose(['標成未讀', '刪除這封信']);
-  if (act === 0) {
-    await admin('box-set', { id: thread.id, seen: false });
-    await loadList();
-    closeThread();
-  } else if (act === 1 && confirm(`刪除「${thread.subject}」和它的附件？刪了就找不回來。`)) {
-    await admin('box-delete', { id: thread.id });
-    await loadList();
-    closeThread();
-    toast('已刪除');
-  }
-};
-// A small choice under the ⋯ button: the kit's menu look.
-function choose(labels) {
+// A yes or no in the kit's sheet: ask({ title, body, ok, danger }) → true | false.
+function ask({ title, body = '', ok = '好', danger = false }) {
   return new Promise(resolve => {
-    document.querySelector('.q-menu')?.remove();
-    const m = el('div', { class: 'q-menu', role: 'menu' }, labels.map((l, i) => el('button', { type: 'button', role: 'menuitem', class: i === labels.length - 1 ? 'danger' : '', onclick: () => (m.remove(), resolve(i)) }, [el('span', { text: l })])));
-    const r = $('t-more').getBoundingClientRect();
-    Object.assign(m.style, { position: 'fixed', top: `${r.bottom + 6}px`, right: `${innerWidth - r.right}px` });
-    document.body.append(m);
-    setTimeout(() => document.addEventListener('pointerdown', e => !m.contains(e.target) && (m.remove(), resolve(-1)), { once: true }));
+    let yes = false;
+    const sh = sheet({ title, cls: 'mail-sheet', onClose: () => resolve(yes), body: [el('p', { class: 'ask-body', text: body }), el('div', { class: 'sheet-acts' }, [el('button', { type: 'button', text: '取消', onclick: () => sh.close() }), el('button', { type: 'button', class: danger ? 'danger' : 'primary', text: ok, onclick: () => ((yes = true), sh.close()) })])] });
   });
 }
-async function forward(t, m) {
-  const to = prompt('轉寄給誰？（信箱，可以多個，用逗號分開）');
-  if (!to?.trim()) return;
-  const note = prompt('要加一句話嗎？（可以空白）') || '';
-  try {
-    const r = await admin('box-forward', { id: t.id, msg: m.id, to, text: note, from: t.box || 'hello' });
-    toast(r.sent.length ? `已轉寄給 ${r.sent.join('、')}` : '沒轉寄出去');
-    if (r.failed.length) alert(r.failed.map(f => `${f.to}：${f.why}`).join('\n'));
-    openThread(t.id, { push: false });
-  } catch (e) {
-    alert(e.message);
-  }
+$('t-more').onclick = () => {
+  if (!thread) return;
+  const t = thread;
+  menu($('t-more'), [
+    { label: '標成未讀', onClick: async () => (await admin('box-set', { id: t.id, seen: false }), await loadList(), closeThread()) },
+    {
+      label: '刪除這封信',
+      danger: true,
+      onClick: async () => {
+        if (!(await ask({ title: '刪除這封信？', body: `「${t.subject}」和它的附件都會刪掉，找不回來。${t.ch === 'app' ? '對方的 App 裡也會不見。' : ''}`, ok: '刪除', danger: true }))) return;
+        await admin('box-delete', { id: t.id });
+        await loadList();
+        closeThread();
+        toast('已刪除');
+      }
+    }
+  ]);
+};
+// 轉寄: to whom, a line of your own, the message and its files.
+function forward(t, m) {
+  const to = el('input', { type: 'email', inputmode: 'email', autocomplete: 'off', placeholder: 'a@example.com, b@example.com' });
+  const note = el('textarea', { rows: '3', placeholder: '要加一句話嗎？（可以空白）' });
+  const err = el('p', { class: 'error' });
+  const go = el('button', { type: 'button', class: 'primary', text: '轉寄' });
+  const sh = sheet({ title: '轉寄', cls: 'mail-sheet', body: [el('label', { class: 'field' }, ['收件人', to]), el('label', { class: 'field' }, ['附註', note]), err, el('div', { class: 'sheet-acts' }, [go])] });
+  to.focus();
+  go.onclick = () =>
+    busy(go, async () => {
+      err.textContent = '';
+      if (!to.value.trim()) return void (err.textContent = WHY.MAIL_NO_TO);
+      try {
+        const r = await admin('box-forward', { id: t.id, msg: m.id, to: to.value, text: note.value, from: t.box || 'hello' });
+        if (r.failed.length) err.textContent = r.failed.map(f => `${f.to}：${f.why}`).join('、');
+        if (r.sent.length) {
+          toast(`已轉寄給 ${r.sent.join('、')}`);
+          if (!r.failed.length) sh.close();
+          openThread(t.id, { push: false });
+        }
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    });
 }
+
+// ---- 信箱地址: the domain's addresses, made here; each sorted into a group (Orbit, 個人, or one named) ----
+// (Mail reaches the proxy by Email Routing's catch-all, deploy.yml: an address added takes mail at once.)
+$('addrs').onclick = () => {
+  let rows = me.boxes.map(b => ({ ...b }));
+  const list = el('div');
+  const err = el('p', { class: 'error' });
+  const groups = el('datalist', { id: 'addr-cats' });
+  const paint = () => {
+    groups.replaceChildren(...[...new Set(['orbit', 'personal', ...rows.map(r => r.cat)])].map(c => el('option', { value: catName(c) })));
+    list.replaceChildren(
+      el('div', { class: 'addr-head' }, [el('span', { text: `地址（@${DOMAIN}）` }), el('span', { class: 'addr-name', text: '寄件名字' }), el('span', { text: '分類' }), el('span')]),
+      ...rows.map((r, i) =>
+        el('div', { class: 'addr-row' }, [
+          el('label', { class: 'addr-user' }, [el('input', { value: r.user, 'aria-label': '地址', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', disabled: r.user === 'hello' ? '' : null, oninput: e => (r.user = e.target.value.trim().toLowerCase()) }), el('span', { text: `@${DOMAIN}` })]),
+          el('input', { class: 'addr-name', value: r.name, placeholder: '名字', 'aria-label': '寄件名字', oninput: e => (r.name = e.target.value) }),
+          el('input', { value: catName(r.cat), list: 'addr-cats', 'aria-label': '分類', oninput: e => (r.cat = ({ Orbit: 'orbit', 個人: 'personal' })[e.target.value.trim()] || e.target.value.trim() || 'personal') }),
+          r.user === 'hello' ? el('span') : el('button', { type: 'button', class: 'icon-btn', 'aria-label': `移除 ${r.user}@`, html: ic('trash'), onclick: () => (rows.splice(i, 1), paint()) })
+        ])
+      )
+    );
+  };
+  const add = el('button', { type: 'button', class: 'small', text: '新增地址', onclick: () => (rows.push({ user: '', name: '', cat: 'personal' }), paint(), list.querySelector('.addr-row:last-child input')?.focus()) });
+  const save = el('button', { type: 'button', class: 'primary', text: '儲存' });
+  save.onclick = () =>
+    busy(save, async () => {
+      err.textContent = '';
+      try {
+        const r = await admin('box-addresses', { boxes: rows.filter(x => x.user) });
+        me.boxes = r.boxes;
+        rows = r.boxes.map(b => ({ ...b }));
+        paint();
+        fillFrom();
+        drawFilters();
+        drawList();
+        toast('已儲存，新地址馬上能收信');
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    });
+  paint();
+  sheet({ title: '信箱地址', cls: 'mail-sheet', detent: 'large', body: [el('p', { class: 'ask-body', text: `在 ${DOMAIN} 開新的信箱地址。寄到這些地址的信會依分類收進來，也能用它們寄信；沒列出的地址會退信。` }), groups, list, err, el('div', { class: 'sheet-acts' }, [add, save])] });
+};
 
 // ---- 寫信 (moved from the admin panel): a look, the words, the preview beside it ----
 const compose = $('compose');
@@ -606,7 +887,19 @@ try {
 const cmFields = () => ({ ...cm, ...Object.fromEntries(CM.map(k => [k, $(`cm-${k}`).value])), from: $('cm-from').value || 'hello' });
 $('cm-looks').innerHTML = Object.entries(MAIL_LOOKS).map(([k, l]) => `<button type="button" data-look="${k}" title="${escHtml(l.about.zh)}"><span class="look-pic ${k}" style="--c:#4f46e5"><b></b><u></u></span>${escHtml(l.zh)}</button>`).join('');
 $('cm-colors').innerHTML = MAIL_ACCENTS.map(a => `<button type="button" data-accent="${a.id}" style="--c:${a.color}" title="${escHtml(a.zh)}" aria-label="${escHtml(a.zh)}"></button>`).join('');
-$('cm-from').replaceChildren(...['hello', 'jay'].map(b => el('option', { value: b, text: `${b}@${DOMAIN}` })));
+// The addresses mail goes from: every one on the list, named.
+const fromOptions = pick => (me.boxes.length ? me.boxes : [{ user: 'hello', name: 'Orbit' }]).map(b => el('option', { value: b.user, text: `${b.user}@${DOMAIN}`, title: b.name || '', ...(b.user === pick ? { selected: '' } : {}) }));
+function fillFrom() {
+  const was = $('cm-from').value || cm.from || 'hello';
+  $('cm-from').replaceChildren(...fromOptions(was));
+}
+const boxOfUser = u => me.boxes.find(b => b.user === u) || { user: u, name: '', cat: u === 'hello' ? 'orbit' : 'personal' };
+// (A new address picked: the name it sends in follows, unless one was typed.)
+$('cm-from').addEventListener('change', () => {
+  const b = boxOfUser($('cm-from').value);
+  if (!$('cm-name').dataset.typed) $('cm-name').value = b.name || me.name || 'Orbit';
+});
+$('cm-name').addEventListener('input', () => ($('cm-name').dataset.typed = '1'));
 let cmTimer = 0;
 function cmDraw() {
   const f = cmFields();
@@ -617,7 +910,7 @@ function cmDraw() {
   for (const b of $('cm-lang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === f.lang));
   for (const n of compose.querySelectorAll('[data-f]')) n.hidden = !look.fields.includes(n.dataset.f);
   $('cm-digest-hint').hidden = f.look !== 'digest';
-  const m = mailRender(f);
+  const m = mailRender({ ...f, bare: bareFrom(f.look, boxOfUser(f.from).cat) });
   $('cm-v-subject').textContent = m.subject || '（沒有主旨）';
   $('cm-v-from').textContent = `${f.name || me.name || 'Orbit'} <${f.from}@${DOMAIN}> · 回信會回到這個信箱`;
   $('cm-frame').srcdoc = m.html.replace('<head>', '<head><base target="_blank">');
@@ -654,7 +947,9 @@ $('compose-close').onclick = () => compose.close();
 $('write').onclick = () => {
   for (const k of CM) $(`cm-${k}`).value = cm[k] ?? '';
   $('cm-from').value = cm.from || 'hello';
-  if (!$('cm-name').value) $('cm-name').value = me.name || 'Orbit';
+  fillFrom();
+  $('cm-from').value = cm.from && me.boxes.some(b => b.user === cm.from) ? cm.from : 'hello';
+  if (!$('cm-name').value) $('cm-name').value = boxOfUser($('cm-from').value).name || me.name || 'Orbit';
   $('cm-error').textContent = $('cm-ok').textContent = '';
   if (!$('cm-body').value.trim()) cmSample(false);
   else cmDraw();
@@ -668,12 +963,12 @@ async function cmSend(test) {
   if (test && !me.to) throw new Error('先在管理面板 › 工具 › 郵件 存好你的信箱，才能寄給自己看看。');
   if (!test && !to.length) throw new Error(WHY.MAIL_NO_TO);
   if (!test && to.length > 20) throw new Error(WHY.MAIL_TOO_MANY);
-  if (!test && !confirm(`寄給 ${to.length} 個人？「${mailRender(f).subject}」，一人一封，寄出就收不回來。`)) return;
-  const r = await admin('box-new', { ...f, to: to.join(','), test });
+  if (!test && !(await ask({ title: `寄給 ${to.length} 個人？`, body: `「${mailRender(f).subject}」，一人一封${pending.compose.length ? `，附 ${pending.compose.length} 個檔案` : ''}。寄出就收不回來。`, ok: '寄出' }))) return;
+  const r = await admin('box-new', { ...f, to: to.join(','), test, files: outFiles('compose') });
   const ok = r.sent.length;
   $('cm-ok').textContent = ok ? (test ? `已寄到 ${me.to}，看看收件匣。` : `已寄出 ${ok} 封，每個人一個對話。`) : '';
   $('cm-error').textContent = r.failed.length ? `${r.failed.length} 封沒寄出：${r.failed.map(b => `${b.to}（${b.why}）`).join('、')}` : '';
-  if (ok && !test) loadList();
+  if (ok && !test) (pending.compose.splice(0), paintPending('compose'), loadList());
 }
 $('cm-try').onclick = () => busy($('cm-try'), () => cmSend(true).catch(e => ($('cm-error').textContent = e.message)));
 $('cm-send').onclick = () => busy($('cm-send'), () => cmSend(false).catch(e => ($('cm-error').textContent = e.message)));
@@ -681,9 +976,11 @@ $('cm-send').onclick = () => busy($('cm-send'), () => cmSend(false).catch(e => (
 // ---- Start ----
 $('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;
 $('refresh').innerHTML = ic('history');
+$('addrs').innerHTML = ic('mail');
 $('find-ic').innerHTML = ic('search');
 $('back').innerHTML = `<span style="display:block;transform:scaleX(-1)">${ic('chevron')}</span>`;
-$('t-more').textContent = '⋯';
+$('t-more').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+$('r-attach').innerHTML = ic('plus');
 $('compose-close').innerHTML = ic('x');
 $('refresh').onclick = () => busy($('refresh'), loadList).catch(e => toast(e.message));
 let qTimer = 0;

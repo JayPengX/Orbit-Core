@@ -1875,6 +1875,62 @@ export async function confirm(opts = {}) {
   return (await import('./orbit.mjs')).ask(opts);
 }
 
+// ---- Pictures, full screen (Jay 12-08: "I can't even close the attachment") ----
+// picViewer(pics, { start }) pics: [{ src } | { load: () => Promise<url> }, plus name].
+// A dark layer over everything, an open sheet too: the picture fitted, a ✕ always at the
+// top, and a tap beside the picture, Escape or a swipe down closes it as well. With more
+// than one, a swipe sideways (‹ › with a mouse, the arrow keys) steps through, "2 / 3" says
+// where. 下載 saves the one shown. Returns { el, close }.
+export function picViewer(pics, { start = 0 } = {}) {
+  if (!pics?.length) return null;
+  let i = Math.min(Math.max(0, start), pics.length - 1);
+  const img = h('img', { class: 'q-pics-img', alt: '' });
+  const count = h('span', { class: 'q-pics-count' });
+  const name = h('span', { class: 'q-pics-name' });
+  const save = h('a', { class: 'q-pics-save', text: kitW('下載', 'Save') });
+  const x = h('button', { type: 'button', class: 'q-pics-x', 'aria-label': kitW('關閉', 'Close'), text: '✕' });
+  const step = (cls, label, k) => h('button', { type: 'button', class: `q-pics-step ${cls}`, 'aria-label': label, html: icons.chevron, onclick: e => (e.stopPropagation(), go(k)) });
+  const stage = h('div', { class: 'q-pics-stage' }, [img]);
+  const many = pics.length > 1;
+  const d = h('dialog', { class: 'q-pics', 'aria-label': kitW('圖片', 'Picture') }, [h('div', { class: 'q-pics-top' }, [count, name, save, x]), stage, many ? step('prev', kitW('上一張', 'Previous'), -1) : null, many ? step('next', kitW('下一張', 'Next'), 1) : null]);
+  async function show() {
+    const p = pics[i];
+    count.textContent = many ? `${i + 1} / ${pics.length}` : '';
+    name.textContent = p.name || '';
+    d.classList.add('loading');
+    img.removeAttribute('src');
+    const src = p.src || (await Promise.resolve(p.load?.()).catch(() => ''));
+    if (pics[i] !== p) return;
+    d.classList.remove('loading');
+    save.hidden = !src;
+    if (!src) return void (name.textContent = kitW('這張讀不到', 'This one couldn’t load'));
+    img.src = src;
+    img.alt = p.name || '';
+    save.href = src;
+    save.download = p.name || 'picture';
+  }
+  const go = k => ((i = (i + k + pics.length) % pics.length), show());
+  const shut = () => d.open && d.close();
+  x.onclick = shut;
+  d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', e => (e.target === d || e.target === stage) && shut());
+  d.addEventListener('keydown', e => many && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && go(e.key === 'ArrowLeft' ? -1 : 1));
+  let t0 = null;
+  stage.addEventListener('touchstart', e => (t0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null), { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (!t0 || e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - t0.x;
+    const dy = e.changedTouches[0].clientY - t0.y;
+    t0 = null;
+    if (many && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    else if (dy > 80 && dy > Math.abs(dx)) shut();
+  });
+  document.body.append(d);
+  d.showModal();
+  show();
+  return { el: d, close: shut };
+}
+
 // An amount to stake: stakeInput({ value, presets: [100, 500…], onChange,
 // currency, decimals }). The number is typed or one preset tapped; .value
 // reads it. decimals (default 0: whole amounts) is the places a crypto or FX

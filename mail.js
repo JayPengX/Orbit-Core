@@ -13,10 +13,17 @@
 // Resend first; Cloudflare when Resend fails or its free amount is spent.
 //
 // The settings (the panel's 工具 › 郵件): D1 `orbit-config/mail`
-// { to, on, quiet, name } — the owner's address lives there, never in git.
+// { to, on, quiet, name, reply } — the owner's address lives there, never in git;
+// `reply`: how the mailbox's answers look by default { look, accent, sign } (inbox.js `box-prefs`);
+// `boxes`: the domain's addresses with a mailbox, made and named in the mailbox (Jay 12-08:
+// "not just gonna be about orbit but also about my personal domain emails"): [{ user, name, cat }],
+// `cat` the group its mail is sorted into ('orbit', 'personal' or one Jay names).
 
 import { keptRead, keptPut } from './kept-store.js';
 import { DOMAIN } from './kit/domain.mjs';
+import { replyLook } from './site/admin/mail-look.mjs';
+
+export { replyLook };
 
 export const MAIL_DOC = ['orbit-config', 'mail'];
 export const RESEND_DAY = 90;
@@ -38,19 +45,38 @@ export function addressesOf(raw) {
   return out;
 }
 
+// Addresses no mailbox may take: answered by code (privacy@), Orbit's own senders (their replies go to hello@).
+export const RESERVED = ['privacy', 'pass', 'alerts', 'postmaster', 'mailer-daemon'];
+export const DEFAULT_BOXES = [
+  { user: 'hello', name: 'Orbit', cat: 'orbit' },
+  { user: 'jay', name: 'Jay', cat: 'personal' }
+];
+export const BOXES_MAX = 30;
+export const userOk = u => /^[a-z0-9](?:[a-z0-9._-]{0,38}[a-z0-9])?$/.test(u) && !RESERVED.includes(u);
+// The address list as kept: valid, each once, hello@ always there (the apps' 聯絡 Orbit lands in it).
+export function boxesOf(list) {
+  const out = [];
+  for (const b of Array.isArray(list) ? list : DEFAULT_BOXES) {
+    const user = String(b?.user || '').trim().toLowerCase();
+    if (!userOk(user) || out.some(x => x.user === user)) continue;
+    out.push({ user, name: String(b?.name || '').trim().slice(0, 60), cat: String(b?.cat || 'personal').trim().slice(0, 20) || 'personal' });
+  }
+  if (!out.some(b => b.user === 'hello')) out.unshift({ ...DEFAULT_BOXES[0] });
+  return out.slice(0, BOXES_MAX);
+}
 export async function mailSettings(env, deps) {
   const doc = await deps.fsGet(env, ...MAIL_DOC).catch(() => null);
   let s = {};
   try {
     if (doc?.exists) s = JSON.parse(doc.payload);
   } catch {}
-  return { to: isAddress(s.to) ? s.to : '', on: s.on !== false, quiet: s.quiet !== false, name: String(s.name || 'Orbit').slice(0, 60) };
+  return { to: isAddress(s.to) ? s.to : '', on: s.on !== false, quiet: s.quiet !== false, name: String(s.name || 'Orbit').slice(0, 60), reply: replyLook(s.reply), boxes: boxesOf(s.boxes) };
 }
 export async function setMailSettings(env, deps, body) {
   const now = await mailSettings(env, deps);
   const to = body.to === undefined ? now.to : String(body.to || '').trim().toLowerCase();
   if (to && !isAddress(to)) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
-  const next = { to, on: body.on === undefined ? now.on : !!body.on, quiet: body.quiet === undefined ? now.quiet : !!body.quiet, name: body.name === undefined ? now.name : String(body.name || 'Orbit').trim().slice(0, 60) || 'Orbit', at: deps.now() };
+  const next = { to, on: body.on === undefined ? now.on : !!body.on, quiet: body.quiet === undefined ? now.quiet : !!body.quiet, name: body.name === undefined ? now.name : String(body.name || 'Orbit').trim().slice(0, 60) || 'Orbit', reply: body.reply === undefined ? now.reply : replyLook(body.reply), boxes: body.boxes === undefined ? now.boxes : boxesOf(body.boxes), at: deps.now() };
   await deps.fsWrite(env, ...MAIL_DOC, JSON.stringify(next));
   return next;
 }
@@ -116,8 +142,10 @@ export async function sendMail(env, { to, subject, html, text, from = {}, replyT
         why = `Resend：${String(e?.message || e).slice(0, 160)}`;
       }
   }
-  // Then Cloudflare's own: only to the account's verified Email Routing addresses.
-  if (env.MAIL?.send) {
+  // Then Cloudflare's own: only to the account's verified Email Routing addresses, and never
+  // a mail with files (it sends none: the mail would arrive without them, as if they went).
+  if (attachments.length) why ||= '沒有 Resend 金鑰：附件只能經 Resend 寄';
+  else if (env.MAIL?.send) {
     try {
       const r = await env.MAIL.send({ to, from: sender, subject, html, text, ...(replyTo ? { replyTo } : {}) });
       await logSent(env, { at: now, to, subject, via: 'cloudflare', kind }).catch(() => {});
