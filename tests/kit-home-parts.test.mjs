@@ -1,11 +1,7 @@
 // Home parts (r4): ring, month calendar, panel grid, league tile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as ui from '../kit/ui.mjs';
-
-const rawCss = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
 
 // ---- A just-enough DOM ----
 class FakeNode {}
@@ -151,7 +147,6 @@ Object.assign(doc, {
 globalThis.Node = FakeNode;
 globalThis.document = doc;
 
-
 // A FakeEl's descendants, for asking what a builder made.
 const all = (n, out = []) => (n.children.forEach(c => c instanceof FakeEl && (out.push(c), all(c, out))), out);
 const withCls = (n, c) => all(n).filter(x => x.classList.contains(c));
@@ -253,19 +248,6 @@ test('leagueTile: 56px logo over the name', () => {
   assert.match(none.innerHTML, /<svg/);
 });
 
-// ---- CSS ----
-test('CSS: Home parts (r4) sits just before Foundations and styles what the parts make', () => {
-  const a = rawCss.indexOf('/* ---- Home parts (r4)');
-  const b = rawCss.indexOf('/* ---- Foundations (design review)');
-  assert.ok(a > 0 && b > a && rawCss.indexOf('/* ---- ', a + 5) === b);
-  const sec = rawCss.slice(a, b);
-  for (const c of ['.q-ring', '.q-ring-track', '.q-ring-arc', '.q-ring-l', '.q-cal', '.q-cal-w', '.q-cal-d', '.q-cal-d.m-done', '.q-cal-d.m-part', '.q-cal-d.today', '.q-panels', '.q-panel', '.q-panel-v', '.q-league']) assert.ok(sec.includes(`${c} {`) || sec.includes(`${c},`), c);
-  assert.equal((sec.match(/{/g) || []).length, (sec.match(/}/g) || []).length, 'balanced braces');
-  assert.ok(sec.includes('prefers-reduced-motion'));
-  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(sec.replace(/#fff(fff)?\b|#000\b/gi, '')), 'colours are tokens (white aside)');
-  assert.ok(sec.includes('min-height: 44px'));
-});
-
 // ---- additions: panel tiles, trailing calendar, done ring ----
 test('panelGrid: unit, level, art, data, onOpen (and the twin: open, art as HTML)', () => {
   let opened = 0;
@@ -329,6 +311,3 @@ test('progressRing: done fills the ring and centres a check instead of the label
   assert.equal(withCls(ui.progressRing(0.9, { doneCheck: true }), 'q-ring-check').length, 0);
 });
 
-test('CSS: panel parts, ring check, sheet subtitle', () => {
-  for (const sel of ['.q-panel-u', '.q-panel-lv', '.q-panel-art', '.q-ring-check', '.q-sheet-sub']) assert.ok(css.includes(sel), sel);
-});

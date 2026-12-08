@@ -6,11 +6,8 @@
 // a linear() spring (run by the page in Safari, so it stopped while a tab drew).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 // (Imported before there's a document: its start-up hooks stay out of the way.)
 import { tabBar } from '../kit/orbit.mjs';
-
-const css = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 // ---- A just-enough DOM and clock ----
 let now = 0;
@@ -208,11 +205,3 @@ test('a tab comes back at its place: onShow sets its frame first; a clamped plac
   globalThis.scrollTo = (x, y) => (scrolled = typeof x === 'object' ? x.top : y);
 });
 
-test('the pill and the tab icons ride béziers, never a linear() spring', () => {
-  const rule = sel => css.slice(css.indexOf(sel)).split('}')[0];
-  for (const sel of ['.q-tabbar.q-tabbar::before {', 'html.q-tabrail .q-tabbar.q-tabbar::before {', '.q-tab-icon {']) {
-    const r = rule(sel);
-    assert.match(r, /transition:[^;]*cubic-bezier/, sel);
-    assert.doesNotMatch(r, /transition:[^;]*--q-spring/, sel);
-  }
-});

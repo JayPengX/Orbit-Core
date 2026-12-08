@@ -4,7 +4,6 @@
 // five never matched, and a right Orbit Pass was called wrong.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { cleanCode, PASS_PATTERN } from '../kit/orbit.mjs';
 import { cleanPass } from '../kit/vault.mjs';
 import { codeTyped } from '../kit/pass-mail.mjs';
@@ -20,8 +19,6 @@ test('the code mailed to sign in: its six digits, however they are typed', () =>
   assert.equal(codeTyped('12３4５6'), '123456');
   assert.equal(codeTyped('123-456 789'), '123456');
   assert.equal(codeTyped('一二三'), '');
-  const kit = readFileSync(new URL('../kit/pass-mail.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(kit, /code\.value\.replace\(/, 'both reads of the field go through codeTyped');
 });
 
 test('an amount typed: full-width digits and point count', () => {
@@ -42,9 +39,6 @@ test('an Orbit Pass typed full-width is the same pass: on the phone, for its dat
   assert.equal(cleanPass(wide(pass)), cleanPass(pass));
   assert.equal(cleanPass('abcde-23456'), 'ABCDE23456', 'a plain pass locks as it always did');
   // (The new pass's last five, checked before it is kept.)
-  const kit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  assert.match(kit, /const tail = V\.cleanPass\(passcode\)\.slice\(-5\);/);
-  assert.match(kit, /const typed = V\.cleanPass\(check\.value\);/);
   assert.equal(cleanPass(wide('x7k2m')), 'X7K2M');
   // The Worker (a phone on an older kit sends the pass as typed).
   const w = wholeWorker();

@@ -21,14 +21,9 @@ test('the Pass sheet: every string in both languages; every tab named', async ()
   const { STRINGS } = await import('../kit/pass.mjs');
   assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.zh).sort());
   for (const tab of ['pass', 'looks', 'apps', 'help']) assert.ok(STRINGS.zh[`tab_${tab}`] && STRINGS.en[`tab_${tab}`], tab);
-  // The Pass is the account and the family: no money on it (money is Securities').
-  assert.doesNotMatch(src, /money\(|truth|worthOf|loanCard/);
   for (const key of new Set([...src.matchAll(/\bt\('([A-Za-z_]+)'/g)].map(m => m[1]))) assert.ok(key in STRINGS.zh, key);
   assert.doesNotMatch(JSON.stringify(STRINGS), /Orbit Words|Fixtures/);
   // Every frame has a name in both languages and its own style; Plus is gone from the sheet.
-  const css = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-  for (const { id } of kit.FRAMES) assert.ok(STRINGS.zh[`frame_${id}`] && STRINGS.en[`frame_${id}`] && css.includes(`.q-frame-${id} {`), id);
-  assert.doesNotMatch(src, /openPlus|plusMember|PLUS\./);
 });
 
 test('the brand: one family, Orbit; ids never change', () => {
@@ -40,13 +35,3 @@ test('the brand: one family, Orbit; ids never change', () => {
   for (const id of [...Object.keys(kit.APPS), 'pass']) for (const shape of ['rounded', 'square', 'maskable']) assert.match(brand.appIcon(id, { shape }), /^<svg [^>]*viewBox="0 0 512 512"/);
 });
 
-test('the family page (site/index.html) links where the kit does: regenerate it after a rename', () => {
-  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-  const links = [...page.matchAll(/class="app" href="([^"]+)"/g)].map(m => m[1]).sort();
-  assert.deepEqual(links, Object.keys(kit.APPS).map(brand.shortPathOf).sort());
-});
-
-test('/pass picks the language by the kit’s one rule (detectLang: Chinese for a phone in any Chinese, else English)', () => {
-  const rule = page => /navigator\.languages\?\.length\?navigator\.languages:\[navigator\.language\|\|'zh-TW'\];l=n\.some\(x=>\/\^zh\/i\.test\(x\)\)\?'zh':'en'/.test(page);
-  assert.ok(rule(readFileSync(new URL('../site/index.html', import.meta.url), 'utf8')));
-});

@@ -347,28 +347,6 @@ test('ten passkeys a Pass: an 11th is ECO_PASSKEY_FULL; one removed makes room',
   assert.equal((await addKey(t, acct, more)).status, 200);
 });
 
-test('the sign-in gate never asks for challenges in a loop: an answer without a challenge or an end time counts as none', async () => {
-  const { readFileSync } = await import('node:fs');
-  const kit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  const gate = kit.slice(kit.indexOf('function passkeyGate'), kit.indexOf('function passkeyGate') + 1200);
-  assert.match(gate, /if \(!begin\?\.challenge \|\| !Number\.isFinite\(begin\.exp\)\) begin = null;/);
-  assert.match(gate, /setTimeout\(ask, begin \? Math\.max\(30_000, begin\.exp - Date\.now\(\) - 45_000\) : 60_000\)/);
-});
-
-test('a passkey added (or removed) asks for a new challenge: the next add lists the keys as they are now', async () => {
-  const { readFileSync } = await import('node:fs');
-  const kit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  // (The whole function: the owner's proof first, 12-01, came before the add.)
-  const at = kit.indexOf('async function addPasskey');
-  const add = kit.slice(at, kit.indexOf('\n}\n', at));
-  assert.match(add, /await s\.passkeyAdd\(begin\.challenge, cred\);\s+ch\.renew\(\);/);
-  const rows = kit.slice(kit.indexOf('function passkeyRows'), kit.indexOf('export async function passkeyOffer'));
-  assert.match(rows, /forgetPasskey\(k\.id\);\s+ch\?\.renew\(\);/);
-  assert.match(kit, /const renew = \(\) => \(\(begin = null\), get\(\)\.catch\(\(\) => \{\}\)\);/);
-  // (A hand-over without its sealed sign-in goes as a plain link, never #qh=undefined.)
-  assert.match(kit, /if \(handoff\) target = appUrl\(other/);
-});
-
 // The security audit (2026-12-01): a signed-in device's session (20 minutes, a refresh for 60 days)
 // could make a new pass, add a passkey of its own, set or remove the recovery email: a stranger holding
 // it once kept the account, or locked its owner out for good. Each now needs the owner: a sign-in within

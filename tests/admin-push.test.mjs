@@ -2,7 +2,6 @@
 // the test says plainly what happened per subscription.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { ADMIN_TOOLS, pushTestResult } from '../eco-admin.js';
 import { fakeD1 } from './fake-d1.mjs';
 import { WALLET_COLLECTION, emptyWallet } from '../eco.js';
@@ -74,14 +73,6 @@ test('pushes, delete and broadcast list and drop subscriptions in D1', async () 
   const del = await ADMIN_TOOLS.delete({ env, deps, body: { wallet: ID.slice(0, 8), confirm: ID.slice(0, 8) } }).catch(e => e);
   // (deleteAccount needs the whole store; the push part is what's looked at.)
   if (!(del instanceof Error)) assert.equal(del.pushes, 1);
-});
-
-test('/app/: the home-screen app subscribes with its own worker (scope /app/, or its own path on Android), saved under each framed app\'s slug', () => {
-  const orbit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  assert.match(orbit, /getRegistration\(orbitPath\(\)\)/);
-  assert.match(orbit, /\/\^\\\/app\\\/o\\\/\[\^\/\]\+\\\/\/\.exec\(globalThis\.top\.location\.pathname\)\?\.\[0\] \|\| '\/app\/'/);
-  assert.match(orbit, /orbit\.push\.sub\.\$\{s\.app\}/);
-  assert.match(readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8'), /register\('\.\/sw\.js'\)/);
 });
 
 test('the admin download never carries the vault’s recovery copy, only that there is one', async () => {

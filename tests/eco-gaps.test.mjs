@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { handleEcoRequest, paydayEntries, poolBalance, PAY, WALLET_COLLECTION, ECO_APPS, SHARE_MS, OVERDRAFT_RATE, taipeiMonth } from '../eco.js';
+import { handleEcoRequest, paydayEntries, PAY, WALLET_COLLECTION, ECO_APPS, SHARE_MS, OVERDRAFT_RATE, taipeiMonth } from '../eco.js';
 import { SESSION_MS, REFRESH_MS } from '../orbit-token.js';
 import { ADMIN_SESSION_MS } from '../eco-admin.js';
 import { newPass as viaMail } from './new-pass.mjs';

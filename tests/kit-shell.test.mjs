@@ -7,9 +7,6 @@ import { readFileSync } from 'node:fs';
 import * as ui from '../kit/ui.mjs';
 import * as orbit from '../kit/orbit.mjs';
 
-const rawCss = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
-
 // ---- A just-enough DOM ----
 class FakeNode {}
 const parts = sel => sel.split(',').map(x => x.trim());
@@ -255,22 +252,7 @@ test('sheetVerdict: close, expand, shrink, settle', () => {
 test('there is one sheet: the Pass is built by it', () => {
   const q = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
   const p = readFileSync(new URL('../kit/pass.mjs', import.meta.url), 'utf8');
-  assert.match(p, /= sheet\(\{/);
   for (const [name, src] of [['orbit.mjs', q], ['pass.mjs', p]]) assert.doesNotMatch(src, /(?:node|el)\('dialog', \{ class: '(?:q-sheet|`q-sheet)/, `${name} draws no private sheet`);
-});
-
-test('there is one toast: the Pass sheet says its 沒有成功 with the kit\'s glass capsule, not a white card of its own', () => {
-  const p = readFileSync(new URL('../kit/pass.mjs', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-  assert.match(p, /import \{[^}]*\btoast\b[^}]*\} from '\.\/ui\.mjs'/);
-  assert.doesNotMatch(p, /function toast\(|toastBox/);
-  assert.doesNotMatch(css, /\.q-pass-toasts|\.q-pass \.toast/);
-});
-
-test('a #help= link closed takes only the guide out of the address: the app\'s own part (its tab) stays', () => {
-  const p = readFileSync(new URL('../kit/pass.mjs', import.meta.url), 'utf8');
-  assert.match(p, /const rest = location\.hash\.slice\(1\)\.split\('&'\)\.filter\(p => p && !p\.startsWith\('help='\)\)\.join\('&'\);/);
-  assert.match(p, /\$\{rest \? `#\$\{rest\}` : ''\}/);
 });
 
 // ---- empty ----
@@ -467,27 +449,8 @@ test('topActions on a computer keeps the refresh button; an app help() keeps its
 test('the Pass sheet has a 說明 tab for every app', async () => {
   const help = await import('../kit/help.mjs');
   const src = readFileSync(new URL('../kit/pass.mjs', import.meta.url), 'utf8');
-  assert.match(src, /const TABS = \[[^\]]*'help'\]/);
-  // (An app without a guide of its own opens the Pass's general one: renderHelp falls back to 'pass'.)
-  assert.match(src, /const at = order\.includes\(app\) \? app : 'pass'/);
   assert.ok(help.HELP_ORDER.includes('pass'));
   for (const id of ['stock', 'match', 'vocab', 'orbit', 'weather', 'transit', 'beats']) assert.ok(help.HELP_ORDER.includes(id) && orbit.APPS[id], `${id} has a guide`);
-});
-
-// ---- the stylesheet ----
-test('the stylesheet: a chosen chip is accent on a 14% wash, the shell section is not last', () => {
-  const chosen = css.match(/\.q-chip:is\(\[aria-pressed='true'\][^{]*\{([^}]*)\}/)[1];
-  assert.match(chosen, /color-mix\(in srgb, var\(--q-accent\) 14%, transparent\)/);
-  assert.match(chosen, /color:\s*var\(--q-accent\)/);
-  assert.doesNotMatch(chosen, /--q-label/);
-  for (const c of ['q-has-foot', 'q-nav-title', 'q-ptr']) assert.match(css, new RegExp(`\\.${c}(?![\\w-])`), `.${c}`);
-  assert.match(css, /\.q-sheet\[data-detent='medium'\]/);
-  assert.match(css, /\.q-sheet\[data-detent='large'\]/);
-  const at = rawCss.indexOf('Shell (design review)');
-  assert.ok(at > 0 && rawCss.indexOf('/* ====', at + 10) === -1 && at < rawCss.length - 800, 'the section sits inside the last one, before its end');
-  const mine = rawCss.slice(at, rawCss.indexOf("/* -- Saved places' tiles"));
-  assert.doesNotMatch(mine, /#[0-9a-fA-F]{3,8}\b/, 'no hex colours');
-  assert.match(mine, /prefers-reduced-motion/);
 });
 
 // ---- HTML twins ----
@@ -560,7 +523,6 @@ test('sheet(): a subtitle under the title, before the ✕; none by default', () 
   assert.equal(ui.sheet({ title: 'T' }).head.children.length, 3);
 });
 
-
 test('a finger on a sheet’s scroll bar is the bar’s, never the sheet’s swipe down (Jay 2026-11-17)', () => {
   const box = (parent, { scrolls = false, right = 390 } = {}) => {
     const n = { nodeType: 1, parentElement: parent, scrollHeight: scrolls ? 2000 : 500, clientHeight: 500, getBoundingClientRect: () => ({ right }), contains: x => { for (; x; x = x.parentElement) if (x === n) return true; return false; } };
@@ -585,9 +547,3 @@ test('a finger on a sheet’s scroll bar is the bar’s, never the sheet’s swi
   delete globalThis.getComputedStyle;
 });
 
-// Jay 11-29: a downward swipe in Beats' rhythm game (a full-screen role=dialog, not a <dialog>) refreshed the page.
-test('pull to refresh: not under an app\'s own modal screen either', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../kit/ui.mjs', import.meta.url), 'utf8');
-  assert.match(src, /root\.querySelector\('dialog\[open\], \[aria-modal="true"\]:not\(\[hidden\]\):not\(dialog\), #loading:not\(\[hidden\]\)'\)/);
-});

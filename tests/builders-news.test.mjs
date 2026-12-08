@@ -504,7 +504,6 @@ test('運動 keeps more past the cap, a national team\'s game abroad counted as 
   assert.ok(out.some(s => s.topics[0] === 'world'));
 });
 
-
 test('a Taiwan sports story joins only a game abroad: Taiwan’s game with South Korea isn’t Korea’s news (Jay 11-13)', () => {
   const items = [
     item('ap', 'Stephen Curry injury: Warriors star to miss at least two weeks with oblique tear', NOW - 6 * H),

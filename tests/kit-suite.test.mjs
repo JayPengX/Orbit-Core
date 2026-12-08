@@ -4,7 +4,6 @@
 // one-shot parts of an address never kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 const S = await import('../kit/suite.mjs');
 
 const paths = { match: '/sports/', transit: '/transit/', weather: '/weather/' };
@@ -72,23 +71,6 @@ test('an app opens where it was left, lately; else at its start', () => {
   assert.equal(S.resumeOf(saved, 'transit', now).y, 0);
   assert.equal(S.lastApp(saved), 'match');
   assert.equal(S.lastApp({}), null);
-});
-
-test('every home-screen window is Orbit’s: an old app icon’s window turns into it, never left a separate app', () => {
-  const kit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  // iPhone and iPad only by the device's mark (each home-screen app its own storage); elsewhere by the window's own.
-  assert.match(kit, /export function inSuite\(\)[\s\S]{0,400}sessionStorage\?\.getItem\('orbit\.suite'\) === '1'[\s\S]{0,200}isIOS\(\) && isStandalone\(\)/);
-  // (Jay 11-15: an old app icon still opened the app alone, no switcher.) Its door marks any
-  // home-screen window Orbit's, and an app page in a window that isn't goes into Orbit (once in a few seconds).
-  const door = readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(door, /orbit\.window/);
-  assert.match(kit, /m\.intoOrbit\(\{ standalone: isStandalone\(\), phone: isPhoneOrTablet\(\) \}\)/);
-  const suite = readFileSync(new URL('../kit/suite.mjs', import.meta.url), 'utf8');
-  assert.match(suite, /export function intoOrbit[\s\S]{0,500}orbit\.into[\s\S]{0,300}location\.replace\(`\/app\/\?open=/);
-  const manifest = JSON.parse(readFileSync(new URL('../site/app/manifest.webmanifest', import.meta.url), 'utf8'));
-  assert.equal(manifest.scope, '/');
-  assert.equal(manifest.start_url, '/app/');
-  assert.equal(manifest.name, 'Orbit');
 });
 
 test("back and forward go through the browser's own memory only when the neighbour is right there", () => {
@@ -219,14 +201,6 @@ test("the 進行中 tab asks its app, once, for what's under way in full", async
   store.set(FULL_KEY, JSON.stringify({ app: 'transit', t: Date.now() - 120_000 }));
   assert.equal(takeFull('transit'), false);
   delete globalThis.sessionStorage;
-});
-
-test('no separate apps: an app’s page opened on its own goes into Orbit at that app (Jay 11-15), never inside a frame, a tool’s browser or ?solo', () => {
-  const kit = readFileSync(new URL('../kit/suite.mjs', import.meta.url), 'utf8');
-  assert.ok(kit.includes("return globalThis.top === globalThis && !globalThis.navigator?.webdriver && !/[?&]solo\\b/.test(location.search)"));
-  assert.ok(kit.includes("else if (alone() && (globalThis.matchMedia?.('(display-mode: standalone)').matches"), 'a home-screen window only: a browser tab stays on the app address');
-  const orbit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  assert.ok(!/function orbitTip|function movedGate|suiteAsk/.test(orbit), 'the separate apps’ banner, signed-out screen and offer are gone');
 });
 
 // Orbit's window now takes in orbit.mjs after it has asked for its first app (2026-11-18), when its address

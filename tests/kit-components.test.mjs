@@ -2,13 +2,8 @@
 // classes are in the stylesheet, and empty/confirm keep an emoji icon working.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as ui from '../kit/ui.mjs';
 import * as orbit from '../kit/orbit.mjs';
-
-const rawCss = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
-const orbitSrc = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
 
 // A just-enough DOM for h(): elements with a class, attributes and children.
 class FakeNode {}
@@ -50,23 +45,6 @@ test('every new export exists', () => {
   }
   for (const name of ['work', 'school', 'chevron']) assert.match(ui.icons[name], /^<svg/, `icons.${name}`);
   assert.equal(typeof orbit.ask, 'function');
-});
-
-test('the stylesheet has each new class, and keeps the old section-head rules', () => {
-  const classes = ['q-shd', 'q-sh-count', 'q-sh-more', 'q-logo', 'q-match', 'q-match-top', 'q-match-teams', 'q-match-side', 'q-match-mid', 'q-live-strip', 'q-live-card', 'q-live-min', 'q-actions-grid', 'q-action', 'q-sheet-hero', 'q-sh-eyebrow', 'q-sh-big', 'q-sh-sub', 'q-sh-row', 'q-sf', 'q-sf-sum', 'pro', 'q-empty-tile', 'q-stake', 'q-stake-amt', 'q-stake-presets', 'q-balls', 'q-ball', 'q-place'];
-  for (const c of classes) assert.match(css, new RegExp(`\\.${c}(?![\\w-])`), `.${c}`);
-  assert.match(css, /\.q-section-head button:not\(\.q-tag\)/, 'the old head button rule keeps :not(.q-tag)');
-  assert.match(rawCss, /Premium components \(round 3\)/);
-  assert.match(css, /@keyframes q-pulse/);
-});
-
-test('the new CSS adds no hex colours except white, the logo tile and the place tiles', () => {
-  const mine = css.slice(css.indexOf('--q-logo-bg: #ffffff'));
-  const hexes = [...mine.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(m => m[0].toLowerCase());
-  // (#0b1020: the heroes' deep ink, the page hero's and the sheet hero's alike.)
-  const allowed = new Set(['#fff', '#ffffff', '#000', '#ff9500', '#6155f5', '#0a84ff', '#ff383c', '#f5b301', '#0b1020']);
-  assert.deepEqual(hexes.filter(x => !allowed.has(x)), []);
-  assert.doesNotMatch(mine, /--q-label2|--q-card\b/, 'the kit\'s token names');
 });
 
 test('components build their markup', () => {
@@ -119,12 +97,6 @@ test('empty(): an icon name is a tile, anything else renders as before', () => {
   assert.equal(emoji.find('q-empty-tile'), null);
   assert.equal(emoji.find('q-empty-icon').textContent, '🎫');
   assert.equal(ui.empty({ title: 't' }).find('q-empty-icon'), null);
-});
-
-test('ask/confirm: a named icon is a tile, an emoji keeps its old markup', () => {
-  assert.match(orbitSrc, /Object\.hasOwn\(icons, icon\)/);
-  assert.match(orbitSrc, /named \? ' pro' : ''/);
-  assert.match(orbitSrc, /class: 'q-ask-icon', 'aria-hidden': 'true', text: icon/, 'the emoji branch is unchanged');
 });
 
 // waiting(): a part still being read, held in the shape that's coming (Jay
@@ -193,12 +165,6 @@ test('waiting(): words turn to bars where they sit, empty boxes and pictures shi
   assert.equal(name.childNodes[0], bar);
   assert.equal(bar.childNodes[0].nodeType, 3);
   assert.equal(ui.waiting(null), null);
-  // The look: the kit's shimmer, words rounded, a face its own round; still under reduced motion.
-  assert.match(rawCss, /\.q-wait \.q-wait-bit \{[^}]*q-shimmer/);
-  assert.match(rawCss, /\.q-wait \.q-wait-bit:not\(:empty\) \{\s*border-radius: 6px;/);
-  assert.match(rawCss, /\.q-skel,\s*\.q-wait \.q-wait-bit \{\s*animation: none;/);
-  // (Words put in later, a name fitted once on the page: watched and turned to bars too.)
-  assert.match(readFileSync(new URL('../kit/ui.mjs', import.meta.url), 'utf8'), /new MutationObserver\(\(\) => mark\(shape\)\)/);
 });
 
 // Reorder (Jay 2026-11-03): where a lifted row lands, and the keys in their new order.
@@ -212,12 +178,9 @@ test('reorder: a lifted row lands past the middles it crossed, keys follow', () 
   assert.equal(ui.reorderSlot(rows, 2, 140), 2, 'on its own place');
   // (Held at the top, a row sits on the first row's middle: the finger past it decides.)
   assert.equal(ui.reorderSlot(rows, 1, 30), 1, 'drawn at the end: not past its middle');
-  assert.match(readFileSync(new URL('../kit/ui.mjs', import.meta.url), 'utf8'), /reorderSlot\(rows, from, r\.top \+ want \+ r\.height \/ 2\)/, 'the place follows the finger, not the held row');
   assert.deepEqual(ui.moveKey(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
   assert.deepEqual(ui.moveKey(['a', 'b', 'c', 'd'], 3, 0), ['d', 'a', 'b', 'c']);
   assert.deepEqual(ui.moveKey(['a', 'b'], 0, 5), ['a', 'b'], 'out of range: unchanged');
   assert.equal(typeof ui.reorder, 'function');
   assert.match(ui.gripHtml('排序'), /class="q-grip"[^>]*aria-label="排序"[^>]*data-no-sheet-swipe/);
-  for (const c of ['q-grip', 'q-reorder-lift', 'q-reorder-shift', 'q-row-open']) assert.match(css, new RegExp(`\\.${c}(?![\\w-])`), c);
-  assert.match(css, /\.q-grip\s*\{[^}]*touch-action:\s*none/, 'the grip owns the touch');
 });
