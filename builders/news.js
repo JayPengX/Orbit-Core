@@ -1552,7 +1552,7 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
     const clipSized = wholeOf === vecOf ? sized : sized.map(x => (vs => (c => ({ ...x, vs, c, cn: norm(c) }))(sumOf(vs)))(x.r.items.map(wholeOf)));
     const clipsOf = matchClips(clipVids, clipSized, wholeOf, lang);
     // (The world's stories: Taiwan's outlets' on each, from Taiwan's front.)
-    const twOn = region === 'intl' ? taiwanOn(out.tw, sized, vecOf) : new Map();
+    const { on: twOn, same: twSame } = region === 'intl' ? taiwanOn(out.tw, sized, vecOf) : { on: new Map(), same: new Map() };
     for (const { r, vs, c, cn } of sized) {
       const s = storyOf(r.items.map((it, i) => ({ ...it, near: cosine(vs[i], norm(vs[i]), c, cn) })), region, now, { pages, same, vids: clipsOf.get(r) || [] });
       r.first = s.first;
@@ -1565,6 +1565,9 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
         s.tw = twPart(twOn.get(r));
         // (Taiwan's story says which world story it's on: 國際媒體怎麼報.)
         for (const t of twOn.get(r)) t.world = s.id;
+        // (One event: the phone shows the two as one story, News lib/stories.mjs cleanPage.)
+        const t = twSame.get(r);
+        if (t) (t.same = s.id), (s.same = t.id);
       }
       (now - s.at <= NOW_MS ? out[region] : out.past[region]).push(s);
     }
@@ -1664,6 +1667,8 @@ export function frontOf(stories, top) {
 // (news-words.js), weighed as the world's: near enough (TW_NEAR), a name
 // and two more words shared (or a name and one, nearer), within a day of it. → Map(world rec → [Taiwan's stories]).
 export const TW_NEAR = 0.4;
+// (A Taiwan story is a world story's own event this near: taiwanOn's `same`.)
+export const TW_ONE = 0.45;
 const NAME_KEYS = new Set(Object.values(NAMES).flatMap(v => piecesOf(v, 'en')));
 function taiwanOn(twStories, sized, vecOf) {
   const index = new Map();
@@ -1692,9 +1697,35 @@ function taiwanOn(twStories, sized, vecOf) {
       const sim = cosine(v, vn, z.c, z.cn);
       if (sim > bestSim && (keys.length >= 3 || sim >= TW_NEAR + 0.15)) (bestSim = sim), (best = z);
     }
-    if (best && bestSim >= TW_NEAR) (out.get(best.r) || out.set(best.r, []).get(best.r)).push(s);
+    if (best && bestSim >= TW_NEAR) (out.get(best.r) || out.set(best.r, []).get(best.r)).push({ s, v, vn, sim: bestSim });
   }
-  return out;
+  // One event, one story (Jay 12-08: Nvidia's lawyer's testimony a Taiwan story and a world story,
+  // each its own page): of the Taiwan stories on a world story, the one that is its event is `same`,
+  // shown as one story with it. Near enough (TW_ONE), and near by what's that event's own, not the
+  // names a run of stories share (Nvidia, 黃仁勳: the lawsuit, the export review and Russia's parts
+  // are each their own): that near too, or, of a run, half that and twice the next one's (the world's
+  // one story of the run told in its words: the lawyer's testimony, 0.30 by its own to the next's 0.14).
+  // None where none is.
+  const same = new Map();
+  for (const [r, list] of out) {
+    const z = sized.find(x => x.r === r);
+    const share = list.length >= 3 ? list.length / 2 : list.length;
+    const count = new Map();
+    for (const { v } of list) for (const k of v.keys()) count.set(k, (count.get(k) || 0) + 1);
+    const saga = list.length > 1 ? new Set([...count].filter(([, n]) => n >= share).map(([k]) => k)) : new Set();
+    const own = m => new Map([...m].filter(([k]) => !saga.has(k)));
+    const c = own(z.c);
+    const ranked = list
+      .map(x => {
+        const v = own(x.v);
+        return { x, sim: !saga.size ? x.sim : v.size && c.size ? cosine(v, norm(v), c, norm(c)) : 0 };
+      })
+      .sort((a, b) => b.sim - a.sim);
+    const [first, next] = ranked;
+    if (first.x.sim >= TW_ONE && (first.sim >= TW_ONE || (saga.size && first.sim >= TW_ONE / 2 && first.sim >= 2 * (next?.sim || 0)))) same.set(r, first.x.s);
+    out.set(r, list.map(x => x.s));
+  }
+  return { on: out, same };
 }
 // What a world story shows of Taiwan's: how many outlets, each side's count,
 // their headlines (three an outlet, newest first).
