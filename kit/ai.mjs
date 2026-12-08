@@ -111,20 +111,23 @@ export const aiThinking = (text = W('想一下…', 'Thinking…')) => h('div', 
 // The box to type or dictate into (the keyboard's own mic dictates): grows
 // with what's written, Enter or the arrow sends (Shift+Enter: a new line).
 // `code`: the app's own code answers first (AI only for what it can't), so the
-// bar stays open with no Orbit AI on the account.
-export function aiBar({ placeholder = '', onSend = () => {}, value = '', label = placeholder, max = 400, code = false } = {}) {
+// bar stays open with no Orbit AI on the account. Not an AI bar at all (聯絡 Orbit's
+// reply): `lead` takes the mark's place (null: nothing), `ready()` lets it send with
+// no words (a screenshot alone), `refresh()` after that changes.
+export function aiBar({ placeholder = '', onSend = () => {}, value = '', label = placeholder, max = 400, code = false, lead, ready = () => false } = {}) {
   const input = h('textarea', { rows: '1', placeholder, 'aria-label': label, maxlength: String(max), enterkeyhint: 'send', autocomplete: 'off' });
   input.value = value;
   const send = h('button', { type: 'button', class: 'q-ai-send', 'aria-label': W('送出', 'Send'), html: icons.send });
+  const can = () => !!input.value.trim() || !!ready();
   const fit = () => {
     // (Empty: the CSS's one line, so a long hint never grows the bar.)
     input.style.height = '';
     if (input.value) input.style.height = `${Math.min(input.scrollHeight, 132)}px`;
-    send.disabled = !input.value.trim();
+    send.disabled = !can();
   };
   const go = () => {
     const t = input.value.trim();
-    if (!t || box.classList.contains('busy')) return;
+    if (!can() || box.classList.contains('busy')) return;
     onSend(t);
   };
   input.addEventListener('input', fit);
@@ -136,11 +139,12 @@ export function aiBar({ placeholder = '', onSend = () => {}, value = '', label =
   });
   send.addEventListener('click', go);
   // (data-ai-tap: shown locked with no Orbit AI on this account, a tap says why: orbit.mjs aiLock.)
-  const box = h('div', { class: 'q-ai-bar', ...(code ? {} : { 'data-ai-tap': '' }) }, [mark(), input, send]);
-  send.disabled = !input.value.trim();
+  const box = h('div', { class: 'q-ai-bar', ...(code ? {} : { 'data-ai-tap': '' }) }, [lead === undefined ? mark() : lead, input, send]);
+  send.disabled = !can();
   requestAnimationFrame(fit);
   return Object.assign(box, {
     input,
+    refresh: fit,
     clear: () => ((input.value = ''), fit()),
     busy: on => (box.classList.toggle('busy', !!on), (input.readOnly = !!on))
   });

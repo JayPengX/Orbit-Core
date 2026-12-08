@@ -3912,181 +3912,424 @@ dialog.q-moved::backdrop {
 }
 
 /* ---- 聯絡 Orbit (contact.mjs): a message to Jay, screenshots, and the conversations so far ---- */
-.q-contact-lede {
-  margin: 0 0 var(--q-s-3);
-  color: var(--q-label-2);
-  font-size: 15px;
-  line-height: 1.5;
+.q-contact-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 2px 0 var(--q-s-4);
+  padding: 14px 16px;
+  border-radius: var(--q-radius);
+  background: radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--q-accent) 22%, transparent), transparent 70%), var(--q-fill-4);
 }
-.q-contact .q-seg {
+.q-contact-hero-av {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.q-contact-hero-av svg,
+.q-contact-av svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.q-contact-hero b {
+  display: block;
+  font: 700 17px/1.3 var(--q-font);
+}
+.q-contact-hero p {
+  margin: 3px 0 0;
+  color: var(--q-label-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+/* What it's about: three choices, each its glyph over its word, the chosen one ringed in its colour. */
+.q-contact-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--q-s-2);
   margin-bottom: var(--q-s-3);
+}
+.q-contact-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 6px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--q-fill-4);
+  box-shadow: inset 0 0 0 1px var(--q-sep);
+  color: var(--q-label-2);
+  font: 500 14px/1.2 var(--q-font);
+  cursor: pointer;
+  transition: box-shadow 0.15s, background-color 0.15s, color 0.15s;
+}
+.q-contact-kind.on {
+  background: color-mix(in srgb, var(--t) 12%, var(--q-fill-4));
+  box-shadow: inset 0 0 0 2px var(--t);
+  color: var(--q-label);
+  font-weight: 600;
+}
+/* The words and the screenshots in one card, as a message being written. */
+.q-contact-compose {
+  border-radius: 14px;
+  background: var(--q-fill-4);
+  box-shadow: inset 0 0 0 1px var(--q-sep);
+  transition: box-shadow 0.15s;
+}
+.q-contact-compose:focus-within {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--q-accent) 60%, transparent);
 }
 .q-contact-text {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  min-height: 120px;
-  resize: vertical;
+  min-height: 112px;
+  margin: 0;
+  padding: 12px 14px 6px;
+  border: 0;
+  background: none;
+  color: var(--q-label);
   font: inherit;
   font-size: 16px;
   line-height: 1.5;
+  resize: none;
+  outline: none;
+}
+.q-contact-text::placeholder {
+  color: var(--q-label-3);
 }
 .q-contact-shots {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--q-s-2);
-  margin-top: var(--q-s-3);
+  padding: 4px 12px 12px;
+}
+.q-contact-shots[hidden] {
+  display: none;
 }
 .q-contact-shot {
   position: relative;
-  width: 72px;
-  height: 96px;
-  border-radius: 12px;
+  width: 56px;
+  height: 72px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--q-fill-3);
+  box-shadow: inset 0 0 0 0.5px var(--q-sep);
 }
 .q-contact-shot img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  cursor: zoom-in;
 }
 .q-contact-shot-x {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
   border: 0;
   border-radius: 50%;
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(0 0 0 / 0.6);
   color: #fff;
-  font-size: 11px;
-  line-height: 22px;
   padding: 0;
+}
+.q-contact-shot-x svg {
+  width: 11px;
+  height: 11px;
 }
 .q-contact-add {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 72px;
-  height: 96px;
-  border: 1.5px dashed var(--q-sep-opaque);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--q-blue);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.25;
-  padding: 6px;
-  text-align: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--q-fill-3);
+  color: var(--q-label);
+  font: 500 14px/1 var(--q-font);
+  cursor: pointer;
+}
+.q-contact-add-ic {
+  display: grid;
+  color: var(--q-accent);
 }
 .q-contact-add-ic svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 .q-contact-hint {
-  margin: var(--q-s-2) 0 var(--q-s-3);
+  margin: var(--q-s-2) 4px 0;
   color: var(--q-label-3);
   font-size: 13px;
 }
-.q-contact-send {
-  width: 100%;
+.q-contact-hint[hidden] {
+  display: none;
+}
+.q-contact-logs {
   margin-top: var(--q-s-3);
 }
-.q-contact-mail {
-  margin: var(--q-s-3) 0 0;
+.q-contact-foot .q-sheet-note:empty {
+  display: none;
+}
+.q-contact-foot .q-sheet-note {
+  margin: 0 0 8px;
   text-align: center;
-  color: var(--q-label-2);
-  font-size: 14px;
+}
+.q-contact-send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.q-contact-send svg {
+  width: 18px;
+  height: 18px;
+}
+.q-contact-mail {
+  margin: var(--q-s-4) 0 var(--q-s-2);
+  text-align: center;
+  color: var(--q-label-3);
+  font-size: 13px;
 }
 .q-contact-mail a {
-  color: var(--q-blue);
+  color: var(--q-label-2);
 }
+/* The conversations: each one's glyph, app and topic, when, the last words and where it stands. */
 .q-contact-cases .q-rows {
   margin-bottom: var(--q-s-4);
 }
 .q-contact-case {
   width: 100%;
+  align-items: center;
 }
-.q-contact-case-top {
+.q-contact-case .q-cell-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.q-contact-case-top,
+.q-contact-case-bot {
   display: flex;
   align-items: center;
   gap: var(--q-s-2);
   min-width: 0;
 }
 .q-contact-case-sub {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.q-contact-case .q-cell-text small {
+.q-contact-case-sub b {
+  font-weight: 600;
+  margin-right: 6px;
+}
+.q-contact-case-bot small {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  color: var(--q-label-2);
 }
-.q-contact-case.new .q-contact-case-sub {
-  font-weight: 600;
+.q-contact-case.new .q-contact-case-bot small {
+  color: var(--q-label);
+  font-weight: 500;
 }
-.q-contact-case.closed .q-cell-text {
-  opacity: 0.6;
+.q-contact-case.closed .q-cell-text,
+.q-contact-case.closed .q-tile {
+  opacity: 0.55;
 }
 .q-contact-state {
   flex: none;
 }
+.q-contact-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--q-blue);
+}
 .q-contact-case-at {
   flex: none;
-  align-self: flex-start;
-  margin-top: 2px;
   color: var(--q-label-3);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.q-contact-done {
+  margin-bottom: var(--q-s-4);
+}
+.q-contact-done > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 8px;
+  color: var(--q-label-2);
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.q-contact-done > summary::-webkit-details-marker {
+  display: none;
+}
+.q-contact-done > summary::after {
+  content: '›';
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+.q-contact-done[open] > summary::after {
+  transform: rotate(90deg);
+}
+.q-contact-done .q-rows {
+  margin-bottom: 0;
+}
+/* ---- A conversation: a chat with Orbit ---- */
+.q-contact-case-sheet .q-sheet-head h2 {
+  min-width: 0;
+}
+.q-contact-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.q-contact-title > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.q-contact-title .q-tile.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.q-contact-title .q-tile.sm svg {
+  width: 15px;
+  height: 15px;
+}
 .q-contact-msgs {
   display: flex;
   flex-direction: column;
-  gap: var(--q-s-2);
-  margin-bottom: var(--q-s-4);
+  gap: 2px;
+  padding-bottom: var(--q-s-2);
 }
-.q-contact-status {
-  margin: 0 0 var(--q-s-3);
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--q-fill-4);
-  color: var(--q-label-2);
-  font-size: 14px;
+.q-contact-day {
+  margin: var(--q-s-3) 0 var(--q-s-2);
+  color: var(--q-label-3);
+  font-size: 12px;
+  font-weight: 500;
   text-align: center;
 }
-.q-contact-status[hidden] {
-  display: none;
+.q-contact-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
 }
-.q-contact-text.small {
-  min-height: 84px;
+.q-contact-line.first {
+  margin-top: 8px;
 }
-.q-contact-end {
-  width: 100%;
-  margin-top: var(--q-s-2);
+.q-contact-line.mine {
+  justify-content: flex-end;
 }
-.q-contact-end[hidden] {
-  display: none;
+.q-contact-av {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.q-contact-av.gap {
+  visibility: hidden;
+  margin-bottom: 0;
+}
+.q-contact-col {
+  display: flex;
+  flex-direction: column;
+  max-width: 78%;
+  min-width: 0;
+}
+.q-contact-line.mine .q-contact-col {
+  align-items: flex-end;
+}
+.q-contact-who {
+  margin: 0 12px 3px;
+  color: var(--q-label-3);
+  font-size: 12px;
+}
+.q-contact-msg {
+  padding: 9px 13px;
+  border-radius: 18px;
+  background: var(--q-fill-3);
+  color: var(--q-label);
+}
+.q-contact-line.mine .q-contact-msg {
+  background: var(--q-accent);
+  color: #fff;
+}
+.q-contact-line.orbit:not(.first) .q-contact-msg {
+  border-top-left-radius: 6px;
+}
+.q-contact-line.orbit:not(.last) .q-contact-msg {
+  border-bottom-left-radius: 6px;
+}
+.q-contact-line.orbit.last .q-contact-msg {
+  border-bottom-left-radius: 6px;
+}
+.q-contact-line.mine:not(.first) .q-contact-msg {
+  border-top-right-radius: 6px;
+}
+.q-contact-line.mine .q-contact-msg {
+  border-bottom-right-radius: 6px;
+}
+.q-contact-line.mine.first.last .q-contact-msg,
+.q-contact-line.mine.first:not(.last) .q-contact-msg {
+  border-top-right-radius: 18px;
+}
+.q-contact-msg p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.q-contact-msg p + p,
+.q-contact-msg p + .q-contact-pics {
+  margin-top: 6px;
+}
+.q-contact-meta {
+  margin: 4px 12px 0;
+  color: var(--q-label-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 .q-contact-pics {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
 }
 .q-contact-pic {
   display: block;
-  height: 120px;
-  min-width: 56px;
-  max-width: 180px;
+  height: 140px;
+  min-width: 64px;
+  max-width: 200px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   background: rgb(0 0 0 / 0.12);
   cursor: zoom-in;
@@ -4095,7 +4338,7 @@ dialog.q-moved::backdrop {
   display: block;
   height: 100%;
   width: auto;
-  max-width: 180px;
+  max-width: 200px;
   object-fit: cover;
 }
 .q-contact-pic.failed {
@@ -4111,28 +4354,76 @@ dialog.q-moved::backdrop {
   height: 16px;
   flex: none;
 }
-.q-contact-msg {
-  max-width: 86%;
-  padding: 8px 12px;
+/* Where it stands, as a line in the chat: closed (a tick), or waiting for Jay. */
+.q-contact-sys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: var(--q-s-4) auto var(--q-s-2);
+  padding: 7px 14px;
+  max-width: 92%;
   border-radius: 16px;
-  background: var(--q-fill-3);
+  background: var(--q-fill-4);
+  color: var(--q-label-2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
 }
-.q-contact-msg.mine {
-  align-self: flex-end;
-  background: var(--q-blue);
-  color: #fff;
+.q-contact-sys svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--q-green);
 }
-.q-contact-msg p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.45;
+.q-contact-sys.wait svg {
+  color: var(--q-label-3);
 }
-.q-contact-msg small {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  opacity: 0.72;
+.q-contact-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin: var(--q-s-2) 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--q-green);
+  font: 500 14px/1 var(--q-font);
+  cursor: pointer;
+}
+.q-contact-end svg {
+  width: 16px;
+  height: 16px;
+}
+/* The reply: the screenshots picked above Orbit's own chat bar, the camera where its mark sits. */
+.q-contact-foot .q-contact-shots {
+  padding: 0 0 8px;
+}
+.q-contact-cam {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--q-accent);
+  cursor: pointer;
+}
+.q-contact-cam svg {
+  width: 22px;
+  height: 22px;
+}
+.q-contact-cam.full {
+  color: var(--q-label-3);
+}
+.q-contact-foot .q-contact-bar + .q-sheet-note {
+  margin: 6px 0 0;
 }
 
 /* ---- The account card in the pass sheet: the look worn and the milestones (no balance: money is Securities') ---- */
