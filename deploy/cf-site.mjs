@@ -74,7 +74,8 @@ export function siteFor(repo, domain = DOMAIN) {
     };
   }
   if (repo === 'Orbit-Showcase') {
-    return { name: 'orbit-home', put: [['', '/showcase'], ['home', '/']], routes: [`${d}/*`] };
+    // (The homepage's folder, 大學選系 at /apply/ in it, only at the root: not a second copy under /showcase/.)
+    return { name: 'orbit-home', put: [['', '/showcase'], ['home', '/']], skip: ['home'], routes: [`${d}/*`] };
   }
   const slug = Object.keys(SHORT).find(s => SHORT[s] === repo);
   if (!slug) throw new Error(`${repo} has no short name (kit/brand.mjs)`);
