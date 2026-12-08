@@ -13,14 +13,21 @@
 // else its level's (orbit-config/ai-allow, admin 設定 › Orbit AI 額度) while
 // that runs, else AI_DEFAULTS. A 基本 account has none without a verified
 // email (Jay 11-14: one account a person; a new account never gets it twice).
+// The built-in ones (Jay 12-08: "a dynamic quota for both showcase and
+// self-created passes, and full account get more quota or no limit"): a 完整
+// account (a Pass Jay handed out) has no count of its own, only each feature's
+// a day (perPass) and the family's day caps; a 基本 account's follows the AI
+// money left (`auto`, publicDay), as the showcase's visitors' do (showcase.js).
 //
 // Used: D1 `ai_use` (k: '<account>|<per>:<period>', n, e: when the row may go).
 import { WALLET_COLLECTION, parseWallet, levelOf, gen } from './eco.js';
 import { twDay } from './law.js';
 import { stamp } from './doc-store.js';
+import { moneyLeft, PROVIDERS } from './ai.js';
+import { callsSince } from './gemini-use.js';
 
 export const PERS = ['day', 'month', 'total'];
-export const AI_DEFAULTS = { full: { n: 50, per: 'day', until: 0, at: 0 }, free: { n: 0, per: 'day', until: 0, at: 0 } };
+export const AI_DEFAULTS = { full: { n: null, per: 'day', until: 0, at: 0 }, free: { n: null, per: 'day', until: 0, at: 0, auto: true } };
 export const ALLOW_DOC = ['orbit-config', 'ai-allow'];
 export const MAX_N = 100_000;
 const DAY_MS = 86_400_000;
@@ -35,9 +42,48 @@ export function cleanRule(r, now = Date.now()) {
   if (n !== null && !(n >= 0 && n <= MAX_N)) return null;
   const per = PERS.includes(r.per) ? r.per : 'day';
   const until = Number(r.until) > 0 ? Math.floor(Number(r.until)) : 0;
+  // (`auto`: by the AI money left, publicDay: a day, its count today's.)
+  if (r.auto === true) return { n: null, per: 'day', until, at: Number(r.at) > 0 ? Math.floor(Number(r.at)) : now, auto: true };
   return { n, per, until, at: Number(r.at) > 0 ? Math.floor(Number(r.at)) : now };
 }
 const running = (r, now) => Boolean(r) && !(r.until && r.until <= now);
+
+// The free AI a day, by the money left (the admin panel's AI 錢包: each balance typed, less
+// the calls since): 1% of it a day, US$0.20 at most, none under US$2 (the last of it is the
+// family's own builds'), so it can never run the balance out and a top-up opens it up again.
+// In points (ai.js AI_COST: one a quick answer, POINT_USD): 60% for every 基本 account
+// together, each a quarter of that, 30 to 80 (a judgment, 25, always fits once); the rest for
+// the showcase's visitors (showcase.js showAi), each address a quarter, 25 to 50 (one 問法律 fits).
+export const POINT_USD = 0.0007;
+export const PUBLIC = { share: 0.01, most: 0.2, keep: 2, free: 0.6, mine: [30, 80], place: [25, 50] };
+export function publicDay(left) {
+  const usd = Number.isFinite(left) && left >= PUBLIC.keep ? Math.min(PUBLIC.most, left * PUBLIC.share) : 0;
+  const all = Math.floor(usd / POINT_USD + 1e-9);
+  const free = Math.floor(all * PUBLIC.free);
+  const show = all - free;
+  const each = (pool, [lo, hi]) => Math.min(pool, Math.max(lo, Math.min(hi, Math.floor(pool / 4))));
+  return { left: Number.isFinite(left) ? left : 0, usd, free, show, mine: each(free, PUBLIC.mine), place: each(show, PUBLIC.place) };
+}
+// Today's, from the balances and the calls since (read once every 10 minutes an isolate; a
+// read that fails is none for that ask only).
+let money = { at: 0, p: null };
+export const forgetMoney = () => (money = { at: 0, p: null });
+export async function publicToday(env, deps, now = deps.now()) {
+  if (money.p && now - money.at < 600_000) return money.p;
+  const p = (async () => {
+    const doc = await deps.fsGet(env, 'orbit-config', 'ai-money');
+    const saved = doc?.exists ? JSON.parse(doc.payload) || {} : {};
+    const typed = PROVIDERS.filter(k => Number(saved[k]?.usd) >= 0 && saved[k]?.at > 0);
+    if (!typed.length) return publicDay(0);
+    const left = moneyLeft(saved, await callsSince(env, Math.min(...typed.map(k => saved[k].at))), now);
+    return publicDay(typed.reduce((a, k) => a + Math.max(0, left[k].left), 0));
+  })().catch(() => {
+    money = { at: 0, p: null };
+    return publicDay(0);
+  });
+  money = { at: now, p };
+  return p;
+}
 
 // The level rules as set in admin (each may be missing), read once a minute an isolate.
 let held = { at: 0, p: null };
@@ -70,7 +116,7 @@ export function ruleOf(wallet, levels, now = Date.now()) {
   const level = levelOf(wallet);
   const own = wallet?.sec?.ai;
   if (running(own, now)) return { ...own, from: 'account' };
-  if (level === 'free' && !wallet?.mail?.addr) return { ...AI_DEFAULTS.free, n: 0, from: 'mail' };
+  if (level === 'free' && !wallet?.mail?.addr) return { n: 0, per: 'day', until: 0, at: 0, from: 'mail' };
   const set = levels?.[level];
   if (running(set, now)) return { ...set, from: 'level' };
   return { ...AI_DEFAULTS[level], from: 'default' };
@@ -99,19 +145,25 @@ async function usedOf(env, k) {
   const row = await env.STORE.prepare('SELECT n FROM ai_use WHERE k = ?1').bind(k).first();
   return Number(row?.n) || 0;
 }
-// One more, only while under `most` (null: no limit): the count after, or 0 when it's used up.
-async function takeOne(env, k, most, e) {
+// `w` more (an ask's points; 1 an ask), only while it stays within `most` (null: no limit):
+// the count after, or 0 when it doesn't fit.
+async function takeSome(env, k, most, e, w = 1) {
+  const cap = most === null ? MAX_N * 100 : most;
+  if (!(w > 0) || w > cap) return 0;
   if (!env.STORE?.prepare) {
     const n = memory.get(k) || 0;
-    if (most !== null && n >= most) return 0;
-    memory.set(k, n + 1);
-    return n + 1;
+    if (n + w > cap) return 0;
+    memory.set(k, n + w);
+    return n + w;
   }
-  const cap = most === null ? MAX_N * 100 : most;
-  const row = await env.STORE.prepare('INSERT INTO ai_use (k, n, e) VALUES (?1, 1, ?3) ON CONFLICT (k) DO UPDATE SET n = n + 1, e = MAX(e, ?3) WHERE n < ?2 RETURNING n')
-    .bind(k, cap, e)
+  const row = await env.STORE.prepare('INSERT INTO ai_use (k, n, e) VALUES (?1, ?4, ?3) ON CONFLICT (k) DO UPDATE SET n = n + ?4, e = MAX(e, ?3) WHERE n + ?4 <= ?2 RETURNING n')
+    .bind(k, cap, e, w)
     .first();
-  return cap > 0 && row ? Number(row.n) : 0;
+  return row ? Number(row.n) : 0;
+}
+async function giveSome(env, k, w = 1) {
+  if (!env.STORE?.prepare) return void (memory.get(k) > 0 && memory.set(k, Math.max(0, memory.get(k) - w)));
+  await env.STORE.prepare('UPDATE ai_use SET n = MAX(0, n - ?2) WHERE k = ?1').bind(k, w).run();
 }
 
 // An account's counts under the id it has now (a new pass, eco.js ecoRotate): what it used
@@ -140,9 +192,17 @@ async function walletOf(env, deps, c) {
   return wallet && gen(wallet) === (c.g || 0) ? wallet : null;
 }
 
+// The rule with today's count in it (`auto`: the account's share of the free AI a day, `pool` all of theirs).
+async function ruleNow(env, deps, wallet, now) {
+  const rule = ruleOf(wallet, await levelRules(env, deps, now), now);
+  if (!rule.auto) return rule;
+  const day = await publicToday(env, deps, now);
+  return { ...rule, n: day.mine, pool: day.free };
+}
+
 // What an account has and has left: { n, per, until, from, used, left } (left: null, no limit).
 export async function allowanceOf(env, deps, id, wallet, now = deps.now()) {
-  const rule = ruleOf(wallet, await levelRules(env, deps, now), now);
+  const rule = await ruleNow(env, deps, wallet, now);
   if (rule.n === 0) return { ...rule, used: 0, left: 0 };
   if (env.STORE?.prepare) await table(env, now).catch(() => {});
   const used = await usedOf(env, `${id}|${periodOf(rule, now).p}`).catch(() => 0);
@@ -150,51 +210,59 @@ export async function allowanceOf(env, deps, id, wallet, now = deps.now()) {
 }
 
 // May session `c` start an AI call (no count): true | 'level' (none at all) | 'used' (none left now).
+// (`auto` with nothing today, the money low: used up for today, never "none at all".)
 export async function aiMay(env, deps, c) {
   if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return true;
   const wallet = await walletOf(env, deps, c);
   if (!wallet) return 'level';
   const a = await allowanceOf(env, deps, c.d, wallet);
-  return a.n === 0 ? 'level' : a.left === 0 ? 'used' : true;
+  return a.n === 0 ? (a.auto ? 'used' : 'level') : a.left === 0 ? 'used' : true;
 }
 
-// …and counted: one of the account's allowance taken as the call starts.
-export async function aiSpend(env, deps, c) {
+// …and counted as the call starts: one of the account's allowance (`auto`: the ask's points,
+// ai.js costOf, from its own share and then from every 基本 account's together).
+// → true | 'level' | 'used' (the account's own, used up) | 'cap' (everyone's free AI, today's spent).
+export async function aiSpend(env, deps, c, cost = 1) {
   if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return true;
   const wallet = await walletOf(env, deps, c);
   if (!wallet) return 'level';
   const now = deps.now();
-  const rule = ruleOf(wallet, await levelRules(env, deps, now), now);
-  if (rule.n === 0) return 'level';
+  const rule = await ruleNow(env, deps, wallet, now);
+  if (rule.n === 0) return rule.auto ? 'used' : 'level';
   try {
     if (env.STORE?.prepare) await table(env, now);
     const { p, e } = periodOf(rule, now);
-    return (await takeOne(env, `${c.d}|${p}`, rule.n, e)) ? true : 'used';
+    const mine = `${c.d}|${p}`;
+    if (!rule.auto) return (await takeSome(env, mine, rule.n, e)) ? true : 'used';
+    if (!(await takeSome(env, mine, rule.n, e, cost))) return 'used';
+    if (await takeSome(env, `free|${p}`, rule.pool, e, cost)) return true;
+    await giveSome(env, mine, cost);
+    return 'cap';
   } catch {
     // (The count can't be read: no call started.)
     return 'used';
   }
 }
 
-// One given back: a call that made nothing (refused as it came, the day's cap, every model
-// down) isn't the person's to pay for (worker.js route).
-export async function aiBack(env, deps, c) {
+// What was taken given back: a call that made nothing (refused as it came, the day's cap, every
+// model down) isn't the person's to pay for (worker.js route).
+export async function aiBack(env, deps, c, cost = 1) {
   if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return;
   const wallet = await walletOf(env, deps, c);
   if (!wallet) return;
   const now = deps.now();
   const rule = ruleOf(wallet, await levelRules(env, deps, now), now);
   if (rule.n === 0) return;
-  const k = `${c.d}|${periodOf(rule, now).p}`;
-  if (!env.STORE?.prepare) return void (memory.get(k) > 0 && memory.set(k, memory.get(k) - 1));
-  await env.STORE.prepare('UPDATE ai_use SET n = n - 1 WHERE k = ?1 AND n > 0').bind(k).run();
+  const { p } = periodOf(rule, now);
+  await giveSome(env, `${c.d}|${p}`, rule.auto ? cost : 1);
+  if (rule.auto) await giveSome(env, `free|${p}`, cost);
 }
 
 // For the phone (eco.js sessionReply): what's left, plainly. null: no AI.
 export async function aiLeft(env, deps, id, wallet) {
   const a = await allowanceOf(env, deps, id, wallet).catch(() => null);
-  if (!a || a.n === 0) return null;
-  return { n: a.n, per: a.per, left: a.left, until: a.until || 0 };
+  if (!a || (a.n === 0 && !a.auto)) return null;
+  return { n: a.n, per: a.per, left: a.left, until: a.until || 0, ...(a.auto ? { auto: true } : {}) };
 }
 
 // Every account there is now (admin 套用到現有帳戶): its own rule set, or taken off (null).

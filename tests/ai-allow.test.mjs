@@ -6,7 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { ruleOf, cleanRule, aiSpend, aiMay, allowanceOf, forgetAllow, AI_DEFAULTS } from '../ai-allow.js';
+import { ruleOf, cleanRule, aiSpend, aiMay, allowanceOf, forgetAllow, forgetMoney, publicDay, AI_DEFAULTS } from '../ai-allow.js';
+import { costOf } from '../ai.js';
 import { handleEcoRequest, WALLET_COLLECTION } from '../eco.js';
 import { docStore, SCHEMA } from '../doc-store.js';
 import { readToken } from '../orbit-token.js';
@@ -18,6 +19,7 @@ const T0 = Date.parse('2026-11-14T02:00:00Z');
 
 function setup() {
   forgetAllow();
+  forgetMoney();
   const DOCS = docStore();
   let clock = T0;
   let codeN = 0;
@@ -53,11 +55,13 @@ test('which rule: the account’s own while it runs, then its level’s, then th
   const now = T0;
   const full = { sec: { level: 'full' } };
   const free = { sec: { level: 'free' }, mail: { addr: 'a@b.co' } };
-  assert.equal(ruleOf(full, {}, now).n, AI_DEFAULTS.full.n);
-  assert.equal(ruleOf(free, {}, now).n, 0, '基本: none by default');
+  assert.equal(ruleOf(full, {}, now).n, null, '完整: no count of its own');
+  assert.equal(ruleOf(free, {}, now).auto, true, '基本: the free AI a day, by the money left');
   assert.equal(ruleOf(free, { free: { n: 5, per: 'day' } }, now).n, 5);
   assert.equal(ruleOf({ sec: { level: 'free' } }, { free: { n: 5, per: 'day' } }, now).from, 'mail', 'no verified email: none');
-  assert.equal(ruleOf(free, { free: { n: 5, per: 'day', until: now - 1 } }, now).n, 0, 'an ended level rule: the built-in again');
+  assert.equal(ruleOf(free, { free: { n: 5, per: 'day', until: now - 1 } }, now).auto, true, 'an ended level rule: the built-in again');
+  assert.equal(ruleOf({ sec: { level: 'free' } }, {}, now).auto, undefined, 'no verified email: none, not the free AI');
+  assert.equal(cleanRule({ auto: true, n: 4 }).auto, true, 'the panel may set it back to by-the-money');
   assert.deepEqual(ruleOf({ ...full, sec: { level: 'full', ai: { n: 3, per: 'total', until: now + DAY } } }, { full: { n: 9 } }, now).n, 3);
   assert.equal(ruleOf({ ...full, sec: { level: 'full', ai: { n: 3, per: 'total', until: now - 1 } } }, { full: { n: 9, per: 'day' } }, now).n, 9);
   assert.equal(cleanRule({ n: -1 }), null);
@@ -94,9 +98,9 @@ test('counted as each call starts, never past the rule; a new day starts again; 
 test('基本 with a verified email gets what the panel opens to it, and the phone hears what’s left', async () => {
   const t = setup();
   const made = (await newPass(t.call, t.deps, 'stock')).data;
-  assert.equal(made.ai, null, '基本: no Orbit AI by default');
+  assert.deepEqual(made.ai, { n: 0, per: 'day', left: 0, until: 0, auto: true }, '基本: by the money left, none typed');
   const c = await t.ses(made.token);
-  assert.equal(await aiSpend(t.env, t.deps, c), 'level');
+  assert.equal(await aiSpend(t.env, t.deps, c), 'used', 'nothing today: used up, not “no AI”');
   await t.admin('ai-allow-set', { level: 'free', rule: { n: 3, per: 'day', until: T0 + 7 * DAY } });
   assert.equal(await aiSpend(t.env, t.deps, c), true);
   const again = await t.call({ op: 'login', passcode: made.passcode, app: 'stock' });
@@ -104,11 +108,11 @@ test('基本 with a verified email gets what the panel opens to it, and the phon
   // Its email taken off: none again (one account a person, never twice).
   await t.call({ op: 'mail-remove', qt: again.data.token });
   assert.equal(await aiSpend(t.env, t.deps, await t.ses(again.data.token)), 'level');
-  // The week over: back to none.
+  // The week over: back to the free AI a day (none, no money typed).
   t.advance(8 * DAY);
   forgetAllow();
   const later = (await newPass(t.call, t.deps, 'stock')).data;
-  assert.equal(await aiSpend(t.env, t.deps, await t.ses(later.token)), 'level');
+  assert.equal(await aiSpend(t.env, t.deps, await t.ses(later.token)), 'used');
 });
 
 test('one account’s own, and every account there is now (a level’s or all); taken off again', async () => {
@@ -131,12 +135,64 @@ test('one account’s own, and every account there is now (a level’s or all); 
   assert.equal(view.ai.left, 0);
   assert.deepEqual((await t.admin('ai-allow')).own, { free: 1, full: 1 });
   assert.equal((await t.admin('ai-grant-all', { who: 'all', rule: null })).changed, 2);
-  assert.equal(await aiSpend(t.env, t.deps, cb), true, 'its level’s again (50 a day)');
-  assert.equal(await aiSpend(t.env, t.deps, ca), 'level');
+  assert.equal(await aiSpend(t.env, t.deps, cb), true, 'its level’s again (no count)');
+  assert.equal(await aiSpend(t.env, t.deps, ca), 'used', 'its level’s again: the free AI a day, none with no money typed');
   // A later account follows its level, not what was given to those there then.
   await t.admin('ai-grant-all', { who: 'all', rule: { n: 7, per: 'day' } });
   const c = (await newPass(t.call, t.deps, 'stock')).data;
-  assert.equal(await aiSpend(t.env, t.deps, await t.ses(c.token)), 'level');
+  assert.equal(await aiSpend(t.env, t.deps, await t.ses(c.token)), 'used');
   assert.equal((await t.admin('ai-grant', { wallet: 'nobody00', rule: { n: 1 } })).error?.code, 'ECO_PAIR_NOT_FOUND');
   assert.equal((await t.call({ op: 'admin', token: 'o'.repeat(40), action: 'ai-allow-set', level: 'gold', rule: null })).status, 400);
+});
+
+// Jay 12-08: "a dynamic quota for both showcase and self-created passes, and full account get more
+// quota or no limit". The free AI a day follows the money left: 1% a day, US$0.20 at most, none
+// under US$2; in points by what an ask costs; each 基本 account a share, all of them a pool.
+test('the free AI a day follows the money left, counted by what each ask costs, and says which limit', async () => {
+  assert.deepEqual([publicDay(1.99).free, publicDay(1.99).show], [0, 0], 'under US$2: none, the rest is the family’s builds’');
+  assert.ok(publicDay(9).free < publicDay(20).free && publicDay(20).free === publicDay(500).free, 'more money, more a day, up to US$0.20');
+  assert.ok(publicDay(9).mine >= costOf('apply-ask') && publicDay(9).place >= costOf('law-chat'), 'a deep answer always fits once');
+  assert.equal(costOf('words-check'), 1);
+  assert.equal(costOf('law-chat'), costOf('apply-ask'), '問法律 counted as the Sonnet answer it is');
+  const t = setup();
+  await t.admin('ai-set', { provider: 'anthropic', usd: 9 });
+  forgetMoney();
+  const day = publicDay(9);
+  const made = (await newPass(t.call, t.deps, 'stock')).data;
+  const login = await t.call({ op: 'login', passcode: made.passcode, app: 'stock' });
+  assert.deepEqual(login.data.ai, { n: day.mine, per: 'day', left: day.mine, until: 0, auto: true }, 'the phone hears its points');
+  const c = await t.ses(login.data.token);
+  // One deep answer, then quick ones, to the point: its own share used up.
+  assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
+  assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), 'used', 'a second deep one doesn’t fit');
+  let quick = 0;
+  while ((await aiSpend(t.env, t.deps, c, 1)) === true) quick++;
+  assert.equal(quick, day.mine - costOf('apply-ask'));
+  assert.equal(await aiMay(t.env, t.deps, c), 'used');
+  // Every 基本 account together: once the pool is spent, the next is told it's everyone's ('cap'),
+  // and nothing of its own is taken.
+  let pooled = day.mine;
+  let capped = null;
+  while (!capped) {
+    const other = await t.ses((await newPass(t.call, t.deps, 'stock')).data.token);
+    const why = await aiSpend(t.env, t.deps, other, costOf('apply-ask'));
+    if (why === true) pooled += costOf('apply-ask');
+    else capped = { why, other };
+  }
+  assert.ok(pooled <= day.free && pooled + costOf('apply-ask') > day.free, 'the pool, never past it');
+  assert.equal(capped.why, 'cap');
+  const left = await allowanceOf(t.env, t.deps, capped.other.d, JSON.parse((await t.deps.fsGet(t.env, WALLET_COLLECTION, capped.other.d)).payload));
+  assert.equal(left.left, day.mine, 'turned away by everyone’s: its own share untouched');
+  // A new Taiwan day: all of it again.
+  t.advance(DAY);
+  assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
+  // The money low: none, said as used up for today.
+  await t.admin('ai-set', { provider: 'anthropic', usd: 1.5 });
+  forgetMoney();
+  assert.equal(await aiMay(t.env, t.deps, c), 'used');
+  // 完整 (a Pass Jay handed out): no count of its own, whatever the money.
+  const f = (await newPass(t.call, t.deps, 'stock')).data;
+  await t.level(f, 'full');
+  const cf = await t.ses(f.token);
+  for (let i = 0; i < 12; i++) assert.equal(await aiSpend(t.env, t.deps, cf, costOf('apply-ask')), true);
 });

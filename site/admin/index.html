@@ -3219,11 +3219,12 @@ $('aim-rate-save').onclick = () =>
     }
   });
 
-// Orbit AI 額度 (Orbit-Core ai-allow.js, Jay 11-14): a rule is { n (blank: 不限), per, until };
+// Orbit AI 額度 (Orbit-Core ai-allow.js, Jay 11-14): a rule is { n (blank: 不限), per, until }, or
+// `auto` (Jay 12-08: 基本's built-in, by the AI money left: today's points, alw.today);
 // each level's (or its built-in one), an account's own (帳戶 › AI 額度), or set on every account there is now.
 const PER_NAME = { day: '每天', month: '每月', total: '總共' };
 const twDate = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
-const ruleText = r => (!r ? '' : `${r.n == null ? '不限次數' : r.n === 0 ? '沒有' : `${PER_NAME[r.per] || '每天'} ${r.n} 次`}${r.until ? `，到 ${twDate(r.until).slice(5).replace('-', '/')}` : ''}`);
+const ruleText = r => (!r ? '' : `${r.auto ? `隨 AI 餘額（今天每人 ${alw?.today?.mine ?? '?'} 點）` : r.n == null ? '不限次數' : r.n === 0 ? '沒有' : `${PER_NAME[r.per] || '每天'} ${r.n} 次`}${r.until ? `，到 ${twDate(r.until).slice(5).replace('-', '/')}` : ''}`);
 function ruleEditor(r) {
   const n = el('input', { type: 'number', min: '0', max: '100000', placeholder: '不限', style: 'width:84px;flex:none', 'aria-label': '次數（空白是不限）' });
   const per = el('select', { style: 'flex:none', 'aria-label': '每' }, Object.entries(PER_NAME).map(([k, v]) => el('option', { value: k, text: v })));
@@ -3231,7 +3232,9 @@ function ruleEditor(r) {
   n.value = r?.n ?? '';
   per.value = r?.per || 'day';
   until.value = r?.until ? twDate(r.until) : '';
-  const read = () => ({ n: n.value === '' ? null : Number(n.value), per: per.value, until: until.value ? Date.parse(`${until.value}T23:59:59+08:00`) : 0 });
+  // (An `auto` rule shown blank, 自動: kept auto unless a number is typed.)
+  if (r?.auto) n.placeholder = '自動';
+  const read = () => ({ ...(r?.auto && n.value === '' ? { auto: true } : {}), n: n.value === '' ? null : Number(n.value), per: per.value, until: until.value ? Date.parse(`${until.value}T23:59:59+08:00`) : 0 });
   // (Two lines: how many, then until when; a date squeezed beside them couldn't be read.)
   return { lines: [[per, n, el('span', { class: 'muted', text: '次' })], [el('span', { class: 'muted', text: '到期', style: 'flex:none' }), until, el('span', { class: 'muted', text: '空白是不限期', style: 'flex:none' })]], read };
 }
@@ -3246,7 +3249,9 @@ function drawAllow() {
       const save = el('button', { class: 'primary', text: '儲存' });
       const back = el('button', { text: '恢復預設', disabled: live ? null : '' });
       const own = alw.own?.[lv] ? `另有 ${alw.own[lv]} 個帳戶有自己的額度。` : '';
-      const note = [lv === 'free' ? '要有驗證過的信箱。' : '', live ? `到期或恢復後是預設的${ruleText(alw.defaults[lv])}。` : '', own].join('');
+      const t = alw.today;
+      const auto = lv === 'free' && t ? `自動：AI 餘額 US$${t.left.toFixed(2)} 的 1%（最多 US$0.20、剩 US$2 以下就停），今天 US$${t.usd.toFixed(2)}：基本帳戶共 ${t.free} 點、每人 ${t.mine} 點，Showcase 共 ${t.show} 點、每個網路 ${t.place} 點。快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點。` : '';
+      const note = [lv === 'free' ? '要有驗證過的信箱。' : '', auto, live ? `到期或恢復後是預設的${ruleText(alw.defaults[lv])}。` : '', own].join('');
       const box = action(`${LEVEL_NAME[lv]}：${ruleText(live || alw.defaults[lv])}${live ? '' : '（預設）'}`, note, [...ed.lines, [save, back]], async rule => {
         await admin('ai-allow-set', { level: lv, rule });
         setTimeout(loadAllow, 700);

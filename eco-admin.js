@@ -35,7 +35,7 @@ import { govOf } from './kit/gov.mjs';
 import { listBackups, fromBackup } from './store-backup.js';
 import { PASSKEY_COLLECTION, passkeySummary, removePasskey } from './passkey.js';
 import { MAIL_COLLECTION, MAIL_CODES, mailSummary, mailIndexId } from './pass-mail.js';
-import { AI_DEFAULTS, cleanRule, levelRules, setLevelRule, allowanceOf, grantAll, forgetAllow } from './ai-allow.js';
+import { AI_DEFAULTS, cleanRule, levelRules, setLevelRule, allowanceOf, grantAll, forgetAllow, publicToday, forgetMoney } from './ai-allow.js';
 import { tokenSecret, readToken, signToken } from './orbit-token.js';
 import { readSources } from './sources.js';
 import { readUsage } from './usage.js';
@@ -643,14 +643,15 @@ export const ADMIN_TOOLS = {
   },
   // Orbit AI 額度 (ai-allow.js, Jay 11-14): each level's rule as set (or
   // none: the built-in one), the built-in ones, and how many accounts have
-  // their own.
+  // their own; `today`: the free AI a day by the money left (ai-allow.js publicDay).
   async 'ai-allow'({ env, deps }) {
     forgetAllow();
+    forgetMoney();
     const levels = await levelRules(env, deps, deps.now());
     const own = env.STORE?.prepare
       ? await env.STORE.prepare("SELECT COALESCE(json_extract(payload, '$.sec.level'), 'free') AS lv, COUNT(*) AS n FROM docs WHERE coll = ?1 AND json_extract(payload, '$.sec.ai') IS NOT NULL GROUP BY lv").bind(WALLET_COLLECTION).all().then(r => Object.fromEntries((r.results || []).map(x => [x.lv, x.n]))).catch(() => ({}))
       : {};
-    return { levels, defaults: AI_DEFAULTS, own };
+    return { levels, defaults: AI_DEFAULTS, own, today: await publicToday(env, deps) };
   },
   // A level's rule (`rule` null: back to the built-in one).
   async 'ai-allow-set'({ env, deps, body }) {

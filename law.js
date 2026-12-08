@@ -642,7 +642,7 @@ export async function handleLawAsk(request, env, ctx, headers, session, gemini, 
   if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
   if (await countOf(env, who, day) >= cap) return fail('cap', 429, headers, { left: 0 });
   const why = await ai();
-  if (why !== true) return fail(why, why === 'used' ? 429 : 403, headers);
+  if (why !== true) return fail(why, why === 'level' ? 403 : 429, headers);
   const used = await spend(env, who, cap, day, dayCap);
   if (!used) return fail('cap', 429, headers, { left: 0 });
 

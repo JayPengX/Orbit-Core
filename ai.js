@@ -57,6 +57,15 @@ export const priceOf = (model, at = Date.now()) =>
 
 export const twDay = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
 
+// What an ask costs in points (Jay 12-08, the free AI a day, ai-allow.js publicDay): one a quick
+// answer (Haiku, Luna, Flash-Lite: about US$0.0007, POINT_USD), a picture read (Flash) 3, a
+// judgment (Sonnet, Sol: 問法律, 升學顧問, a contract checked, about US$0.014–0.023) 25.
+// By the feature's first model, what answers it nearly always (gemini_call, 30 days to 12-08).
+export const AI_COST = { sonnet: 25, sol: 25, flash: 3, haiku: 1, luna: 1, lite: 1 };
+// (問法律 and 法律白話 ask Flash-Lite to plan and Sonnet to answer, law-chat.js; Class's photo and edit, Flash.)
+const ROUTE_COST = { 'law-chat': 'sonnet', 'law-ask': 'lite', gemini: 'flash', 'nl-edit': 'flash' };
+export const costOf = name => AI_COST[FEATURES[name]?.models?.[0] || ROUTE_COST[name]] || 1;
+
 // The Pass behind an app's session, or null.
 // ('*': any app's; 'showcase': the showcase's
 // own pass, counted by the address it was given to: showcase.js.)
@@ -279,7 +288,7 @@ export async function handleAi(request, env, ctx, headers, session, { cap = 0, g
   const who = `ai:${name}:${(await sha256Hex(`ai|${day}|${pass}`)).slice(0, 24)}`;
   if ((await countOf(env, who, day)) >= f.perPass) return json({ error: 'cap', left: 0 }, 429, headers);
   const why = await (spend || (async () => (full ? true : 'level')))();
-  if (why !== true) return json({ error: why }, why === 'used' ? 429 : 403, headers);
+  if (why !== true) return json({ error: why }, why === 'level' ? 403 : 429, headers);
   if (!(await spendDay(env, name, f.dayCap ? Math.min(cap, f.dayCap) : cap, day))) return json({ error: 'cap', left: 0 }, 429, headers);
   const used = await addOne(env, who, day);
   const left = Math.max(0, f.perPass - used);

@@ -615,7 +615,7 @@ export const FEATURES = {
   // and dated rule of the repos', and the numbers from git (Orbit-Showcase
   // scripts/know.mjs); the model answers from those: a direct line, the steps or
   // facts, the tree's cards to open. The showcase's own pass (showcase.js),
-  // within the showcase's AI day (SHOW_DAY.ai). Haiku: writing from given text,
+  // within the showcase's AI day (showcase.js showAi). Haiku: writing from given text,
   // a couple of seconds.
   'showcase-ask': {
     app: 'showcase',
@@ -626,7 +626,7 @@ export const FEATURES = {
     effort: { luna: 'low' },
     perPass: 20,
     perMinute: 6,
-    // (Its own day, under the showcase's (SHOW_DAY.ai) and the family's caps: a showcase pass is
+    // (Its own day, beside the showcase's points a day (showAi) and the family's caps: a showcase pass is
     // anyone's for the asking, so a script minting them never uses up the Pass holders' calls.)
     dayCap: 300,
     maxIn: 48000,
