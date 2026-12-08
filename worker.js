@@ -2074,7 +2074,8 @@ async function cronTick(event, env, ctx, part) {
     }
     // Odd minutes: F1 only (above).
     if (event.cron === ODD_CRON) return;
-    run('notices', () => sendDue(env), r => (r.sent ? r : null));
+    // (A school's announcements worded for a notice count against Class's AI day, as a phone's ask: class-news.js newsCheck.)
+    run('notices', () => sendDue(env, Date.now(), { newsCap: () => aiCap(env, ctx, 'class-news') }), r => (r.sent ? r : null));
     // Orbit Transit's YouBike: every city asked in the last 10 minutes kept warm (transit.js warmBikes).
     run('bikes', () => warmBikes(env), () => null);
     // Orbit Weather's next two hours of rain: CWA's radar echoes and how they move, packed for R2 every
