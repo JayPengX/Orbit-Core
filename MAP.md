@@ -372,7 +372,9 @@ A season is kept until the next one's first game.
   `passNewDay`), or issued (admin;
   replaced at first sign-in: `freshPass`, `rotate`). **Levels** (`levelOf`) and
   **Orbit AI allowances** (`ai-allow.js`): a level's rule or an account's own, a
-  day, a month or in all, until a date; 基本 needs a verified email. Taken in
+  day, a month or in all, until a date; 基本 needs a verified email. Built in:
+  完整 no count; 基本 and the showcase share points a day by the AI money left
+  (`publicDay`, ask costs `ai.js AI_COST`). Taken in
   D1 `ai_use` as a model is asked (`aiSpend`); a kept answer is free. Its id:
   PBKDF2 of the pass, peppered by `ECO_TOKEN_SECRET` (`passKey`), which
   **must never change**. Sign-ins: 30 an hour an address.

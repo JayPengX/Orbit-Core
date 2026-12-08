@@ -48,10 +48,10 @@ import { handleLawLive } from './law-live.js';
 import en from './locales/en.js';
 import zhTW from './locales/zh-TW.js';
 import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, stampLevels, sealSweep, rekeyAccount, restorePlain } from './eco.js';
-import { aiSpend, aiMay, aiBack, moveUse } from './ai-allow.js';
+import { aiSpend, aiMay, aiBack, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
-import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_AI_WEIGHT, SHOW_PER_MIN } from './showcase.js';
+import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather } from './weather.js';
 import { weatherCron, skillReport } from './weather-skill.js';
@@ -79,7 +79,7 @@ import { runBuilders, SLOTS as BUILD_SLOTS } from './builders/run.js';
 import { docStore, storeReady } from './doc-store.js';
 import { handleMoneyRead } from './money-read.js';
 import { logCall, callsSince, reliability, spendOf, lastFailed, providerCapped, providerToday } from './gemini-use.js';
-import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn } from './ai.js';
+import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn, costOf } from './ai.js';
 import { storyTr, batchTr } from './builders/news-tr.js';
 import { handleTr } from './translate.js';
 import { r2Store } from './builders/store.js';
@@ -1440,13 +1440,16 @@ async function route(request, env, ctx, headers, origin) {
   // (Each AI call started for a person takes one of the account's Orbit AI
   // allowance, ai-allow.js: true | 'level' (none) | 'used' (none left now).
   // An answer already kept for everyone is free; mayAsk only looks.)
-  // (`took`: one was taken, for `paidFor` below.)
-  const spendFor = session => {
+  // (`took`: one was taken, for `paidFor` below. `cost`: the ask's points, ai.js costOf: a
+  // 基本 account's free AI a day is counted in them, ai-allow.js publicDay; 'cap' when
+  // everyone's is spent for today.)
+  const spendFor = (session, cost = 1) => {
     const spend = async () => {
-      const why = session ? await aiSpend(env, ECO_DEPS, session) : 'level';
+      const why = session ? await aiSpend(env, ECO_DEPS, session, cost) : 'level';
       if (why === true) spend.took = (spend.took || 0) + 1;
       return why;
     };
+    spend.cost = cost;
     return spend;
   };
   // A call that came to nothing isn't the person's to pay for: refused as it came (a picture too
@@ -1454,7 +1457,7 @@ async function route(request, env, ctx, headers, origin) {
   // (The allowance was taken before the request was even read: a 基本 pass's five a month went on five refusals.)
   const paidFor = async (session, spend, answer) => {
     const res = await answer;
-    if (spend.took && res && !res.ok) ctx.waitUntil(Promise.all(Array.from({ length: spend.took }, () => aiBack(env, ECO_DEPS, session))).catch(() => {}));
+    if (spend.took && res && !res.ok) ctx.waitUntil(Promise.all(Array.from({ length: spend.took }, () => aiBack(env, ECO_DEPS, session, spend.cost))).catch(() => {}));
     return res;
   };
   const mayAsk = async session => Boolean(session) && (await aiMay(env, ECO_DEPS, session)) === true;
@@ -1462,14 +1465,14 @@ async function route(request, env, ctx, headers, origin) {
   // 11-17: an English reader on a 基本 pass saw Chinese headlines, bills and stops.
   // The month's cap, under Google's free 500,000 characters (translate.js TR_MONTH,
   // TR_DAY_MAX), keeps it NT$0 whoever asks.)
-  const refused = why => json({ error: why }, why === 'used' ? 429 : 403, headers);
+  const refused = why => json({ error: why }, why === 'level' ? 403 : 429, headers);
 
   // Orbit Class's AI features need a Orbit Pass session (`qt=`).
   if (path === '/gemini' || path === '/nl-edit') {
     const session = await sessionOf(request, env);
-    const spend = spendFor(session);
+    const spend = spendFor(session, costOf(path.slice(1)));
     const why = request.method === 'POST' && session ? await spend() : true;
-    if (why !== true) return errorJson(why === 'used' ? 'AI_USED' : 'PASS_LEVEL', why === 'used' ? 429 : 403, headers, request);
+    if (why !== true) return errorJson(why === 'level' ? 'PASS_LEVEL' : 'AI_USED', why === 'level' ? 403 : 429, headers, request);
     return paidFor(session, spend, path === '/gemini' ? handleGeminiRequest(request, env, headers, ip, ctx, session) : handleNlEditRequest(request, env, headers, ip, ctx, session));
   }
   // One Orbit's manifest, read from its tag (orbit-manifest.js): its name and icon at Add to Home Screen.
@@ -1502,20 +1505,22 @@ async function route(request, env, ctx, headers, origin) {
     // (Flash stuck or failing: Flash-Lite's answer instead, then Haiku's, then Luna's: geminiAnswer.)
     return geminiAnswer(m, parts, schema, env, headers, ctx, feature, { timeoutMs: 40_000, liteMs: 25_000, thinking: level, onText, backups });
   };
-  // (A showcase demo's 問法律: its pass, out of the showcase's AI day, showcase.js showAi.)
-  const showAsk = async (signed, app) => {
+  // (A showcase demo's 問法律: its pass, out of the showcase's AI day, showcase.js showAi: the
+  // ask's points, ai.js costOf, within today's points by the AI money left, ai-allow.js publicToday.)
+  const showAsk = async (signed, app, feature = path.slice(1)) => {
     const show = !signed && request.method === 'POST' && (await showcaseOf(request, env, { ip, origin, read: false }));
     if (!show) return null;
-    const why = await showAi(env, show, SHOW_AI_WEIGHT[path.slice(1)] || 1);
+    const why = await showAi(env, show, costOf(feature), await publicToday(env, ECO_DEPS));
     return why === true ? { ...show, a: app, d: show.s } : why;
   };
-  const showFull = () => json({ error: 'cap', left: 0 }, 429, headers);
+  // (An address's share used: 'used', its own; everyone's for today: 'cap'. kit/ai.mjs aiSays words each.)
+  const showFull = why => json({ error: why === 'place' ? 'used' : 'cap', left: 0 }, 429, headers);
   if (path === '/law-ask' || path === '/law-chat') {
     const signed = await sessionOf(request, env);
     const show = path === '/law-chat' ? await showAsk(signed, 'law') : null;
-    if (typeof show === 'string') return showFull();
+    if (typeof show === 'string') return showFull(show);
     const session = signed || show;
-    const spend = show ? async () => true : spendFor(session);
+    const spend = show ? async () => true : spendFor(session, costOf(path.slice(1)));
     // (問法律's every turn asks a model: taken here. A quick question may be kept: taken only when it isn't.)
     if (path === '/law-chat' && request.method === 'POST' && session) {
       const why = await spend();
@@ -1585,10 +1590,10 @@ async function route(request, env, ctx, headers, origin) {
     // showcase pass on the quick features, showcase.js showAiOk. Either out of the showcase's AI day.)
     const own = FEATURES[feature]?.app === 'showcase';
     const signed = own ? null : await sessionOf(request, env);
-    const show = own || showAiOk(FEATURES[feature]) ? await showAsk(signed, FEATURES[feature]?.app) : null;
-    if (typeof show === 'string') return showFull();
+    const show = own || showAiOk(FEATURES[feature]) ? await showAsk(signed, FEATURES[feature]?.app, feature) : null;
+    if (typeof show === 'string') return showFull(show);
     const session = own ? show && { s: show.s, place: show.place, showcase: true } : signed || show;
-    const spend = show ? async () => true : own ? async () => 'level' : spendFor(session);
+    const spend = show ? async () => true : own ? async () => 'level' : spendFor(session, costOf(feature));
     return paidFor(session, spend, handleAi(request, env, ctx, headers, session, { text, cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }), spend }));
   }
   // Orbit Class's 學校公告摘要 (class-news.js): a school's list read by code, worded once an hour by the AI, kept in R2.

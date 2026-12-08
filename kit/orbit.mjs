@@ -486,7 +486,9 @@ export function aiLockText(lock = aiLock(), lang = 'zh') {
     const back = { day: en ? ' Back tomorrow.' : '明天再來。', month: en ? ' Back next month.' : '下個月再來。' }[per] || '';
     return en ? `Your Orbit AI is used up for now.${back}` : `你的 Orbit AI 次數用完了，${back || '之後再來。'}`;
   }
-  return lock ? (en ? 'Orbit AI is invite-only for now.' : 'Orbit AI 目前只開放給受邀帳戶。') : '';
+  // ('level': a 基本 pass without a verified email, Orbit-Core ai-allow.js: one added in Orbit Pass opens its free AI a day.)
+  if (lock && passLevel() === 'free') return en ? 'Add an email to your Orbit Pass to use Orbit AI.' : '在 Orbit Pass 加上 Email，就能用 Orbit AI。';
+  return lock ? (en ? 'This Orbit Pass doesn’t include Orbit AI.' : '這組 Orbit Pass 沒有 Orbit AI。') : '';
 }
 // At the start of an AI-only step: true (and why, said) when this account has no Orbit AI now.
 export function aiStop() {
@@ -3773,8 +3775,11 @@ let mailOpen = false;
 // Orbit AI left, one quiet line under the account (Jay 11-14: allowances, seen calmly);
 // nothing for a pass without Orbit AI (its taps are hidden too).
 // What's left, the row's value: 今天還有 12 次, 不限次數 (到 12/31); '' with none.
+// (`auto`, a 基本 pass's free AI a day by Orbit's AI money left, Orbit-Core ai-allow.js: in points,
+// a quick answer one, a deep one 25: 今天還有 30 點.)
 export function aiLeftText(ai, lang = 'zh') {
   const en = lang === 'en';
+  if (ai?.auto) return en ? `${ai.left ?? 0} points left today` : `今天還有 ${ai.left ?? 0} 點`;
   if (!ai || ai.n === 0) return '';
   const when = { day: en ? 'today' : '今天', month: en ? 'this month' : '這個月', total: '' }[ai.per] ?? '';
   const day = ai.until ? new Date(ai.until + 8 * 3_600_000).toISOString().slice(5, 10).replace('-', '/') : '';

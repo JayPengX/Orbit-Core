@@ -15,9 +15,9 @@
 // The limits (Jay 12-07: "a daily limit of server request and AI request
 // shared by all and prevent abuse"): a few passes an hour per address,
 // SHOW_DAY_CAP passes a day for everyone (a KV count by Taiwan's day); the
-// proxy's reads a day for everyone (SHOW_DAY.reads, showRead); the AI's asks a
-// day for everyone and for each address (SHOW_DAY.ai, SHOW_AI_PER_PLACE,
-// showAi), each feature's own caps as well; each pass's asks a minute (the
+// proxy's reads a day for everyone (SHOW_DAY.reads, showRead); the AI's points a
+// day for everyone and for each address (showAi: by the AI money left, Jay 12-08,
+// ai-allow.js publicDay), each feature's own caps as well; each pass's asks a minute (the
 // callers' limiters), and Transit's paid Google asks out of their own monthly
 // share (transit.js CAPS.showcasePaid). Past any of them the showcase plays
 // its recording instead.
@@ -35,12 +35,8 @@ export const SHOW_PER_HOUR = 30;
 export const SHOW_DAY_CAP = 2_000;
 // Asks a minute a pass may make, per app (the callers count them).
 export const SHOW_PER_MIN = 60;
-// A day, everyone together: the proxy's reads, and the AI's asks (問法律's
-// counted as SHOW_AI_WEIGHT['law-chat'] each: Flash on long law texts).
-export const SHOW_DAY = { reads: 30_000, ai: 400 };
-// An address's AI asks a day, every app's together.
-export const SHOW_AI_PER_PLACE = 25;
-export const SHOW_AI_WEIGHT = { 'law-chat': 3 };
+// A day, everyone together: the proxy's reads.
+export const SHOW_DAY = { reads: 30_000 };
 // The apps' AI a showcase pass may ask on /ai: a tap's feature whose first
 // model is a quick one (Haiku, Luna); never a paper or a photo read (Flash,
 // Sonnet), nor a build's.
@@ -117,14 +113,15 @@ export async function showRead(env, ctx = null, now = Date.now()) {
   return true;
 }
 
-// One AI ask of a showcase pass (`weight`: what it counts as), taken from the
-// address's day and everyone's: true, or why not ('place' | 'day'). Counted
-// before the call; a count that can't be read is a full one (addOne's Infinity).
-export async function showAi(env, show, weight = 1, now = Date.now()) {
+// One AI ask of a showcase pass (`weight`: its points, ai.js costOf), taken from the
+// address's day and everyone's (`limits`: today's { show, place }, ai-allow.js
+// publicToday): true, or why not ('place' | 'day'). Counted before the call; a count
+// that can't be read is a full one (addOne's Infinity).
+export async function showAi(env, show, weight = 1, limits = { show: 0, place: 0 }, now = Date.now()) {
   const day = twDay(now);
   const mine = `show:ai:${show?.place || show?.s || '?'}`;
-  if ((await countOf(env, mine, day)) + weight > SHOW_AI_PER_PLACE) return 'place';
-  if ((await addOne(env, 'show:ai', day, weight)) > SHOW_DAY.ai) return 'day';
+  if ((await countOf(env, mine, day)) + weight > limits.place) return 'place';
+  if ((await addOne(env, 'show:ai', day, weight)) > limits.show) return 'day';
   await addOne(env, mine, day, weight);
   return true;
 }

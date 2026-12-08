@@ -19,7 +19,7 @@
 //
 // Code first: an app parses what it can itself and calls these only for the rest.
 import { h, sheet, search, cell, icons } from './ui.mjs';
-import { workerJson, netState, aiAllowance } from './orbit.mjs';
+import { workerJson, netState, aiAllowance, passLevel } from './orbit.mjs';
 import { W } from './lang.mjs';
 
 export async function aiCall(feature, input, { answers = [], timeout = 40_000 } = {}) {
@@ -77,10 +77,11 @@ export function pickPicture({ camera = false, multiple = false, accept = 'image/
 }
 
 export function aiSays(error, left = null) {
-  if (error === 'cap') return W('今天這個 AI 的次數用完了，明天再試。', 'That’s all of this AI for today. Try again tomorrow.');
+  // (This feature's day, the family's, or the free AI everyone shares, by the money left: Orbit-Core ai-allow.js publicDay.)
+  if (error === 'cap') return W('今天這個 AI 的額度用完了，明天再來。', 'That’s all of this AI for today. Try again tomorrow.');
   if (error === 'signin') return W('登入 Orbit Pass 後才能用 AI。', 'Sign in with your Orbit Pass to use AI.');
-  // (A pass made in an app, Orbit-Core eco.js levelOf 'free': no AI on it.)
-  if (error === 'level') return W('這組 Orbit Pass 沒有 Orbit AI。', 'This Orbit Pass doesn’t include Orbit AI.');
+  // (No Orbit AI on this pass: a 基本 one without a verified email, Orbit-Core ai-allow.js ruleOf.)
+  if (error === 'level') return passLevel() === 'free' ? W('在 Orbit Pass 加上 Email，就能用 Orbit AI。', 'Add an email to your Orbit Pass to use Orbit AI.') : W('這組 Orbit Pass 沒有 Orbit AI。', 'This Orbit Pass doesn’t include Orbit AI.');
   // (The account's Orbit AI allowance used up, Orbit-Core ai-allow.js: said by its period, calmly.)
   if (error === 'used') {
     const per = aiAllowance()?.per;
