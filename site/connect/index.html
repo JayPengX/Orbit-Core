@@ -17,6 +17,10 @@
        listen(fn) fn() after each change of the tool's
        said(s)    { in, live, at, busy, error }: what the tool's page shows
        show(on)   this frame over the tool's page (the sign-in), or hidden
+     Signed in, the Pass's Orbit AI is the tool's too (Jay 12-08: "if someone has an orbit account with AI access
+     just port the AI in"): orbitBridge.ai(feature, input) asks the family's door (kit/ai.mjs aiCall, the tool's
+     own features, apply-ai.js) → { out, ask, left } | { error, why }; said() carries `ai`, the Pass's AI lock
+     ('' open, 'level' none, 'used' used up) and `aiWhy`, its words, so the tool shows a lock before a tap.
      Signed in, a hidden frame keeps the two in step; signing out here leaves the tool's own copy
      (orbit.mjs wipeDevice side). -->
 <script>!function(b,d,p,v,h,n,m,f,i,u){try{v=localStorage.getItem('orbit.kit')||'';h=JSON.parse(localStorage.getItem('orbit.kitFiles')||'null')}catch(e){v=''}n=!!v;if(!n&&d){v=d.version;h=d}h=h&&h.version===v?h.files:null;u=function(x){var k=h&&h[x];return b+x+(k?'?v='+k:v?'?v='+encodeURIComponent(v):'')};m={'#kit/':b};f=['brand.mjs','format.mjs','hold-place.mjs','lang.mjs','orbit.mjs','suite.mjs','ui.mjs'];for(i=0;i<f.length;i++)m['#kit/'+f[i]]=u(f[i]);if(h)for(i in h)/\.mjs$/.test(i)&&(m['#kit/'+i]=u(i));window.ORBIT_KIT={base:b,version:v,noted:n,url:u};for(f='',i=0;p&&i<p.length;i++)f+='<link rel="'+(/\.mjs$/.test(p[i])?'modulepreload':'preload" as="script')+'" href="'+u(p[i])+'">';document.write('<script type="import'+'map">'+JSON.stringify({imports:m})+'<\/script>'+f+'<link rel="stylesheet" href="'+u('orbit.css')+'">')}('/Orbit-Core/kit/',null,null)</script>
@@ -84,7 +88,7 @@
     let started = null;
     let lastAt = 0;
     let timer = 0;
-    const state = extra => ({ in: Boolean(kit.storedAccount()), live: q.active !== false, at: lastAt, ...extra });
+    const state = extra => ({ in: Boolean(kit.storedAccount()), live: q.active !== false, at: lastAt, ai: kit.aiLock(), aiWhy: kit.aiLockText(kit.aiLock(), 'zh'), ...extra });
     const say = (extra = {}) => tool.said?.(state(extra));
     const run = () =>
       sync
@@ -145,7 +149,16 @@
         if (kit.storedAccount() && started) return paint();
         begin().then(() => (panel.hidden ? null : paint()));
       },
-      now: () => sync && run()
+      now: () => sync && run(),
+      // The tool's AI, by its feature's name: signed in, once the Pass has started here.
+      async ai(feature, input, opts) {
+        if (!kit.storedAccount()) return { error: 'signin', why: '登入 Orbit Pass 後才能用 AI。' };
+        await begin();
+        const { aiCall, aiSays } = await import('#kit/ai.mjs');
+        const r = await aiCall(feature, input, opts);
+        say();
+        return r?.error ? { ...r, why: aiSays(r.error, r.left) } : r;
+      }
     };
     if (kit.storedAccount()) begin();
     else say();

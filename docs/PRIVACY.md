@@ -137,3 +137,8 @@ The Pass is the tool's only way to keep data past one browser: its transfer
 link, code and backup file are gone (Jay: "make orbit the only way to save
 progress that last more than a local"). A passkey made in any Orbit app signs
 in there too (`passkey.js` PASSKEY_PAGES: the same RP ID, `jaypengx.com`).
+Its Orbit AI (12-08, `apply-ai.js`) goes through the same frame and the Pass's
+own AI door, so the level and allowance decide as in any app: a 非選擇題 sends
+the question, 大考中心's guide, the person's answer and the question's pictures;
+升學顧問 sends the tool's own report (scores, 志願, 落點, 學習歷程; no name or
+school) and the chat's last turns. Only on a tap; Orbit keeps none of it, only the count.
