@@ -223,6 +223,11 @@ jobs:
             out=$(curl -sS --max-time 60 -X PUT -H "$auth" -H 'Content-Type: application/json' -d "{\"environment\":\"production\",\"hostname\":\"$1\",\"service\":\"$2\",\"zone_id\":\"$zone\"}" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains")
             if printf '%s' "$out" | grep -qE '"success": ?true'; then echo "$1 → $2"; else echo "::error::$1 → $2 not attached: $out"; fail=1; fi
           done
+          # Every address of the domain to the proxy (Email Routing's catch-all): an address Jay makes
+          # in the mailbox takes mail at once; one not on his list is refused there (inbox.js). The
+          # token needs Email Routing Rules: Edit on the zone; without it the mailbox says so.
+          out=$(curl -sS --max-time 30 -X PUT -H "$auth" -H 'Content-Type: application/json' -d '{"name":"Orbit mailbox","enabled":true,"matchers":[{"type":"all"}],"actions":[{"type":"worker","value":["orbit-workers-proxy"]}]}' "$cf/zones/$zone/email/routing/rules/catch_all")
+          if printf '%s' "$out" | grep -qE '"success": ?true'; then echo "every address → the mailbox"; else echo "::warning::catch-all not set (the token needs Email Routing Rules Edit): $out"; fi
           exit $fail
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

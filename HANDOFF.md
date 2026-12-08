@@ -80,7 +80,7 @@ carried, kept here so a new one can copy them:
 | **司法院 open data** | `JDOC_USER`, `JDOC_PASS` (Orbit-Law's secrets): court rulings | Law's 裁判 |
 | **Firebase** (old) | `FIREBASE_PRIVATE_KEY`, kept only until 2026-12-05 for sign-ins older than 2026-10-05 | Nothing after 12-05: then delete the key and the Firebase project |
 | **Resend** (domain jaypengx.com verified 2026-11-14) | `RESEND_API_KEY` (a GitHub secret, copied to the proxy): all mail from the domain (`mail.js`): admin alert mails, 寫信, the Pass's recovery email; free plan, 90 a day kept | Mail falls back to Cloudflare below |
-| **Cloudflare Email Routing** (in the Cloudflare account) | Binding `MAIL`: mail when Resend fails, only to verified destination addresses; free | No fallback |
+| **Cloudflare Email Routing** (in the Cloudflare account) | Binding `MAIL`: mail when Resend fails, only to verified destination addresses (never a mail with files); free. Mail in: the catch-all rule to `orbit-workers-proxy`, set by `deploy.yml` (`CLOUDFLARE_API_TOKEN` needs Email Routing Rules: Edit on the zone) | No fallback |
 | **Jay's inbox** | Where GitHub's failed-run mails and the admin alerts go | Missed alerts |
 | **Jay's Apple devices** | The admin pass and passkeys (iCloud Keychain) | Sign in with the admin pass, add passkeys again |
 

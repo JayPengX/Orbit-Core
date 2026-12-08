@@ -17,6 +17,11 @@
 // Each new message mails Jay's own address (the panel's 郵件 `to`) a short
 // alert with a link to the thread (mail.<DOMAIN>, site/mail/).
 //
+// A conversation from the app is a case (Jay 12-08: "people or me as admin can close it"):
+// open (waiting on Jay), answered (Jay wrote last), closed (`closed: { by, at }`, by the
+// person's 結束對話 or Jay's 結案); a new message from them opens it again. Jay's answers
+// may carry files, both ways; the person sees their thread's pictures (`do: 'file'`).
+//
 // Kept: D1 docs `orbit-mail`, one thread a document (`t…`), an account's
 // threads listed in `a_<account>`, message ids in `_mids` (to thread a
 // reply); files in R2 `private/mail/<thread>/…` (never served: the mailbox
@@ -27,15 +32,18 @@ import { DOMAIN } from './kit/domain.mjs';
 import { BRANDS } from './kit/brand.mjs';
 import { parseMail, textOfHtml } from './mime.js';
 import { changeDoc, parseDoc } from './doc-store.js';
-import { mailSettings, sendMail, isAddress, addressesOf, MAX_TO } from './mail.js';
+import { mailSettings, setMailSettings, replyLook, sendMail, isAddress, addressesOf, MAX_TO, boxesOf, userOk, BOXES_MAX } from './mail.js';
 import { updateWallet } from './eco.js';
 import { sessionLimited } from './orbit-token.js';
 import { cleanReport } from './rec-weekly.js';
-import { mailRender, cardMailHtml, esc } from './site/admin/mail-look.mjs';
+import { mailRender, cardMailHtml, esc, replyMail, bareFrom } from './site/admin/mail-look.mjs';
+
+export { replyMail };
 
 export const BOX_COLL = 'orbit-mail';
-// The addresses with a mailbox (privacy@ is answered by code: privacy-mail.js).
-export const BOXES = ['hello', 'jay'];
+// The addresses with a mailbox are Jay's list (mail.js `boxes`, made in the mailbox; privacy@ is
+// answered by code: privacy-mail.js). Mail reaches the proxy by Email Routing's catch-all
+// (deploy.yml), so an address made here takes mail at once; one not on the list is refused.
 // Mail to these is a reply to something Orbit sent: kept with hello@'s.
 const SENDERS = ['pass', 'alerts'];
 export const MIDS_ID = '_mids';
@@ -47,6 +55,10 @@ const MAIL_HTML_MAX = 400_000;
 export const SHOTS_MAX = 3;
 export const SHOT_BYTES = 1_500_000;
 const FILE_BYTES = 10_000_000;
+// What Jay attaches to one answer or new mail: a few files, all under the proxy's body
+// limit (8 MB of JSON, base64 a third bigger).
+export const OUT_FILES = 5;
+export const OUT_BYTES = 5_000_000;
 // What one account may send in the app: a session 6 an hour, an account 30 a day.
 export const APP_HOUR = 6;
 export const APP_DAY = 30;
@@ -97,6 +109,7 @@ export function summaryOf(t) {
     last: t.last,
     seen: !!t.seen,
     done: !!t.done,
+    closed: t.closed?.by || '',
     n: t.msgs.length,
     by: last.by || '',
     snippet: String(last.text || '').replace(/\s+/g, ' ').slice(0, 140),
@@ -105,6 +118,47 @@ export function summaryOf(t) {
     unreadThem: t.unreadThem || 0
   };
 }
+// Where an app case stands, as the person and Jay both see it.
+const visible = m => m.by === 'them' || m.via === 'app';
+export function caseState(t) {
+  if (t.closed) return 'closed';
+  const seen = t.msgs.filter(visible);
+  return seen[seen.length - 1]?.by === 'me' ? 'answered' : 'open';
+}
+// Files Jay sends ([{ name, type, data (base64) }]): checked, decoded, at most OUT_FILES and OUT_BYTES.
+export function filesOut(list) {
+  const out = [];
+  let total = 0;
+  for (const f of Array.isArray(list) ? list.slice(0, OUT_FILES) : []) {
+    let bytes;
+    try {
+      bytes = Uint8Array.from(atob(str(f?.data, OUT_BYTES * 1.4).replace(/^data:[^,]*,/, '')), ch => ch.charCodeAt(0));
+    } catch {
+      return { error: 'BOX_BAD_FILE' };
+    }
+    total += bytes.length;
+    if (!bytes.length) return { error: 'BOX_BAD_FILE' };
+    if (total > OUT_BYTES) return { error: 'BOX_FILES_TOO_BIG' };
+    const type = /^[\w.+-]+\/[\w.+-]+$/.test(f?.type || '') ? f.type : 'application/octet-stream';
+    out.push({ name: str(f?.name, 120).replace(/[\\/]/g, '_') || 'file', type, bytes });
+  }
+  return { files: out };
+}
+async function keepFiles(env, id, mid, files) {
+  const kept = [];
+  for (const [i, f] of files.entries()) {
+    const key = `${FILE_PREFIX}${id}/${mid}-o${i}`;
+    await putFile(env, key, f.bytes, f.type, f.name);
+    kept.push({ key, name: f.name, type: f.type, size: f.bytes.length });
+  }
+  return kept;
+}
+const b64 = bytes => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
 // Message ids (theirs and ours) → their thread, so a reply finds its thread.
 async function rememberMids(env, deps, id, mids) {
   const list = mids.map(m => String(m || '').trim()).filter(Boolean);
@@ -145,15 +199,18 @@ async function alertJay(env, deps, t, m) {
 }
 
 // ---- Mail in (worker.js email()) ----
-// Whether a mail to `to` is the mailbox's: hello@, jay@, and replies to pass@ or alerts@.
-export function boxOf(to) {
+// Which mailbox a mail to `to` is for: an address on the list (`users`), a reply to pass@ or alerts@ (hello@'s), else ''.
+export function boxOf(to, users = ['hello', 'jay']) {
   const m = String(to || '').trim().toLowerCase().match(/^([^@+]+)(?:\+[^@]*)?@(.+)$/);
   if (!m || m[2] !== DOMAIN) return '';
-  if (BOXES.includes(m[1])) return m[1];
+  if (users.includes(m[1])) return m[1];
   return SENDERS.includes(m[1]) ? 'hello' : '';
 }
+// The sender for a mail from Jay: an address on the list (else `fallback`) and its name.
+const senderOf = (set, user, fallback = 'hello') => set.boxes.find(b => b.user === user) || set.boxes.find(b => b.user === fallback) || set.boxes[0];
 export async function mailIn(message, env, deps, { raw = null, waitUntil = null } = {}) {
-  const box = boxOf(message.to);
+  const set = await mailSettings(env, deps).catch(() => ({ boxes: boxesOf() }));
+  const box = boxOf(message.to, set.boxes.map(b => b.user));
   if (!box) return 'not ours';
   const bytes = raw || new Uint8Array(await new Response(message.raw).arrayBuffer());
   const mail = parseMail(bytes);
@@ -210,6 +267,24 @@ export async function contactOp(ctx, c) {
     await updateWallet(env, deps, c.d, w => (w.sec?.contact ? { ...w, sec: { ...w.sec, contact: null } } : w)).catch(() => {});
     return deps.json({ threads: list.map(personView) }, 200, headers);
   }
+  // 結束對話: the person's case closed (Jay's list says who closed it); writing again opens it.
+  if (what === 'close') {
+    const id = str(body.thread, 24);
+    if (!(await mine()).some(t => t.id === id)) return deps.errorJson('INVALID_JSON', 400, headers, request);
+    const t = await changeThread(env, deps, id, x => (x ? { ...x, closed: { by: 'them', at: now }, done: true } : x));
+    if (!t) return deps.errorJson('ECO_BUSY', 409, headers, request);
+    return deps.json({ ok: true, thread: personView(t) }, 200, headers);
+  }
+  // A picture of the person's own case (theirs or one Jay sent back), never another's.
+  if (what === 'file') {
+    if (sessionLimited(`contact-file:${c.s}`, 60, 60_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+    const key = str(body.key, 200);
+    const t = (await mine()).find(x => x.id === str(body.thread, 24));
+    if (!t || !env.DATA || !t.msgs.some(m => visible(m) && m.files?.some(f => f.key === key))) return deps.errorJson('INVALID_JSON', 400, headers, request);
+    const obj = await env.DATA.get(key);
+    if (!obj) return deps.errorJson('INVALID_JSON', 404, headers, request);
+    return deps.json({ type: obj.httpMetadata?.contentType || 'application/octet-stream', name: obj.customMetadata?.name || '', data: b64(new Uint8Array(await obj.arrayBuffer())) }, 200, headers);
+  }
   if (what !== 'send') return deps.errorJson('INVALID_JSON', 400, headers, request);
   if (!env.DATA) return deps.errorJson('MISSING_STORE', 500, headers, request);
   const text = str(body.text, APP_TEXT_MAX).trim();
@@ -250,7 +325,7 @@ export async function contactOp(ctx, c) {
   const subject = { bug: '問題回報', idea: '建議', ask: '問題' }[kind];
   const t = await changeThread(env, deps, id, x =>
     x
-      ? { ...x, last: now, seen: false, done: false, msgs: [...x.msgs, m].slice(-200) }
+      ? { ...x, last: now, seen: false, done: false, closed: null, msgs: [...x.msgs, m].slice(-200) }
       : { id, ch: 'app', box: 'hello', kind, subject: `${appName(app)}：${subject}`, who: { account: c.d, ref: String(c.d).slice(0, 8), app, lang }, at: now, last: now, seen: false, done: false, msgs: [m] }
   );
   if (!t) return deps.errorJson('ECO_BUSY', 409, headers, request);
@@ -260,9 +335,20 @@ export async function contactOp(ctx, c) {
   else await job;
   return deps.json({ ok: true, thread: personView(t) }, 200, headers);
 }
-// What the person sees of a thread: the words both ways, how many pictures, never Jay's notes.
+// What the person sees of a thread: the words both ways, its pictures and files, where the
+// case stands, never Jay's notes or what he forwarded.
 export function personView(t) {
-  return { id: t.id, subject: t.subject, kind: t.kind || 'ask', at: t.at, last: t.last, unread: t.unreadThem || 0, msgs: t.msgs.filter(m => m.by === 'them' || m.via === 'app').map(m => ({ by: m.by, at: m.at, text: m.text, files: m.files?.length || 0, log: !!m.log })) };
+  return {
+    id: t.id,
+    subject: t.subject,
+    kind: t.kind || 'ask',
+    at: t.at,
+    last: t.last,
+    unread: t.unreadThem || 0,
+    state: caseState(t),
+    closedBy: t.closed?.by || '',
+    msgs: t.msgs.filter(visible).map(m => ({ by: m.by, at: m.at, text: m.text, files: m.files?.length || 0, pics: (m.files || []).map(f => ({ key: f.key, name: f.name, type: f.type, size: f.size })), log: !!m.log }))
+  };
 }
 
 // ---- The mailbox (site/mail/, the admin ops `box…`: eco-admin.js) ----
@@ -275,7 +361,20 @@ export const boxOps = {
     const hit = t => !q || [t.subject, t.who?.name, t.who?.addr, t.who?.ref, ...t.msgs.map(m => m.text)].some(s => String(s || '').toLowerCase().includes(q));
     const threads = all.filter(hit).sort((a, b) => b.last - a.last).map(summaryOf);
     const set = await mailSettings(env, deps).catch(() => ({}));
-    return { threads, unseen: threads.filter(t => !t.seen && !t.done).length, me: set.to || '', name: set.name || 'Orbit', boxes: BOXES.map(b => `${b}@${DOMAIN}`) };
+    return { threads, unseen: threads.filter(t => !t.seen && !t.done).length, me: set.to || '', name: set.name || 'Orbit', reply: set.reply || replyLook(), boxes: set.boxes, domain: DOMAIN };
+  },
+  // The domain's addresses: made, named, sorted into a group, or removed (hello@ stays). Its mail stays where it is.
+  async 'box-addresses'({ env, deps, body }) {
+    const list = Array.isArray(body.boxes) ? body.boxes : [];
+    if (list.length > BOXES_MAX) return { error: 'BOX_TOO_MANY', status: 400 };
+    if (list.some(b => !userOk(String(b?.user || '').trim().toLowerCase()))) return { error: 'BOX_BAD_USER', status: 400 };
+    const next = await setMailSettings(env, deps, { boxes: list });
+    return next.error ? next : { boxes: next.boxes };
+  },
+  // How answers look unless changed for one: { look, accent, sign } (mail.js replyLook).
+  async 'box-prefs'({ env, deps, body }) {
+    const next = await setMailSettings(env, deps, { reply: body.reply || {} });
+    return next.error ? next : { reply: next.reply };
   },
   // One thread, opened: seen from now.
   async 'box-thread'({ env, deps, body }) {
@@ -292,13 +391,21 @@ export const boxOps = {
     if (!known || !env.DATA) return { error: 'BOX_NOT_FOUND', status: 404 };
     const obj = await env.DATA.get(key);
     if (!obj) return { error: 'BOX_NOT_FOUND', status: 404 };
-    const bytes = new Uint8Array(await obj.arrayBuffer());
-    let s = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return { type: obj.httpMetadata?.contentType || 'application/octet-stream', name: obj.customMetadata?.name || '', data: btoa(s) };
+    return { type: obj.httpMetadata?.contentType || 'application/octet-stream', name: obj.customMetadata?.name || '', data: b64(new Uint8Array(await obj.arrayBuffer())) };
   },
+  // done/seen: Jay's own marks; closed: an app case 結案 (true) or opened again (false), the person sees it.
   async 'box-set'({ env, deps, body }) {
-    const t = await changeThread(env, deps, str(body.id, 24), x => (x ? { ...x, ...(typeof body.done === 'boolean' ? { done: body.done } : {}), ...(typeof body.seen === 'boolean' ? { seen: body.seen } : {}) } : x));
+    const now = deps.now();
+    const t = await changeThread(env, deps, str(body.id, 24), x =>
+      x
+        ? {
+            ...x,
+            ...(typeof body.done === 'boolean' ? { done: body.done } : {}),
+            ...(typeof body.seen === 'boolean' ? { seen: body.seen } : {}),
+            ...(typeof body.closed === 'boolean' ? { closed: body.closed ? { by: 'me', at: now } : null, done: body.closed } : {})
+          }
+        : x
+    );
     return t ? { thread: summaryOf(t) } : { error: 'BOX_NOT_FOUND', status: 404 };
   },
   async 'box-delete'({ env, deps, body }) {
@@ -312,34 +419,43 @@ export const boxOps = {
     const t = await readThread(env, deps, str(body.id, 24));
     if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
     const text = str(body.text, 20_000).trim();
-    if (!text) return { error: 'BOX_EMPTY', status: 400 };
+    const out = filesOut(body.files);
+    if (out.error) return { error: out.error, status: 400 };
+    if (!text && !out.files.length) return { error: 'BOX_EMPTY', status: 400 };
+    if (out.files.length && !env.DATA) return { error: 'MISSING_STORE', status: 500 };
     const now = deps.now();
     const m = { id: msgId(now), by: 'me', at: now, text, files: [] };
+    // (`close`: an app case answered and closed in one; `done`: Jay's own mark.)
+    const marks = x => ({ done: body.done === true || body.close === true ? true : x.done, ...(body.close === true ? { closed: { by: 'me', at: now } } : {}) });
     if (t.ch === 'app') {
       m.via = 'app';
-      const next = await changeThread(env, deps, t.id, x => (x ? { ...x, last: now, seen: true, done: body.done === true ? true : x.done, unreadThem: (x.unreadThem || 0) + 1, msgs: [...x.msgs, m].slice(-200) } : x));
+      m.files = await keepFiles(env, t.id, m.id, out.files);
+      const next = await changeThread(env, deps, t.id, x => (x ? { ...x, last: now, seen: true, ...marks(x), unreadThem: (x.unreadThem || 0) + 1, msgs: [...x.msgs, m].slice(-200) } : x));
       if (!next) return { error: 'ECO_BUSY', status: 409 };
       await updateWallet(env, deps, t.who.account, w => ({ ...w, sec: { ...(w.sec || {}), contact: { unread: ((w.sec?.contact?.unread || 0) + 1), at: now } } })).catch(() => null);
       const told = deps.notifyNow
-        ? await deps.notifyNow(env, t.who.account, t.who.app || 'orbit', 'reply', lang => ({ title: lang === 'en' ? 'Orbit replied' : 'Orbit 回覆你了', body: text.slice(0, 120), tag: `contact:${t.id}`, kind: 'reply', url: `${SITE}/${BRANDS[t.who.app]?.slug || 'app'}/` })).catch(e => `failed ${e?.message || e}`)
+        ? await deps.notifyNow(env, t.who.account, t.who.app || 'orbit', 'reply', lang => ({ title: lang === 'en' ? 'Orbit replied' : 'Orbit 回覆你了', body: text.slice(0, 120) || (lang === 'en' ? `${out.files.length} file${out.files.length > 1 ? 's' : ''}` : `${out.files.length} 個檔案`), tag: `contact:${t.id}`, kind: 'reply', url: `${SITE}/${BRANDS[t.who.app]?.slug || 'app'}/` })).catch(e => `failed ${e?.message || e}`)
         : 'off';
       return { thread: next, told };
     }
-    const from = BOXES.includes(body.from) ? body.from : t.box || 'hello';
     const set = await mailSettings(env, deps);
+    const box = senderOf(set, body.from, t.box);
+    const from = box.user;
+    const r = replyMail(t, body, set);
+    const look = mailRender({ ...r, bare: bareFrom(r.look, box.cat) });
     const last = [...t.msgs].reverse().find(x => x.by === 'them' && x.mid);
-    const quote = last ? `\n\n${new Date(last.at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false })}，${t.who.name || t.who.addr} 寫道：\n${String(last.text || '').split('\n').slice(0, 30).map(l => `> ${l}`).join('\n')}` : '';
-    const look = mailRender({ look: 'note', lang: body.lang === 'en' ? 'en' : 'zh', subject: /^re\s*:/i.test(t.subject) ? t.subject : `Re: ${t.subject || ''}`.trim(), body: text, sign: str(body.sign, 60) });
     const refs = [...new Set([...midsOf(last?.mid), ...t.msgs.flatMap(x => midsOf(x.mid))])].slice(-10).join(' ');
     try {
-      const sent = await sendMail(env, { to: t.who.addr, subject: look.subject, html: look.html, text: `${look.text}${quote}`, from: { name: str(body.name, 60) || set.name || 'Orbit', user: from }, kind: 'reply', headers: last?.mid ? { 'In-Reply-To': last.mid, References: refs } : {} }, { now });
+      const sent = await sendMail(env, { to: t.who.addr, subject: look.subject, html: look.html, text: look.text, from: { name: str(body.name, 60) || box.name || set.name || 'Orbit', user: from }, kind: 'reply', headers: last?.mid ? { 'In-Reply-To': last.mid, References: refs } : {}, attachments: out.files.map(f => ({ filename: f.name, content: b64(f.bytes) })) }, { now });
       m.to = [t.who.addr];
       m.from = `${from}@${DOMAIN}`;
       m.via = sent.via;
+      m.html = look.html;
+      if (out.files.length) m.files = await keepFiles(env, t.id, m.id, out.files);
     } catch (e) {
       return { failed: e.why || String(e?.message || e) };
     }
-    const next = await changeThread(env, deps, t.id, x => (x ? { ...x, last: now, seen: true, done: body.done === true ? true : x.done, msgs: [...x.msgs, m].slice(-200) } : x));
+    const next = await changeThread(env, deps, t.id, x => (x ? { ...x, last: now, seen: true, ...marks(x), msgs: [...x.msgs, m].slice(-200) } : x));
     return { thread: next };
   },
   // A message sent on to someone else (its words and files), noted in the thread.
@@ -358,18 +474,16 @@ export const boxOps = {
       for (const f of src.files || []) {
         const obj = await env.DATA.get(f.key).catch(() => null);
         if (!obj) continue;
-        const bytes = new Uint8Array(await obj.arrayBuffer());
-        let s = '';
-        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        attachments.push({ filename: f.name, content: btoa(s) });
+        attachments.push({ filename: f.name, content: b64(new Uint8Array(await obj.arrayBuffer())) });
       }
     const html = `${note ? `<p style="font:15px/1.6 -apple-system,'PingFang TC',sans-serif;white-space:pre-wrap">${esc(note)}</p>` : ''}<div style="border-left:3px solid #c7d2fe;padding:4px 0 4px 14px;margin-top:14px;color:#334155;font:14px/1.6 -apple-system,'PingFang TC',sans-serif"><p style="white-space:pre-wrap;color:#64748b">${esc(head)}</p>${src.html ? src.html : `<p style="white-space:pre-wrap">${esc(src.text)}</p>`}</div>`;
     const set = await mailSettings(env, deps);
+    const box = senderOf(set, body.from, t.box);
     const sent = [];
     const failed = [];
     for (const a of to)
       try {
-        await sendMail(env, { to: a, subject: `Fwd: ${t.subject}`.slice(0, 200), html, text: `${note}\n\n${head}\n\n${src.text}`, from: { name: set.name || 'Orbit', user: BOXES.includes(body.from) ? body.from : t.box || 'hello' }, kind: 'forward', attachments }, { now });
+        await sendMail(env, { to: a, subject: `Fwd: ${t.subject}`.slice(0, 200), html, text: `${note}\n\n${head}\n\n${src.text}`, from: { name: box.name || set.name || 'Orbit', user: box.user }, kind: 'forward', attachments }, { now });
         sent.push(a);
       } catch (e) {
         failed.push({ to: a, why: e.why || String(e?.message || e) });
@@ -384,19 +498,25 @@ export const boxOps = {
     if (!to.length) return { error: 'MAIL_NO_TO', status: 400 };
     if (to.length > MAX_TO) return { error: 'MAIL_TOO_MANY', status: 400 };
     if (to.some(a => !isAddress(a))) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
-    const look = mailRender(body);
+    const box = senderOf(set, body.from);
+    const look = mailRender({ ...body, bare: bareFrom(body.look, box.cat) });
     if (!look.subject) return { error: 'MAIL_NO_SUBJECT', status: 400 };
-    const from = BOXES.includes(body.from) ? body.from : 'hello';
+    const out = filesOut(body.files);
+    if (out.error) return { error: out.error, status: 400 };
+    const attachments = out.files.map(f => ({ filename: f.name, content: b64(f.bytes) }));
+    const from = box.user;
     const sent = [];
     const failed = [];
     for (const a of to) {
       const now = deps.now();
       try {
-        const r = await sendMail(env, { to: a, ...look, from: { name: str(body.name, 60) || set.name || 'Orbit', user: from }, kind: body.test ? 'try' : 'compose' }, { now });
+        const r = await sendMail(env, { to: a, ...look, from: { name: str(body.name, 60) || box.name || set.name || 'Orbit', user: from }, kind: body.test ? 'try' : 'compose', attachments }, { now });
         sent.push({ to: a, ...r });
         if (body.test) continue;
         const id = threadId(now);
-        await deps.fsWrite(env, BOX_COLL, id, JSON.stringify(fit({ id, ch: 'mail', box: from, subject: look.subject, who: { name: '', addr: a }, at: now, last: now, seen: true, done: false, msgs: [{ id: msgId(now), by: 'me', at: now, text: look.text, html: look.html, files: [], to: [a], from: `${from}@${DOMAIN}`, via: r.via }] })), { exists: false });
+        const mid = msgId(now);
+        const files = env.DATA ? await keepFiles(env, id, mid, out.files) : [];
+        await deps.fsWrite(env, BOX_COLL, id, JSON.stringify(fit({ id, ch: 'mail', box: from, subject: look.subject, who: { name: '', addr: a }, at: now, last: now, seen: true, done: false, msgs: [{ id: mid, by: 'me', at: now, text: look.text, html: look.html, files, to: [a], from: `${from}@${DOMAIN}`, via: r.via }] })), { exists: false });
       } catch (e) {
         failed.push({ to: a, why: e.why || String(e?.message || e) });
       }

@@ -9,8 +9,10 @@
 // a picture by its https address. Every look is one 600 px column that
 // shrinks on a phone, with a plain-text copy beside it.
 //
-//   mailRender({ look, lang, accent, subject, headline, body, button, link, code, sign, from })
+//   mailRender({ look, lang, accent, subject, headline, body, button, link, code, sign, from, quote })
 //     → { subject, html, text }
+//   quote: { who, at, text }, the message a reply answers, quiet under the words.
+//   bare: an ordinary mail, nothing of Orbit's (the 簡單 look from a personal address: bareFrom).
 //   body: plain words; a blank line starts a paragraph, "- " a point,
 //   **bold**, and an https address becomes a link. In 更新 (digest) each
 //   "- 標題：說明" point is a card.
@@ -34,6 +36,17 @@ const accentOf = id => MAIL_ACCENTS.find(a => a.id === id) || MAIL_ACCENTS[0];
 
 // The looks: what each is for, the fields it shows, and words to start from.
 export const MAIL_LOOKS = {
+  // (Jay 12-08: a reply should be able to look like an ordinary mail: words, a name, a small mark.)
+  plain: {
+    zh: '簡單',
+    en: 'Simple',
+    about: { zh: '像一般的信：文字和署名，沒有橫幅', en: 'Like an ordinary email: words and a name, no banner' },
+    fields: ['body', 'sign'],
+    sample: {
+      zh: { subject: '謝謝你的來信', body: '嗨，\n\n謝謝你寫信給我。你說的我都看過了，有需要再直接回這封信。', sign: 'Jay' },
+      en: { subject: 'Thanks for writing', body: 'Hi,\n\nThanks for writing. I’ve read it all; just reply to this mail if there’s anything else.', sign: 'Jay' }
+    }
+  },
   announce: {
     zh: '公告',
     en: 'Announcement',
@@ -87,8 +100,8 @@ export const MAIL_LOOKS = {
 };
 
 const WORDS = {
-  zh: { sent: `寄自 ${DOMAIN}`, why: '你會收到這封信，是因為寄件人把你的信箱加進了收件人。', pass: '你的 Orbit Pass', alerts: 'Orbit 管理警示', open: '打開管理面板', allOk: '全部恢復正常', fixed: '已恢復', still: '還沒好', settings: '在管理面板 › 工具 › 郵件 可以關掉或改信箱。' },
-  en: { sent: `Sent from ${DOMAIN}`, why: 'You got this because the sender added your address.', pass: 'Your Orbit Pass', alerts: 'Orbit admin alerts', open: 'Open the admin panel', allOk: 'All clear', fixed: 'Recovered', still: 'Still on', settings: 'Turn these off or change the address in admin › 工具 › 郵件.' }
+  zh: { wrote: (at, who) => `${at}，${who} 寫道：`, sent: `寄自 ${DOMAIN}`, why: '你會收到這封信，是因為寄件人把你的信箱加進了收件人。', pass: '你的 Orbit Pass', alerts: 'Orbit 管理警示', open: '打開管理面板', allOk: '全部恢復正常', fixed: '已恢復', still: '還沒好', settings: '在管理面板 › 工具 › 郵件 可以關掉或改信箱。' },
+  en: { wrote: (at, who) => `On ${at}, ${who} wrote:`, sent: `Sent from ${DOMAIN}`, why: 'You got this because the sender added your address.', pass: 'Your Orbit Pass', alerts: 'Orbit admin alerts', open: 'Open the admin panel', allOk: 'All clear', fixed: 'Recovered', still: 'Still on', settings: 'Turn these off or change the address in admin › 工具 › 郵件.' }
 };
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -155,8 +168,8 @@ const button = (label, link, a, center = false) =>
 const brandRow = (dark = true) =>
   `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${LOGO}" width="32" height="32" alt="" style="display:block;border:0;border-radius:9px"></td><td style="font:700 17px/1 ${FONT};letter-spacing:.2px;color:${dark ? '#ffffff' : '#0f172a'}">Orbit</td></tr></table>`;
 // The page around a look: the grey ground, the card, the footer.
-function frame({ lang, preheader, inner, foot }) {
-  return `<!doctype html><html lang="${lang === 'en' ? 'en' : 'zh-Hant'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title></title><style>@media (max-width:620px){.q-pad{padding-left:22px!important;padding-right:22px!important}.q-h1{font-size:26px!important}}a{color:inherit}</style></head><body style="margin:0;padding:0;background:#eef0f7;-webkit-text-size-adjust:100%"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef0f7" style="background:#eef0f7"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #e3e6f0">${inner}</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:18px 20px 6px;font:12px/1.6 ${FONT};color:#8a90a6">${foot}</td></tr></table></td></tr></table></body></html>`;
+function frame({ lang, preheader, inner, foot, ground = '#eef0f7', card = 'background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #e3e6f0' }) {
+  return `<!doctype html><html lang="${lang === 'en' ? 'en' : 'zh-Hant'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title></title><style>@media (max-width:620px){.q-pad{padding-left:22px!important;padding-right:22px!important}.q-h1{font-size:26px!important}}a{color:inherit}</style></head><body style="margin:0;padding:0;background:${ground};-webkit-text-size-adjust:100%"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${ground}" style="background:${ground}"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;${card}">${inner}</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:18px 20px 6px;font:12px/1.6 ${FONT};color:#8a90a6">${foot}</td></tr></table></td></tr></table></body></html>`;
 }
 const band = (a, html, pad = '30px 36px 34px') => `<tr><td class="q-pad" bgcolor="${a.color}" style="padding:${pad};background:${a.color};background-image:linear-gradient(135deg,${a.color} 0%,${a.to} 100%)">${html}</td></tr>`;
 const cell = (html, pad = '30px 36px 28px') => `<tr><td class="q-pad" style="padding:${pad}">${html}</td></tr>`;
@@ -164,14 +177,15 @@ const eyebrow = (s, color) => `<div style="font:700 12px/1 ${FONT};letter-spacin
 const h1 = (s, color, extra = '') => `<h1 class="q-h1" style="margin:0;font:800 30px/1.25 ${FONT};letter-spacing:-.3px;color:${color};${extra}">${esc(s)}</h1>`;
 
 // Plain words of the same mail (every client shows one or the other).
-function textOf({ headline, blocks, button: label, link, code, sign, foot }) {
+function textOf({ headline, blocks, button: label, link, code, sign, foot, quote }) {
   const out = [];
   if (headline) out.push(headline, '');
   for (const b of blocks) out.push(...(b.p ? b.p : b.list.map(i => `• ${i}`)), '');
   if (code) out.push(code, '');
   if (label && link) out.push(`${label}: ${link}`, '');
   if (sign) out.push(`— ${sign}`, '');
-  out.push('--', foot);
+  if (quote) out.push(quote.head, ...quote.lines.map(l => `> ${l}`), '');
+  if (foot) out.push('--', foot);
   return out.join('\n').replace(/\*\*(.+?)\*\*/g, '$1');
 }
 
@@ -187,8 +201,15 @@ export function mailRender(input = {}) {
   const subject = String(input.subject || headline || MAIL_LOOKS[look][lang]).trim().slice(0, 200);
   const first = blocks.find(b => b.p)?.p.join(' ') || '';
   const foot = `${W.sent} · ${W.why}`;
+  const q = input.quote?.text ? { head: W.wrote(String(input.quote.at || ''), String(input.quote.who || '')), lines: String(input.quote.text).replace(/\r/g, '').split('\n').slice(0, 40) } : null;
+  const quoteRow = q ? cell(`<div style="border-left:3px solid #e2e8f0;padding:2px 0 2px 14px;font:14px/1.6 ${FONT};color:#64748b"><div style="margin:0 0 6px">${esc(q.head)}</div>${q.lines.map(esc).join('<br>')}</div>`, look === 'plain' ? '0 24px 24px' : '0 36px 30px') : '';
+  const bare = look === 'plain' && input.bare === true;
   let inner;
-  if (look === 'note') {
+  let plain = false;
+  if (look === 'plain') {
+    plain = true;
+    inner = cell(`${bodyHtml(blocks, a)}${sign ? `<p style="margin:22px 0 0;font:600 16px/1.4 ${FONT};color:#0f172a">${esc(sign)}</p>` : ''}${input.bare ? '' : `<div style="height:26px"></div><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:8px"><img src="${LOGO}" width="20" height="20" alt="" style="display:block;border:0;border-radius:6px"></td><td style="font:600 13px/1 ${FONT};color:#64748b">Orbit · ${DOMAIN}</td></tr></table>`}`, '8px 24px 24px');
+  } else if (look === 'note') {
     inner =
       `<tr><td style="height:5px;background:${a.color};background-image:linear-gradient(90deg,${a.color},${a.to})"></td></tr>` +
       cell(`${brandRow(false)}<div style="height:26px"></div>${headline ? P(esc(headline), `font-family:${SERIF};font-size:19px;color:#0f172a`) : ''}${bodyHtml(blocks, a, { font: SERIF, color: '#27303f' })}${sign ? `<p style="margin:26px 0 0;font:italic 20px/1.4 ${SERIF};color:${a.ink}">— ${esc(sign)}</p>` : ''}`, '30px 40px 36px');
@@ -203,8 +224,38 @@ export function mailRender(input = {}) {
   }
   return {
     subject,
-    html: frame({ lang, preheader: first.slice(0, 120), inner, foot: esc(foot) }),
-    text: textOf({ headline, blocks, button: input.button, link: input.link, code, sign, foot })
+    html: frame({ lang, preheader: first.slice(0, 120), inner: inner + quoteRow, foot: bare ? '' : esc(foot), ...(plain ? { ground: '#ffffff', card: 'background:#ffffff' } : {}) }),
+    text: textOf({ headline: plain ? '' : headline, blocks, button: input.button, link: input.link, code, sign, foot: bare ? '' : foot, quote: q })
+  };
+}
+
+// ---- The mailbox's answers (inbox.js `box-reply`; site/mail/ previews the same) ----
+// Plain words split from what they quote ("> ", "… 寫道：", "On … wrote:"): [own, quoted].
+export function splitQuote(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  const at = lines.findIndex((l, i) => i > 0 && (/^\s*>/.test(l) || /^(On .{4,200} wrote:|.{0,120}(寫道|写道)[：:]|-{2,}\s*(Original Message|原始郵件|轉寄的訊息))\s*$/i.test(l.trim())));
+  return at < 0 ? [String(text || ''), ''] : [lines.slice(0, at).join('\n').trimEnd(), lines.slice(at).join('\n')];
+}
+// A mail from a personal address in the 簡單 look is an ordinary mail: no Orbit mark, no footer.
+export const bareFrom = (look, cat) => look === 'plain' && cat !== 'orbit';
+// A reply's look: one of the looks, one of the colours, a name under it.
+export function replyLook(r = {}) {
+  return { look: MAIL_LOOKS[r?.look] ? r.look : 'plain', accent: MAIL_ACCENTS.some(a => a.id === r?.accent) ? r.accent : 'orbit', sign: String(r?.sign ?? 'Jay').trim().slice(0, 60) };
+}
+// A mail answer as mailRender takes it: the look chosen for it (else Jay's default), his
+// words, the subject as Re:, and the message it answers quoted under it. The mailbox's
+// preview renders the same (site/mail/), so what Jay sees is what goes.
+export function replyMail(t, body = {}, set = {}) {
+  const r = replyLook({ ...(set.reply || {}), ...Object.fromEntries(['look', 'accent', 'sign'].filter(k => typeof body[k] === 'string').map(k => [k, body[k]])) });
+  const last = [...(t.msgs || [])].reverse().find(x => x.by === 'them');
+  const lang = body.lang === 'en' ? 'en' : 'zh';
+  const at = last ? new Date(last.at).toLocaleString(lang === 'en' ? 'en' : 'zh-TW', { timeZone: 'Asia/Taipei', hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return {
+    ...r,
+    lang,
+    subject: /^re\s*:/i.test(t.subject || '') ? t.subject : `Re: ${t.subject || ''}`.trim(),
+    body: String(body.text || '').slice(0, 20_000),
+    ...(last && t.ch === 'mail' ? { quote: { who: t.who?.name || t.who?.addr || '', at, text: splitQuote(last.text)[0].slice(0, 4000) } } : {})
   };
 }
 
