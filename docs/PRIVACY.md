@@ -124,3 +124,12 @@ holds no key that opens it.
   query), kit and browser, never an account or an address; grouped, 21 days.
 - **Not yet:** a passkey unlocking it (WebAuthn PRF), and a merge of two
   passes (`merge`) keeps only the target's locked data.
+
+## A side tool on the Pass (12-08)
+
+大學選系 (`jaypengx.com/apply/`, the Apply-116 repo) is not an Orbit app;
+the Pass only keeps its data (Jay: "orbit just there to support and save
+data"). Its page signs in through `site/connect/` in a frame (`orbitSession`
+with `side`), so its payload (`eco.js` ECO_APPS `apply`) is locked on the
+phone like any app's. Signing out there removes only Orbit's own keys
+(`wipeDevice` with `side`): the tool's own record on that device stays.

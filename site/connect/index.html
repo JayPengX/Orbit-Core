@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Orbit Pass</title>
+<!-- A side tool's Orbit Pass (Jay 12-08: "support Orbit Pass, but it's not a part of Orbit, orbit just
+     there to support and save data"). The tool (大學選系 at <domain>/apply/) holds this page in a frame of
+     its own site, so the kit's sign-in, its look and its locks run here, never in the tool's page; the
+     tool's data goes up and comes back through `parent.orbitSide` (same site), the tool merging it:
+       app        its id on the Pass (eco.js ECO_APPS, one of SIDE below)
+       payload()  its copy for the Pass (a string), or a promise of one
+       decode(p)  the Pass's copy read (null: not the tool's, never written over)
+       take(copy) the Pass's copy merged into the tool's
+       has()      the tool has data of its own on this device
+       listen(fn) fn() after each change of the tool's
+       said(s)    { in, live, at, busy, error }: what the tool's page shows
+       show(on)   this frame over the tool's page (the sign-in), or hidden
+     Signed in, a hidden frame keeps the two in step; signing out here leaves the tool's own copy
+     (orbit.mjs wipeDevice side). -->
+<script>!function(b,d,p,v,h,n,m,f,i,u){try{v=localStorage.getItem('orbit.kit')||'';h=JSON.parse(localStorage.getItem('orbit.kitFiles')||'null')}catch(e){v=''}n=!!v;if(!n&&d){v=d.version;h=d}h=h&&h.version===v?h.files:null;u=function(x){var k=h&&h[x];return b+x+(k?'?v='+k:v?'?v='+encodeURIComponent(v):'')};m={'#kit/':b};f=['brand.mjs','format.mjs','hold-place.mjs','lang.mjs','orbit.mjs','suite.mjs','ui.mjs'];for(i=0;i<f.length;i++)m['#kit/'+f[i]]=u(f[i]);if(h)for(i in h)/\.mjs$/.test(i)&&(m['#kit/'+i]=u(i));window.ORBIT_KIT={base:b,version:v,noted:n,url:u};for(f='',i=0;p&&i<p.length;i++)f+='<link rel="'+(/\.mjs$/.test(p[i])?'modulepreload':'preload" as="script')+'" href="'+u(p[i])+'">';document.write('<script type="import'+'map">'+JSON.stringify({imports:m})+'<\/script>'+f+'<link rel="stylesheet" href="'+u('orbit.css')+'">')}('/Orbit-Core/kit/',null,null)</script>
+<style>
+  html, body { background: transparent; }
+  body { margin: 0; }
+  .side { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.4); }
+  .side[hidden] { display: none; }
+  .side-box { width: min(420px, 100%); display: grid; gap: 12px; padding: 20px; border-radius: 22px; background: var(--q-surface, #fff); color: var(--q-text, #000); box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); }
+  .side-box h1 { margin: 0; font-size: 20px; }
+  .side-box p { margin: 0; color: var(--q-label-2, #666); font-size: 15px; line-height: 1.5; }
+  .side-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .side-row .q-btn { flex: 1 1 auto; }
+</style>
+</head>
+<body>
+<div class="side" id="panel" hidden></div>
+<script type="module">
+  // The side tools the Pass keeps data for: their names here (the Pass's list is eco.js ECO_APPS).
+  const SIDE = { apply: '大學選系' };
+  const tool = (() => {
+    try {
+      return parent !== window && parent.location.origin === location.origin ? parent.orbitSide : null;
+    } catch {
+      return null;
+    }
+  })();
+  const app = tool?.app;
+  if (tool && SIDE[app]) {
+    const kit = await import('#kit/orbit.mjs');
+    const { passSync } = await import('#kit/pass-sync.mjs');
+    const q = kit.orbitSession(app, { side: true, lang: 'zh' });
+    const panel = document.getElementById('panel');
+    const el = (tag, props = {}, kids = []) => {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) k === 'onclick' ? n.addEventListener('click', v) : k === 'ariaLabel' ? n.setAttribute('aria-label', v) : (n[k] = v);
+      n.append(...kids);
+      return n;
+    };
+    let sync = null;
+    let started = null;
+    let lastAt = 0;
+    let timer = 0;
+    const state = extra => ({ in: Boolean(kit.storedAccount()), live: q.active !== false, at: lastAt, ...extra });
+    const say = (extra = {}) => tool.said?.(state(extra));
+    const run = () =>
+      sync
+        .sync()
+        .then(() => ((lastAt = sync.dirty ? lastAt : Date.now()), say()))
+        .catch(() => say({ error: true }));
+    // Signed in: the Pass's copy merged into the tool's, the tool's sent up, then kept in step.
+    const begin = () =>
+      (started ||= (async () => {
+        say({ busy: true });
+        const first = await q.start();
+        if (first?.offline) say({ error: 'offline' });
+        sync = passSync(q, { decode: p => tool.decode(p), apply: copy => tool.take(copy), encode: () => tool.payload() });
+        await sync.first(first, { local: Boolean(tool.has()) });
+        sync.watch();
+        tool.listen(() => {
+          sync.changed();
+          clearTimeout(timer);
+          timer = setTimeout(run, 1500);
+        });
+        q.on('active', live => say({ live }));
+        q.on('signedout', () => ((started = null), say({ in: false })));
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && sync.dirty && run());
+        await run();
+        paint();
+      })().catch(() => ((started = null), say({ error: true }))));
+    // What the frame shows when the tool asks: the kit's sign-in, else this device's state with the Pass.
+    function paint() {
+      if (!kit.storedAccount() || panel.hidden) return;
+      const s = state();
+      panel.replaceChildren(
+        el('div', { className: 'side-box', role: 'dialog', ariaLabel: 'Orbit Pass' }, [
+          el('h1', { textContent: `${SIDE[app]}存在 Orbit Pass` }),
+          el('p', { textContent: s.live ? (s.at ? '已同步。在別的裝置用同一個 Orbit Pass 登入，打開這個工具，資料就在那裡。' : '同步中…') : '這個 Orbit Pass 正在另一台裝置使用這個工具。按「在這裡繼續」改在這台同步。' }),
+          el('div', { className: 'side-row' }, [
+            s.live ? null : el('button', { className: 'q-btn primary', type: 'button', textContent: '在這裡繼續', onclick: () => q.claim?.().then(() => (sync?.stale(), run(), paint())) }),
+            el('button', { className: 'q-btn', type: 'button', textContent: '登出這台裝置', onclick: async () => { await q.signOut(); close(); } }),
+            el('button', { className: 'q-btn primary', type: 'button', textContent: '完成', onclick: close })
+          ].filter(Boolean)),
+          el('p', { textContent: '登出只讓這台不再同步；這台已有的資料留著。' })
+        ])
+      );
+    }
+    function close() {
+      panel.hidden = true;
+      panel.replaceChildren();
+      tool.show?.(false);
+    }
+    window.orbitBridge = {
+      // The tool's 「Orbit Pass」 tapped: the sign-in (the kit's screen), or where things stand.
+      open() {
+        tool.show?.(true);
+        panel.hidden = false;
+        if (kit.storedAccount() && started) return paint();
+        begin().then(() => (panel.hidden ? null : paint()));
+      },
+      now: () => sync && run()
+    };
+    if (kit.storedAccount()) begin();
+    else say();
+    tool.ready?.();
+  }
+</script>
+</body>
+</html>

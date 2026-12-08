@@ -460,3 +460,24 @@ test('errorText blames the connection only when Orbit gave no answer', () => {
   // (Busy, or the server's free day used up: a calm busy line, never a code, 11-14.)
   for (const status of [429, 500, 503]) assert.equal(orbit.errorText({ code: `HTTP_${status}`, status }, 'zh'), 'Orbit 現在比較忙，請稍後再試。');
 });
+
+// Jay 12-08: 大學選系 saves on the Pass from jaypengx.com (site/connect/); signing out there must leave
+// the tool's own record (and the site's) where it was: only Orbit's keys go.
+test('signed out on a side tool’s page: only Orbit’s own keys go', () => {
+  const fake = () => {
+    const m = new Map();
+    return { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), keys: () => [...m.keys()].sort() };
+  };
+  const was = [globalThis.localStorage, globalThis.sessionStorage];
+  try {
+    for (const side of [true, false]) {
+      globalThis.localStorage = fake();
+      globalThis.sessionStorage = fake();
+      for (const k of ['apply116-v1', 'orbit.account', 'orbit.payload.apply', 'orbit.token:apply', 'orbit.lang']) localStorage.setItem(k, '1');
+      orbit.wipeDevice({ keepKeys: true, side });
+      assert.deepEqual(localStorage.keys(), side ? ['apply116-v1', 'orbit.lang'] : ['orbit.lang']);
+    }
+  } finally {
+    [globalThis.localStorage, globalThis.sessionStorage] = was;
+  }
+});
