@@ -243,7 +243,7 @@ if ((!only.length || only.includes('showcase')) && existsSync(`${here}../Orbit-S
   const night = ORBIT_PALETTES.find(p => p.id === 'night').bg;
   const sites = [
     { dir: pub, url: 'https://jaypengx.com/showcase/', who: { short: 'Showcase', brand: 'ORBIT', icon: familyMark(), paint: night, pitch: { zh: '十個 App，都能直接試玩' } } },
-    { dir: `${pub}home/`, url: 'https://jaypengx.com/', who: { short: 'JayPengX', icon: await readFile(`${pub}home/favicon.svg`, 'utf8'), paint: ['#3730a3', '#1e1b4b', '#020617'], pitch: { zh: 'Orbit 系列 App，和它們怎麼做出來的' } } }
+    { dir: `${pub}home/`, url: 'https://jaypengx.com/', who: { short: 'JayPengX', icon: await readFile(`${pub}home/favicon.svg`, 'utf8'), paint: ['#3730a3', '#1e1b4b', '#020617'], pitch: { zh: 'Orbit、大學選系，和它們怎麼做出來的' } } }
   ];
   for (const { dir, url, who } of sites) {
     await cards(who, `${dir}share/`);
