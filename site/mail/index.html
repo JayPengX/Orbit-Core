@@ -232,6 +232,7 @@
 import { BRANDS, appIcon, familyMark } from '/Orbit-Core/kit/brand.mjs';
 import { icons, escHtml, toast } from '/Orbit-Core/kit/ui.mjs';
 import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
+import { deviceOf } from '/Orbit-Core/kit/format.mjs';
 import { MAIL_LOOKS, MAIL_ACCENTS, mailRender } from './mail-look.mjs';
 
 const $ = id => document.getElementById(id);
@@ -327,15 +328,6 @@ const day = t => {
 };
 const full = t => new Date(t).toLocaleString('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 const KIND = { bug: '問題回報', idea: '建議', ask: '問題' };
-const device = (ua = '') => {
-  const ios = /OS (\d+)[_.]\d/.exec(ua)?.[1];
-  if (/iPhone/.test(ua)) return `iPhone${ios ? `（iOS ${ios}）` : ''}`;
-  if (/iPad/.test(ua)) return `iPad${ios ? `（iOS ${ios}）` : ''}`;
-  if (/Macintosh/.test(ua)) return 'Mac';
-  if (/Android/.test(ua)) return 'Android';
-  if (/Windows/.test(ua)) return 'Windows';
-  return ua.slice(0, 60) || '—';
-};
 
 // ---- The list ----
 let all = [];
@@ -439,7 +431,7 @@ function diagOf(t, m) {
       const r = JSON.parse(new TextDecoder().decode(x.bytes));
       const errs = (r.log || []).filter(e => e.kind === 'error' || e.kind === 'proxy-fail' || e.kind === 'slow');
       d.append(
-        el('div', { class: 'diag-kv' }, [el('span', { text: '裝置' }), el('b', { text: device(r.ua) }), el('span', { text: '畫面' }), el('b', { text: r.screen || '—' }), el('span', { text: '已加到主畫面' }), el('b', { text: r.installed ? '是' : '否' }), el('span', { text: 'Kit 版本' }), el('b', { text: (r.kit || '—').slice(0, 12) }), el('span', { text: '紀錄' }), el('b', { text: `${(r.log || []).length} 筆，其中錯誤 ${errs.length} 筆` })]),
+        el('div', { class: 'diag-kv' }, [el('span', { text: '裝置' }), el('b', { text: deviceOf(r.ua, r.screen, r.os) }), el('span', { text: '畫面' }), el('b', { text: `${(r.screen || '—').replace('x', '×').replace('@', ' @')}${r.screen ? 'x' : ''}${r.view ? `（視窗 ${r.view.replace('x', '×')}）` : ''}` }), el('span', { text: '已加到主畫面' }), el('b', { text: r.installed ? '是' : '否' }), el('span', { text: 'Kit 版本' }), el('b', { text: (r.kit || '—').slice(0, 12) }), el('span', { text: '紀錄' }), el('b', { text: `${(r.log || []).length} 筆，其中錯誤 ${errs.length} 筆` })]),
         el('ul', { class: 'diag-log' }, (r.log || []).slice(-25).reverse().map(e => el('li', {}, [el('small', { class: 'muted', text: `${full(e.at)} · ${e.kind}` }), el('code', { text: e.data?.message ? `${e.data.message}${e.data.at ? `\n${e.data.at}` : ''}${e.data.stack ? `\n${String(e.data.stack).split('\n').slice(0, 4).join('\n')}` : ''}` : JSON.stringify(e.data).slice(0, 600) })]))),
         el('button', { type: 'button', class: 'small', text: '下載完整資料', onclick: () => el('a', { href: x.url, download: `orbit-${t.id}.json` }).click() })
       );
