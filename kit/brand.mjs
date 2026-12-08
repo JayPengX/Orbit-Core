@@ -251,6 +251,7 @@ export const DEV = {
   aiLawMore: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['law-doc-read', 'law-contract-read', 'law-contract', 'law-weekly'], zh: '法律 AI 其他（Law）', en: 'Law AI, more', note: '附上文件、拍合約（讀和檢查各算一次）、法案週報；0 = 暫停' },
   aiSecurities: { def: 400, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['sec-filing', 'sec-lesson'], zh: '證券 AI（Securities）', en: 'Securities AI', note: '重大訊息白話、交易學到什麼；0 = 暫停' },
   aiBeats: { def: 200, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['beats-say'], zh: '節奏 AI（Beats）', en: 'Beats AI', note: '用說的做節奏（程式讀不懂時）；0 = 暫停' },
+  aiApply: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['apply-grade', 'apply-ask'], zh: '大學選系 AI', en: 'Apply AI', note: '非選擇題批改、升學顧問；0 = 暫停' },
   aiFamily: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['showcase-ask', 'rec-weekly'], zh: '全家 AI', en: 'Family AI', note: 'Showcase 問答、除錯週報；0 = 暫停' }
 };
 export const DEV_GROUPS = { proxy: '代理（sports-proxy）', sports: 'Orbit Sports', f1: 'F1', transit: 'Orbit Transit（TDX）', scale: '容量', data: '資料', orbit: 'Orbit（全部 App 合一）', pass: 'Orbit Pass', ai: 'AI 每天上限（全部人一起）' };
