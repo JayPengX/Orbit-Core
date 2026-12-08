@@ -180,7 +180,7 @@ const rankName = (id, i) => {
 // other three).
 // 政府 (kit/gov.mjs): the same figures the admin page adds up.
 import { govOf } from './gov.mjs';
-import { twDay, finiteOr0 } from './format.mjs';
+import { twDay, finiteOr0, deviceNow } from './format.mjs';
 export { govOf };
 export function moneySides(wallet) {
   const gave = { start: 0, pay: 0, rank: 0, other: 0 };
@@ -7288,7 +7288,8 @@ export function recDump(app = dataSession?.app || '') {
       page: typeof location !== 'undefined' ? location.pathname + location.hash : '',
       ua: typeof navigator !== 'undefined' ? navigator.userAgent : '',
       installed: typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches,
-      screen: typeof innerWidth !== 'undefined' ? `${innerWidth}x${innerHeight}@${devicePixelRatio}` : '',
+      // (The screen, the window and iOS as the phone can tell them: usage.mjs deviceNow.)
+      ...deviceNow(),
       layout: layoutNow(),
       layers: layersNow(),
       last: Object.fromEntries([...recLast].filter(([, e]) => !log.some(x => x.at === e.at && x.kind === e.kind))),

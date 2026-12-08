@@ -13,6 +13,8 @@
 // Code first (Jay 11-10): the groups, counts and devices are code's; the AI
 // writes only each group's title and one line, for a group code made.
 
+import { deviceOf } from './kit/format.mjs';
+
 const KEEP_KINDS = new Set(['error', 'slow', 'proxy-fail', 'net', 'update', 'reboot']);
 // (Grouped: what broke. Network, updates and restarts ride along as context only.)
 const GROUP_KINDS = new Set(['error', 'slow', 'proxy-fail']);
@@ -68,20 +70,9 @@ function shapeReport(x, now) {
   const pick = e => (e && typeof e === 'object' && KEEP_KINDS.has(e.kind) && Number.isFinite(e.at) ? { at: e.at, kind: e.kind, data: small(e.data) } : null);
   const log = (Array.isArray(x.log) ? x.log : []).map(pick).filter(Boolean).slice(-MAX_ENTRIES);
   const last = Object.values(x.last && typeof x.last === 'object' ? x.last : {}).map(pick).filter(Boolean);
-  const out = { app, sent: now, kit: s(x.kit, 40), ua: s(x.ua, 300), installed: x.installed === true, screen: s(x.screen, 30), log: [...last, ...log] };
+  const out = { app, sent: now, kit: s(x.kit, 40), ua: s(x.ua, 300), installed: x.installed === true, screen: s(x.screen, 30), view: s(x.view, 30), os: s(x.os, 20), log: [...last, ...log] };
   while (JSON.stringify(out).length > MAX_REPORT && out.log.length) out.log.splice(0, Math.ceil(out.log.length / 10));
   return out;
-}
-
-// The device a report came from, in a word: iPhone iOS 26, iPad, Mac, Android…
-export function deviceOf(ua = '') {
-  const ios = /OS (\d+)[_.]\d/.exec(ua)?.[1];
-  if (/iPhone/.test(ua)) return `iPhone${ios ? ` iOS ${ios}` : ''}`;
-  if (/iPad/.test(ua)) return `iPad${ios ? ` iOS ${ios}` : ''}`;
-  if (/Macintosh/.test(ua)) return 'Mac';
-  if (/Android/.test(ua)) return 'Android';
-  if (/Windows/.test(ua)) return 'Windows';
-  return '其他';
 }
 
 // What went wrong, as one line code can group by (numbers, ids and addresses' queries gone).
@@ -106,7 +97,7 @@ function whatOf(e) {
 export function groupReports(reports) {
   const groups = new Map();
   reports.forEach((r, ri) => {
-    const device = deviceOf(r.ua);
+    const device = deviceOf(r.ua, r.screen, r.os);
     for (const e of r.log || []) {
       if (!GROUP_KINDS.has(e.kind)) continue;
       const w = whatOf(e);
@@ -161,7 +152,7 @@ export async function runRecWeekly({ store, env, ctx, cap, now = Date.now(), aiO
   }
   const groups = groupReports(reports);
   const routes = routeErrors(await usage().catch(() => ({})), now);
-  const out = { week, built: now, reports: reports.length, apps: [...new Set(reports.map(r => r.app))], devices: [...new Set(reports.map(r => deviceOf(r.ua)))], routes, groups, m: '' };
+  const out = { week, built: now, reports: reports.length, apps: [...new Set(reports.map(r => r.app))], devices: [...new Set(reports.map(r => deviceOf(r.ua, r.screen, r.os)))], routes, groups, m: '' };
   if (groups.length || Object.keys(routes).length) {
     const r = await aiOnce(env, ctx, 'rec-weekly', { groups: groups.map(({ id, app, kind, sample, where, n, reports: rs, devices }) => ({ id, app, kind, sample, where, n, reports: rs, devices })), routes }, cap);
     if (r?.out) {

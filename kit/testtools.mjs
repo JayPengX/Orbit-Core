@@ -23,6 +23,7 @@
 // Writes the app makes while testing are real: they go to the person's Pass.
 import { h, sheet, toast, segmented, toggle } from './ui.mjs';
 import { ask, clearData, pushTest, readJson, writeStore } from './orbit.mjs';
+import { deviceNow } from './format.mjs';
 
 const KEY = 'orbit.tester';
 const en = () => !/^zh/i.test(document.documentElement.lang || 'zh');
@@ -280,7 +281,7 @@ export function deviceInfo(s) {
     build: meta('build-version') || meta('app-version'),
     kit: globalThis.ORBIT_KIT?.version || '',
     page: location.pathname + location.hash,
-    screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
+    screen: (d => `${d.screen}（視窗 ${d.view}）${d.os ? ` ${d.os}` : ''}`)(deviceNow()),
     installed: matchMedia('(display-mode: standalone)').matches,
     lang: document.documentElement.lang,
     online: navigator.onLine,

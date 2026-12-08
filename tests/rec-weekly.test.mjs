@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanReport, groupReports, deviceOf, routeErrors, weekOf, runRecWeekly, REC_WEEKLY } from '../rec-weekly.js';
+import { cleanReport, groupReports, routeErrors, weekOf, runRecWeekly, REC_WEEKLY } from '../rec-weekly.js';
+import { deviceOf, deviceNow } from '../kit/format.mjs';
 import { FEATURES } from '../ai-features.js';
 
 const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15';
@@ -22,8 +23,25 @@ test('groups: the same message once, numbers aside, counted by reports', () => {
   assert.equal(g[0].app, 'transit');
   assert.equal(g[0].reports, 2);
   assert.equal(g[0].n, 3);
-  assert.deepEqual(g[1].devices, ['iPad iOS 18']);
-  assert.equal(deviceOf(iphone), 'iPhone iOS 26');
+  assert.deepEqual(g[1].devices, ['iPad（iOS 18）']);
+  assert.equal(deviceOf(iphone), 'iPhone（iOS 26）');
+});
+
+// Jay 12-08: "I am iPhone 15 Pro iOS 27.3 … the recording is wrong" (it said iPhone, iOS 18, 393x793).
+test('the device: the model by its screen, iOS as the phone can tell it, never the frozen 18.6 as if it were', () => {
+  const frozen = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  const phone = (ua, css = false) => ({ navigator: { userAgent: ua, maxTouchPoints: 5 }, screen: { width: 393, height: 852 }, innerWidth: 393, innerHeight: 793, devicePixelRatio: 3, CSS: { supports: () => css } });
+  // A home-screen app on iOS 26 or later: no Version/, but iOS 26's anchor positioning.
+  const home = deviceNow(phone(frozen, true));
+  assert.deepEqual(home, { screen: '393x852@3', view: '393x793', os: 'iOS 26+' });
+  assert.equal(deviceOf(frozen, home.screen, home.os), 'iPhone 16／15 Pro／15／14 Pro（iOS 26 以上）');
+  // Safari says its own version, iOS's.
+  const safari = deviceNow(phone(frozen.replace('Mobile/', 'Version/27.3 Mobile/'), true));
+  assert.equal(deviceOf(frozen, safari.screen, safari.os), 'iPhone 16／15 Pro／15／14 Pro（iOS 27.3）');
+  // A report from an older kit (the window's size, no os): the plain kind, 18.6 as "or newer".
+  assert.equal(deviceOf(frozen, '393x793@3'), 'iPhone（iOS 18.6 以上）');
+  // Not a phone: no iOS.
+  assert.equal(deviceNow({ navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' }, screen: { width: 1920, height: 1080 }, innerWidth: 1200, innerHeight: 800, devicePixelRatio: 1 }).os, '');
 });
 
 test('the week: Monday in Taiwan; route errors summed over 7 days', () => {
