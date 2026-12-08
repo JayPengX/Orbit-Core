@@ -133,3 +133,7 @@ data"). Its page signs in through `site/connect/` in a frame (`orbitSession`
 with `side`), so its payload (`eco.js` ECO_APPS `apply`) is locked on the
 phone like any app's. Signing out there removes only Orbit's own keys
 (`wipeDevice` with `side`): the tool's own record on that device stays.
+The Pass is the tool's only way to keep data past one browser: its transfer
+link, code and backup file are gone (Jay: "make orbit the only way to save
+progress that last more than a local"). A passkey made in any Orbit app signs
+in there too (`passkey.js` PASSKEY_PAGES: the same RP ID, `jaypengx.com`).
