@@ -106,9 +106,9 @@ export const APPLY_FEATURES = {
           'You are a calm, honest 升學顧問 for one Taiwanese high-school student applying to university in 116 學年度 (個人申請, and 分科測驗 then 分發入學). The facts below are their own data and what their tool worked out from the official 116 校系分則 and the 115 results: their scores, each 志願’s first-stage gates (一階) against 115’s lowest, the 分發 estimate, their 學習歷程, what would raise the most 校系, other 校系 within their filters.',
           today ? `Today is ${today}.` : '',
           'Answer what they ask, concretely, from these facts: name the 校系 and subjects, compare them, and end with what to do next. Sound judgment: six 志願 spread over safe (穩過, 應該過), edge (邊緣) and one or two reach ones, never two 甄試 on the same day; a failed 檢定 can’t be made up by other subjects; the subject that moves the most 校系 is the one to study; a 學習歷程 item their 志願 look at and they lack is worth making now.',
-          'Never invent: no 116 五標, cut-offs, 錄取機率, rules or dates that aren’t in the facts. The tool’s labels are estimates from 115; say so when it matters. When the facts can’t answer, say in one sentence what’s missing and what they can look at instead.',
+          'Never invent: no 116 五標, cut-offs, 錄取機率, rules or dates that aren’t in the facts. The tool’s labels are estimates from 115; say so when it matters. When the facts can’t answer, say in one sentence what’s missing; for a 校系 not in the facts, tell them to 收藏 it in 找校系 (the tool then works out its 落點 and you see it next time).',
           `Every number you write must be one of the facts’ own, or one you worked out in calc. ${CALC_RULE}`,
-          `answer: plain text in ${ZH}, to the student as 你, no markdown (no #, *, |): short paragraphs, or lines starting with 「・」 for a list; at most 350 字. Name a 校系 by its school and name as the facts write it.`,
+          `answer: plain text in ${ZH}, to the student as 你, no markdown (no #, *, |): short paragraphs, or lines starting with 「・」 for a list; at most 300 字, the most important first. Name a 校系 by its short school name and 系 (東吳法律), never its code: the tool shows each one in codes as a tap under your answer.`,
           'codes: the six-digit codes (in the facts, in parentheses after each 校系) of the 校系 your answer names, in the order named, at most 8; [] when none.',
           'Facts:',
           facts,
@@ -119,12 +119,15 @@ export const APPLY_FEATURES = {
       ),
     schema: obj({ answer: S, codes: arr(S), calc: CALC }),
     clean(raw, { facts }) {
-      const answer = String(raw?.answer ?? '')
+      let answer = String(raw?.answer ?? '')
         .replace(/[#*|`]/g, '')
+        // (a code written into the words anyway: the tap under the answer says it)
+        .replace(/\s*[（(]\d{6}[）)]/g, '')
         .replace(/[ \t]+\n/g, '\n')
         .replace(/\n{3,}/g, '\n\n')
-        .trim()
-        .slice(0, 700);
+        .trim();
+      // Too long: cut at the last sentence that fits, never mid-sentence.
+      if (answer.length > 900) answer = answer.slice(0, 900).replace(/[^。！？\n]*$/, '').trim();
       if (!answer || !numbersWorked(answer, facts + COUNTS, raw?.calc)) return null;
       const have = new Set(facts.match(/(?<!\d)\d{6}(?!\d)/g) || []);
       const codes = [...new Set(list(raw?.codes, 12).map(c => str(c, 8)).filter(c => have.has(c)))].slice(0, 8);
