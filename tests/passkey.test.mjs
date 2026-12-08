@@ -203,6 +203,9 @@ test('a forged or misplaced passkey never signs in', async () => {
   await addKey(t, acct, a);
   // Another site's page, another RP, no Face ID, no touch.
   for (const extra of [{ origin: 'https://longshot.jaypengx.com' }, { origin: 'https://evil.example' }, { rp: 'evil.example' }, { f: 0x01 }, { f: 0x04 }]) assert.equal((await login(t, a, extra)).data.error.code, 'ECO_PASSKEY_INVALID', JSON.stringify(extra));
+  // Jay 12-08: "Apply orbit pass can't use my passkey": 大學選系's Pass page is on the bare domain (its frame, site/connect/).
+  const apply = await t.post({ op: 'passkey-begin' });
+  assert.equal((await t.post({ op: 'passkey-login', app: 'apply', challenge: apply.data.challenge, credential: await a.get(apply.data.challenge, { origin: 'https://jaypengx.com' }) })).status, 200);
   // A key of the same id but not the one kept.
   const other = await authenticator();
   const begin = await t.post({ op: 'passkey-begin' });

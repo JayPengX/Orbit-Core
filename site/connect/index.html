@@ -25,11 +25,18 @@
   body { margin: 0; }
   .side { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.4); }
   .side[hidden] { display: none; }
-  .side-box { width: min(420px, 100%); display: grid; gap: 12px; padding: 20px; border-radius: 22px; background: var(--q-surface, #fff); color: var(--q-text, #000); box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); }
-  .side-box h1 { margin: 0; font-size: 20px; }
+  /* Signed in: the Pass's own card, as its sign-in looks (the Pass's mark, Orbit's indigo, the page's glow). */
+  .side-box { --q-accent: #5e5ce6; width: min(400px, 100%); display: grid; justify-items: center; gap: 10px; padding: 28px 22px 22px; border-radius: 28px; text-align: center; font-family: var(--q-font); background: radial-gradient(420px 220px at 50% -20%, color-mix(in srgb, var(--q-accent) 22%, transparent), transparent 70%), var(--q-surface, #fff); color: var(--q-text, #000); box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.45), inset 0 0 0 1px color-mix(in srgb, var(--q-text, #000) 6%, transparent); }
+  .side-mark { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 16px 36px -12px rgb(14 17 22 / 0.5); }
+  .side-brand { margin: 4px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.26em; color: var(--q-muted, #888); }
+  .side-box h1 { margin: 0; font-size: 22px; line-height: 1.3; }
   .side-box p { margin: 0; color: var(--q-label-2, #666); font-size: 15px; line-height: 1.5; }
-  .side-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .side-row .q-btn { flex: 1 1 auto; }
+  .side-state { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--q-fill, rgb(120 120 128 / 0.12)); font-size: 14px; font-weight: 600; }
+  .side-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--q-green, #34c759); }
+  .side-state.wait i { background: var(--q-orange, #ff8d28); }
+  .side-row { width: 100%; display: grid; gap: 8px; margin-top: 8px; }
+  .side-row .q-btn { width: 100%; }
+  .side-box .side-note { font-size: 13px; color: var(--q-muted, #888); }
 </style>
 </head>
 <body>
@@ -45,6 +52,23 @@
     }
   })();
   const app = tool?.app;
+  // Light or dark as the tool's page is (its own 外觀 setting, else the phone's), and the frame told the same, so the
+  // browser never paints it an opaque page of the other scheme (Jay 12-08: "the log in page has no dark mode").
+  const follow = () => {
+    try {
+      const top = parent.document.documentElement;
+      const dark = top.dataset.theme ? top.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      const scheme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.theme = scheme;
+      document.documentElement.style.colorScheme = scheme;
+      if (frameElement) frameElement.style.colorScheme = scheme;
+    } catch {}
+  };
+  if (tool) {
+    follow();
+    new MutationObserver(follow).observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', follow);
+  }
   if (tool && SIDE[app]) {
     const kit = await import('#kit/orbit.mjs');
     const { passSync } = await import('#kit/pass-sync.mjs');
@@ -91,16 +115,20 @@
     function paint() {
       if (!kit.storedAccount() || panel.hidden) return;
       const s = state();
+      const time = s.at ? new Date(s.at).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
       panel.replaceChildren(
         el('div', { className: 'side-box', role: 'dialog', ariaLabel: 'Orbit Pass' }, [
-          el('h1', { textContent: `${SIDE[app]}存在 Orbit Pass` }),
-          el('p', { textContent: s.live ? (s.at ? '已同步。在別的裝置用同一個 Orbit Pass 登入，打開這個工具，資料就在那裡。' : '同步中…') : '這個 Orbit Pass 正在另一台裝置使用這個工具。按「在這裡繼續」改在這台同步。' }),
+          el('img', { className: 'side-mark', src: '/Orbit-Core/brand/pass.svg', alt: '', width: 72, height: 72 }),
+          el('p', { className: 'side-brand', textContent: 'ORBIT PASS' }),
+          el('h1', { textContent: `${SIDE[app]}存在你的 Orbit Pass` }),
+          el('span', { className: `side-state${s.live && s.at ? '' : ' wait'}` }, [el('i'), s.live ? (s.at ? `已同步 ${time}` : '同步中…') : '另一台裝置正在用']),
+          el('p', { textContent: s.live ? '在別的裝置用同一個 Orbit Pass 登入，打開這個工具，資料就在那裡。' : '這個 Orbit Pass 正在另一台裝置使用這個工具。按「在這裡繼續」改在這台同步。' }),
           el('div', { className: 'side-row' }, [
             s.live ? null : el('button', { className: 'q-btn primary', type: 'button', textContent: '在這裡繼續', onclick: () => q.claim?.().then(() => (sync?.stale(), run(), paint())) }),
-            el('button', { className: 'q-btn', type: 'button', textContent: '登出這台裝置', onclick: async () => { await q.signOut(); close(); } }),
-            el('button', { className: 'q-btn primary', type: 'button', textContent: '完成', onclick: close })
+            el('button', { className: 'q-btn primary', type: 'button', textContent: '完成', onclick: close }),
+            el('button', { className: 'q-btn', type: 'button', textContent: '登出這台裝置', onclick: async () => { await q.signOut(); close(); } })
           ].filter(Boolean)),
-          el('p', { textContent: '登出只讓這台不再同步；這台已有的資料留著。' })
+          el('p', { className: 'side-note', textContent: '登出後，這台不再同步；這台已有的資料留著。' })
         ])
       );
     }

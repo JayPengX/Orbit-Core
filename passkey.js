@@ -34,7 +34,9 @@ export const PASSKEY_COLLECTION = 'eco-passkeys';
 export const PASSKEY_MAX = 10;
 export const PASSKEY_MS = 5 * 60_000;
 export const RP_ID = DOMAIN;
-export const PASSKEY_PAGES = [`https://orbit.${DOMAIN}`];
+// (And the bare domain: a side tool's Pass page, Orbit-Core site/connect/ under 大學選系 at /apply/; Jay 12-08:
+// "Apply orbit pass can't use my passkey". The same RP ID, so the same passkey.)
+export const PASSKEY_PAGES = [`https://orbit.${DOMAIN}`, `https://${DOMAIN}`];
 const LOCAL = /^http:\/\/localhost(:\d{1,5})?$/;
 
 // The page a passkey may be made or used on, and its RP ID. (A local page
