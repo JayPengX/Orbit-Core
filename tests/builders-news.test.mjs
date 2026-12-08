@@ -3,7 +3,7 @@
 // outlets' places (kit/news-outlets.mjs), kept across builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { piecesOf, teamsOf, otherGame, placesOf, placeHints, marksAll, gameOf, unboiled, ALTS, CLIPS_SHOWN, CLIP_LOOSE, CLIP_NEAR, bing, laOffset, frontOf, TOPIC_MIN, TOPIC_MIN_OF, parseFeed, feedsDue, FEEDS, cleanTitle, newsUrl, cleanUrl, groupStories, storyOf, storiesOf, deskOf, runNews, runDesk, NEWS_PATH, NEWS_PAST, NEWS_STATE, NEWS_RECS, idOf, undated, fillerOf, softOf, pageOf, sameOf, bigPicture, isVideo, pagesToRead, CLIPS_AT, CLIPS_HERE, CLIP_READS, PAGE_READS, clipsToRead, withClips, newsClips, NEWS_CLIPS, newsSite, NEWS_SITE, CHANNELS, parseChannel, clipTitle, ytFeed, reportOf, reportsOwner, otherReport, BURST, LIVE_NEW, LIVE_TURN, blindOf, oneSidedOf, coreKeep, twoWords, weigh, oneTitle } from '../builders/news.js';
+import { piecesOf, teamsOf, otherGame, placesOf, placeHints, marksAll, gameOf, unboiled, ALTS, CLIPS_SHOWN, CLIP_LOOSE, CLIP_NEAR, bing, laOffset, frontOf, TOPIC_MIN, TOPIC_MIN_OF, parseFeed, feedsDue, FEEDS, cleanTitle, newsUrl, cleanUrl, groupStories, storyOf, storiesOf, deskOf, runNews, runDesk, NEWS_PATH, NEWS_PAST, NEWS_STATE, NEWS_RECS, idOf, undated, fillerOf, softOf, pageOf, sameOf, bigPicture, isVideo, pagesToRead, CLIPS_AT, CLIPS_HERE, CLIP_READS, PAGE_READS, clipsToRead, withClips, newsClips, NEWS_CLIPS, newsSite, NEWS_SITE, CHANNELS, parseChannel, clipTitle, ytFeed, reportOf, reportsOwner, otherReport, BURST, LIVE_NEW, LIVE_TURN, blindOf, oneSidedOf, coreKeep, twoWords, weigh, oneTitle, pairsKept } from '../builders/news.js';
 import { OUTLETS, sideOf, partiesIn, topicsOf, TOPICS, SPORTS_OUTLETS } from '../kit/news-outlets.mjs';
 
 const H = 3_600_000;
@@ -1152,4 +1152,16 @@ test('one event names it: near the world story’s own headline, three of its wo
   assert.ok(!oneTitle(v({ tariff: 2, samsung: 2, hynix: 2 }), v({ tariff: 2, malays: 2, singap: 2, zone: 1 })));
   // (The water cannon: five of its words.)
   assert.ok(oneTitle(v({ china: 1, coast: 1, guard: 1, water: 2, cannon: 2, philip: 1.5, protest: 1 }), v({ china: 1, coast: 1, guard: 1, water: 2, cannon: 2, philip: 1.5, condemn: 1.5, manila: 1.5 })));
+});
+
+// 12-08, live: a Taiwan story paired with a world story the front then cut.
+test('one event’s two halves are both on the list, else neither points at the other', () => {
+  const out = pairsKept({
+    tw: [{ id: 't1', same: 'w1' }, { id: 't2', same: 'gone' }],
+    intl: [{ id: 'w1', same: 't1' }, { id: 'w3', same: 'cut' }],
+    past: { tw: [{ id: 't4', same: 'w4' }], intl: [{ id: 'w5', same: 't1' }] }
+  });
+  assert.deepEqual(out.tw, [{ id: 't1', same: 'w1' }, { id: 't2' }]);
+  assert.deepEqual(out.intl, [{ id: 'w1', same: 't1' }, { id: 'w3' }]);
+  assert.deepEqual(out.past, { tw: [{ id: 't4' }], intl: [{ id: 'w5' }] });
 });

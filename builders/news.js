@@ -1583,6 +1583,16 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
   }
   // (A story whose headlines were all let go is kept no more.)
   out.recs = out.recs.filter(r => r.items.length);
+  return pairsKept(out);
+}
+// One event's two halves (`same`) each in the list the other is in, else
+// neither says it: a world story cut from the front after it was paired left
+// Taiwan's pointing at nothing (12-08, live).
+export function pairsKept(out) {
+  for (const lists of [out, out.past]) {
+    const ids = { tw: new Set(lists.tw.map(s => s.id)), intl: new Set(lists.intl.map(s => s.id)) };
+    for (const [a, b] of [['tw', 'intl'], ['intl', 'tw']]) for (const s of lists[a]) if (s.same && !ids[b].has(s.same)) delete s.same;
+  }
   return out;
 }
 
