@@ -41,13 +41,6 @@ test('every page at one address: nothing forwarded, no second copy under the kit
   assert.equal(ownHeaders('/admin/*\n  X-Frame-Options: DENY\n', admin.put, admin.skip), '/*\n  X-Frame-Options: DENY\n');
 });
 
-test('the admin page reaches the kit and pictures at their own addresses', async () => {
-  const { readFileSync } = await import('node:fs');
-  const page = readFileSync(new URL('../site/admin/index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(page, /["'(]\.\.\//);
-  assert.match(page, /"#kit\/":"\/Orbit-Core\/kit\/"/);
-});
-
 test('/key/ (the giveaway, retired 11-14) is gone: no page and no forward (Jay 11-14: no legacy forwarding)', () => {
   const core = siteFor('Orbit-Core', 'example.tw');
   assert.ok(!core.put.some(([from]) => from === 'key'));

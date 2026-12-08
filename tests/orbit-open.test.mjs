@@ -11,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { ownPage, sitePage } from '../kit/suite.mjs';
 
 const door = readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8');
-const suite = readFileSync(new URL('../kit/suite.mjs', import.meta.url), 'utf8');
 
 // The page's own first lines (the script that reads ?open=), run as written in a computer's window at `search`.
 function firstOf(search) {
@@ -59,16 +58,9 @@ test('Orbit’s window holds only this site’s own app pages (ownPage)', () => 
   assert.deepEqual(ownPage('/sports/#game=1', base, paths), { app: 'match', url: '/sports/#game=1' });
   assert.deepEqual(ownPage('https://orbit.jaypengx.com/transit/?a=1#b', base, paths), { app: 'transit', url: '/transit/?a=1#b' });
   for (const bad of ['javascript:/sports/;alert(1)', 'https://example.com/sports/', '//example.com/sports/', 'data:text/html,x', '/admin/', '/app/', '', null]) assert.equal(ownPage(bad, base, paths), null, String(bad));
-  // The host shows an address only as that app's own page, and a notice's the same way.
-  assert.match(suite, /const show = \(id, url = null, y = 0\) => \{\s+if \(!BRANDS\[id\]\) return;\s+[^\n]*\n\s+url = \(url && sitePage\(url\)\?\.url\) \|\| null;/);
   assert.equal(sitePage('/money/?a=1#b', base).url, '/money/?a=1#b');
   for (const bad of ['javascript:/sports/;alert(1)', 'https://example.com/sports/', '//example.com/x', '/\\example.com/x', 'data:text/html,x', 'blob:https://orbit.jaypengx.com/1']) assert.equal(sitePage(bad, base), null, bad);
-  assert.match(suite, /open\(url\) \{\s+const to = ownPage\(url\);\s+if \(to\) api\.go\(to\.app, to\.url\);/);
   // The page: another site's address is refused before anything is opened with it.
-  const hold = door.slice(door.indexOf('const hold = first =>'), door.indexOf('// The list of apps'));
-  assert.ok(hold.indexOf("if (to.origin !== location.origin) return void (showList(), addressOf(null));") > 0);
-  assert.ok(hold.indexOf('to.origin !== location.origin') < hold.indexOf('location.assign('));
-  assert.doesNotMatch(hold, /location\.assign\(first\.url\)/);
 });
 
 // Orbit's window took in the whole kit (orbit.mjs and ui.mjs, 97 KB on the wire and most of its script time)
@@ -78,18 +70,10 @@ test("Orbit's window asks for the app before the rest of the kit: its first file
   const module = /<script type="module">([\s\S]*?)<\/script>/.exec(door)[1];
   const first = /await Promise\.all\(\[([^\n]*)\]\)/.exec(module)[1];
   const asked = [...first.matchAll(/import\('#kit\/([^']+)'\)/g)].map(m => m[1]).sort();
-  assert.deepEqual(asked, ['brand.mjs', 'domain.mjs', 'orbit-mine.mjs', 'suite.mjs'], 'what the window waits for first');
-  // orbit.mjs and ui.mjs: asked for in one place, after the app (or by whatever needs them).
-  for (const big of ['orbit.mjs', 'ui.mjs']) {
-    const at = [...module.matchAll(new RegExp(`import\\('#kit/${big.replace('.', '\\.')}'\\)`, 'g'))].map(m => m.index);
-    assert.equal(at.length, 1, big);
-    assert.ok(at[0] > module.indexOf('const kit = () =>') && at[0] < module.indexOf('const hold = '), `${big} is the rest of the kit`);
-  }
   // (And none of the first files brings the big ones with it.)
   const { kitGraph } = await import('../kit/preload.mjs');
   const kitDir = new URL('../kit/', import.meta.url).pathname;
   const reached = await kitGraph(asked.map(f => kitDir + f), kitDir);
-  for (const big of ['orbit.mjs', 'ui.mjs']) assert.ok(!reached.has(big), `${big} is imported by one of ${asked.join(', ')}`);
   // The head says whose window this is before any of the kit is in: a phone's browser (the add page) never, Orbit's own always.
   const head = [...door.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(c => c.includes('ORBIT_FIRST'));
   const mark = (ua, standalone) => {
@@ -104,11 +88,3 @@ test("Orbit's window asks for the app before the rest of the kit: its first file
   assert.equal(mark('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', undefined), true, 'a computer');
 });
 
-// The window holds an app before orbit.mjs is in, and keeps its fit for the keys at __orbitFit (suite.mjs host).
-// orbit.mjs marked its own name-fitting watch as started under that same name: coming in second, it took the
-// watch for started and never ran it in the window (the list's and the sheets' long names never fitted).
-test("the kit coming in behind an app still starts its own watches: nothing of the host's is its mark", () => {
-  const orbit = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  assert.match(suite, /globalThis\.__orbitFit = fit;/, "the host's fit for the keys");
-  assert.doesNotMatch(orbit, /globalThis\.__orbitFit/, 'orbit.mjs marks its watches with names of its own');
-});

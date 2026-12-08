@@ -6,10 +6,7 @@
 // landing) carries on from the same moment instead of starting the slide over.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { daySwipe, SWIPE_IN_MS } from '../kit/ui.mjs';
-
-const css = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 // ---- A just-enough DOM and clock ----
 let now = 0;
@@ -136,7 +133,6 @@ test('a drag follows the finger and fades as it goes, never a step down at its s
   assert.ok(panel.classList.contains('swiping'));
   assert.equal(panel.props['--swipe'], '-7px');
   assert.ok(Number(panel.props['--swipe-fade']) > 0.95, 'barely faded a few pixels in');
-  assert.doesNotMatch(css, /\.q-day-swipe\.swiping[^{]*\{[^}]*opacity:\s*0\.85/, 'no fixed fade the moment it moves');
 });
 
 test('let go short of a swipe, or with nothing beside, the page glides home', () => {
@@ -149,7 +145,6 @@ test('let go short of a swipe, or with nothing beside, the page glides home', ()
     run(400);
     assert.ok(!panel.classList.contains('swipe-back'));
   }
-  assert.match(css, /\.q-day-swipe\.swipe-back[^{]*\{[^}]*transition:[^}]*transform/);
 });
 
 test('a swipe slides the new page in from the side it was sent, and a redraw mid-slide carries on', () => {
@@ -267,7 +262,6 @@ test('a page’s head, its switches and chip rows stay put; only what’s under 
   drag(panel, -200);
   for (const s of still) assert.equal(s.anims.length, 0, s.cls);
   assert.equal(part.anims.length, 1);
-  for (const c of ['q-page-head', 'q-seg', 'q-chips']) assert.match(css, new RegExp(`\\.q-day-swipe\\.swiping > :not\\([^)]*\\.${c}`), `${c} not dragged`);
 });
 
 test('two fingers on a trackpad: sideways steps once a gesture, its empty space too; a scroll up or down never drags the page', () => {

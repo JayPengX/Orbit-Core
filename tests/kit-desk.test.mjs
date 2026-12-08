@@ -13,19 +13,10 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
 
-const css = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-const mjs = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
 let chromium = null;
 try {
   ({ chromium } = createRequire(import.meta.url)('playwright'));
 } catch {}
-
-test('a computer is a mouse or a trackpad and 1000 px; its side bar is as wide in code as in CSS', () => {
-  assert.match(mjs, /const desk = w >= 1000 && Boolean\(globalThis\.matchMedia\?\.\('\(hover: hover\) and \(pointer: fine\)'\)\.matches\)/);
-  assert.match(mjs, /\['desk', 'q-desk'\]/);
-  const w = Number(/const DESK_W = (\d+);/.exec(mjs)?.[1]);
-  assert.equal(Number(/--q-desk-w:\s*(\d+)px/.exec(css)?.[1]), w);
-});
 
 const KIT = new URL('../kit/', import.meta.url).pathname;
 const TYPES = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };

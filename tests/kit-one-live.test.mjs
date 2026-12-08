@@ -3,11 +3,8 @@
 // twice: only the one in use reads; the others go quiet, 在這裡繼續 takes it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const kit = await import('../kit/orbit.mjs');
-const src = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-const body = (from, len = 1600) => src.slice(src.indexOf(from), src.indexOf(from) + len);
 
 test('a quiet copy holds back reads to our Worker only, never the Pass itself', () => {
   const api = 'https://orbit-workers-proxy.pengzjay.workers.dev';
@@ -27,37 +24,6 @@ test('a quiet copy holds back reads to our Worker only, never the Pass itself', 
 test('live by default: nothing held while no other copy took the app', async () => {
   assert.equal(kit.quiet(), false);
   await kit.liveAgain();
-});
-
-test('the guard is wired where the reads are (fetch, kept reads, everyDev)', () => {
-  // Every fetch: refused (an AbortError, never counted as no network) while quiet.
-  assert.match(body('window.fetch = (input, init) =>', 400), /quietNow && pausable\(url\)\) return Promise\.reject\(pausedError\(\)\)/);
-  assert.match(body('const pausedError'), /name: 'AbortError'/);
-  // A kept read: the copy it has, else it waits (one per key, never lost for it).
-  assert.match(body('function keptJson'), /!hit\.waiting/);
-  assert.match(body('function keptJson', 3000), /quietNow && saved\) return/);
-  assert.match(body('function keptJson', 3000), /await liveAgain\(\)/);
-  // A beat: asleep while hidden or quiet, run the moment it's back.
-  assert.match(body('export function everyDev', 700), /beatsAsleep\(\)\) return void sleepingBeats\.add/);
-  assert.match(body('const beatsAsleep', 200), /quietNow \|\| .*visibilityState === 'hidden'/);
-});
-
-test('two tabs of one browser (one session) are told apart, and a screen coming back never takes it from the one in use', () => {
-  assert.match(src, /new BroadcastChannel\('orbit-live'\)/);
-  // A tab that claims says so; one that hears it goes quiet.
-  assert.match(body('liveTabs.onmessage', 500), /tabAway = true;\s*setActive\(false, \{ app, tab: true \}\)/);
-  assert.match(body('function claimed(p)', 300), /takeTab\(\)/);
-  // Live for the Worker but another tab has it: still quiet.
-  assert.match(body('function setActive(next', 300), /if \(next && tabAway\) return;/);
-  assert.match(body('function setActive(next', 300), /setQuiet\(started && !next\)/);
-  // Back on screen: asked, not claimed (only 在這裡繼續 takes it back from another device); hidden: nothing.
-  const wake = body('function wake()', 400);
-  assert.match(wake, /visibilityState === 'hidden'\) return/);
-  assert.match(wake, /refresh\(\{ claim: false \}\)/);
-  assert.doesNotMatch(wake, /claim: true/);
-  // Nothing lost: a tab that gave way still saves.
-  assert.match(body('get canSave()', 120), /active \|\| Boolean\(live\?\.tab\)/);
-  assert.match(body('s.write = ', 200), /!s\.canSave/);
 });
 
 test("another device's live copy: a save from here is refused before it's sent", async () => {

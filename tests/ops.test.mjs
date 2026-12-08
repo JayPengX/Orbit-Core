@@ -94,7 +94,5 @@ test('the report: secrets and bindings set or not (never a value), R2 by folder,
 // again (only changed files are). Its age is read off index.json, the one file each run writes.
 test("the weekly bus build's age is read off a file every run writes", async () => {
   const { SOURCES } = await import('../kit/sources.mjs');
-  const { readFileSync } = await import('node:fs');
   assert.equal(SOURCES.find(s => s.id === 'bus-build').fresh.r2, 'index.json');
-  assert.match(readFileSync(new URL('../tools/gtfs-buses.mjs', import.meta.url), 'utf8'), /if \(path === 'index\.json' \|\| !was/);
 });

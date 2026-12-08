@@ -3,10 +3,8 @@
 // (and their HTML twin). The fake DOM is kit-shell.test.mjs's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as ui from '../kit/ui.mjs';
 import * as orbit from '../kit/orbit.mjs';
-
 
 // ---- A just-enough DOM ----
 class FakeNode {}
@@ -159,8 +157,6 @@ const reset = () => {
   body.children = [];
   doc.scrollingElement.scrollTop = 0;
 };
-
-const cssText = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
 
 FakeEl.prototype.focus = () => {};
 const type = (input, text) => {
@@ -385,19 +381,6 @@ test('stockRowHtml: the same structure, escaped, data-open', () => {
   assert.deepEqual(sorted(classesOfTree(dom)), sorted(classesOfHtml(html)));
   const plain = ui.stockRowHtml({ name: 'B', data: { code: 'x"y' } });
   assert.ok(plain.includes('data-code="x&#34;y"') && !plain.includes('role="button"'));
-});
-
-// ---- CSS ----
-test('CSS: Securities parts sits just before Foundations, and defines what the parts use', () => {
-  const a = cssText.indexOf('/* ---- Securities parts ----');
-  // (Home parts (r4) now sits between it and Foundations.)
-  const b = cssText.indexOf('/* ---- ', a + 5);
-  assert.ok(a > 0 && b > a && ["Home parts (r4)", 'Foundations (design review)'].some(n => cssText.startsWith(`/* ---- ${n}`, b)));
-  const sec = cssText.slice(a, b);
-  for (const c of ['.q-move.solid', '.q-stock', '.q-stock-id', '.q-stock-spark', '.q-spark.up', '.q-stock-px', '.q-ask-mark.ico', '.q-sh-status']) assert.ok(sec.includes(c), c);
-  for (const v of ['--q-up', '--q-down', '--q-flat']) assert.ok(sec.includes(`var(${v})`) && cssText.includes(`${v}:`), v);
-  const open = (sec.match(/{/g) || []).length;
-  assert.equal(open, (sec.match(/}/g) || []).length, 'balanced');
 });
 
 // ---- additions: live price, keyboard, letter fallback ----

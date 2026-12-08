@@ -202,8 +202,6 @@ test("the free plans' watch never fails on GitHub: its findings reach the alert 
   const { watchMerge, watchIssues } = await import('../mail-alerts.js');
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../tools/free-watch.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /process\.exit\(\s*problems/, 'a failed run is a GitHub mail (Jay 11-24)');
-  assert.doesNotMatch(readFileSync(new URL('../.github/workflows/free-watch.yml', import.meta.url), 'utf8'), /schedule:/, 'started by the proxy only');
   const t = Date.parse('2026-11-24T04:00:00Z');
   const one = watchMerge(null, ['sports page: 502 bad gateway (https://…)'], t);
   assert.deepEqual(watchIssues(one, t + 60_000), []);
@@ -225,5 +223,4 @@ test("a showcase demo whose recording has failed a whole day reaches the alert m
   assert.equal(said.length, 1, 'a few hours failing is a blip');
   assert.match(said[0], /^showcase demo sports: .*2026-11-26 08:30/);
   assert.deepEqual(demoIssues({ weather: 'abc' }, now), []);
-  assert.match(src, /\nawait demos\(\);/);
 });

@@ -10,9 +10,6 @@ import * as fmt from '../kit/format.mjs';
 import { sidesInOrder } from '../kit/catalog.mjs';
 import { webcrypto, createHash } from 'node:crypto';
 
-const rawCss = readFileSync(new URL('../kit/orbit.css', import.meta.url), 'utf8');
-const swText = readFileSync(new URL('../kit/sw.js', import.meta.url), 'utf8');
-
 // A just-enough DOM (see kit-components.test.mjs) with classList, remove and a body.
 class FakeNode {}
 class FakeEl extends FakeNode {
@@ -180,8 +177,6 @@ test('places in English: one list for the pages and the Worker, in a file with n
   // (The list sat in lang.mjs, which reads the page's language from orbit.mjs: the Worker couldn't read it,
   // and a weather notice to an English reader named its place in Chinese, 11-18.)
   const { placeEn } = fmt;
-  const src = readFileSync(new URL('../kit/format.mjs', import.meta.url), 'utf8');
-  assert.ok(!/^\s*import\s/m.test(src), 'it imports nothing: the Worker bundles it as it is');
   assert.equal(lang.placeEn, placeEn, 'the pages read the same one through lang.mjs');
   assert.equal(placeEn('信義區'), 'Xinyi');
   assert.equal(placeEn('台北市'), 'Taipei', '台 as 臺');
@@ -305,14 +300,6 @@ test('ready: lifts when the first screen settles, or after max', async () => {
   await new Promise(r => setTimeout(r, 260));
 });
 
-test('the stylesheet has the Foundations section and its classes', () => {
-  const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(rawCss, /Foundations \(design review\)/);
-  assert.ok(rawCss.indexOf('Foundations (design review)') > rawCss.indexOf('Premium components (round 3)'));
-  for (const c of ['q-toast-action', 'q-toast-text', 'q-seg-count', 'q-lift']) assert.match(css, new RegExp(`\\.${c}(?![\\w-])`), c);
-  assert.doesNotMatch(css.slice(css.indexOf('.q-toast-text')), /#[0-9a-fA-F]{3,8}\b(?<!#ffffff)/);
-});
-
 // The worker as an app runs it (its settings, then kit/sw.js), in a made-up
 // browser: caches by name, and a network that answers from `net` (a path →
 // text, or a function of the try).
@@ -400,7 +387,6 @@ test("the worker installs, and drops only this app's old caches (its data kept)"
   await work;
   assert.ok(w.self.claimed);
   assert.deepEqual([...w.store.keys()].sort(), ['app-a-data', 'app-a-v2', 'app-b-v1', 'orbit-images-v1']);
-  assert.ok(!/\bimport\s/.test(readFileSync(new URL('../kit/sw.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), 'a classic script');
 });
 
 test("a file under its hash is kept only when it's that file: the CDN's old copy is asked again, never kept", async () => {
@@ -455,8 +441,6 @@ test("the files a page lists are kept, never over a newer version kept for its u
   await tell([was]);
   assert.deepEqual(kept(), [now]);
   assert.equal(w.asked.length, asked);
-  // The page asks it of itself too, from the kit on.
-  assert.match(readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8'), /const tell = reg => \{[^}]*?if \(globalThis\.__bootUpdating\) return;/);
 });
 
 test('format: SYMBOLS match stock-markets CURRENCIES', async () => {

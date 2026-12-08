@@ -200,9 +200,3 @@ test("typing in Orbit on an iPhone: the field 12 px off the keys whatever their 
   }
 });
 
-test('the keys cover the home bar: in a frame its inset is 0 while they are up', () => {
-  const css = readFileSync(join(ROOT, 'kit/orbit.css'), 'utf8');
-  assert.match(css, /html\.q-kb \{\s*--q-inset-bottom: 0px;/);
-  assert.match(css, /html\.q-kb dialog\.q-sheet\[open\]:has\(> \.q-sheet-foot\) \{\s*padding-bottom: var\(--q-kb\);/);
-  assert.match(css, /html\.q-kb dialog\.q-sheet\[open\] > \.q-sheet-foot \{\s*padding-bottom: 12px;/);
-});

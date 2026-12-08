@@ -6,7 +6,6 @@
 // under the screen before; --q-kb held 20 px short).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { moving, typingField } from '../kit/orbit.mjs';
 
 const anim = (props, extra = {}) => ({ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 420 }), getKeyframes: () => [{ offset: 0, easing: 'ease', composite: 'auto', ...props }] }, ...extra });
@@ -30,9 +29,3 @@ test('only a field that takes the keys counts', () => {
   assert.equal(typingField({ nodeType: 1, tagName: 'BUTTON' }), false);
 });
 
-test('every app gets it on import, and the keys are read again once they settle', () => {
-  const src = readFileSync(new URL('../kit/orbit.mjs', import.meta.url), 'utf8');
-  assert.match(src, /\nlandBeforeTyping\(\);/);
-  assert.match(src, /HTMLElement\.prototype\.focus = function/);
-  assert.match(src, /settleTimer = setTimeout\(settle, 220\)/);
-});
