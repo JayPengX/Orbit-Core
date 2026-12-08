@@ -758,12 +758,14 @@ const WINDOW_KEYS = new Set([WHICH_KEY, 'orbit.suite']);
 // vault.mjs), so signing in here again with the new pass brings the data
 // back, locked again by it. Nothing is readable without signing in: the data
 // itself goes, and a key opens only what the Pass gives a signed-in device.
-export function wipeDevice({ keepKeys = false } = {}) {
+// (`side`: a side tool's page off Orbit's host (site/connect/): only Orbit's own keys go; the
+// tool's, and its site's, are theirs, never the Pass's (大學選系's whole record on jaypengx.com).)
+export function wipeDevice({ keepKeys = false, side = false } = {}) {
   for (const store of [globalThis.localStorage, globalThis.sessionStorage]) {
     try {
       const keys = [];
       for (let i = 0; i < store.length; i++) keys.push(store.key(i));
-      for (const k of keys) if (!(store === globalThis.localStorage ? DEVICE_KEYS : WINDOW_KEYS).has(k)) store.removeItem(k);
+      for (const k of keys) if (!(store === globalThis.localStorage ? DEVICE_KEYS : WINDOW_KEYS).has(k) && (!side || /^orbit[.:]/.test(k))) store.removeItem(k);
     } catch {}
   }
   clearData();
@@ -2000,7 +2002,7 @@ if (typeof document !== 'undefined') document.body ? keepStatusStrip() : documen
 // live session) every 2 minutes: a read of the pass each time; back on screen it's
 // asked at once anyway (wake), and a write from an app no longer live is
 // refused by the Worker whatever the beat.
-export function orbitSession(app, { lang = detectLang(), heartbeat = 120_000 } = {}) {
+export function orbitSession(app, { lang = detectLang(), heartbeat = 120_000, side = false } = {}) {
   // The app's colour and meaning tokens (orbit.css) follow <html data-app>;
   // kit/apps.mjs writes it into the page, this covers a page it hasn't yet.
   if (typeof document !== 'undefined' && document.documentElement && !document.documentElement.dataset.app) document.documentElement.dataset.app = app;
@@ -2009,7 +2011,7 @@ export function orbitSession(app, { lang = detectLang(), heartbeat = 120_000 } =
   // at once).
   // (A page that watches already asks with every check.)
   if (typeof document !== 'undefined') setTimeout(() => watching || kitLatest(), 4000);
-  const made = makeSession(app, { lang, heartbeat });
+  const made = makeSession(app, { lang, heartbeat, side });
   // A link to a guide (#help=<app>:<topic>) opens the Orbit Pass
   // sheet on it, once the app's first screen is up.
   const help = typeof location !== 'undefined' && /(?:^|[#&])help=([a-z]+)(?::([a-z0-9]+))?/.exec(location.hash);
@@ -2019,7 +2021,7 @@ export function orbitSession(app, { lang = detectLang(), heartbeat = 120_000 } =
   dataSession = made;
   return made;
 }
-function makeSession(app, { lang, heartbeat }) {
+function makeSession(app, { lang, heartbeat, side = false }) {
   const listeners = {};
   const emit = (name, value) => (listeners[name] || []).forEach(fn => fn(value));
   let token = '';
@@ -2475,7 +2477,7 @@ function makeSession(app, { lang, heartbeat }) {
     // An account was signed in here: everything of it goes, its data keys
     // only when the person signed out (wipeDevice keepKeys). (Never signed
     // in, a token asked for by a data fetch: nothing to wipe.)
-    if (had) wipeDevice({ keepKeys: !chosen });
+    if (had) wipeDevice({ keepKeys: !chosen, side });
     else for (const k of [KEY.refresh, KEY.account, KEY.wallet, KEY.level, KEY.ai, payloadKey(app), tokenKey]) writeStore(k, null);
     markLevel('');
     token = '';
@@ -2684,7 +2686,8 @@ function makeSession(app, { lang, heartbeat }) {
     // home screen only (installGate, its page covered and nothing started),
     // then a Orbit Pass (signInGate below). An app that asked first is
     // covered once.
-    if (typeof document !== 'undefined' && installGate(app, lang)) return new Promise(() => {});
+    // (A side tool off Orbit, in a browser: no home screen asked for. site/connect/.)
+    if (!side && typeof document !== 'undefined' && installGate(app, lang)) return new Promise(() => {});
     started = true;
     let first = null;
     try {
@@ -2709,12 +2712,13 @@ function makeSession(app, { lang, heartbeat }) {
     // A moment after opening: the one-time note on usage counts (usageNotice);
     // a while after, signed in: the passkey offer (then, on an open it didn't
     // show, the recovery email's).
-    setTimeout(() => usageNotice(s), 4_000);
+    // (None of these for a side tool: its page, not the kit's, speaks to the person.)
+    if (!side) setTimeout(() => usageNotice(s), 4_000);
     // The first open of an app with a guide on this account: the guide runs by itself (coach.mjs).
-    if (!first?.offline) setTimeout(() => import('./coach.mjs').then(m => m.guideOffer(s)).catch(() => {}), 6_000);
-    if (!first?.offline) setTimeout(() => passkeyOffer(s).then(shown => shown || mailOffer(s)).catch(() => {}), 12_000);
+    if (!side && !first?.offline) setTimeout(() => import('./coach.mjs').then(m => m.guideOffer(s)).catch(() => {}), 6_000);
+    if (!side && !first?.offline) setTimeout(() => passkeyOffer(s).then(shown => shown || mailOffer(s)).catch(() => {}), 12_000);
     // Jay's answer in 聯絡 Orbit not read yet: said once a page (contact.mjs).
-    if (!first?.offline) setTimeout(() => contactOffer(s), 5_000);
+    if (!side && !first?.offline) setTimeout(() => contactOffer(s), 5_000);
     // (The data locked and this device without its key yet: taken quietly, nothing asked.)
     s.on?.('locked', () => keyWait(s));
     if (s.locked) keyWait(s);
