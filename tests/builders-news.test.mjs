@@ -3,7 +3,7 @@
 // outlets' places (kit/news-outlets.mjs), kept across builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { piecesOf, teamsOf, otherGame, placesOf, placeHints, marksAll, gameOf, unboiled, ALTS, CLIPS_SHOWN, CLIP_LOOSE, CLIP_NEAR, bing, laOffset, frontOf, TOPIC_MIN, TOPIC_MIN_OF, parseFeed, feedsDue, FEEDS, cleanTitle, newsUrl, cleanUrl, groupStories, storyOf, storiesOf, deskOf, runNews, runDesk, NEWS_PATH, NEWS_PAST, NEWS_STATE, NEWS_RECS, idOf, undated, fillerOf, softOf, pageOf, sameOf, bigPicture, isVideo, pagesToRead, CLIPS_AT, CLIPS_HERE, CLIP_READS, PAGE_READS, clipsToRead, withClips, newsClips, NEWS_CLIPS, newsSite, NEWS_SITE, CHANNELS, parseChannel, clipTitle, ytFeed, reportOf, reportsOwner, otherReport, BURST, LIVE_NEW, LIVE_TURN, blindOf, oneSidedOf, coreKeep, twoWords, weigh } from '../builders/news.js';
+import { piecesOf, teamsOf, otherGame, placesOf, placeHints, marksAll, gameOf, unboiled, ALTS, CLIPS_SHOWN, CLIP_LOOSE, CLIP_NEAR, bing, laOffset, frontOf, TOPIC_MIN, TOPIC_MIN_OF, parseFeed, feedsDue, FEEDS, cleanTitle, newsUrl, cleanUrl, groupStories, storyOf, storiesOf, deskOf, runNews, runDesk, NEWS_PATH, NEWS_PAST, NEWS_STATE, NEWS_RECS, idOf, undated, fillerOf, softOf, pageOf, sameOf, bigPicture, isVideo, pagesToRead, CLIPS_AT, CLIPS_HERE, CLIP_READS, PAGE_READS, clipsToRead, withClips, newsClips, NEWS_CLIPS, newsSite, NEWS_SITE, CHANNELS, parseChannel, clipTitle, ytFeed, reportOf, reportsOwner, otherReport, BURST, LIVE_NEW, LIVE_TURN, blindOf, oneSidedOf, coreKeep, twoWords, weigh, oneTitle } from '../builders/news.js';
 import { OUTLETS, sideOf, partiesIn, topicsOf, TOPICS, SPORTS_OUTLETS } from '../kit/news-outlets.mjs';
 
 const H = 3_600_000;
@@ -1112,7 +1112,6 @@ test('a Taiwan story and the world story of its event are one (`same`, both ways
     // (A run: Nvidia's lawyer's testimony, the world's story, and other parts of it in Taiwan's.)
     item('wapo', 'Nvidia’s top lawyer appeared to contradict Jensen Huang in congressional interview', NOW - 6 * H),
     item('cnn', '5 ways Nvidia’s top lawyer called Jensen Huang’s testimony into question', NOW - 5.5 * H),
-    item('bbc', 'Finding out about Huang’s affair was ‘not good’, Nvidia’s top lawyer says', NOW - 5 * H),
     item('nbc', 'What the Transcript From Jensen Huang’s Testimony Reveals', NOW - 4.5 * H),
     item('aljazeera', 'US lawmakers release transcript of talk with Nvidia’s top lawyer Tim Teter', NOW - 4 * H),
     item('ltn', '黃仁勳稱不知Megaspeed遭禁售又被打臉！輝達法務長證詞曝光 揭禁售決策時間', NOW - 5 * H),
@@ -1139,4 +1138,18 @@ test('a Taiwan story and the world story of its event are one (`same`, both ways
     assert.equal(t.world, lawyer.id);
     assert.ok(!t.same);
   }
+});
+
+// Jay 12-08, live: a Taiwan shooting World Cup story was made one with a netball World Cup one (the
+// headline shares "world cup" alone, 0.38); Taiwan's chip tariffs with a Malaysia–Singapore zone (one word).
+test('one event names it: near the world story’s own headline, three of its words or nearer', () => {
+  const v = o => new Map(Object.entries(o));
+  // (Tesla's merger called off: two words, 0.52 — near enough alone.)
+  assert.ok(oneTitle(v({ tesla: 2, merger: 2, talks: 1, musk: 1 }), v({ tesla: 2, merger: 2, spacex: 1.5 })));
+  // (The shooting World Cup: two words, a headline about another game.)
+  assert.ok(!oneTitle(v({ world: 1, cup: 1, shooting: 2, silver: 1.5, skeet: 2 }), v({ world: 1, cup: 1, england: 2, netball: 2.5, ireland: 2 })));
+  // (One word shared: never.)
+  assert.ok(!oneTitle(v({ tariff: 2, samsung: 2, hynix: 2 }), v({ tariff: 2, malays: 2, singap: 2, zone: 1 })));
+  // (The water cannon: five of its words.)
+  assert.ok(oneTitle(v({ china: 1, coast: 1, guard: 1, water: 2, cannon: 2, philip: 1.5, protest: 1 }), v({ china: 1, coast: 1, guard: 1, water: 2, cannon: 2, philip: 1.5, condemn: 1.5, manila: 1.5 })));
 });

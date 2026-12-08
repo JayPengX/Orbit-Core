@@ -1566,8 +1566,8 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
         // (Taiwan's story says which world story it's on: 國際媒體怎麼報.)
         for (const t of twOn.get(r)) t.world = s.id;
         // (One event: the phone shows the two as one story, News lib/stories.mjs cleanPage.)
-        const t = twSame.get(r);
-        if (t) (t.same = s.id), (s.same = t.id);
+        const one = twSame.get(r);
+        if (one && oneTitle(one.v, vecOf({ t: s.title }))) (one.s.same = s.id), (s.same = one.s.id);
       }
       (now - s.at <= NOW_MS ? out[region] : out.past[region]).push(s);
     }
@@ -1669,6 +1669,14 @@ export function frontOf(stories, top) {
 export const TW_NEAR = 0.4;
 // (A Taiwan story is a world story's own event this near: taiwanOn's `same`.)
 export const TW_ONE = 0.45;
+// And near the world story's own headline, the event it names (Jay 12-08, live: a shooting World
+// Cup had joined a netball one by "World Cup", 0.38; Tesla's merger called off 0.52, the water
+// cannon 0.68): this near and three of its words, or nearer.
+export const TW_TITLE = 0.4;
+export const oneTitle = (v, tv) => {
+  const sim = cosine(v, norm(v), tv, norm(tv));
+  return sim >= TW_TITLE && (sim >= TW_TITLE + 0.1 || [...v.keys()].filter(k => tv.has(k)).length >= 3);
+};
 const NAME_KEYS = new Set(Object.values(NAMES).flatMap(v => piecesOf(v, 'en')));
 function taiwanOn(twStories, sized, vecOf) {
   const index = new Map();
@@ -1705,7 +1713,7 @@ function taiwanOn(twStories, sized, vecOf) {
   // names a run of stories share (Nvidia, 黃仁勳: the lawsuit, the export review and Russia's parts
   // are each their own): that near too, or, of a run, half that and twice the next one's (the world's
   // one story of the run told in its words: the lawyer's testimony, 0.30 by its own to the next's 0.14).
-  // None where none is.
+  // None where none is. (Then near its headline too: deskOf, oneTitle.) → Map(world rec → { s, v }).
   const same = new Map();
   for (const [r, list] of out) {
     const z = sized.find(x => x.r === r);
@@ -1722,7 +1730,7 @@ function taiwanOn(twStories, sized, vecOf) {
       })
       .sort((a, b) => b.sim - a.sim);
     const [first, next] = ranked;
-    if (first.x.sim >= TW_ONE && (first.sim >= TW_ONE || (saga.size && first.sim >= TW_ONE / 2 && first.sim >= 2 * (next?.sim || 0)))) same.set(r, first.x.s);
+    if (first.x.sim >= TW_ONE && (first.sim >= TW_ONE || (saga.size && first.sim >= TW_ONE / 2 && first.sim >= 2 * (next?.sim || 0)))) same.set(r, first.x);
     out.set(r, list.map(x => x.s));
   }
   return { on: out, same };
