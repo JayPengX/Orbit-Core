@@ -1100,3 +1100,44 @@ test("自由時報 is read from its 'all' feed alone, never its section feeds th
   const { FEEDS } = await import('../builders/news.js');
   assert.deepEqual(FEEDS.ltn.map(([u]) => u), ['https://news.ltn.com.tw/rss/all.xml']);
 });
+
+test('a Taiwan story and the world story of its event are one (`same`, both ways); a story of the same run on another part of it is only on it (Jay 12-08: "same thing should only have one place")', () => {
+  const items = [
+    item('ap', 'US and Philippines condemn China’s use of a water cannon against a Manila coast guard ship', NOW - 6 * H),
+    item('kyodo', 'U.S., Philippines condemn China’s water cannon use against Manila coast guard ship', NOW - 5.5 * H),
+    item('straits', 'Philippines says China twice fired water cannon at ship in latest territorial row', NOW - 5 * H),
+    item('rappler', 'US slams China Coast Guard water cannon attack off Ilocos Norte', NOW - 4.5 * H),
+    item('rti', '中國海警對菲律賓海防船艦發射水砲 美菲同聲譴責', NOW - 5 * H),
+    item('ftv', '中國海警兩度發射水砲 菲律賓提外交抗議', NOW - 4.8 * H),
+    item('cna', '中國海警船發射水砲阻撓執法 菲律賓提出外交抗議', NOW - 4.6 * H),
+    // (A run: Nvidia's lawyer's testimony, the world's story, and other parts of it in Taiwan's.)
+    item('wapo', 'Nvidia’s top lawyer appeared to contradict Jensen Huang in congressional interview', NOW - 6 * H),
+    item('cnn', '5 ways Nvidia’s top lawyer called Jensen Huang’s testimony into question', NOW - 5.5 * H),
+    item('bbc', 'Finding out about Huang’s affair was ‘not good’, Nvidia’s top lawyer says', NOW - 5 * H),
+    item('nbc', 'What the Transcript From Jensen Huang’s Testimony Reveals', NOW - 4.5 * H),
+    item('aljazeera', 'US lawmakers release transcript of talk with Nvidia’s top lawyer Tim Teter', NOW - 4 * H),
+    item('ltn', '黃仁勳稱不知Megaspeed遭禁售又被打臉！輝達法務長證詞曝光 揭禁售決策時間', NOW - 5 * H),
+    item('ctinews', '輝達風暴最新！法務長作證逐字稿出爐：不知道黃仁勳在想什麼', NOW - 4.8 * H),
+    item('tvbs', '輝達高層證詞兜不攏！黃仁勳、法務長7大證詞落差一次看', NOW - 4.6 * H),
+    item('udn', '輝達股東告董事會！控屈從川普壓力讓黃仁勳復職', NOW - 5 * H),
+    item('cna', '輝達投資人提訴訟，控董事會讓黃仁勳回鍋違反職責', NOW - 4.7 * H),
+    item('ebc', '輝達股東提告董事會 控讓黃仁勳復職違反職責', NOW - 4.4 * H),
+    item('pts', '美司法部長：無證據顯示輝達或黃仁勳涉及犯罪', NOW - 4.5 * H),
+    item('ettoday', '美司法部長稱無證據顯示輝達、黃仁勳犯罪', NOW - 4.3 * H),
+    item('setn', '司法部長布蘭奇：沒有證據顯示黃仁勳犯罪', NOW - 4.1 * H)
+  ];
+  const out = deskOf(items, [], NOW);
+  const tw = re => out.tw.find(s => re.test(s.title));
+  const world = re => out.intl.find(s => re.test(s.title));
+  const cannon = world(/water cannon/);
+  assert.equal(tw(/水砲/).same, cannon.id);
+  assert.equal(cannon.same, tw(/水砲/).id);
+  const lawyer = world(/lawyer|Transcript/);
+  assert.equal(tw(/法務長/).same, lawyer.id);
+  assert.equal(lawyer.same, tw(/法務長/).id);
+  // (The board's lawsuit and the attorney general's word: on the run's world story, not it.)
+  for (const t of [tw(/董事會/), tw(/司法部長/)]) {
+    assert.equal(t.world, lawyer.id);
+    assert.ok(!t.same);
+  }
+});
