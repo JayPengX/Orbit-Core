@@ -36,6 +36,10 @@
 //          (RouteUID, direction) is `min` minutes from the stop, by TDX's live
 //          estimates at that stop (`path`, the app's own TDX ask, through the
 //          shared cache); asked again every run (each 2 minutes), not each 15
+//   check: { news: { site, grade, since, name } }  Orbit Class's 學校公告: what the
+//          school posted since `since` that's this student's (class-news.js
+//          newsCheck), asked each hour 07:00–22:00 and kept watching after a
+//          notice (from what it told), till `until`
 //
 // Stored in D1 (`push_kv`, pushStore below; KV, RATE_LIMIT_KV, before
 // 2026-11-10 and where there's no D1): `push:<account>:<app>` the device's
@@ -72,6 +76,7 @@ import { BRANDS } from './kit/brand.mjs';
 import { DOMAIN } from './kit/domain.mjs';
 import { LEAGUES, parseStatus, overByRule, finalWords } from './kit/sports-espn.mjs';
 import { cpblDay } from './asia-baseball.js';
+import { newsCheck, schoolSite } from './class-news.js';
 
 const enc = new TextEncoder();
 const b64u = bytes => {
@@ -221,6 +226,9 @@ export function cleanItems(items, now = Date.now()) {
       const b = c?.bus;
       if (b && typeof b.path === 'string' && /^advanced\/v2\/Bus\/EstimatedTimeOfArrival\/[^?]*\/PassThrough\/Station\//.test(b.path) && tdxRequest(b.path) && /^[A-Z]{3}[\w-]{1,20}$/.test(String(b.route)) && [0, 1, 2].includes(Number(b.dir)) && Number(b.min) >= 1 && Number(b.min) <= 30)
         item.check = { bus: { path: b.path, route: String(b.route), dir: Number(b.dir), min: Number(b.min) } };
+      // Orbit Class's 學校公告: the school's site, the student's grade, what they've seen up to (ms), the school's short name.
+      const n = c?.news;
+      if (n && schoolSite(n.site) && /^(|[123]|j[123])$/.test(String(n.grade ?? '')) && Number.isFinite(n.since) && n.since >= 0) item.check = { news: { site: schoolSite(n.site), grade: String(n.grade || ''), since: Math.round(n.since), name: cleanText(n.name, 20) } };
       if (c?.yahoo && /^[\w.^=-]{1,20}$/.test(c.yahoo) && ['above', 'below'].includes(c.op) && Number.isFinite(c.price)) item.check = { yahoo: c.yahoo, op: c.op, price: c.price };
       return item;
     })
@@ -532,7 +540,14 @@ export async function handlePush(request, env, headers, session, path) {
     // told already isn't taken again: an app whose copy of the game is behind
     // ('on' still) would have it sent at every open.
     const told = record.told || {};
-    const next = cleanItems(body?.items).filter(x => !(x.tag && told[toldKey(x)]));
+    const next = cleanItems(body?.items)
+      .filter(x => !(x.tag && told[toldKey(x)]))
+      // A school watched already: what the Worker told since stays told (the phone's copy of the list
+      // may be older than the last notice), and its hour keeps its pace (an open doesn't put it off).
+      .map(x => {
+        const was = x.check?.news && (record.items || []).find(y => y.check?.news?.site === x.check.news.site);
+        return was ? { ...x, at: Math.min(x.at, was.at), check: { news: { ...x.check.news, since: Math.max(x.check.news.since, was.check.news.since) } } } : x;
+      });
     // (A notice due a minute and more ago, never sent, that this list leaves out: logged as dropped, noticeLog.)
     const now = Date.now();
     for (const x of record.items || []) if (x.tag && !x.check && x.at < now - 60_000 && !told[toldKey(x)] && !next.some(y => y.tag === x.tag)) noticeLog(record, { tag: x.tag, kind: x.kind || '', due: x.at, dropped: now });
@@ -583,7 +598,8 @@ export async function pushLate(env, { since = Date.now() - 24 * 3_600_000, late 
 
 // ---- Checks: news the Worker finds out itself --------------------------------
 
-export async function runCheck(check, lang, env) {
+export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {}) {
+  if (check.news) return newsCheck(env, check.news, { cap: await newsCap(), lang: lang === 'en' ? 'en' : 'zh' });
   if (check.weather) return weatherCheck(env, check.weather, { lang: lang === 'en' ? 'en' : 'zh' });
   if (check.bus) {
     const got = await tdxGet(env, check.bus.path);
@@ -703,7 +719,9 @@ export function placedTitle(title, place = '') {
 
 // What's due, sent: each list's notices up to now (a check that has no
 // answer yet waits 15 minutes more), and the lists' next times.
-export async function sendDue(env, now = Date.now()) {
+// (A school's announcements are watched, not answered once: asked each hour, kept after a notice with what was told.)
+const NEWS_EVERY = 3_600_000;
+export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
   const kv = pushStore(env);
   if (!kv?.list) return { sent: 0 };
   let sent = 0;
@@ -712,7 +730,7 @@ export async function sendDue(env, now = Date.now()) {
   const asked = new Map();
   const ask = (check, lang) => {
     const k = `${lang}|${JSON.stringify(check)}`;
-    if (!asked.has(k)) asked.set(k, runCheck(check, lang, env).catch(() => null));
+    if (!asked.has(k)) asked.set(k, runCheck(check, lang, env, { newsCap }).catch(() => null));
     return asked.get(k);
   };
   for (const [key, next] of await dueLists(kv)) {
@@ -741,17 +759,18 @@ export async function sendDue(env, now = Date.now()) {
         continue;
       }
       let message = { title: item.title, body: item.body, tag: item.tag, url: item.url };
+      let found = null;
       if (item.check) {
-        const found = await ask(item.check, record.lang);
+        found = await ask(item.check, record.lang);
         if (!found) {
           const k = `${key}|${item.tag}`;
           looked.set(k, { n: (looked.get(k)?.n || 0) + 1, first: looked.get(k)?.first || now, last: now });
-          if (now < (item.until || item.firstAt || item.at) + (item.until ? 0 : HOLD_MS)) keep.push({ ...item, firstAt: item.firstAt || item.at, at: item.check.espn || item.check.tsdb ? item.at : now + (item.check.bus ? BUS_EVERY : CHECK_EVERY) });
+          if (now < (item.until || item.firstAt || item.at) + (item.until ? 0 : HOLD_MS)) keep.push({ ...item, firstAt: item.firstAt || item.at, at: item.check.espn || item.check.tsdb ? item.at : now + (item.check.bus ? BUS_EVERY : item.check.news ? NEWS_EVERY : CHECK_EVERY) });
           continue;
         }
         // (A check's title can hold the app's own: "{title}" keeps "家 今天天氣".)
         const own = placedTitle(item.title, found.place);
-        message = { ...message, title: found.title ? found.title.replace('{title}', own) : own, body: (item.body || found.body || '').replace('{result}', found.result || '') };
+        message = { ...message, title: found.title ? found.title.replace('{title}', own) : own, body: (item.body || found.body || '').replace('{result}', found.result || ''), tag: found.tag || item.tag };
       }
       const answers = await Promise.all(subs.map(x => sendPush(env, x, decorate(app, x, message)).catch(e => `failed ${e?.message || e}`)));
       const r = answers.includes('sent') ? 'sent' : answers.find(a => a !== 'gone') || 'gone';
@@ -767,6 +786,8 @@ export async function sendDue(env, now = Date.now()) {
       }
       if (!subs.length) gone = true;
       if (r === 'sent') sent++;
+      // A school still watched: an hour on, from what was told (told or not, never dropped).
+      if (item.check?.news) keep.push({ ...item, at: now + NEWS_EVERY, check: { news: { ...item.check.news, since: r === 'sent' ? found.since : item.check.news.since } } });
       // The push service faltered (its own error, too many at once, no answer in time): tried again at the next
       // two runs, not lost. (What it refuses outright, a 4xx, it would refuse again.)
       else if (/^failed (429|5\d\d|\D)/.test(r) && subs.length && (item.tries || 0) < 2) keep.push({ ...item, tries: (item.tries || 0) + 1 });

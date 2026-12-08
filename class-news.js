@@ -16,6 +16,7 @@ import { json, isAllowedOrigin, sha256Hex } from './http.js';
 import { countOf, addOne } from './law.js';
 import { sessionLimited } from './orbit-token.js';
 import { aiOnce } from './ai.js';
+import { forMe, cleanTitle } from './kit/class-news.mjs';
 
 export const NEWS = { freshMs: 3_600_000, edgeS: 600, days: 45, keep: 60, perPass: 30, perMinute: 6, timeoutMs: 15_000, maxBytes: 3 * 1024 * 1024, hops: 4, aiBatch: 30 };
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -406,7 +407,18 @@ export async function schoolNews(env, ctx, site, { cap = 0, fetchFn = fetch, now
     const seen = new Set(read.items.flatMap(it => [it.id, it.title.replace(/\s+/g, '')]).concat(own));
     const from = new Date(Date.parse(`${today}T00:00:00Z`) - NEWS.days * 86_400_000).toISOString().slice(0, 10);
     const older = (kept?.items || []).filter(it => !seen.has(it.id) && !seen.has(String(it.title || '').replace(/\s+/g, '')) && !seen.has(it.url) && it.date >= from);
-    const items = [...read.items, ...older].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, NEWS.keep);
+    // When Orbit first saw each (`got`, the notices' news: newsCheck): a post new since the last read
+    // now; one kept before, its own; a school's first read, or a post the school edited (its title or
+    // its own address seen before), 0: never told as new.
+    const was = kept?.items || [];
+    const gotOf = new Map(was.map(it => [it.id, it.got || 0]));
+    const wasTitle = new Set(was.map(it => String(it.title || '').replace(/\s+/g, '')));
+    const wasUrl = new Set(was.map(it => it.url));
+    const isNew = it => was.length > 0 && !wasTitle.has(String(it.title || '').replace(/\s+/g, '')) && !(own.includes(it.url) && wasUrl.has(it.url));
+    const items = [...read.items, ...older]
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+      .slice(0, NEWS.keep)
+      .map(it => ({ ...it, got: gotOf.has(it.id) ? gotOf.get(it.id) : isNew(it) ? now : 0 }));
     return { site, at: now, v: NEWS_V, how: read.how, items: mergeWorded(items, kept?.items) };
   };
   // An older copy answers now; the school is read again behind it.
@@ -501,4 +513,42 @@ export async function classNewsRead(env, raws) {
       return { site, how: r?.how || null, unread: !r, n: items.length, ms: Date.now() - t0, from: items.at(-1)?.date, kinds: [...new Set(items.map(x => x.kind || x.unit).filter(Boolean))].slice(0, 8), first: items.slice(0, 4).map(x => `${x.date} ${x.title.slice(0, 30)}`) };
     })
   );
+}
+
+// ---- The notice (push.js, check.news; Jay 12-08: "push notification … still cheap for my AI") ----
+// Asked by a student's list once an hour (push.js NEWS_EVERY), 07:00–22:00 Taiwan's
+// time only: the school's list as every phone of that school shares it (read at
+// most once an hour, only its new titles worded, inside Class's AI day cap); what
+// it posted since `since` (when Orbit first saw it, `got`), in the last 3 days, and
+// that's this student's (the kit's forMe, as 跟你有關). → { title, body, tag, since }
+// or null. Nothing at night: nothing read, nothing worded.
+export const NEWS_HOURS = [7, 22];
+export async function newsCheck(env, { site, grade = '', since = 0, name = '' }, { cap = 0, lang = 'zh', now = Date.now(), fetchFn = null, waitMs = 40_000 } = {}) {
+  const s = schoolSite(site);
+  if (!s) return null;
+  const hour = new Date(now + 8 * 3_600_000).getUTCHours();
+  if (hour < NEWS_HOURS[0] || hour >= NEWS_HOURS[1]) return null;
+  const via = fetchFn || (env.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch);
+  const pending = [];
+  const ctx = { waitUntil: p => pending.push(p) };
+  let out = await schoolNews(env, ctx, s, { cap, fetchFn: via, now });
+  // (Read again behind, or being worded: waited for a while, then the kept copy read, so its lines say who it's for.)
+  if (pending.length) {
+    let timer;
+    await Promise.race([Promise.all(pending).catch(() => {}), new Promise(r => (timer = setTimeout(r, waitMs)))]);
+    clearTimeout(timer);
+    out = (await schoolNews(env, null, s, { build: false, now })) || out;
+  }
+  const from = twDay(now - 3 * 86_400_000);
+  const fresh = (out?.items || []).filter(it => (it.got || 0) > since && it.date >= from && forMe(it, grade)).sort((a, b) => b.got - a.got);
+  if (!fresh.length) return null;
+  const en = lang === 'en';
+  const say = it => (en && it.en) || String(it.line || '').replace(/[。．.！!]+$/, '') || cleanTitle(it.title);
+  const who = String(name || '').slice(0, 20) || (en ? 'Your school' : '學校');
+  return {
+    title: fresh.length === 1 ? (en ? `${who}: new notice` : `${who}公告`) : en ? `${who}: ${fresh.length} new notices` : `${who}有 ${fresh.length} 則新公告`,
+    body: fresh.slice(0, 3).map(say).join(en ? '; ' : '；').slice(0, 220),
+    tag: `class-news:${fresh[0].id}`,
+    since: Math.max(...fresh.map(it => it.got))
+  };
 }
