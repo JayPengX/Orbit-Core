@@ -284,14 +284,11 @@ async function walletList(env, deps) {
       created: wallet?.created ? new Date(wallet.created).toISOString() : null,
       lastUsed: last ? new Date(last).toISOString() : null,
       apps: appsOf(wallet).map(a => a.app),
-      entries: wallet?.entries?.length || 0,
-      balance: wallet ? poolBalance(wallet) : null,
       gen: wallet ? gen(wallet) : null,
       passkeys: wallet?.passkeys?.keys?.length || 0,
       mail: Boolean(wallet?.mail),
       priority: Boolean(wallet?.sec?.priority),
       level: levelOf(wallet),
-      ...creditOf(wallet),
       updateTime: w.updateTime
     };
   });
@@ -500,6 +497,8 @@ export const ADMIN_TOOLS = {
   ...errorOps,
   // The whole pass at a glance: accounts, who’s active, the money, each
   // app's users, the last 14 days' sign-ups and last uses.
+  // The family at a glance, by Pass and use (Jay 12-09: "stop using virtual money as base for pass";
+  // Securities' money is in its own sheet, `money`).
   async overview({ env, deps }) {
     const now = deps.now();
     const list = (await deps.fsList(env, WALLET_COLLECTION, 300)).map(w => ({ id: w.id, w: parseWallet(w.payload) })).filter(x => x.w);
@@ -511,65 +510,24 @@ export const ADMIN_TOOLS = {
         apps[a.app].users++;
         if (now - (a.last || 0) < 7 * DAY) apps[a.app].week++;
       }
-    const flows = {};
-    for (const x of list)
-      for (const e of x.w.entries)
-        if (now - (e.t || 0) < 7 * DAY && e.amount) {
-          const k = `${e.app}:${e.kind}`;
-          flows[k] ||= { in: 0, out: 0, n: 0 };
-          flows[k][e.amount > 0 ? 'in' : 'out'] += Math.abs(e.amount);
-          flows[k].n++;
-        }
     const day = t => new Date(t + 8 * 3_600_000).toISOString().slice(0, 10);
     const days = Array.from({ length: 14 }, (_, i) => day(now - (13 - i) * DAY));
     const byDay = f => days.map(d => list.filter(x => f(x.w) && day(f(x.w)) === d).length);
-    const balances = list.map(x => poolBalance(x.w));
-    // Money in and out each day (the 14 days).
-    const daily = { in: days.map(() => 0), out: days.map(() => 0) };
-    const relief = { week: 0, month: 0, total: 0, paid: 0 };
-    const rows = [];
-    let gov = {};
-    for (const x of list) {
-      for (const e of x.w.entries) {
-        if (!e.amount || now - (e.t || 0) >= 14 * DAY) continue;
-        const i = days.indexOf(day(e.t));
-        if (i >= 0) daily[e.amount > 0 ? 'in' : 'out'][i] += Math.abs(e.amount);
-      }
-      for (const e of x.w.entries) {
-        if (e.app !== 'eco') continue;
-        if (e.kind === 'relief') {
-          relief.total++;
-          relief.paid += e.amount;
-          if (now - e.t < 7 * DAY) relief.week++;
-          if (now - e.t < 30 * DAY) relief.month++;
-        }
-      }
-      gov = addSides(gov, govOf(x.w));
-      const c = creditOf(x.w);
-      rows.push({ ref: x.id.slice(0, 8), balance: Math.round(poolBalance(x.w)), created: x.w.created || 0, last: lastUsed(x.w), apps: appsOf(x.w).map(a => a.app), ...c });
-    }
-    for (const k of ['in', 'out']) daily[k] = daily[k].map(Math.round);
-    // Who needs a look: overdrawn (worst first).
-    const attention = rows.filter(r => r.balance < 0).sort((a, b) => a.balance - b.balance).slice(0, 12);
-    const pick = r => ({ ref: r.ref, balance: r.balance, created: r.created, last: r.last, apps: r.apps });
+    const rows = list.map(x => ({ ref: x.id.slice(0, 8), created: x.w.created || 0, last: lastUsed(x.w), apps: appsOf(x.w).map(a => a.app), level: levelOf(x.w) }));
     return {
       at: now,
       accounts: list.length,
       used: list.filter(x => lastUsed(x.w)).length,
       active: { day: active(DAY), week: active(7 * DAY), month: active(30 * DAY) },
       newWeek: list.filter(x => now - (x.w.created || 0) < 7 * DAY).length,
-      money: { total: Math.round(balances.reduce((a, b) => a + b, 0)), overdrawn: balances.filter(b => b < 0).length, top: Math.round(Math.max(0, ...balances)) },
+      // The Pass itself: its level, a passkey, a verified email.
+      pass: { full: rows.filter(r => r.level === 'full').length, passkey: list.filter(x => x.w.passkeys?.keys?.length).length, mail: list.filter(x => x.w.mail).length },
       apps,
-      flows,
       days,
       signups: byDay(w => w.created || 0),
       lastSeen: byDay(lastUsed),
-      daily,
-      relief,
-      gov,
-      attention: attention.map(pick),
-      richest: [...rows].sort((a, b) => b.balance - a.balance).slice(0, 5).map(pick),
-      newest: [...rows].sort((a, b) => b.created - a.created).slice(0, 5).map(pick)
+      recent: rows.filter(r => r.last).sort((a, b) => b.last - a.last).slice(0, 5),
+      newest: [...rows].sort((a, b) => b.created - a.created).slice(0, 5)
     };
   },
   // One account in full: its apps, money, settings, the last records, its notices.
