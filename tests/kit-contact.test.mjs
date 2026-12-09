@@ -29,7 +29,8 @@ test('a conversation list says when as a phone does: the time today, 昨天, the
 
 const PAGE = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><script type="importmap">{"imports":{"#kit/":"/kit/"}}</script><link rel="stylesheet" href="/kit/orbit.css"></head><body><script type="module">
 import { openContact } from '/kit/contact.mjs';
-const now = Date.now(), H = 3600e3, M = 60e3;
+// (Noon today: "26 hours ago" is yesterday and "2 hours ago" today at any hour the tests run.)
+const now = new Date().setHours(12, 0, 0, 0), H = 3600e3, M = 60e3;
 const threads = [
   { id: 'a', kind: 'idea', subject: 'Sports：建議', state: 'closed', closedBy: 'me', last: now - 30 * H, unread: 0, msgs: [{ by: 'them', text: '每節比分', at: now - 50 * H }, { by: 'me', text: 'Ok', at: now - 31 * H }] },
   { id: 'b', kind: 'bug', subject: 'Transit：問題回報', state: 'answered', last: now - 2 * H, unread: 1, msgs: [
