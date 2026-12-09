@@ -932,7 +932,12 @@ async function keep(key) {
   }
   store.set(token);
 }
-const APPS = { stock: 'Orbit Securities', match: 'Orbit Sports', vocab: 'Orbit Words', orbit: 'Orbit Class', weather: 'Orbit Weather', transit: 'Orbit Transit', beats: 'Orbit Beats', law: 'Orbit Law', money: 'Orbit Money', news: 'Orbit News' };
+// (Every app the Pass keeps data for, eco.js ECO_APPS; 大學選系 a side tool off Orbit, Jay 12-09: "admin panel doesn't support Apply".)
+const APPS = { stock: 'Orbit Securities', match: 'Orbit Sports', vocab: 'Orbit Words', orbit: 'Orbit Class', weather: 'Orbit Weather', transit: 'Orbit Transit', beats: 'Orbit Beats', law: 'Orbit Law', money: 'Orbit Money', news: 'Orbit News', apply: '大學選系' };
+// A side tool's icon is its own site's (not the kit's family).
+const SIDE_ICONS = { apply: '/apply/favicon.svg' };
+// Apps that show the kit's notices (a side tool shows none).
+const NOTICE_APPS = Object.keys(APPS).filter(k => !SIDE_ICONS[k]);
 const appName = a => APPS[a] || a;
 // A record's kind in words (the key itself when it's one not named here).
 const KINDS = { start: '開戶金', pay: '週薪', rank: '財富等級獎勵', rebase: '重算', admin: '手動調整', relief: '急難紓困', od: '透支利息', undo: '撤銷' };
@@ -1030,7 +1035,7 @@ const ic = name => icons[name] || '';
 // (As pictures: an inline icon's gradients go blank wherever another copy sits in a hidden view.)
 const svgUrl = svg => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 const APP_SRC = Object.fromEntries(Object.keys(BRANDS).map(id => [id, svgUrl(appIcon(id, { crisp: true }))]));
-const appIc = id => (BRANDS[id] ? `<img class="app-ic" src="${APP_SRC[id]}" alt="${escHtml(appName(id))}" title="${escHtml(appName(id))}">` : '');
+const appIc = id => (BRANDS[id] || SIDE_ICONS[id] ? `<img class="app-ic" src="${APP_SRC[id] || SIDE_ICONS[id]}" alt="${escHtml(appName(id))}" title="${escHtml(appName(id))}">` : '');
 const refColor = ref => `hsl(${parseInt(String(ref).slice(0, 4), 16) % 360} 52% 46%)`;
 for (const i of document.querySelectorAll('i[data-ic], em[data-ic]')) i.innerHTML = ic(i.dataset.ic);
 $('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;
@@ -2312,7 +2317,7 @@ async function loadPushes() {
     $('push-error').textContent = e.message;
   }
 }
-$('bc-app').replaceChildren(el('option', { value: 'all', text: '所有 App' }), ...Object.entries(APPS).map(([k, n]) => el('option', { value: k, text: n })));
+$('bc-app').replaceChildren(el('option', { value: 'all', text: '所有 App' }), ...NOTICE_APPS.map(k => el('option', { value: k, text: APPS[k] })));
 $('bc-send').onclick = () =>
   busy($('bc-send'), async () => {
     $('bc-error').textContent = $('bc-ok').textContent = '';
