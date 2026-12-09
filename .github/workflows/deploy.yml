@@ -240,14 +240,6 @@ jobs:
             out=$(curl -sS --max-time 60 -X PUT -H "$auth" -H 'Content-Type: application/json' -d "{\"environment\":\"production\",\"hostname\":\"$1\",\"service\":\"$2\",\"zone_id\":\"$zone\"}" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains")
             if printf '%s' "$out" | grep -qE '"success": ?true'; then echo "$1 → $2"; else echo "::error::$1 → $2 not attached: $out"; fail=1; fi
           done
-          # (One deploy only, 12-09, then these lines go: Jay "remove Longshot domain completely". Its
-          # host detached from the Worker, which takes its DNS record and certificate with it.)
-          for id in $(curl -sS --max-time 30 -H "$auth" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=longshot.$domain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result.map(d=>d.id).join(" "))}catch{}})'); do
-            curl -sS --max-time 30 -X DELETE -H "$auth" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$id" >/dev/null && echo "longshot.$domain detached"
-          done
-          for id in $(curl -sS --max-time 30 -H "$auth" "$cf/zones/$zone/dns_records?name=longshot.$domain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result.map(d=>d.id).join(" "))}catch{}})'); do
-            curl -sS --max-time 30 -X DELETE -H "$auth" "$cf/zones/$zone/dns_records/$id" >/dev/null && echo "longshot.$domain DNS record deleted"
-          done
           # Every address of the domain to the proxy (Email Routing's catch-all): an address Jay makes
           # in the mailbox takes mail at once; one not on his list is refused there (inbox.js). The
           # token needs Email Routing Rules: Edit on the zone; without it the mailbox says so.
