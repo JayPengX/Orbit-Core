@@ -74,7 +74,7 @@ async function capacityNow(env, deps, base, inUse = base) {
   // The month's real Cloudflare bill so far, as the guard last read it (guard.js).
   const guard = env.RATE_LIMIT_KV ? JSON.parse((await env.RATE_LIMIT_KV.get(GUARD_STATE).catch(() => null)) || 'null') : null;
   // The last 7 days hour by hour (the guard's /hours, kept an hour): the crons' floor apart from people's part.
-  const hours = env.GUARD ? await env.GUARD.fetch('https://quota-guard/hours').then(r => r.json()).catch(() => null) : null;
+  const hours = env.GUARD ? await env.GUARD.fetch('https://guard/hours').then(r => r.json()).catch(() => null) : null;
   return { ...capacityPlan({ users, base, inUse, usage, guard, hours: hours?.hours ? hours : null, now }), hours: hours && { at: hours.at, n: hours.hours?.length || 0, error: hours.error || null, off: !!hours.off }, guard: guard && { at: guard.at, armed: guard.armed, error: guard.error, stopAt: guard.stopAt, plan: guard.plan, use: guard.use, share: guard.share, projected: guard.projected, forecast: guard.forecast || null, pace: guard.pace || 0, period: guard.period, cpuWay: guard.cpuWay, partial: guard.partial, stopped: guard.stopped ? { at: guard.stopped.at, why: guard.stopped.why } : null } };
 }
 async function writeDev(env, deps, base, p) {
@@ -1215,7 +1215,7 @@ Object.assign(ADMIN_TOOLS, {
       const m = /^err:(.+):(\d{4}-\d{2}-\d{2})$/.exec(k);
       if (m && (m[2] === today || m[2] === yesterday)) (routes[m[1]] ||= { today: 0, yesterday: 0 })[m[2] === today ? 'today' : 'yesterday'] += n;
     }
-    const workers = env.GUARD ? await env.GUARD.fetch('https://quota-guard/errors').then(r => r.json()).catch(e => ({ error: String(e?.message || e).slice(0, 200) })) : { off: true };
+    const workers = env.GUARD ? await env.GUARD.fetch('https://guard/errors').then(r => r.json()).catch(e => ({ error: String(e?.message || e).slice(0, 200) })) : { off: true };
     return { at: now, routes, workers };
   }
 });
