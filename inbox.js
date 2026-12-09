@@ -35,7 +35,7 @@ import { changeDoc, parseDoc } from './doc-store.js';
 import { mailSettings, setMailSettings, replyLook, sendMail, isAddress, addressesOf, MAX_TO, boxesOf, userOk, BOXES_MAX } from './mail.js';
 import { updateWallet } from './eco.js';
 import { sessionLimited } from './orbit-token.js';
-import { cleanReport } from './rec-weekly.js';
+import { cleanReport, MAIL_FILES, LOG_END } from './rec-report.js';
 import { mailRender, cardMailHtml, esc, replyMail, bareFrom, TPL_MAX } from './site/admin/mail-look.mjs';
 
 export { replyMail };
@@ -48,7 +48,7 @@ export const BOX_COLL = 'orbit-mail';
 const SENDERS = ['pass', 'alerts'];
 export const MIDS_ID = '_mids';
 const MIDS_MAX = 3000;
-export const FILE_PREFIX = 'private/mail/';
+export const FILE_PREFIX = MAIL_FILES;
 export const APP_TEXT_MAX = 4000;
 const MAIL_TEXT_MAX = 60_000;
 const MAIL_HTML_MAX = 400_000;
@@ -312,10 +312,10 @@ export async function contactOp(ctx, c) {
     await putFile(env, key, bytes, type, `截圖 ${i + 1}.${type.split('/')[1]}`);
     m.files.push({ key, name: `截圖 ${i + 1}`, type, size: bytes.length });
   }
-  // What went wrong lately on that phone (scrubbed as 傳給 Orbit's is: rec-weekly.js).
+  // What went wrong lately on that phone (scrubbed: rec-report.js).
   const report = body.log ? cleanReport(body.log, now) : null;
   if (report) {
-    const key = `${FILE_PREFIX}${id}/${m.id}-log.json`;
+    const key = `${FILE_PREFIX}${id}/${m.id}${LOG_END}`;
     await putFile(env, key, JSON.stringify(report), 'application/json', 'log.json');
     m.log = key;
   }

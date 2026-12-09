@@ -35,7 +35,6 @@ import { runKept, KEPT_HOUR } from './kept.js';
 import { runF1Kept, runF1Results } from './f1kept.js';
 import { runNews, newsSite, newsClips, startNewsDesk } from './news.js';
 import { runFilings } from './filings.js';
-import { runAi } from './ai.js';
 
 export const WINPROB_HOUR = 23;
 
@@ -66,8 +65,6 @@ export async function runBuilders(env, { proxy, now = Date.now(), job = SLOTS[ne
   if (job === 'watch') await step('watch', () => runWatch({ store, proxy, now, until: now + 8 * 60_000, full }));
   if (job === 'cutouts') await step('cutouts', () => runCutouts({ store, now }));
   if (job === 'buses') await step('buses', () => runBuses({ store, env, now, until: now + 6 * 60_000 }));
-  // The admin's weekly bug summary (builders/ai.js); `ai-weekly` makes it now, by hand.
-  if (job === 'ai' || only === 'ai' || only?.startsWith?.('ai-')) await step('ai', () => runAi({ store, env, proxy, now, cap: aiCap, only: only?.startsWith?.('ai-') ? only.slice(3) : null }));
   if (job === 'ai' || only === 'filings') await step('filings', () => runFilings({ store, now }));
   if (job === 'news' || only === 'news') {
     // (The read here, the desk in GitHub Actions: tools/news-desk.mjs, 11-19.)

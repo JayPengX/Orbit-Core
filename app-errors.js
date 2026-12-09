@@ -7,7 +7,7 @@
 // { op: 'errors' }, signed in or not. Here they are grouped: the same app,
 // message and place is one row, counted by day, with the last pages, kit
 // versions and device it was seen on, never who (no account, no address: a
-// page's address loses its query: rec-weekly.js scrubText). The admin
+// page's address loses its query: rec-report.js scrubText). The admin
 // panel's 健康 › App 錯誤 lists them (eco-admin.js `app-errors`); 處理好了
 // hides a row until it happens again on a kit newer than when it was marked.
 //
@@ -18,7 +18,7 @@
 
 import { changeDoc, parseDoc } from './doc-store.js';
 import { sessionLimited } from './orbit-token.js';
-import { scrubText } from './rec-weekly.js';
+import { scrubText } from './rec-report.js';
 import { BRANDS } from './kit/brand.mjs';
 
 export const ERR_COLL = 'orbit-errors';

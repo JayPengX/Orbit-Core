@@ -103,19 +103,6 @@ test('a shared Class schedule: nothing to share without one; its key lasts a day
   assert.equal(late.data.error.code, 'ECO_SHARE_NOT_FOUND');
 });
 
-test('傳給 Orbit: a report kept under its day; a 4th within the hour is RATE_LIMITED', async () => {
-  const t = setup();
-  const a = await newPass(t);
-  const report = { app: 'beats', kit: 'k1', ua: 'iPhone', log: [] };
-  for (let i = 0; i < 3; i++) assert.equal((await t.call('POST', '?app=stock', { op: 'bug', qt: a.token, report })).status, 200);
-  assert.equal(t.env.puts.length, 3);
-  assert.ok(t.env.puts.every(k => /\/\d{4}-\d{2}-\d{2}\//.test(k)));
-  const fourth = await t.call('POST', '?app=stock', { op: 'bug', qt: a.token, report });
-  assert.equal(fourth.status, 429);
-  assert.equal(fourth.data.error.code, 'RATE_LIMITED');
-  assert.equal(t.env.puts.length, 3);
-});
-
 test('a plain save leaves the wallet alone: the app\'s "last used" moves at most every 10 minutes', async () => {
   const t = setup();
   const a = await newPass(t, 'vocab');

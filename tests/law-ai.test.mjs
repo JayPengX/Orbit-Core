@@ -108,7 +108,7 @@ test('the build door: Law\'s key, a build feature, the day\'s cap', async () => 
   const ask = (feature, key = KEY, input = EXAMPLES['law-weekly'][0].input) => new Request('https://w/ai/build', { method: 'POST', headers: { 'X-Build-Key': key }, body: JSON.stringify({ feature, input }) });
   const call = (req, cap = 2) => handleAiBuild(req, env, {}, {}, { cap }).then(async r => ({ status: r.status, ...(await r.json()) }));
   assert.equal((await call(ask('law-contract'))).error, 'feature', 'a tap never goes through the build door');
-  assert.equal((await call(ask('rec-weekly'))).error, 'feature', 'another builder\'s job neither');
+  assert.equal((await call(ask('class-news'))).error, 'feature', 'another builder\'s job neither');
   assert.equal((await call(ask('law-weekly', 'x'.repeat(32)))).error, 'key');
   assert.equal((await call(ask('law-weekly', KEY, { items: [] }))).error, 'input');
   assert.equal((await call(ask('law-weekly'), 0)).error, 'cap', 'a cap of 0 pauses it');

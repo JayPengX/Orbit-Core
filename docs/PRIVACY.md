@@ -111,12 +111,13 @@ holds no key that opens it.
 - **A link never changes who is signed in** (kit `takeHandoff`, `sitePage`, 11-17): a sign-in handed over in
   an address (`#qh=`) is used only by a device with no sign-in of its own, and an Orbit link (`/app/?open=`)
   opens only Orbit's own pages, never another site's page or a script.
-- **Bug reports** (除錯紀錄, sent on the person's tap; R2 `private/bugs/`, 90
-  days): kept without any address's query values, sign-in token, email address
-  or coordinates, whatever a phone sent (`rec-weekly.js` `scrubText`, 12-01), so
-  neither the store nor the Monday summary's model ever gets a place or a search.
+- **Bug reports** (除錯紀錄, sent on the person's tap: the Pass sheet's 傳給 Orbit, or 聯絡 Orbit's
+  附上除錯資料; kept beside the mailbox thread in R2 `private/mail/`, 90 days, `pruneReports`): kept
+  without any address's query values, sign-in token, email address or coordinates, whatever a phone
+  sent (`rec-report.js` `scrubText`, 12-01), so the store never gets a place or a search. (Reports
+  sent before 12-09 sit in `private/bugs/` until their 90 days are out.)
 - **聯絡 Orbit** (12-07, `inbox.js`): what a person writes, their pictures and,
-  if left on, their diagnostics (scrubbed as above) are kept plain in D1
+  if left on, their diagnostics (scrubbed and kept 90 days, as above) are kept plain in D1
   `orbit-mail` and R2 `private/mail/`, for Jay to read and answer at `mail.`;
   the person sees only their own threads; deleting the account deletes them,
   a new pass moves them, and the data copy (`exportOf`) holds them.
