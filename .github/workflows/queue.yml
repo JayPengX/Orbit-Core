@@ -1,0 +1,42 @@
+# One run at a time, without cancelling any (a cancelled run mails its pusher), for every
+# workflow that deploys (a job calls it, the next job needs that one and goes on only when
+# its `go` is 'true'): a run waits for the earlier runs of its workflow still going, and
+# steps aside, quietly, when a newer run of it will deploy instead. The one copy (Jay 12-09:
+# the workflows one project); Showcase's (its hourly look) and Law's data.yml (rulings only)
+# keep their own variant.
+name: The deploy queue
+
+on:
+  workflow_call:
+    outputs:
+      go:
+        description: "'true' when this run deploys"
+        value: ${{ jobs.wait.outputs.go }}
+
+permissions:
+  actions: read
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    outputs:
+      go: ${{ steps.wait.outputs.go }}
+    steps:
+      # (Called, it is still the caller's run: its repo, its workflow, its number.)
+      - name: Wait for the earlier runs; step aside for a newer one
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api() { gh api "repos/$GITHUB_REPOSITORY/$1" --jq "$2" 2>/dev/null; }
+          wf=$(api "actions/runs/$GITHUB_RUN_ID" .workflow_id) || wf=
+          while [ -n "$wf" ]; do
+            runs=$(api "actions/workflows/$wf/runs?branch=$GITHUB_REF_NAME&per_page=30" "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | {n: .run_number, done: (.status == \"completed\")}]") || runs='[]'
+            if [ "$(jq "[.[] | select(.n > $GITHUB_RUN_NUMBER)] | length" <<<"$runs")" != 0 ]; then
+              echo "A newer run deploys instead."; echo go=false >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            [ "$(jq "[.[] | select(.n < $GITHUB_RUN_NUMBER and (.done | not))] | length" <<<"$runs")" = 0 ] && break
+            echo "Waiting for an earlier run to finish."; sleep 20
+          done
+          echo go=true >> "$GITHUB_OUTPUT"

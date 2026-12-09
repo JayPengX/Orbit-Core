@@ -1,0 +1,84 @@
+# Every Orbit app's deploy, the one copy: each app's .github/workflows/deploy.yml calls it on
+# every push to main (Jay 12-09: the workflows one project). In the queue (queue.yml); main as
+# it is now; the tests against this repo's kit; built (the app's `npm run build` when it has
+# one, else every file minified and stamped with its content hash, its scripts/stamp-version.mjs);
+# then the site on Cloudflare, at its address on the family's domain (deploy/cf-site.mjs).
+name: An app to Cloudflare
+
+on:
+  workflow_call:
+    inputs:
+      site:
+        description: The app's repo name (deploy/cf-site.mjs SITES), e.g. Orbit-Beats
+        type: string
+        required: true
+      prepare:
+        description: A command run after the tests, before the build (Sports' NBA.com games)
+        type: string
+        default: ''
+      publisher:
+        description: Where the site is published instead when this repo has no CLOUDFLARE_API_TOKEN
+        type: string
+        default: ''
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  queue:
+    uses: JayPengX/Orbit-Core/.github/workflows/queue.yml@main
+
+  build:
+    needs: queue
+    if: needs.queue.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SITE: ${{ inputs.site }}
+      PREPARE: ${{ inputs.prepare }}
+      PUBLISHER: ${{ inputs.publisher }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      # main as it is now, never the commit that started the run: GitHub can
+      # deliver a push late (hours, out of order), and an old tree deployed
+      # after a newer one would take the live app back.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: The shared kit (Orbit-Core/kit)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: JayPengX/Orbit-Core
+          path: .shared
+          sparse-checkout: |
+            kit
+            deploy
+      - run: ln -sfn .shared/kit .kit
+      - name: Its packages (Class's Vite), when it has any
+        run: if node -e "const p=require('./package.json');process.exit(p.dependencies||p.devDependencies?0:1)"; then npm ci --no-audit --no-fund; fi
+      - name: Run tests
+        run: npm test
+      - name: Before the build
+        if: inputs.prepare != ''
+        run: sh -c "$PREPARE"
+      # Built into dist/ (Class's Vite), or public/ minified and stamped: browsers fetch a
+      # changed file at once, never mix it with cached older ones, and keep every file the
+      # deploy didn't change.
+      - name: Build
+        run: |
+          if [ -n "$(node -p "require('./package.json').scripts?.build || ''")" ]; then
+            npm run build && echo "DIR=dist" >> "$GITHUB_ENV"
+          else
+            node scripts/stamp-version.mjs "$(git rev-parse HEAD)" && echo "DIR=public" >> "$GITHUB_ENV"
+          fi
+      - name: Publish to Cloudflare
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then node .shared/deploy/cf-site.mjs "$SITE" "$DIR"
+          elif [ -n "$PUBLISHER" ]; then echo "::notice::No CLOUDFLARE_API_TOKEN in this repo; $PUBLISHER publishes the site."
+          else echo "::error::No CLOUDFLARE_API_TOKEN in this repo: nothing published."; exit 1; fi
