@@ -48,9 +48,6 @@ Income this month: 1860
 [week] 這週和上週: 這週 1173; 上週 14504
 [budget] 這個月的預算: 預算 20000; 已花 15879; 還剩 4121`;
 
-// Orbit Law's 拍合約幫你看: the clauses of the two made-up contracts in site/ai-try/, as law-contract-read gives them.
-const LEASE = [{"n":"一","text":"租賃標的：〔個資略〕房屋一間，供承租人居住使用。"},{"n":"二","text":"租賃期間自民國115年9月1日起至116年8月31日止，共一年。"},{"n":"三","text":"租金每月新臺幣9,500元，承租人應於每月5日前支付，逾期一日加收滯納金500元。"},{"n":"四","text":"押金新臺幣28,500元（三個月租金），於租期屆滿、承租人遷出且無欠款時無息返還；承租人提前終止租約者，押金全數沒收。"},{"n":"五","text":"租賃期間房屋及設備之一切修繕，不論原因，均由承租人負擔。"},{"n":"六","text":"承租人不得申請設籍，亦不得申報租金支出扣除額。"},{"n":"七","text":"出租人得隨時進入房屋查看，無須事先通知承租人。"},{"n":"八","text":"水電費由承租人負擔，電費每度以新臺幣6元計收。"},{"n":"九","text":"承租人已詳閱本契約全部條款，同意放棄審閱期間。"}];
-const JOB = [{"n":"一","text":"乙方擔任甲方門市兼職人員，工作時間依甲方排班。"},{"n":"二","text":"時薪新臺幣180元，每月10日發放上月薪資。"},{"n":"三","text":"到職前三日為試做期，試做期間不支薪。"},{"n":"四","text":"乙方遲到一次扣薪新臺幣300元。"},{"n":"五","text":"乙方應服務滿六個月，未滿六個月離職者，最後一個月薪資不予發放。"},{"n":"六","text":"兼職人員不投保勞工保險，亦不提繳勞工退休金。"},{"n":"七","text":"國定假日照常排班，不另給加班費。"},{"n":"八","text":"乙方離職後一年內，不得至其他飲料店任職。"},{"n":"九","text":"乙方為民國98年出生，已取得法定代理人口頭同意。"}];
 // The showcase's cards as lib/ask.mjs gives them (two of the tree's, shortened).
 const SHOW_CARDS = [
   { id: 'cheap', title: '不超過額度、不花錢', text: '每天用得到，但不能每個月付錢。 服務都要錢，用多了會被收費。 能放成靜態檔案的就放，能在手機上算的就在手機上算，伺服器只做非做不可的事；一個守門員每 5 分鐘看一次帳單。 主機費 0 元，只有網址每年付一次。' },
@@ -206,13 +203,6 @@ export const EXAMPLES = {
     { name: 'sight', input: { question: '明天日月潭會下雨嗎', place: '日月潭' } },
     { name: 'school', input: { question: '明天竹北高中熱不熱', place: '竹北高中' } },
     { name: 'nonsense', input: { question: '明天阿巴阿巴會下雨嗎', place: '阿巴阿巴' } }
-  ],
-  // Law: the pictures are made-up contracts with planted faults (site/ai-try/), served by this repo's site.
-
-  'law-contract': [
-    { name: 'lease, tenant', input: { kind: 'rent', side: '承租人', who: '房客', title: '房屋租賃契約書', clauses: LEASE } },
-    { name: 'job, minor worker', input: { kind: 'work', side: '乙方', who: '員工', minor: true, title: '兼職人員工作契約', clauses: JOB } },
-    { name: 'pledge, english', input: { kind: 'pledge', side: '立書人', who: '學生', lang: 'en', title: '切結書', clauses: [{ n: '一', text: '本人自願參加本次校外活動，活動期間如有任何意外或傷害，概由本人自行負責，與主辦單位無涉，絕無異議。' }, { n: '二', text: '本人同意主辦單位得將活動照片及本人姓名用於宣傳，不另支付報酬。' }] } }
   ],
   'law-weekly': [
     {

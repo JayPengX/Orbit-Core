@@ -452,8 +452,8 @@ export function healthOf(calls, firstModel = {}, now = Date.now()) {
   return out;
 }
 
-// An example's pictures and PDFs by address (site/ai-try/: a real-looking
-// contract photographed), read and sent as the phone would: { mime_type, data }.
+// An example's pictures and PDFs by address, read and sent as the phone
+// would: { mime_type, data }.
 async function withFiles(input) {
   if (!Array.isArray(input?.files) || !input.files.some(f => f?.url)) return input;
   const files = await Promise.all(
