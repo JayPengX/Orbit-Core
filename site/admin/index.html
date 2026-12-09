@@ -3379,15 +3379,13 @@ const AI_TWD = { google: true };
 $('aim-rows').replaceChildren(
   ...Object.entries(AI_PROV).map(([p, name]) => {
     const twd = !!AI_TWD[p];
-    const input = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: '頁面上的餘額', 'aria-label': `${name} 的餘額（${twd ? '新台幣' : '美元'}）` });
+    const input = el('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: '頁面上的餘額', 'aria-label': `${name} 的餘額（${twd ? '新台幣' : '美元'}）` });
     const save = el('button', { class: 'small primary', type: 'button', text: '儲存' });
     save.onclick = () =>
       busy(save, async () => {
         $('aim-error').textContent = $('aim-ok').textContent = '';
-        // (As the page shows it, pasted or typed: "NT$1,234.56", "$12.30", "1 234"; a comma never a decimal point.)
-        const raw = input.value.replace(/[\s,，]/g, '').replace(/[^\d.]/g, '');
-        const v = Number(raw);
-        if (!raw || !Number.isFinite(v) || !(v >= 0)) return ($('aim-error').textContent = `輸入 ${name} 頁面上現在的餘額（${twd ? 'NT$' : 'US$'}）。`);
+        const v = Number(input.value);
+        if (!input.value || !Number.isFinite(v) || !(v >= 0)) return ($('aim-error').textContent = `輸入 ${name} 頁面上現在的餘額（${twd ? 'NT$' : 'US$'}）。`);
         try {
           await admin('ai-set', twd ? { provider: p, twd: v } : { provider: p, usd: v });
           input.value = '';
@@ -3397,7 +3395,10 @@ $('aim-rows').replaceChildren(
           $('aim-error').textContent = e.message;
         }
       });
-    input.onkeydown = e => e.key === 'Enter' && save.click();
+    // (A block, never `e.key === 'Enter' && …`: an on-property handler that returns false cancels the key, and every digit was lost.)
+    input.onkeydown = e => {
+      if (e.key === 'Enter') save.click();
+    };
     return el('div', { class: 'aim-row' }, [el('b', { text: name }), el('label', { class: 'aim-in' }, [el('span', { text: twd ? 'NT$' : 'US$' }), input]), save]);
   })
 );
