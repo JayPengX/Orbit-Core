@@ -18,8 +18,10 @@
 // { op: 'contact' }); his answers come with a notice and a dot on the account
 // until read. The mail address is the second way, under the form.
 //
-//   openContact(s, { log, seen })  s: the app's session; log(): the report
-//                                  to attach; seen(): the answers marked read here
+//   openContact(s, { log, seen, sent })  s: the app's session; log(): the report
+//                                  to attach; seen(): the answers marked read here;
+//                                  sent(): after a message goes out (orbit.mjs
+//                                  askReplyNotices: may Jay's answers come as a notice?)
 
 import { h, sheet, toggle, toast, icons, picViewer, confirm } from './ui.mjs';
 import { pickPicture, aiBar } from './ai.mjs';
@@ -141,7 +143,7 @@ const tile = (id, cls = 'sm') => {
   return h('span', { class: `q-tile ${cls} soft`, style: `--t:${tint}`, 'aria-hidden': 'true', html: icons[ic] });
 };
 
-export function openContact(s, { log = () => null, seen = () => {} } = {}) {
+export function openContact(s, { log = () => null, seen = () => {}, sent = () => {} } = {}) {
   const en = s.lang === 'en';
   const T = (zh, e) => (en ? e : zh);
   let kind = 'bug';
@@ -223,6 +225,7 @@ export function openContact(s, { log = () => null, seen = () => {} } = {}) {
         ])
       ]);
     };
+    // (replaceChildren is the DOM's own: an empty slot would print "null", so they're dropped.)
     cases.replaceChildren(
       ...(threads.length
         ? [
@@ -233,7 +236,7 @@ export function openContact(s, { log = () => null, seen = () => {} } = {}) {
                 ? h('details', { class: 'q-contact-done' }, [h('summary', { text: T(`已結束的對話（${done.length}）`, `Closed (${done.length})`) }), h('div', { class: 'q-rows q-pass-group' }, done.map(row))])
                 : h('div', { class: 'q-rows q-pass-group' }, done.map(row))
               : null
-          ]
+          ].filter(Boolean)
         : [])
     );
   };
@@ -262,6 +265,7 @@ export function openContact(s, { log = () => null, seen = () => {} } = {}) {
       note.textContent = '';
       toast(T('已送出，回覆會出現在這裡', 'Sent. Replies will appear here'));
       if (r?.thread) ((threads = [r.thread, ...threads.filter(t => t.id !== r.thread.id)]), paintCases(), openCase(r.thread.id));
+      sent();
     } catch (e) {
       note.textContent = failWords(e, T);
     } finally {
@@ -328,7 +332,7 @@ export function openContact(s, { log = () => null, seen = () => {} } = {}) {
       });
       if (closed)
         out.push(h('p', { class: 'q-contact-sys' }, [h('span', { html: icons.check }), h('span', { text: t.closedBy === 'them' ? T('你結束了這個對話。再寫一則就會重新打開。', 'You closed this conversation. Writing again opens it.') : T('Orbit 已經結束這個對話。再寫一則就會重新打開。', 'Orbit closed this conversation. Writing again opens it.') })]));
-      else if (t.state === 'open') out.push(h('p', { class: 'q-contact-sys wait' }, [h('span', { html: icons.clock }), h('span', { text: T('Jay 看到後會在這裡回覆，也會通知你。', 'Jay will answer here, with a notice.') })]));
+      else if (t.state === 'open') out.push(h('p', { class: 'q-contact-sys wait' }, [h('span', { html: icons.clock }), h('span', { text: T('Jay 看到後會在這裡回覆。', 'Jay will answer here.') })]));
       if (!closed) out.push(end);
       msgs.replaceChildren(...out);
       if (bar) bar.input.placeholder = closed ? T('再寫一則，就會重新打開', 'Write again to reopen it') : T('回覆 Jay…', 'Reply to Jay…');
@@ -344,6 +348,7 @@ export function openContact(s, { log = () => null, seen = () => {} } = {}) {
         cnote.textContent = '';
         if (r?.thread) ((threads = threads.map(t => (t.id === id ? r.thread : t))), paint(), paintCases());
         sh.el.scrollTo({ top: sh.el.scrollHeight, behavior: 'smooth' });
+        sent();
       } catch (e) {
         cnote.textContent = failWords(e, T);
       } finally {
@@ -378,7 +383,7 @@ export function openContact(s, { log = () => null, seen = () => {} } = {}) {
 
   const hero = h('div', { class: 'q-contact-hero' }, [
     h('span', { class: 'q-contact-hero-av', 'aria-hidden': 'true', html: familyMark() }),
-    h('div', {}, [h('b', { text: T('直接寫給 Jay', 'Write to Jay') }), h('p', { text: T('問題、想法或建議都可以。回覆會出現在這裡，也會通知你。', 'Problems, ideas or questions. Replies show up here, with a notice.') })])
+    h('div', {}, [h('b', { text: T('直接寫給 Jay', 'Write to Jay') }), h('p', { text: T('問題、想法或建議都可以。回覆會出現在這裡。', 'Problems, ideas or questions. Replies show up here.') })])
   ]);
   const body = [
     hero,

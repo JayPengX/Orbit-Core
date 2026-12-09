@@ -1555,7 +1555,7 @@ async function showExport(ref, raw) {
   const sec = (title, body, note) => el('section', { class: 'xp-sec' }, [el('h3', { text: title }), note ? el('p', { class: 'xp-note', text: note }) : null, body]);
   const table = (head, rows) => el('table', { class: 'xp-t' }, [el('tr', {}, head.map(h => el('th', { text: h }))), ...rows.map(r => el('tr', {}, r.map(c => (c instanceof Node ? el('td', {}, [c]) : el('td', { text: c == null ? '' : String(c) })))))]);
   // (Each notice by its name, grouped by app: kit notice-kinds.mjs.)
-  const shortApp = a => appName(a).replace(/^Orbit /, '');
+  const shortApp = a => (a === 'pass' ? '聯絡 Orbit' : appName(a).replace(/^Orbit /, ''));
   const noticesOff = ids => {
     const by = {};
     for (const id of ids) {

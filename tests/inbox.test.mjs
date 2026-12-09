@@ -48,7 +48,7 @@ function setup() {
       const a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
       return Array.from({ length: len }, (_, i) => a[(codeN * 7 + i * 13) % 32]).join('');
     },
-    notifyNow: async (env, account, app, kind, make) => (told.push({ account, app, kind, note: make('zh') }), 'sent'),
+    notifyNow: async (env, account, app, kind, make, group) => (told.push({ account, app, kind, group, note: make('zh') }), 'sent'),
     now: () => clock
   };
   const env = { STORE: fakeD1(SCHEMA), DATA: fakeR2(), ECO_TOKEN_SECRET: 'test-secret', PASS_MAIL: 'on', ECO_ADMIN_TOKEN: 'o'.repeat(40) };
@@ -84,6 +84,7 @@ test('聯絡 Orbit: a message with a screenshot and diagnostics lands in the mai
   const reply = await t.admin('box-reply', { id, text: '謝謝回報，已經修好了' });
   assert.equal(reply.told, 'sent');
   assert.equal(t.told[0].kind, 'reply');
+  assert.equal(t.told[0].group, 'pass', 'Jay’s answer follows 聯絡 Orbit’s own switch, not the app’s');
   assert.match(t.told[0].note.url, /\/sports\/$/, 'the notice opens the app it was written from');
   const before = await t.get(made.token);
   assert.equal(before.data.wallet.contact?.unread, 1, 'the account shows one unread answer');
