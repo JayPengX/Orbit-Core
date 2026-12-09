@@ -38,7 +38,7 @@ import { beats, SECRETS, BINDINGS } from './ops.js';
 import { GH_KEEP, keepIssues } from './github-keep.js';
 import { ADMIN_TOOLS, readDev } from './eco-admin.js';
 import { callsSince } from './gemini-use.js';
-import { moneyLeft, PROVIDERS } from './ai.js';
+import { aiMoneyDoc, moneyLeft, PROVIDERS } from './ai.js';
 import { makerOf } from './ai-other.js';
 import { DEV } from './kit/devconfig.mjs';
 import { tdxUse, tdxPoints, tdxPlan } from './transit.js';
@@ -165,11 +165,8 @@ export function tdxIssue(tdx, now = Date.now()) {
 async function slow(env, deps, now) {
   // (GitHub's token failing or ending soon: github-keep.js.)
   const keep = keepIssues(await keptRead(env, GH_KEEP).catch(() => null), now);
-  const doc = await deps.fsGet(env, 'orbit-config', 'ai-money').catch(() => null);
-  let saved = {};
-  try {
-    if (doc?.exists) saved = JSON.parse(doc.payload);
-  } catch {}
+  // (Also where the day's US$ → NT$ rate is kept fresh, unseen: aiMoneyDoc.)
+  const saved = await aiMoneyDoc(env, deps, now);
   const typed = PROVIDERS.filter(p => saved[p]?.at);
   if (!typed.length) return keep;
   const calls = await callsSince(env, Math.max(now - 70 * 86_400_000, Math.min(now - 7 * 86_400_000, ...typed.map(p => saved[p].at)))).catch(() => null);

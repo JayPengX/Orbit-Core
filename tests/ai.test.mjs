@@ -2,7 +2,7 @@
 // model, ask-back options, what an answer may keep, and the AI tab's money.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleAi, runFeature, moneyLeft, spendOf, healthOf, withAsk, askOf, answersOf, MAX_ROUNDS, jsonOf, MODELS } from '../ai.js';
+import { handleAi, runFeature, freshRate, moneyLeft, spendOf, healthOf, withAsk, askOf, answersOf, MAX_ROUNDS, jsonOf, MODELS } from '../ai.js';
 import { FEATURES, numbersFrom } from '../ai-features.js';
 
 const ev = o => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
@@ -155,4 +155,16 @@ test('every feature’s prompt fits its maxIn with its input at its longest', as
       assert.ok(size <= (f.maxIn || 12_000), `${name} (${x.name}): ${size} chars, maxIn ${f.maxIn}`);
     }
   }
+});
+
+test('the US$ → NT$ rate is the day’s, fetched at most once in 20 hours, the last kept when the read fails', async () => {
+  const now = Date.parse('2026-12-09T12:00:00+08:00');
+  const asked = [];
+  const ok = async url => (asked.push(url), Response.json({ result: 'success', rates: { TWD: 31.456 } }));
+  assert.equal(await freshRate({}, now, ok), 31.46);
+  assert.equal(await freshRate({ rate: 31, rateAt: now - 3_600_000 }, now, ok), null, 'fresh: not read again');
+  assert.equal(asked.length, 1);
+  assert.equal(await freshRate({ rate: 31, rateAt: now - 21 * 3_600_000 }, now, ok), 31.46);
+  assert.equal(await freshRate({ rate: 31 }, now, async () => Response.json({ rates: { TWD: 3.2 } })), null, 'a wrong number is not taken');
+  assert.equal(await freshRate({ rate: 31 }, now, async () => { throw new Error('down'); }), null);
 });
