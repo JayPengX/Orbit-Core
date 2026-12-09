@@ -226,6 +226,8 @@ th{color:var(--soft);font-weight:600;font-size:13px}td small{white-space:normal;
       if (code === 'PRIVACY_EXPORT_WAIT') return say(T(`這個帳戶 30 天內下載過了，${new Date(d.error.next).toLocaleDateString('zh-TW')} 之後可以再下載。`, `This account downloaded a copy in the last 30 days; the next one is possible after ${new Date(d.error.next).toLocaleDateString('en')}.`), 'bad');
       if (code) {
         $('go').disabled = false;
+        // (A link from a recovery email that's since changed: the pass, as from any other address.)
+        if (code === 'PRIVACY_NEEDS_PASS' && $('pass').hidden) (($('pass').hidden = false), $('pass').focus());
         return say(WHY[code] || T(`出錯了（${code}），請稍後再試。`, `Something went wrong (${code}). Try again later.`), 'bad');
       }
       $('form').hidden = true;
