@@ -174,10 +174,10 @@ async function aiMoney() {
       continue;
     }
     const x = prov === 'google' ? GOOGLE_BILLED : 1;
-    const left = m.typed.usd - m.spent * x, perDay = m.perDay * x;
+    const left = m.base - m.spent * x, perDay = m.perDay * x;
     const days = perDay > 0 ? Math.floor(left / perDay) : null;
     said.push(`${prov} NT$${Math.round(left * rate)} left${days != null ? `, ~${days} days` : ''}`);
-    if (left <= m.typed.usd * 0.25 || (days != null && days <= 7)) notes.push(`low: AI ${prov}: about NT$${Math.max(0, Math.round(left * rate))} left${days != null ? ` (about ${days} days at this week's rate)` : ''}: top it up, or it falls to its backup`);
+    if (left <= m.base * 0.25 || (days != null && days <= 7)) notes.push(`low: AI ${prov}: about NT$${Math.max(0, Math.round(left * rate))} left${days != null ? ` (about ${days} days at this week's rate)` : ''}: top it up, or it falls to its backup`);
   }
   for (const [prov, t] of Object.entries(r.body.today || {})) if (t.n != null && t.cap && t.n >= t.cap * 0.8) notes.push(`high: AI ${prov}: ${t.n} of ${t.cap} calls today (its day cap)`);
   notes.push(`AI money: ${said.join(', ')}; today ${Object.entries(r.body.today || {}).map(([p, t]) => `${p} ${t.n}/${t.cap}`).join(', ')}`);

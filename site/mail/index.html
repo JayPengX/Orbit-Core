@@ -55,8 +55,11 @@
   .chips button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
   .chips button b { margin-left: 4px; font-weight: 500; opacity: 0.8; }
   /* The groups (Orbit, 個人, ones Jay names): by the address a mail came to; under them, where it stands. */
-  .cats button { font-weight: 600; }
-  .cats button[aria-pressed='true'] { background: var(--q-text); color: var(--q-page); }
+  /* (A segmented switch, not a second row of chips: Jay 12-09, the list's head was two rows of pills.) */
+  .cats { display: flex; gap: 0; padding: 2px; border-radius: 10px; background: var(--q-fill-3); }
+  .cats button { flex: 1 1 0; padding: 6px 8px; border-radius: 8px; background: none; color: var(--q-text); font-weight: 500; }
+  .cats button[aria-pressed='true'] { background: var(--q-elevated); color: var(--q-text); font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+  .cats:has(> :only-child) { display: none; }
   .addr-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; align-items: center; margin-bottom: 8px; }
   .addr-row input, .addr-row select { width: 100%; padding: 8px 10px; font-size: 15px; }
   .addr-user { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -65,10 +68,12 @@
   .addr-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; font-size: 12.5px; color: var(--q-muted); margin: 0 0 4px; }
   @media (max-width: 520px) { .addr-row, .addr-head { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px; } .addr-row .addr-name, .addr-head .addr-name, .addr-user span { display: none; } }
   .list { flex: 1 1 0; overflow: auto; margin: 0; padding: 4px 0 24px; list-style: none; }
-  .item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 11px 14px; cursor: pointer; border-bottom: 0.5px solid var(--q-sep); position: relative; }
+  @media (min-width: 800px) { .list { padding: 6px 8px 24px; } .item { border-radius: 12px; border-bottom: 0; margin-bottom: 2px; } }
+  .item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 14px 12px 18px; cursor: pointer; border-bottom: 0.5px solid var(--q-sep); position: relative; }
+  .item:last-child { border-bottom: 0; }
   .item:hover { background: var(--q-fill-4); }
   .item[aria-current='true'] { background: color-mix(in srgb, var(--q-accent) 12%, transparent); }
-  .item.unseen::before { content: ''; position: absolute; left: 4px; top: 22px; width: 7px; height: 7px; border-radius: 50%; background: var(--q-accent); }
+  .item.unseen::before { content: ''; position: absolute; left: 6px; top: 27px; width: 8px; height: 8px; border-radius: 50%; background: var(--q-accent); }
   .item.done { opacity: 0.62; }
   .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; overflow: hidden; }
   .face img { width: 100%; height: 100%; display: block; }
@@ -148,6 +153,8 @@
   .pending b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
   .pending button { width: 22px; height: 22px; padding: 0; font-size: 11px; background: var(--q-fill-2); color: var(--q-text); }
   .blank { flex: 1 1 0; display: grid; place-items: center; color: var(--q-muted); text-align: center; padding: 24px; }
+  .blank-ic { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; background: color-mix(in srgb, var(--q-accent) 12%, transparent); color: var(--q-accent); }
+  .blank-ic svg { width: 30px; height: 30px; }
   /* Sheets of the kit (forward, a reply's look, its preview, asking): their insides. */
   .q-sheet .field { display: grid; gap: 5px; margin: 0 0 12px; font-size: 13px; color: var(--q-muted); }
   .q-sheet .field input, .q-sheet .field textarea { width: 100%; }
@@ -163,21 +170,47 @@
   }
 
   /* 寫信: moved from the admin panel (Jay 12-07: the panel keeps only the settings); mail-look.mjs draws the preview as sent. */
-  dialog.sheet { width: min(980px, 100vw); max-width: 100vw; max-height: 92vh; margin: auto auto 0; border: 0; padding: 0; border-radius: 22px 22px 0 0; background: var(--q-page); color: var(--q-text); box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.3); }
-  @media (min-width: 760px) { dialog.sheet { margin: auto; border-radius: 22px; } }
+  dialog.sheet { width: min(1120px, 100vw); max-width: 100vw; height: 94dvh; max-height: 94dvh; margin: auto auto 0; border: 0; padding: 0; border-radius: 22px 22px 0 0; background: var(--q-page); color: var(--q-text); box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.3); overflow: hidden; }
+  dialog.sheet[open] { display: flex; flex-direction: column; }
+  @media (min-width: 760px) { dialog.sheet { margin: auto; border-radius: 22px; height: min(900px, 92dvh); } }
   dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.45); }
-  .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; background: var(--q-page); border-bottom: 1px solid var(--q-divider); }
-  .sheet-head h2 { margin: 0; font-size: 19px; }
-  .sheet-body { padding: 4px 18px 28px; }
+  .sheet-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 20px; background: var(--q-page); border-bottom: 0.5px solid var(--q-sep); }
+  .sheet-head h2 { flex: 1 1 0; margin: 0; font-size: 19px; }
+  .sheet-body { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 18px 20px; }
+  /* A phone: 編輯 or 預覽, one at a time (the preview under the form was a long scroll away). */
+  .cm-tabs { display: flex; padding: 2px; border-radius: 10px; background: var(--q-fill-3); }
+  .cm-tabs button { padding: 6px 14px; border-radius: 8px; background: none; color: var(--q-text); font-size: 14px; font-weight: 500; }
+  .cm-tabs button[aria-pressed='true'] { background: var(--q-elevated); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); font-weight: 600; }
   .compose { display: grid; gap: 18px; }
-  @media (min-width: 900px) { .compose { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: start; } .compose-view { position: sticky; top: 64px; } }
-  .compose-form { display: grid; gap: 12px; }
+  .compose[data-show='edit'] .compose-view, .compose[data-show='view'] .compose-form { display: none; }
+  @media (min-width: 900px) {
+    .cm-tabs { display: none; }
+    .compose, .compose[data-show] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: 24px; }
+    .compose[data-show] .compose-view, .compose[data-show] .compose-form { display: grid; }
+    .compose-view { position: sticky; top: 0; }
+  }
+  .compose-form { display: grid; gap: 14px; align-content: start; }
   .compose-form label { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--q-muted); }
   .compose-form input, .compose-form textarea, .compose-form select { width: 100%; }
   .compose-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+  /* The envelope: who from, to whom, the subject; a list as Mail's, a label and its field on a line. */
+  .cm-env { border-radius: 16px; background: var(--q-surface); padding: 0 14px; }
+  .compose-form .env-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 0; border-top: 0.5px solid var(--q-sep); font-size: 14px; color: var(--q-muted); }
+  .compose-form .env-row:first-child { border-top: 0; }
+  .env-row input, .env-row textarea, .env-row select { padding: 10px 0; border-radius: 0; background: none; font-size: 16px; }
+  .env-row textarea { resize: none; min-height: 42px; max-height: 120px; line-height: 1.4; }
+  .env-row input:focus, .env-row textarea:focus, .env-row select:focus { outline: none; }
+  .env-from { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .env-from select { flex: 1.3 1 0; min-width: 0; color: var(--q-text); }
+  .env-from input { flex: 1 1 0; min-width: 0; padding: 6px 10px; border-radius: 9px; background: var(--q-fill-3); font-size: 15px; }
+  /* A group of the draft (內容, 樣式): a card, its name small above. */
+  .cm-group { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--q-surface); }
+  .cm-group h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--q-muted); letter-spacing: 0.02em; }
+  .cm-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cm-group input, .cm-group textarea, .cm-group select { background: var(--q-fill-4, var(--q-fill-3)); }
   .looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .looks button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 9px; border-radius: 14px; background: var(--q-fill-3); color: var(--q-text); font-size: 13px; font-weight: 600; border: 2px solid transparent; }
-  .looks button[aria-pressed='true'] { border-color: var(--q-accent); background: color-mix(in srgb, var(--q-accent) 10%, var(--q-fill-3)); }
+  .looks button { display: grid; justify-items: center; gap: 6px; padding: 9px 4px 8px; border-radius: 12px; background: var(--q-fill-4, var(--q-fill-3)); color: var(--q-text); font-size: 12.5px; font-weight: 600; border: 2px solid transparent; }
+  .looks button[aria-pressed='true'] { border-color: var(--q-accent); background: color-mix(in srgb, var(--q-accent) 10%, var(--q-surface)); }
   .looks .look-pic { width: 100%; max-width: 54px; height: 38px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
   .looks .look-pic b { display: block; height: 14px; background: var(--c); }
   .looks .look-pic.note b { height: 3px; }
@@ -194,11 +227,8 @@
   .looks .look-pic.alert u { margin: 6px 5px 0; height: 13px; border-radius: 3px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 16%, #fff); box-shadow: 0 17px 0 -5px #e2e8f0; }
   /* The style knobs (mail-look.mjs MAIL_STYLE): a row of choices each. */
   /* The mail agent (mail-ai.js): a chat at the top of the draft; each answer says what it changed, with 復原. */
-  .agent { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--q-accent) 12%, var(--q-surface)), color-mix(in srgb, #a855f7 10%, var(--q-surface))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--q-accent) 22%, transparent); }
-  .ag-head { display: flex; gap: 10px; align-items: center; }
-  .ag-head b { display: block; font-size: 15px; color: var(--q-text); }
-  .ag-head span:not(.ag-ic) { display: block; font-size: 12.5px; color: var(--q-muted); line-height: 1.4; }
-  .ag-ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--q-accent), #a855f7); }
+  .agent { display: grid; gap: 10px; padding: 10px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--q-accent) 10%, var(--q-surface)), color-mix(in srgb, #a855f7 9%, var(--q-surface))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--q-accent) 20%, transparent); }
+  .ag-ic { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--q-accent), #a855f7); }
   .ag-ic svg { width: 19px; height: 19px; }
   .ag-log { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
   .ag-msg { max-width: 88%; padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -209,18 +239,19 @@
   .ag-did { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; }
   .ag-did i { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--q-accent) 12%, transparent); color: var(--q-accent); font-weight: 600; }
   .ag-did button { margin-left: auto; font-size: 12.5px; padding: 3px 10px; border-radius: 99px; background: var(--q-fill-3); color: var(--q-text); }
-  .ag-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .ag-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-left: 50px; }
+  @media (max-width: 520px) { .ag-chips { padding-left: 0; } }
   .ag-chips::-webkit-scrollbar { display: none; }
   .ag-chips button { flex: none; font-size: 13px; padding: 6px 11px; border-radius: 99px; background: var(--q-surface); color: var(--q-text); box-shadow: inset 0 0 0 1px var(--q-sep); }
   .ag-row { display: flex; gap: 8px; align-items: flex-end; }
-  .ag-row textarea { flex: 1; min-height: 42px; max-height: 160px; resize: none; border-radius: 14px; }
+  .ag-row textarea { flex: 1; min-height: 42px; max-height: 160px; resize: none; border-radius: 14px; background: var(--q-surface); }
   .ag-row .primary { flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
   .ag-row .primary svg { width: 19px; height: 19px; }
   .r-ai-tip { font-size: 13px; color: var(--q-muted); }
   .quick button.r-ai { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--q-accent), #a855f7); }
   .quick button.r-ai svg { width: 15px; height: 15px; }
-  .cm-more { border-radius: 16px; background: var(--q-fill-3); padding: 0 14px; }
-  .cm-more > summary { display: flex; align-items: center; gap: 10px; padding: 13px 0; cursor: pointer; list-style: none; font-size: 15px; }
+  .cm-more { border-radius: 12px; background: var(--q-fill-4, var(--q-fill-3)); padding: 0 12px; }
+  .cm-more > summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; cursor: pointer; list-style: none; font-size: 14.5px; }
   .cm-more > summary::-webkit-details-marker { display: none; }
   .cm-more > summary span { flex: 1; min-width: 0; color: var(--q-muted); font-size: 13px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cm-more > summary::after { content: '›'; font-size: 20px; line-height: 1; color: var(--q-muted); transition: transform .2s; }
@@ -239,7 +270,8 @@
   .tpl-use span { font-size: 12.5px; font-weight: 400; color: var(--q-muted); }
   .tpl-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-  .swatches button, .swatches .own { display: block; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--q-page); box-shadow: 0 0 0 1px var(--q-divider); }
+  .cm-group .swatches { gap: 7px; }
+  .swatches button, .swatches .own { display: block; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--q-surface); box-shadow: 0 0 0 1px var(--q-divider); }
   .swatches button[aria-pressed='true'], .swatches .own[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--c); }
   /* Jay's own colour: a rainbow dot over the phone's colour picker, his colour once picked. */
   .swatches .own { position: relative; overflow: hidden; box-sizing: border-box; background: conic-gradient(#ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #d946ef, #ef4444); }
@@ -249,12 +281,15 @@
   .langs button { padding: 6px 12px; font-size: 13.5px; background: var(--q-fill-3); color: var(--q-text); }
   .langs button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
   .compose-view { display: grid; gap: 8px; }
-  .inbox-head { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--q-fill-3); font-size: 13.5px; }
+  .inbox-head { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--q-surface); font-size: 13.5px; }
   .inbox-head b { font-size: 15px; overflow-wrap: anywhere; }
   .inbox-head span { color: var(--q-muted); overflow-wrap: anywhere; }
-  .compose-view iframe { width: 100%; height: 620px; border: 0; border-radius: 16px; background: #eef0f7; }
-  @media (max-width: 899px) { .compose-view iframe { height: 520px; } }
-  .compose-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; position: sticky; bottom: 0; padding: 10px 0 2px; background: var(--q-page); }
+  .compose-view iframe { width: 100%; height: calc(min(900px, 92dvh) - 200px); min-height: 420px; border: 0; border-radius: 16px; background: #eef0f7; }
+  @media (max-width: 899px) { .compose-view iframe { height: calc(94dvh - 200px); } }
+  /* The send bar: the sheet's foot, always in reach. */
+  .compose-acts { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 18px calc(env(safe-area-inset-bottom) + 10px); border-top: 0.5px solid var(--q-sep); background: var(--q-page); }
+  .compose-acts .primary { padding-inline: 26px; }
+  @media (max-width: 420px) { .compose-acts { gap: 6px; padding-inline: 12px; } .compose-acts button.small { padding-inline: 10px; } }
   @media (max-width: 380px) { .looks { gap: 5px; } .looks button { font-size: 12px; padding-inline: 2px; } }
   @media (max-width: 420px) { .compose-two { grid-template-columns: 1fr; } }
   .cm-files { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -280,7 +315,7 @@
     <ul class="list" id="list" aria-label="信件"></ul>
   </aside>
   <section class="main" id="main">
-    <div class="blank" id="blank"><div><p style="font-size:17px;font-weight:600;margin:0 0 6px">選一封信</p><p class="muted" id="blank-sub"></p></div></div>
+    <div class="blank" id="blank"><div><span class="blank-ic" id="blank-ic" aria-hidden="true"></span><p style="font-size:17px;font-weight:600;margin:0 0 6px;color:var(--q-text)">選一封信</p><p class="muted" id="blank-sub"></p></div></div>
     <div id="open" hidden style="display:contents">
       <header class="main-head"><button class="icon-btn back" id="back" aria-label="回信箱"></button><div class="head-text"><h2 id="t-subject"></h2><span class="state" id="t-state" hidden></span></div><button id="t-done" class="small"></button><button id="t-more" class="icon-btn" aria-label="更多"></button></header>
       <div class="thread" id="thread"></div>
@@ -303,34 +338,41 @@
 </div>
 
 <dialog id="compose" class="sheet" aria-labelledby="compose-title">
-  <div class="sheet-head"><h2 id="compose-title">寫信</h2><button id="compose-close" class="icon-btn" aria-label="關閉"></button></div>
+  <div class="sheet-head"><h2 id="compose-title">寫信</h2><div class="cm-tabs" id="cm-tabs" role="group" aria-label="編輯或預覽"><button type="button" data-show="edit" aria-pressed="true">編輯</button><button type="button" data-show="view" aria-pressed="false">預覽</button></div><button id="compose-close" class="icon-btn" aria-label="關閉"></button></div>
   <div class="sheet-body">
-    <div class="compose">
+    <div class="compose" id="cm" data-show="edit">
       <div class="compose-form">
+        <!-- (Jay 12-09: the envelope first, as any mail app; the words; then how it looks.) -->
+        <div class="cm-env" role="group" aria-label="信封">
+          <label class="env-row"><span>寄件人</span><span class="env-from"><select id="cm-from"></select><input id="cm-name" maxlength="60" placeholder="Orbit" aria-label="顯示的名字" /></span></label>
+          <label class="env-row"><span>收件人</span><textarea id="cm-to" rows="1" placeholder="a@example.com, b@example.com" autocomplete="off" spellcheck="false"></textarea></label>
+          <label class="env-row"><span>主旨</span><input id="cm-subject" maxlength="200" placeholder="信的主旨" /></label>
+        </div>
         <section class="agent" id="ag" aria-label="AI 幫你寫">
-          <div class="ag-head"><span class="ag-ic" id="ag-ic" aria-hidden="true"></span><div><b>AI 幫你寫</b><span>說要寫什麼或改哪裡：內容、樣式、顏色、範本都可以。寄出前你都看得到。</span></div></div>
           <div class="ag-log" id="ag-log" aria-live="polite" hidden></div>
+          <div class="ag-row"><span class="ag-ic" id="ag-ic" aria-hidden="true"></span><textarea id="ag-text" rows="1" maxlength="1200" placeholder="叫 AI 寫或改，例如：見面會邀請，綠色" enterkeyhint="send"></textarea><button id="ag-send" class="primary" type="button" aria-label="送出"></button></div>
           <div class="ag-chips" id="ag-chips"></div>
-          <div class="ag-row"><textarea id="ag-text" rows="1" maxlength="1200" placeholder="例如：寫一封 12/20 見面會的邀請，用活動的樣式、綠色" enterkeyhint="send"></textarea><button id="ag-send" class="primary" type="button" aria-label="送出"></button></div>
         </section>
-        <div class="looks" id="cm-looks" role="group" aria-label="樣式"></div>
-        <div class="row" style="justify-content:space-between"><div class="swatches" id="cm-colors" role="group" aria-label="顏色"></div><div class="langs" id="cm-lang"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div></div>
-        <label>收件人<textarea id="cm-to" rows="2" placeholder="a@example.com, b@example.com" autocomplete="off" spellcheck="false"></textarea></label>
-        <div class="compose-two"><label>寄件人<select id="cm-from"></select></label><label>名字<input id="cm-name" maxlength="60" placeholder="Orbit" /></label></div>
-        <label>主旨<input id="cm-subject" maxlength="200" placeholder="信的主旨" /></label>
-        <label data-f="eyebrow">眉標（選填）<input id="cm-eyebrow" maxlength="60" placeholder="標題上面的小字，空著就用樣式的名字" /></label>
-        <label data-f="headline">標題<input id="cm-headline" maxlength="120" /></label>
-        <div class="compose-two" data-f="when"><label>時間<input id="cm-when" maxlength="80" placeholder="12 月 20 日（六）下午 2:00" /></label><label>地點<input id="cm-where" maxlength="120" placeholder="地址，或線上的 https 連結" /></label></div>
-        <label>內容<textarea id="cm-body" rows="8"></textarea><span class="muted cm-hint" id="cm-hint"></span></label>
-        <label data-f="pic">大圖（選填）<input id="cm-pic" type="url" inputmode="url" maxlength="500" placeholder="https://…（圖片的網址，放在內容上面）" /></label>
-        <label data-f="code">Orbit Pass（選填）<input id="cm-code" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" /></label>
-        <div class="compose-two" data-f="button"><label>按鈕<input id="cm-button" maxlength="40" /></label><label>連結<input id="cm-link" type="url" inputmode="url" placeholder="https://" /></label></div>
-        <label data-f="sign">署名<input id="cm-sign" maxlength="60" /></label>
-        <details class="cm-more" id="cm-more"><summary><b>樣式設定</b><span id="cm-more-sum"></span></summary><div class="cm-more-body"><div class="knobs" id="cm-style"></div><label>收件匣預覽文字<input id="cm-pre" maxlength="150" placeholder="收件匣裡主旨下面那一行，空著就用第一段" /></label><label>頁尾文字<input id="cm-footer" maxlength="300" placeholder="空著就是「寄自 網域 · 你會收到這封信…」" /></label><div class="row"><button id="cm-style-reset" class="small" type="button">還原成這個樣式原本的樣子</button></div></div></details>
-        <div class="cm-files"><button id="cm-attach" class="small" type="button">附加檔案</button><span class="pending" id="cm-files" hidden></span><input type="file" id="cm-file" multiple hidden /></div>
+        <div class="cm-group">
+          <h3>內容</h3>
+          <label data-f="eyebrow">眉標<input id="cm-eyebrow" maxlength="60" placeholder="標題上面的小字（選填）" /></label>
+          <label data-f="headline">標題<input id="cm-headline" maxlength="120" /></label>
+          <div class="compose-two" data-f="when"><label>時間<input id="cm-when" maxlength="80" placeholder="12 月 20 日（六）下午 2:00" /></label><label>地點<input id="cm-where" maxlength="120" placeholder="地址，或線上的 https 連結" /></label></div>
+          <label>內文<textarea id="cm-body" rows="8"></textarea><span class="muted cm-hint" id="cm-hint"></span></label>
+          <label data-f="pic">大圖<input id="cm-pic" type="url" inputmode="url" maxlength="500" placeholder="https://…圖片網址（選填）" /></label>
+          <label data-f="code">Orbit Pass<input id="cm-code" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX（選填）" /></label>
+          <div class="compose-two" data-f="button"><label>按鈕<input id="cm-button" maxlength="40" /></label><label>連結<input id="cm-link" type="url" inputmode="url" placeholder="https://" /></label></div>
+          <label data-f="sign">署名<input id="cm-sign" maxlength="60" /></label>
+          <div class="cm-files"><button id="cm-attach" class="small" type="button">附加檔案</button><span class="pending" id="cm-files" hidden></span><input type="file" id="cm-file" multiple hidden /></div>
+        </div>
+        <div class="cm-group">
+          <div class="cm-group-head"><h3>樣式</h3><div class="langs" id="cm-lang"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div></div>
+          <div class="looks" id="cm-looks" role="group" aria-label="樣式"></div>
+          <div class="swatches" id="cm-colors" role="group" aria-label="顏色"></div>
+          <details class="cm-more" id="cm-more"><summary><b>細節</b><span id="cm-more-sum"></span></summary><div class="cm-more-body"><div class="knobs" id="cm-style"></div><label>收件匣預覽文字<input id="cm-pre" maxlength="150" placeholder="收件匣裡主旨下面那一行，空著就用第一段" /></label><label>頁尾文字<input id="cm-footer" maxlength="300" placeholder="空著就是「寄自 網域 · 你會收到這封信…」" /></label><div class="row"><button id="cm-style-reset" class="small" type="button">還原成這個樣式原本的樣子</button></div></div></details>
+        </div>
         <p id="cm-error" class="error"></p>
         <p id="cm-ok" class="ok"></p>
-        <div class="compose-acts"><button id="cm-tpl" class="small">範本</button><span class="grow"></span><button id="cm-sample" class="small">放範例</button><button id="cm-try" class="small">寄給我看看</button><button id="cm-send" class="primary">寄出</button></div>
       </div>
       <div class="compose-view">
         <div class="inbox-head"><b id="cm-v-subject"></b><span id="cm-v-from"></span></div>
@@ -338,6 +380,7 @@
       </div>
     </div>
   </div>
+  <div class="compose-acts"><button id="cm-tpl" class="small">範本</button><button id="cm-sample" class="small">放範例</button><span class="grow"></span><button id="cm-try" class="small">寄給我看看</button><button id="cm-send" class="primary">寄出</button></div>
 </dialog>
 
 <script type="importmap">{"imports":{"#kit/":"/Orbit-Core/kit/"}}</script>
@@ -1023,7 +1066,8 @@ function cmDraw() {
   const color = accentOf(f.accent).color;
   for (const b of $('cm-looks').children) (b.setAttribute('aria-pressed', String(b.dataset.look === f.look)), b.querySelector('.look-pic').style.setProperty('--c', color));
   markSwatches($('cm-colors'), f.accent);
-  $('cm-colors').style.visibility = text ? 'hidden' : '';
+  $('cm-colors').hidden = text;
+  growTo();
   for (const b of $('cm-lang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === f.lang));
   for (const n of compose.querySelectorAll('[data-f]')) n.hidden = !look.fields.includes(n.dataset.f);
   $('cm-more').hidden = text;
@@ -1061,6 +1105,23 @@ compose.addEventListener('input', cmSoon);
 compose.addEventListener('change', cmSoon);
 $('cm-sample').onclick = () => cmSample(true);
 $('compose-close').onclick = () => compose.close();
+// A phone: 編輯 or 預覽 (both side by side when wide); the recipients' line grows with them.
+const cmShow = to => {
+  $('cm').dataset.show = to;
+  for (const b of $('cm-tabs').children) b.setAttribute('aria-pressed', String(b.dataset.show === to));
+};
+$('cm-tabs').onclick = e => {
+  const b = e.target.closest('[data-show]');
+  if (b) cmShow(b.dataset.show);
+};
+function growTo() {
+  const t = $('cm-to');
+  // (Only once it's shown: closed, its height reads 0.)
+  if (!t.offsetParent) return;
+  t.style.height = 'auto';
+  t.style.height = `${Math.min(120, t.scrollHeight)}px`;
+}
+$('cm-to').addEventListener('input', growTo);
 $('write').onclick = () => {
   for (const k of CM) $(`cm-${k}`).value = cm[k] ?? '';
   $('cm-from').value = cm.from || 'hello';
@@ -1070,7 +1131,9 @@ $('write').onclick = () => {
   $('cm-error').textContent = $('cm-ok').textContent = '';
   if (!$('cm-body').value.trim()) cmSample(false);
   else cmDraw();
+  cmShow('edit');
   compose.showModal();
+  growTo();
 };
 const toList = raw => [...new Set(String(raw).replace(/[^,;\n，；<]*<([^>]+)>/g, ' $1 ').split(/[\s,;，；]+/).map(a => a.trim().toLowerCase()).filter(Boolean))];
 async function cmSend(test) {
@@ -1216,6 +1279,7 @@ const agGrow = () => {
   t.style.height = `${Math.min(160, t.scrollHeight)}px`;
 };
 $('ag-ic').innerHTML = ic('ai');
+$('blank-ic').innerHTML = ic('mail');
 $('ag-send').innerHTML = ic('send');
 $('ag-chips').replaceChildren(...AG_CHIPS.map(c => el('button', { type: 'button', text: c, onclick: e => busy(e.currentTarget, () => agAsk(c)) })));
 $('ag-text').addEventListener('input', agGrow);

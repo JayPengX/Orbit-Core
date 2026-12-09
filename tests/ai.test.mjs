@@ -99,6 +99,9 @@ test('the AI tab: spend by provider, money left from the balance typed, speed an
   assert.equal(m.openai.left, null, 'never typed');
   assert.equal(m.anthropic.days, 4, 'US$3 in 7 days: 2 lasts 4 more');
   assert.equal(moneyLeft({ anthropic: { usd: 3.2, at: now - 7_200_000 } }, calls, now).anthropic.tone, 'bad');
+  // Gemini's balance typed in NT$ (Google shows only NT$): in US$ at the saved rate, its share of what was typed.
+  const g = moneyLeft({ rate: 30, google: { twd: 300, at: now - 7_200_000 } }, [], now).google;
+  assert.deepEqual([g.base, g.left, g.share], [10, 10, 1]);
   // Google's main model at its price on the call's day: twice as much from 2027-01-01.
   const flash = at => spendOf([{ at, feature: 'x', model: MODELS.flash, status: 200, tin: 1_000_000, cached: 0, tout: 0 }]).providers.google;
   assert.deepEqual([flash(Date.parse('2026-12-31T12:00:00Z')), flash(Date.parse('2027-01-02T00:00:00Z'))], [0.75, 1.5]);

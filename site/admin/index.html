@@ -103,6 +103,12 @@
   .tile.bad strong { color: var(--q-red, #e5484d); }
   .tile.warn strong { color: var(--q-warn, #c77700); }
   #aim-tiles .tile em { white-space: normal; }
+  .aim-rows { display: grid; gap: 8px; margin-top: 10px; }
+  .aim-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .aim-row b { font-size: 15px; }
+  .aim-in { display: flex; align-items: center; min-width: 0; border-radius: var(--q-r-cell); background: var(--q-fill-3); }
+  .aim-in span { flex: none; padding-left: 12px; color: var(--q-muted); font-size: 15px; font-weight: 600; }
+  .aim-in input { flex: 1 1 0; width: 100%; padding-left: 6px; background: none; font-variant-numeric: tabular-nums; }
   .ai-list { list-style: none; margin: 14px 0 0; padding: 0; }
   .ai-list li { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--q-divider); }
   .ai-list li > div { min-width: 0; }
@@ -215,19 +221,35 @@
   #sys-actions { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
   #sys-actions button { padding-inline: 10px; }
   .pane-head .muted { margin: 2px 0 0; }
-  /* 開發: the settings */
-  .set-group { margin-top: 12px; }
-  .set-group h3 { margin: 0 0 10px; font-size: 15px; color: var(--q-text-2); }
-  .set { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 12px 0; border-top: 1px solid var(--q-divider); }
-  .set:first-of-type { border-top: 0; padding-top: 2px; }
-  .set strong { font-size: 15px; }
-  /* (The note runs under both the name and the value: beside the value, a 320 screen squeezed it to four characters a line.) */
-  .set p { grid-column: 1 / -1; margin: 0; color: var(--q-muted); font-size: 13px; line-height: 1.45; }
-  .set .val { grid-row: 1; grid-column: 2; display: flex; align-items: center; gap: 8px; }
-  .set .val input { box-sizing: border-box; width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
-  .set .val span { color: var(--q-muted); font-size: 14px; min-width: 14px; }
-  .set .changed input { border-color: var(--q-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--q-accent) 18%, transparent); }
-  .set .def { display: block; margin-top: 2px; font-size: 12px; color: var(--q-muted); white-space: nowrap; }
+  /* 設定 (Jay 12-09: one long form was a mess): a card a group, a row a setting: its name and what it does on the
+     left, − value + on the right; a changed one marked, with its default a tap away. Two columns when wide. */
+  .dev-sub { margin: 0 2px 10px; }
+  .dev-tools { display: flex; gap: 10px; }
+  .dev-tools .field-search { flex: 1 1 0; }
+  .dev-index { margin: 10px 0 2px; }
+  .dev-index button { background: var(--q-surface); color: var(--q-text); }
+  .dev-lag-card { margin-top: 12px; }
+  .dev-sets { margin-top: 12px; }
+  @media (min-width: 1100px) { .dev-sets { columns: 2; column-gap: 12px; } }
+  .set-group { break-inside: avoid; margin: 0 0 12px; padding: 4px 16px; }
+  .card.set-group + .card.set-group { margin-top: 0; }
+  .set-group h3 { margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: var(--q-muted); letter-spacing: 0.02em; }
+  .set { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 12px 0; border-top: 0.5px solid var(--q-sep); }
+  .set-group h3 + .set { border-top: 0; }
+  .set strong { font-size: 15px; font-weight: 600; }
+  .set p { grid-column: 1; margin: 0; color: var(--q-muted); font-size: 12.5px; line-height: 1.45; }
+  .set .val { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: 6px; }
+  .stepper { display: flex; align-items: center; border-radius: 10px; background: var(--q-fill-3); }
+  .stepper button { width: 32px; height: 34px; padding: 0; border-radius: 10px; background: none; color: var(--q-text); font-size: 18px; font-weight: 500; }
+  .stepper input { box-sizing: border-box; width: 58px; padding: 7px 2px; border-radius: 0; background: none; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stepper input::-webkit-inner-spin-button { display: none; }
+  .stepper input { -moz-appearance: textfield; }
+  .set .val > span { color: var(--q-muted); font-size: 13px; min-width: 26px; }
+  .set.changed strong::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 6px 2px 0; border-radius: 50%; background: var(--q-accent); }
+  .set.changed .stepper { box-shadow: 0 0 0 2px color-mix(in srgb, var(--q-accent) 45%, transparent); }
+  .set .def { display: inline; margin-left: 4px; padding: 0; background: none; font-size: 12.5px; font-weight: 600; color: var(--q-accent); }
+  .set.off { display: none; }
+  .set-group.off { display: none; }
   .savebar { position: sticky; bottom: 12px; z-index: 3; display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--q-surface); border: 1px solid var(--q-border); box-shadow: var(--q-shadow, 0 8px 30px rgba(0,0,0,.18)); }
   .lag { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); gap: 8px; margin-top: 10px; }
   .lag div { padding: 10px 12px; border-radius: 12px; background: var(--q-surface-2); }
@@ -288,22 +310,56 @@
   .hit:hover, .hit.on { background: var(--q-fill-3); }
   .omni-out .empty { padding: 14px 10px; color: var(--q-muted); }
   /* A phone: the views in a tab bar at the bottom, icon over name. */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); background: color-mix(in srgb, var(--q-page) 88%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-top: 0.5px solid var(--q-divider); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); background: color-mix(in srgb, var(--q-page) 88%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-top: 0.5px solid var(--q-divider); }
   .tabs button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 4px 0; border-radius: 10px; background: none; color: var(--q-muted); font-size: 10.5px; font-weight: 600; }
   .tabs button i { display: block; width: 24px; height: 24px; }
   .tabs button i svg { width: 24px; height: 24px; }
   .tabs button[aria-pressed='true'] { color: var(--q-accent); }
   .badge { position: absolute; top: 0; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--q-bad); color: #fff; font: 700 10.5px/16px var(--q-font); box-sizing: border-box; }
+  .badge.dot { min-width: 9px; width: 9px; height: 9px; padding: 0; top: 3px; left: calc(50% + 8px); }
+  .badge.dot.warn { background: #d97706; }
+  .tabs .nav-label, .tabs .nav-link, .tabs .nav-wide { display: none; }
+  /* Each view's name, big, at its top (a phone: 更多's three with the way back). */
+  .view-head { margin: 16px 2px 6px; }
+  .view-head h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .view-head p { margin: 4px 0 0; color: var(--q-muted); font-size: 14px; line-height: 1.5; }
+  .view-back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 2px -6px; padding: 4px 6px; background: none; color: var(--q-accent); font-size: 15px; font-weight: 500; }
+  .view-back svg { width: 16px; height: 16px; transform: scaleX(-1); }
+  /* 更多: rows as Settings' (an icon tile, the name, what's in it, a chevron). */
+  .menu { display: grid; margin-top: 12px; border-radius: 16px; background: var(--q-surface); overflow: hidden; }
+  .menu > * { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 14px; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 0; background: none; color: var(--q-text); text-decoration: none; font-weight: 600; font-size: 16px; text-align: left; white-space: normal; }
+  .menu > * + * { border-top: 0.5px solid var(--q-sep); }
+  .menu > *:active { background: var(--q-fill-4); }
+  .menu i { --t: var(--q-accent); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--t) 82%, #fff), var(--t) 60%); color: #fff; }
+  .menu i svg { width: 19px; height: 19px; }
+  .menu span { min-width: 0; }
+  .menu small { display: block; margin-top: 1px; color: var(--q-muted); font-size: 13px; font-weight: 400; }
+  .menu em { color: var(--q-muted); opacity: 0.6; }
+  .menu em svg { width: 13px; height: 13px; display: block; }
+  .menu .badge.dot { position: static; }
+  .menu-head { margin: 22px 4px 0; font-size: 13px; color: var(--q-muted); font-weight: 600; }
+  .menu-head + .menu { margin-top: 6px; }
   /* A computer, or a phone on its side: the views in a sidebar. */
   @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px) {
     main { width: min(1200px, 100%); padding-bottom: 60px; }
     #panel { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 28px; align-items: start; }
     .topbar { grid-column: 1 / -1; }
     .tabs { position: sticky; top: 76px; display: grid; grid-template-columns: 1fr; gap: 2px; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .tabs button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; font-size: 15px; color: var(--q-text); }
-    .tabs button i, .tabs button i svg { width: 20px; height: 20px; }
-    .tabs button[aria-pressed='true'] { background: var(--q-fill-3); color: var(--q-accent); }
+    .tabs .nav-label { display: block; margin: 18px 12px 4px; color: var(--q-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+    .tabs .nav-label:first-child { margin-top: 4px; }
+    .tabs .nav-wide { display: flex; }
+    .tabs .nav-phone { display: none; }
+    .tabs button, .tabs .nav-link { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--q-text); text-decoration: none; }
+    .tabs .nav-link { margin-top: 18px; color: var(--q-muted); }
+    .tabs .nav-link::after { content: '↗'; margin-left: auto; font-weight: 400; }
+    .tabs button i, .tabs button i svg, .tabs .nav-link i, .tabs .nav-link i svg { width: 20px; height: 20px; }
+    .tabs button:hover:not([aria-pressed='true']), .tabs .nav-link:hover { background: var(--q-fill-4); }
+    .tabs button[aria-pressed='true'] { background: color-mix(in srgb, var(--q-accent) 12%, transparent); color: var(--q-accent); }
     .badge { position: static; margin-left: auto; }
+    .badge.dot { margin-right: 4px; }
+    .view-back { display: none; }
+    .view-head { margin-top: 10px; }
+    .view-head h1 { font-size: 28px; }
   }
   /* Section heads: a title, a count, a link to the view. */
   .sec-head { display: flex; align-items: baseline; gap: 8px; margin: 24px 2px 10px; }
@@ -432,8 +488,10 @@
   .recs .undo svg { width: 17px; height: 17px; }
   details.note { margin-top: 10px; }
   details.note summary { color: var(--q-muted); font-size: 14px; cursor: pointer; }
-  /* 工具 */
-  .tool { margin-top: 12px; }
+  /* 工具: a card a tool; two columns when wide. */
+  .tool { margin-top: 12px; break-inside: avoid; }
+  .tool-cols > .tool:first-child { margin-top: 12px; }
+  @media (min-width: 1100px) { .tool-cols { columns: 2; column-gap: 12px; } .tool-cols > .tool, .tool-cols > .tool:first-child { margin: 0 0 12px; display: inline-block; width: 100%; box-sizing: border-box; } .tool-cols { margin-top: 12px; } .tool-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   /* 郵件 (mail.js): the alert mails' switches (寫信 and the inbox are the mailbox's, site/mail/). */
   .mail-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--q-divider); }
   .mail-sw > div { min-width: 0; }
@@ -509,15 +567,34 @@
       <div class="omni-out" id="omni-out" hidden></div>
     </header>
     <nav class="tabs" id="tabs">
+      <span class="nav-label">概況</span>
       <button data-view="overview" aria-pressed="true"><i data-ic="grid"></i><span>總覽</span></button>
       <button data-view="accounts" aria-pressed="false"><i data-ic="user"></i><span>帳戶</span></button>
       <button data-view="use" aria-pressed="false"><i data-ic="bars"></i><span>使用</span></button>
+      <span class="nav-label">系統</span>
       <button data-view="health" aria-pressed="false"><i data-ic="live"></i><span>健康</span><b class="badge" id="health-badge" hidden></b></button>
-      <button data-view="usage" aria-pressed="false"><i data-ic="chart"></i><span>額度</span></button>
-      <button data-view="dev" aria-pressed="false"><i data-ic="target"></i><span>設定</span></button>
-      <button data-view="tools" aria-pressed="false"><i data-ic="key"></i><span>工具</span></button>
+      <button data-view="usage" class="nav-wide" aria-pressed="false"><i data-ic="chart"></i><span>額度</span><b class="badge dot" id="usage-badge" hidden></b></button>
+      <span class="nav-label">管理</span>
+      <button data-view="dev" class="nav-wide" aria-pressed="false"><i data-ic="target"></i><span>設定</span></button>
+      <button data-view="tools" class="nav-wide" aria-pressed="false"><i data-ic="key"></i><span>工具</span></button>
+      <a class="nav-link" id="nav-mail" href="#" target="_blank" rel="noopener"><i data-ic="mail"></i><span>信箱</span></a>
+      <button data-view="more" class="nav-phone" aria-pressed="false"><i data-ic="list"></i><span>更多</span><b class="badge dot" id="more-badge" hidden></b></button>
     </nav>
     <div class="content">
+
+    <!-- 更多 (a phone: what the five tabs leave out) -->
+    <section data-pane="more" hidden>
+      <nav class="menu" aria-label="更多">
+        <button type="button" data-go="usage"><i data-ic="chart" style="--t:#7c3aed"></i><span>額度<small>容量、Cloudflare、AI、TDX</small></span><b class="badge dot" id="more-usage-dot" hidden></b><em data-ic="chevron"></em></button>
+        <button type="button" data-go="dev"><i data-ic="target" style="--t:#64748b"></i><span>設定<small>即時資料的速度、AI 上限、Pass</small></span><em data-ic="chevron"></em></button>
+        <button type="button" data-go="tools"><i data-ic="key" style="--t:#2563eb"></i><span>工具<small>郵件、邀請、發 Pass、找回帳戶、廣播、備份</small></span><em data-ic="chevron"></em></button>
+      </nav>
+      <h3 class="menu-head">常用</h3>
+      <nav class="menu" id="more-tools" aria-label="常用工具"></nav>
+      <nav class="menu" aria-label="信箱">
+        <a id="more-mail" href="#" target="_blank" rel="noopener"><i data-ic="mail" style="--t:#db2777"></i><span>信箱<small>讀信、回信、寫信</small></span><em data-ic="chevron"></em></a>
+      </nav>
+    </section>
 
     <!-- 總覽 -->
     <section data-pane="overview">
@@ -557,7 +634,7 @@
 
     <!-- 使用: how the apps are used, counts with no id (usage.js) -->
     <section data-pane="use" hidden>
-      <div class="pane-head"><div><h2>使用情形</h2><p class="muted">裝置數是匿名的「今天第一次打開」加總，同一個人在 Orbit 和單獨的 App 會各算一次。關掉統計的人不算。</p></div></div>
+      <div class="pane-head"><div><p class="muted">裝置數是匿名的「今天第一次打開」加總，同一個人在 Orbit 和單獨的 App 會各算一次。關掉統計的人不算。</p></div></div>
       <p id="use-error" class="error"></p>
       <div class="kpis" id="use-kpis" data-skel="kpis:4"></div>
       <div class="sec-head"><h2>最近 30 天</h2><span class="legend"><span><i style="background:var(--q-accent)"></i>裝置</span><span><i style="background:var(--q-good)"></i>新裝置</span></span></div>
@@ -655,12 +732,13 @@
       </div>
       </div>
       <div class="sub" data-sub="ai" hidden>
-      <div class="pane-head" id="ai-use"><div><h2>AI</h2><p class="muted">預付餘額，和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">上限</button><button class="small" id="aim-load">重新整理</button></div></div>
+      <div class="pane-head" id="ai-use"><div><h2>AI</h2><p class="muted">預付餘額（Claude、GPT 用美元，Gemini 用新台幣，照各家頁面），和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">上限</button><button class="small" id="aim-load">重新整理</button></div></div>
       <p id="aim-error" class="error"></p>
       <div class="card">
         <div class="tiles" id="aim-tiles" data-skel="tiles:3"></div>
         <details class="note" id="aim-set"><summary>加值了？輸入新的餘額</summary>
-          <div class="row" style="margin-top:10px"><select id="aim-prov" style="flex:none"><option value="anthropic">Claude</option><option value="openai">GPT</option><option value="google">Gemini</option></select><input id="aim-usd" type="number" min="0" step="0.01" placeholder="該家頁面上的餘額（US$）" class="grow" /><button id="aim-save" class="primary">儲存</button></div>
+          <!-- (Each in the money its own page shows: Claude and GPT in US$, Gemini in NT$, Jay 12-09.) -->
+          <div class="aim-rows" id="aim-rows"></div>
           <div class="row" style="margin-top:10px"><span class="muted">1 US$ =</span><input id="aim-rate" type="number" min="10" max="100" step="0.1" style="width:90px" /><span class="muted">NT$</span><button id="aim-rate-save" class="small">儲存匯率</button></div>
         </details>
         <p id="aim-ok" class="ok"></p>
@@ -689,13 +767,15 @@
 
     <!-- 設定 -->
     <section data-pane="dev" hidden>
-      <div class="pane-head"><div><h2>即時資料的速度</h2><p class="muted">代理一分鐘內套用，App 幾分鐘內套用。</p></div></div>
+      <p class="muted dev-sub">代理一分鐘內套用，App 幾分鐘內套用。</p>
       <p id="dev-error" class="error"></p>
-      <div class="card">
+      <div class="dev-tools"><label class="field-search"><span id="dev-find-ic" aria-hidden="true"></span><input id="dev-find" type="search" placeholder="找設定" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label></div>
+      <div class="chips dev-index" id="dev-index"></div>
+      <div class="card dev-lag-card">
         <strong>比賽進行中，比 ESPN 晚多久</strong>
         <div class="lag" id="dev-lag"></div>
       </div>
-      <div id="dev-sets" data-skel="cards:8"></div>
+      <div id="dev-sets" class="dev-sets" data-skel="cards:8"></div>
       <div class="savebar"><span id="dev-state" class="muted"><span class="q-skel q-skel-line" style="width:90px"></span></span><div class="row"><button id="dev-defaults" class="small">恢復預設</button><button id="dev-save" class="primary" disabled>儲存</button></div></div>
       <p id="dev-ok" class="ok"></p>
     </section>
@@ -703,8 +783,9 @@
     <!-- 工具 -->
     <section data-pane="tools" hidden>
       <div class="tool-grid" id="tool-grid"></div>
+      <div class="tool-cols">
       <div class="card tool" id="tool-mail">
-        <div class="tool-head"><i data-ic="mail" style="--t:#db2777"></i><div><h3>郵件</h3><p class="muted">出事時寄警示信給你；有人寫信到 hello@ 或在 App 裡聯絡 Orbit，也會寄一封通知到這個信箱。讀信、回信、寫信在信箱。</p></div><a id="mail-box" class="button small primary" href="#" target="_blank" rel="noopener" style="padding:7px 14px">打開信箱</a></div>
+        <div class="tool-head"><i data-ic="mail" style="--t:#db2777"></i><div><h3>郵件</h3><p class="muted">警示信和新來信的通知寄到這個信箱。讀信、回信、寫信在信箱。</p></div><a id="mail-box" class="button small primary" href="#" target="_blank" rel="noopener" style="padding:7px 14px">打開信箱</a></div>
         <div class="row"><input id="mail-to" class="grow" type="email" inputmode="email" autocomplete="email" placeholder="警示寄到哪個信箱" /><button id="mail-save" class="small">儲存</button><button id="mail-test" class="small">寄測試信</button></div>
         <p id="mail-error" class="error"></p>
         <p id="mail-ok" class="ok"></p>
@@ -762,6 +843,7 @@
         <p id="clean-error" class="error"></p>
         <p id="clean-ok" class="ok"></p>
         <div id="scan-out" hidden class="tablewrap" style="margin-top:12px"><table><thead><tr><th>集合</th><th class="right">文件</th><th class="right">會刪除</th></tr></thead><tbody></tbody></table><p id="scan-more" class="muted"></p></div>
+      </div>
       </div>
       <p style="margin-top:22px"><button id="forget" class="danger">在這台裝置登出管理</button></p>
     </section>
@@ -949,9 +1031,9 @@ const svgUrl = svg => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 const APP_SRC = Object.fromEntries(Object.keys(BRANDS).map(id => [id, svgUrl(appIcon(id, { crisp: true }))]));
 const appIc = id => (BRANDS[id] ? `<img class="app-ic" src="${APP_SRC[id]}" alt="${escHtml(appName(id))}" title="${escHtml(appName(id))}">` : '');
 const refColor = ref => `hsl(${parseInt(String(ref).slice(0, 4), 16) % 360} 52% 46%)`;
-for (const i of document.querySelectorAll('i[data-ic]')) i.innerHTML = ic(i.dataset.ic);
+for (const i of document.querySelectorAll('i[data-ic], em[data-ic]')) i.innerHTML = ic(i.dataset.ic);
 $('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;
-$('omni-ic').innerHTML = $('search-ic').innerHTML = ic('search');
+$('omni-ic').innerHTML = $('search-ic').innerHTML = $('dev-find-ic').innerHTML = ic('search');
 $('refresh').innerHTML = ic('history');
 $('acct-close').innerHTML = $('money-close').innerHTML = ic('x');
 // A line of values as a small chart (its area under it), for a figure's trend.
@@ -990,6 +1072,7 @@ $('forget').onclick = () => {
 
 // ---- Views (the address keeps the one open: #health opens on it) ----
 const VIEWS = {
+  more: () => {},
   overview: () => loadOverview(),
   accounts: () => loadWallets(),
   use: () => loadUse(),
@@ -1000,9 +1083,13 @@ const VIEWS = {
 };
 const loaded = new Set();
 let view = 'overview';
+// (A phone's 更多 holds these: its tab lights while one is open, and each has a way back.)
+const UNDER_MORE = ['usage', 'dev', 'tools'];
+const wide = () => matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px)').matches;
 function show(next, { reload = false } = {}) {
   view = VIEWS[next] ? next : 'overview';
-  for (const b of $('tabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  if (view === 'more' && wide()) view = 'overview';
+  for (const b of $('tabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view || (b.dataset.view === 'more' && UNDER_MORE.includes(view))));
   for (const s of document.querySelectorAll('[data-pane]')) s.hidden = s.dataset.pane !== view;
   history.replaceState(null, '', `#${view}`);
   if (reload) loaded.delete(view);
@@ -1018,6 +1105,15 @@ $('tabs').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (b) show(b.dataset.view), scrollTo({ top: 0 });
 };
+// Each view's name at its top; 更多's three with the way back to it (a phone).
+const VIEW_TITLE = { more: '更多', accounts: '帳戶', use: '使用', health: '健康', usage: '額度', dev: '設定', tools: '工具' };
+for (const [k, t] of Object.entries(VIEW_TITLE)) {
+  const back = UNDER_MORE.includes(k) ? el('button', { class: 'view-back', type: 'button', onclick: () => (show('more'), scrollTo({ top: 0 })) }) : null;
+  if (back) back.innerHTML = `${ic('chevron')}更多`;
+  document.querySelector(`[data-pane="${k}"]`).prepend(el('div', { class: 'view-head' }, [back, el('h1', { text: t })]));
+}
+// (Turned wide with 更多 open — an iPad on its side — the sidebar has no 更多: 總覽 instead.)
+matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px)').addEventListener?.('change', () => view === 'more' && wide() && show('overview'));
 $('refresh').onclick = async () => {
   const b = $('refresh');
   if (b.classList.contains('spin')) return;
@@ -1094,6 +1190,10 @@ function drawSubDots() {
     if ((rank[c.tone] || 0) > (rank[worst[id]] || 0)) worst[id] = c.tone;
   }
   for (const b of document.querySelectorAll('.subtabs [data-sub]')) b.dataset.tone = worst[`${b.closest('[data-pane]').dataset.pane}:${b.dataset.sub}`] || '';
+  // 額度's worst on its tab (wide) and on 更多 (a phone): a dot, red or amber.
+  const use = Object.entries(worst).filter(([k]) => k.startsWith('usage:')).map(([, t]) => t);
+  const tone = use.includes('bad') ? 'bad' : use.length ? 'warn' : '';
+  for (const id of ['usage-badge', 'more-badge', 'more-usage-dot']) ($(id).hidden = !tone), $(id).classList.toggle('warn', tone === 'warn');
 }
 
 // ---- 總覽 ----
@@ -1455,6 +1555,7 @@ document.addEventListener('keydown', e => {
 
 // ---- 工具: a row of shortcuts to each tool ----
 // (工具's own cards only: 現在在用 lives on 帳戶, and its tile here opened 工具 and scrolled to nothing.)
+$('more-tools').innerHTML = PLACES.filter(p => p[1] === 'tools' && p[5]).map(([name, , icon, color, , to]) => `<button type="button" data-go="tools" data-to="${to}"><i style="--t:${color}">${ic(icon)}</i><span>${escHtml(name)}</span><span></span><em>${ic('chevron')}</em></button>`).join('');
 $('tool-grid').innerHTML = PLACES.filter(p => p[1] === 'tools' && p[5]).map(([name, , icon, color, , to]) => `<button type="button" class="act" data-go="tools" data-to="${to}">${tileHtml(ic(icon), color, 'sm')}<span>${escHtml(name.replace('Orbit ', ''))}</span></button>`).join('');
 
 // ---- 一個帳戶 ----
@@ -2109,7 +2210,7 @@ async function loadMoney() {
 let mailNow = null;
 const VIA = { cloudflare: 'Cloudflare', resend: 'Resend' };
 const KIND = { alert: '警示', test: '測試', try: '試寄', compose: '寫信', reply: '回信', forward: '轉寄', inbox: '來信通知' };
-$('mail-box').href = `https://mail.${DOMAIN}/`;
+$('mail-box').href = $('nav-mail').href = $('more-mail').href = `https://mail.${DOMAIN}/`;
 function drawMail(m) {
   mailNow = m;
   const s = m.settings;
@@ -2650,27 +2751,40 @@ let devSaved = null;
 let devDraft = null;
 let devNow = null;
 const UNIT = { s: '秒', h: '小時' };
+// A setting's step for − and +: about a twentieth of its range, a round number.
+const stepOf = d => { const r = (d.max - d.min) / 20; return r <= 1 ? 1 : r <= 5 ? 5 : r <= 10 ? 10 : r <= 50 ? 50 : 100; };
+const defText = d => (typeof d.def === 'boolean' ? (d.def ? '開' : '關') : `${d.def.toLocaleString()} ${UNIT[d.unit] || d.unit}`);
 function drawDev() {
   const groups = Object.entries(DEV_GROUPS).map(([g, title]) => {
     const rows = Object.entries(DEV).filter(([, d]) => d.group === g).map(([k, d]) => {
+      const set = v => ((devDraft = cleanDev({ ...devDraft, [k]: v })), drawDev());
       const changed = devDraft[k] !== devSaved[k];
+      const custom = devDraft[k] !== d.def;
       let control;
       if (typeof d.def === 'boolean') {
-        control = el('button', { class: 'q-switch', type: 'button', role: 'switch', 'aria-checked': String(devDraft[k]), 'aria-label': d.zh, onclick: () => { devDraft[k] = !devDraft[k]; drawDev(); } });
+        control = el('button', { class: 'q-switch', type: 'button', role: 'switch', 'aria-checked': String(devDraft[k]), 'aria-label': d.zh, onclick: () => set(!devDraft[k]) });
       } else {
-        control = el('input', { type: 'number', min: String(d.min), max: String(d.max), step: '1', value: String(devDraft[k]), 'aria-label': d.zh });
-        control.onchange = () => { devDraft = cleanDev({ ...devDraft, [k]: control.value }); drawDev(); };
+        const input = el('input', { type: 'number', inputmode: 'numeric', min: String(d.min), max: String(d.max), step: '1', value: String(devDraft[k]), 'aria-label': d.zh });
+        input.onchange = () => set(input.value);
+        const step = stepOf(d);
+        control = el('span', { class: 'stepper' }, [
+          el('button', { type: 'button', text: '−', 'aria-label': '少一點', onclick: () => set(Math.max(d.min, devDraft[k] - step)) }),
+          input,
+          el('button', { type: 'button', text: '+', 'aria-label': '多一點', onclick: () => set(Math.min(d.max, devDraft[k] + step)) })
+        ]);
       }
       const using = devNow && typeof d.def !== 'boolean' && devNow[k] !== devSaved[k] ? devNow[k] : null;
-      return el('div', { class: `set${changed ? ' changed' : ''}` }, [
+      return el('div', { class: `set${changed ? ' changed' : ''}`, 'data-find': `${d.zh} ${d.note || ''} ${title}`.toLowerCase() }, [
         el('strong', {}, [d.zh, using != null ? el('small', { class: 'using', text: `使用中 ${using} ${UNIT[d.unit] || d.unit}（自動）` }) : null]),
         el('div', { class: 'val' }, [control, typeof d.def === 'boolean' ? null : el('span', { text: UNIT[d.unit] || d.unit })]),
-        el('p', {}, [document.createTextNode(d.note || ''), el('span', { class: 'def', text: `預設 ${typeof d.def === 'boolean' ? (d.def ? '開' : '關') : `${d.def} ${UNIT[d.unit] || d.unit}`}` })])
+        el('p', {}, [document.createTextNode(d.note ? `${d.note}　` : ''), custom ? el('button', { class: 'def', type: 'button', text: `↺ 預設 ${defText(d)}`, onclick: () => set(d.def) }) : el('span', { text: `預設 ${defText(d)}` })])
       ]);
     });
     return el('div', { class: 'card set-group', id: `set-${g}` }, [el('h3', { text: title }), ...rows]);
   });
   $('dev-sets').replaceChildren(...groups);
+  $('dev-index').replaceChildren(...Object.entries(DEV_GROUPS).map(([g, title]) => el('button', { type: 'button', text: title.replace(/（.*）/, ''), onclick: () => $(`set-${g}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) })));
+  devFind();
   const dirty = Object.keys(DEV).some(k => devDraft[k] !== devSaved[k]);
   $('dev-save').disabled = !dirty;
   $('dev-state').textContent = dirty ? '有變更還沒儲存' : devSaved.at ? `已套用 · 上次儲存 ${ago(devSaved.at)}` : '用的是預設值';
@@ -2683,6 +2797,21 @@ function drawDev() {
     el('div', {}, [el('small', { text: 'F1 看板 · 最慢' }), el('strong', { text: `${4 + devDraft.f1Board} 秒` })])
   );
 }
+// 找設定: only the rows (and their groups) whose name or note has the words.
+function devFind() {
+  const q = $('dev-find').value.trim().toLowerCase();
+  for (const g of $('dev-sets').children) {
+    let any = false;
+    for (const r of g.querySelectorAll('.set')) {
+      const on = !q || r.dataset.find.includes(q);
+      r.classList.toggle('off', !on);
+      any ||= on;
+    }
+    g.classList.toggle('off', !any);
+  }
+  $('dev-index').hidden = !!q;
+}
+$('dev-find').oninput = devFind;
 async function loadDev() {
   $('dev-error').textContent = '';
   try {
@@ -3184,7 +3313,8 @@ function aiState(h) {
 function drawAiMoney() {
   $('aim-tiles').replaceChildren(
     ...Object.entries(aim.money).map(([p, m]) => {
-      const t = tile(AI_PROV[p], m.left == null ? '—' : nt(m.left), m.left == null ? '還沒輸入餘額' : `${usd(m.left)} · ${m.days == null ? '這 7 天沒用' : `照這週的速度還能用 ${m.days.toLocaleString()} 天`} · ${ago(m.typed.at)}輸入`);
+      const twd = m.typed?.twd != null;
+      const t = tile(AI_PROV[p], m.left == null ? '—' : twd ? nt(m.left) : usd(m.left), m.left == null ? '還沒輸入餘額' : `${twd ? `輸入 NT$${Number(m.typed.twd).toLocaleString()}` : `約 ${nt(m.left)}`} · ${m.days == null ? '這 7 天沒用' : `照這週的速度還能用 ${m.days.toLocaleString()} 天`} · ${ago(m.typed.at)}輸入`);
       if (m.tone) t.classList.add(m.tone === 'bad' ? 'bad' : 'warn');
       return t;
     })
@@ -3243,20 +3373,31 @@ async function loadAiMoney() {
   }
 }
 $('aim-load').onclick = () => busy($('aim-load'), loadAiMoney);
-$('aim-save').onclick = () =>
-  busy($('aim-save'), async () => {
-    $('aim-error').textContent = $('aim-ok').textContent = '';
-    const v = Number($('aim-usd').value);
-    if (!$('aim-usd').value || !(v >= 0)) return ($('aim-error').textContent = '輸入該家頁面上現在的餘額（US$）。');
-    try {
-      await admin('ai-set', { provider: $('aim-prov').value, usd: v });
-      $('aim-usd').value = '';
-      $('aim-ok').textContent = `已儲存：${AI_PROV[$('aim-prov').value]} 從現在起由 ${usd(v)}（約 ${nt(v)}）扣掉之後的花費。`;
-      await loadAiMoney();
-    } catch (e) {
-      $('aim-error').textContent = e.message;
-    }
-  });
+// A row a maker: its balance as its own page shows it (Gemini's page: NT$ only), saved on its own.
+const AI_TWD = { google: true };
+$('aim-rows').replaceChildren(
+  ...Object.entries(AI_PROV).map(([p, name]) => {
+    const twd = !!AI_TWD[p];
+    const input = el('input', { type: 'number', min: '0', step: twd ? '1' : '0.01', inputmode: 'decimal', placeholder: '頁面上的餘額', 'aria-label': `${name} 的餘額（${twd ? '新台幣' : '美元'}）` });
+    const save = el('button', { class: 'small primary', type: 'button', text: '儲存' });
+    save.onclick = () =>
+      busy(save, async () => {
+        $('aim-error').textContent = $('aim-ok').textContent = '';
+        const v = Number(input.value);
+        if (!input.value || !(v >= 0)) return ($('aim-error').textContent = `輸入 ${name} 頁面上現在的餘額（${twd ? 'NT$' : 'US$'}）。`);
+        try {
+          await admin('ai-set', twd ? { provider: p, twd: v } : { provider: p, usd: v });
+          input.value = '';
+          $('aim-ok').textContent = `已儲存：${name} 從現在起由 ${twd ? `NT$${v.toLocaleString()}` : `${usd(v)}（約 ${nt(v)}）`} 扣掉之後的花費。`;
+          await loadAiMoney();
+        } catch (e) {
+          $('aim-error').textContent = e.message;
+        }
+      });
+    input.onkeydown = e => e.key === 'Enter' && save.click();
+    return el('div', { class: 'aim-row' }, [el('b', { text: name }), el('label', { class: 'aim-in' }, [el('span', { text: twd ? 'NT$' : 'US$' }), input]), save]);
+  })
+);
 $('aim-rate-save').onclick = () =>
   busy($('aim-rate-save'), async () => {
     $('aim-error').textContent = $('aim-ok').textContent = '';
