@@ -16,7 +16,7 @@
 
 import { doorReport, doorSet } from './door.js';
 import { systemReport, alertAccount, tell, OPS_DOC, beats } from './ops.js';
-import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet, mintPass } from './eco.js';
+import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet } from './eco.js';
 import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
 import { usage as transitUsage, CAPS as TRANSIT_CAPS, TDX_POINTS, TDX_BOOK, tdxPoints, tdxGuard, tdxUse, tdxPlan } from './transit.js';
 import { aiUse, callsSince } from './gemini-use.js';
@@ -161,7 +161,7 @@ const keyTag = async (deps, key) => (await deps.sha256Hex(`adm:${key}`)).slice(0
 export async function handleAdmin({ env, deps, headers, request, ip, body, secret }) {
   const limited = await deps.rateLimitResponse(env, ip, 'eco:admin', ECO_LIMITS.admin, headers, request);
   if (limited) return limited;
-  // The owner's token: the Worker's secret ECO_ADMIN_TOKEN (set by tools/issue-passes.mjs),
+  // The owner's token: the Worker's secret ECO_ADMIN_TOKEN (on GitHub, deployed with the rest),
   // or the panel's `adm` token traded for it.
   const token = typeof body.token === 'string' ? body.token : '';
   if (!env.ECO_ADMIN_TOKEN || !token) return deps.errorJson('FORBIDDEN', 403, headers, request);
@@ -177,17 +177,8 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
     const e = deps.now() + ADMIN_SESSION_MS;
     return deps.json({ token: await signToken(secret, { k: 'adm', h: await keyTag(deps, env.ECO_ADMIN_TOKEN), e }), exp: e }, 200, headers);
   }
-  // Passes to hand out: `issue` { count } makes up to 100 new ones (no one
-  // signed in on them yet) and answers their codes, once.
-  if (body.action === 'issue') {
-    const count = Math.max(1, Math.min(100, Math.floor(Number(body.count) || 0)));
-    const passes = [];
-    for (let i = 0; i < count; i++) {
-      // (Fresh: its first sign-in replaces it, eco.js freshPass.)
-      passes.push((await mintPass(env, deps)).passcode);
-    }
-    return deps.json({ passes }, 200, headers);
-  }
+  // (No passes handed out, Jay 12-09: "all passes go through normal create"; every one is made
+  // by its owner on a sign-in screen, eco.js create.)
   if (!deps.fsList || !deps.fsCollections || !deps.fsBatch) return deps.errorJson('ECO_UNKNOWN_OP', 400, headers, request);
   // Getting an account back whose pass was lost: `wallets` lists every pass
   // (a short reference, when it was made and last used, balance, entries),
@@ -281,6 +272,8 @@ async function walletList(env, deps) {
     const last = lastUsed(wallet);
     return {
       ref: w.id.slice(0, 8),
+      // (The name its owner gave it, eco.js passName: what the panel shows and finds it by.)
+      name: wallet?.sec?.name || '',
       created: wallet?.created ? new Date(wallet.created).toISOString() : null,
       lastUsed: last ? new Date(last).toISOString() : null,
       apps: appsOf(wallet).map(a => a.app),
@@ -540,7 +533,7 @@ export const ADMIN_TOOLS = {
     const day = t => new Date(t + 8 * 3_600_000).toISOString().slice(0, 10);
     const days = Array.from({ length: 14 }, (_, i) => day(now - (13 - i) * DAY));
     const byDay = f => days.map(d => list.filter(x => f(x.w) && day(f(x.w)) === d).length);
-    const rows = list.map(x => ({ ref: x.id.slice(0, 8), created: x.w.created || 0, last: lastUsed(x.w), apps: appsOf(x.w).map(a => a.app), ownAi: Boolean(x.w.sec?.ai) }));
+    const rows = list.map(x => ({ ref: x.id.slice(0, 8), name: x.w.sec?.name || '', created: x.w.created || 0, last: lastUsed(x.w), apps: appsOf(x.w).map(a => a.app), ownAi: Boolean(x.w.sec?.ai) }));
     return {
       at: now,
       accounts: list.length,
@@ -566,6 +559,7 @@ export const ADMIN_TOOLS = {
     const pushes = (await pushRecords(env, `push:${id}:`).catch(() => [])).map(r => r.app).filter(a => ECO_APPS[a]);
     return {
       ref: id.slice(0, 8),
+      name: wallet.sec?.name || '',
       created: wallet.created || null,
       lastUsed: lastUsed(wallet) || null,
       gen: gen(wallet),

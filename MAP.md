@@ -368,9 +368,10 @@ A season is kept until the next one's first game.
 
 ## 6. The Orbit Pass (`/eco`)
 
-- **A pass** is made at sign-in, its email proved (`create-start`, `create`;
-  `passNewDay`), or issued (admin;
-  replaced at first sign-in: `freshPass`, `rotate`). One kind of account;
+- **A pass** is made at sign-in by its owner, its email proved and its name
+  given (`create-start`, `create`; `passNewDay`; `passName`, `name`: `sec.name`,
+  shown in every app's Pass sheet and the admin panel); none handed out since
+  12-09 (one still unused is replaced at first sign-in: `freshPass`). One kind of account;
   **Orbit AI allowances** (`ai-allow.js` `ruleOf`): an account's own (自訂 AI) or
   every account's, a day, a month or in all, until a date; without its own, a
   verified email first. Built in: accounts and the showcase share points a day by the AI money left

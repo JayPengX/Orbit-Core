@@ -2645,7 +2645,8 @@ input[type='checkbox'][switch] {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.q-pass-input.q-mail-input {
+.q-pass-input.q-mail-input,
+.q-pass-input.q-name-input {
   font: 500 17px/1.2 var(--q-font);
   letter-spacing: normal;
   text-transform: none;
@@ -2695,6 +2696,12 @@ input[type='checkbox'][switch] {
 .q-mail-recover,
 .q-mail-create {
   text-align: left;
+}
+/* The Pass's name (orbit.mjs askName): its field and error above the dialog's buttons. */
+.q-name-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
 }
 
 /* ---- Banners (in-app notices): an iOS notification, down from the top ---- */
@@ -3453,6 +3460,11 @@ dialog.q-moved::backdrop {
   letter-spacing: 0.12em;
   text-align: center;
   box-sizing: border-box;
+}
+/* On the sign-in screen's card (the same fill as the box): sunken, so an
+   empty field is seen before it's tapped. */
+.q-gate-form .q-pass-input {
+  background: var(--q-sunken);
 }
 .q-pass-input:focus {
   outline: 2px solid var(--q-accent);

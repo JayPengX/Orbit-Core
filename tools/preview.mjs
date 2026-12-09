@@ -949,6 +949,8 @@ if (key === 'admin') {
   const docs = new Map();
   const DAY = 86_400_000;
   const APPS_USED = ['stock', 'match', 'vocab', 'orbit', 'weather', 'transit', 'apply'];
+  // (Names their owners gave them; two left unnamed, as an account made before 12-09.)
+  const NAMES = ['小明', 'Amy Lin', '阿哲', '', '陳小花', 'Kevin', '柚子', '王大同', '', 'Mia', '林老師', '小魚'];
   // Twelve accounts (--people n: that many, e.g. 2 for 容量's few-people view): made over the last 40 days, a few apps each, and pay.
   for (let i = 0; i < adminPeople; i++) {
     const made = now - (40 - i * 3) * DAY;
@@ -963,7 +965,7 @@ if (key === 'admin') {
     ];
     // (Taxes as Securities reports them, on every other account.)
     const snap = i % 2 ? {} : { stock: { gov: { trade: 450 + i * 37, withheld: i % 3 ? 0 : 1_350, nhi: i === 4 ? 422 : 0 } } };
-    const w = { v: 1, v2: made, created: made, entries, snap, settings: {}, apps, inbox: {}, ...(i === 2 || i === 7 ? { sec: { priority: true } } : {}) };
+    const w = { v: 1, v2: made, created: made, entries, snap, settings: {}, apps, inbox: {}, sec: { ...(i === 2 || i === 7 ? { priority: true } : {}), ...(i === 3 ? { ai: { n: null, per: 'day', until: 0, at: made } } : {}), ...(NAMES[i] ? { name: NAMES[i] } : {}) } };
     docs.set(`${WALLET_COLLECTION}/${createHash('sha256').update(`PREVIEW${i}`).digest('hex')}`, { payload: JSON.stringify(w), updateTime: new Date(made).toISOString() });
   }
   const kv = new Map();

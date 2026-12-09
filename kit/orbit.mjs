@@ -2392,7 +2392,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       ? signIn({ op: 'pair-redeem', code: cleanCode(code) })
       : signIn({ op: 'login', passcode: cleanCode(code) }).then(async res => (await vaultPass(code), res));
   // A new pass: a code mailed to the address that goes on it first (Jay 11-14).
-  const create = (addr, code) => signIn({ op: 'create', addr, code }).then(async res => (res?.passcode && (await vaultPass(res.passcode)), res));
+  const create = (addr, code, name = '') => signIn({ op: 'create', addr, code, ...(name ? { name } : {}) }).then(async res => (res?.passcode && (await vaultPass(res.passcode)), res));
   // A session from the device's refresh token (claim: make this app live).
   // One at a time: a data fetch that needs a token while the start's sign-in
   // is on its way waits for that one (not a second call to the Worker).
@@ -2584,6 +2584,8 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       return res;
     });
   s.createStart = addr => call('POST', '', { op: 'create-start', addr, app, lang: s.lang });
+  // The Pass's name (Orbit-Core eco.js passName, Jay 12-09: "used as identity across apps").
+  s.rename = name => withToken(qt => call('POST', '', { op: 'name', qt, name })).then(absorb);
   // (The heartbeat's read every 2 minutes: the whole wallet, up to hundreds
   // of KB, came back each time, and every app redrew for it.)
   // (`since`: the updateTime of the app's data held here; while it's still
@@ -2985,6 +2987,10 @@ function passField(input, lang) {
   });
   return node('div', { class: 'q-pass-field' }, [input, eye]);
 }
+// The Pass's name as typed (Orbit-Core eco.js passName: the same cleaning, the same most).
+export const NAME_MAX = 20;
+export const cleanName = v => (typeof v === 'string' ? v : '').normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+export const nameOk = v => Boolean(cleanName(v)) && [...cleanName(v)].length <= NAME_MAX;
 const ERR = {
   SYNC_PASSCODE_NOT_FOUND: ['找不到這組通行碼。', 'No Orbit Pass has this code.'],
   ECO_CREATE_CLOSED: ['現在不開放自己建立，請向分享 Orbit 給你的人索取。', 'Making a pass is closed for now: ask the person who shared Orbit with you.'],
@@ -3007,6 +3013,7 @@ const ERR = {
   ECO_MAIL_TOO_MANY: ['今天寄給這個信箱的驗證碼太多了，請明天再試。', 'Too many codes to this address today. Try again tomorrow.'],
   ECO_MAIL_TAKEN: ['這個信箱已是另一個 Orbit Pass 的救援信箱。', 'This address is already another Orbit Pass’s recovery email.'],
   ECO_MAIL_SAME: ['這個信箱已經是你的救援信箱。', 'This is already your recovery email.'],
+  ECO_NAME_INVALID: [`名字要 1 到 ${NAME_MAX} 個字，一行。`, `A name is 1 to ${NAME_MAX} characters, one line.`],
   ECO_MAIL_BUSY: ['今天能寄的信已經寄完了，請明天再試。', 'Orbit has sent all the mail it can today. Please try again tomorrow.'],
   ECO_MAIL_OFF: ['現在無法寄信，請稍後再試。', 'Email can’t be sent right now. Please try again later.'],
   INVALID_PASSCODE: ['請輸入 10 碼通行碼（例如 ABCDE-23456）或 8 碼裝置代碼。', 'Enter your 10-character pass (like ABCDE-23456) or an 8-character device code.'],
@@ -3616,9 +3623,9 @@ export async function shareSheet(opts = {}) {
 // an older pass's id is its plain SHA-256, and the 12 shown before were
 // enough to guess the pass from a screenshot.
 const accountNumber = id => (id ? id.slice(0, 6).toUpperCase() : '');
-// The head of the Pass tab: who you are here (the avatar and frame worn),
-// the pass's number, how far along the milestones are; a tap
-// opens 外觀. Plain, as iOS's own account row: the medals live in 外觀.
+// The head of the Pass tab: who you are here (the avatar and frame worn, the
+// name you gave your Pass), the pass's number, how far along the milestones
+// are; a tap opens 外觀. Plain, as iOS's own account row: the medals live in 外觀.
 function accountCard(s, onLooks) {
   const en = s.lang === 'en';
   const w = s.wallet || {};
@@ -3629,8 +3636,8 @@ function accountCard(s, onLooks) {
   return node('button', { class: 'q-cell chevron q-pass-head', type: 'button', onclick: onLooks, 'aria-label': en ? `Orbit Pass, looks and milestones ${got} of ${all}` : `Orbit Pass，外觀與里程碑 ${got} / ${all}` }, [
     node('span', { class: `q-pc-face ${frameClass(f)}` }, [node('img', { alt: '', src: avatarSrc(a?.id || DEFAULT_AVATAR) })]),
     node('span', { class: 'q-cell-text' }, [
-      node('span', { class: 'q-ph-name' }, [node('strong', { text: BRAND.pass })]),
-      node('small', { class: 'num', text: [en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].join(' · ') })
+      node('span', { class: 'q-ph-name' }, [node('strong', { text: w.name || BRAND.pass })]),
+      node('small', { class: 'num', text: [...(w.name ? [BRAND.pass] : []), en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].join(' · ') })
     ])
   ]);
 }
@@ -3688,7 +3695,7 @@ export function passAccount(s, { extra = null, close = () => {}, looks = () => {
   const group = (label, rows, head = null) => [head || node('h3', { class: 'q-sheet-h', text: label }), node('div', { class: 'q-rows q-pass-group' }, rows.filter(Boolean))];
   const nodes = [
     // (The head's own card: the account, and what Orbit AI it has left.)
-    node('div', { class: 'q-rows q-pass-group q-pass-me' }, [accountCard(s, looks), ...aiRows(s)]),
+    node('div', { class: 'q-rows q-pass-group q-pass-me' }, [accountCard(s, looks), nameRow(s, act), ...aiRows(s)]),
     ...(extra ? [extra] : []),
     ...group(T('登入與安全', 'Sign-in & security'), [
       node('div', {}, [act('phone', 'var(--q-blue)', T('登入另一台裝置', 'Sign in on another device'), async () => showCode(await s.deviceCode()), { sub: T('取得一次性代碼', 'Get a one-time code') }), device]),
@@ -3734,7 +3741,7 @@ export function passAccount(s, { extra = null, close = () => {}, looks = () => {
 // Orbit AI's allowance, a row under the account (none while there's none to show).
 function aiRows(s) {
   const value = node('span', { class: 'q-cell-value num' });
-  const row = node('div', { class: 'q-cell' }, [node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo, #5856d6)', html: icons.ai || icons.spark }), node('span', { class: 'q-cell-text' }, [node('span', { text: 'Orbit AI' })]), value]);
+  const row = node('div', { class: 'q-cell' }, [node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.ai || icons.spark }), node('span', { class: 'q-cell-text' }, [node('span', { text: 'Orbit AI' })]), value]);
   const paint = () => {
     value.textContent = aiLeftText(s.ai, s.lang);
     row.hidden = !value.textContent;
@@ -3767,6 +3774,60 @@ export function aiLeftText(ai, lang = 'zh') {
   if (ai.left == null) return `${en ? 'No limit' : '不限次數'}${until}`;
   return en ? `${ai.left} left${when ? ` ${when}` : ''}${until}` : `${when}還有 ${ai.left} 次${until}`;
 }
+// The Pass's name (Jay 12-09: "the user names their pass, used as identity across apps and
+// searchable in admin"): given as it's made (pass-mail.mjs createPanel) or here; shown at the
+// head of every app's Pass sheet, and to Jay in the admin panel. → the row.
+function nameRow(s, act) {
+  const en = s.lang === 'en';
+  const T = (zh, e) => (en ? e : zh);
+  const had = s.wallet?.name || '';
+  return act('user', 'var(--q-indigo)', T('名字', 'Name'), async () => {
+    const name = await askName(s, had);
+    if (name == null || name === had) return;
+    try {
+      await s.rename(name);
+      toast(T(`你的 Orbit Pass 叫「${name}」了`, `Your Orbit Pass is “${name}” now`));
+    } catch (e) {
+      toast(errorText(e, s.lang));
+    }
+  }, { sub: had || T('還沒取名字：每個 App 都用這個名字認你', 'No name yet: every app knows you by it') });
+}
+// A name typed: → it cleaned, or null (left).
+export function askName(s, now = '') {
+  const en = s.lang === 'en';
+  const T = (zh, e) => (en ? e : zh);
+  return new Promise(resolve => {
+    const dialog = node('dialog', { class: 'q-ask pro', 'aria-labelledby': 'q-name-title' });
+    let done = false;
+    const finish = value => {
+      if (done) return;
+      done = true;
+      dialog.classList.add('out');
+      setTimeout(() => (dialog.close(), dialog.remove()), 140);
+      resolve(value);
+    };
+    const input = node('input', { class: 'q-field', type: 'text', name: 'nickname', autocomplete: 'nickname', maxlength: String(NAME_MAX * 2), value: now, 'aria-label': T('名字', 'Name'), placeholder: T('例如：小明', 'e.g. Sam') });
+    const error = node('p', { class: 'q-mail-error', role: 'alert' });
+    const ok = node('button', { class: 'q-btn primary', type: 'submit', text: T('儲存', 'Save') });
+    const form = node('form', { method: 'dialog', class: 'q-name-form' }, [input, error, node('div', { class: 'q-ask-actions' }, [node('button', { class: 'q-btn', type: 'button', text: T('取消', 'Cancel'), onclick: () => finish(null) }), ok])]);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!nameOk(input.value)) return void (error.textContent = errorText({ code: 'ECO_NAME_INVALID' }, s.lang));
+      finish(cleanName(input.value));
+    });
+    dialog.append(
+      node('div', { class: 'q-ask-icon q-tile', 'aria-hidden': 'true', html: icons.user, style: '--t:var(--q-indigo)' }),
+      node('h2', { id: 'q-name-title', class: 'q-ask-title', text: T('你的 Orbit Pass 叫什麼？', 'What’s your Orbit Pass called?') }),
+      node('p', { class: 'q-ask-body', text: T(`每個 App 都用這個名字認你，最多 ${NAME_MAX} 個字。`, `Every app knows you by it, up to ${NAME_MAX} characters.`) }),
+      form
+    );
+    dialog.addEventListener('cancel', event => (event.preventDefault(), finish(null)));
+    document.body.append(dialog);
+    dialog.showModal();
+    setTimeout(() => input.focus(), 50);
+  });
+}
+
 function mailSlot(s, note) {
   const box = node('div', { class: 'q-mail', id: 'q-mail', hidden: true });
   const open = mailOpen;

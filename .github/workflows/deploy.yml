@@ -145,7 +145,7 @@ jobs:
       # own), and only when one changed. ECO_TOKEN_SECRET (orbit-token.js: the Pass's tokens),
       # DATA_PUSH_SECRET (the builders' and /ops'), LAW_BUILD_KEY (law-hosts.js), ANTHROPIC_API_KEY
       # and OPENAI_API_KEY (paid AI, Jay 11-10), RESEND_API_KEY (mail.js), ECO_ADMIN_TOKEN (the
-      # owner's, tools/issue-passes.mjs).
+      # admin panel's key).
       - name: The proxy's secrets
         if: ${{ env.SAME_SECRETS != 'yes' }}
         run: |
