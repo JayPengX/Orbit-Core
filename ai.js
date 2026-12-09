@@ -367,6 +367,35 @@ export function spendOf(calls) {
 // marks of the balance typed (a top-up: type the new balance).
 // saved: { anthropic: { usd, at }, openai: {…}, google: {…} }.
 export const PROVIDERS = ['anthropic', 'openai', 'google'];
+// US$ → NT$ for the AI money, never typed (Jay 12-09: "don't let me set the exchange rate do it in
+// background"): the day's market rate from open.er-api.com (free, no key, new once a day), read at
+// most once in 20 hours and kept on the ai-money doc (`rate`, `rateAt`); the last one stays when
+// the read fails. Returns the new rate, or null when the saved one stands.
+export const RATE_URL = 'https://open.er-api.com/v6/latest/USD';
+export async function freshRate(saved, now = Date.now(), get = globalThis.fetch) {
+  if (saved?.rateAt && now - saved.rateAt < 20 * 3_600_000) return null;
+  try {
+    const res = await get(RATE_URL, { signal: AbortSignal.timeout(5000) });
+    const v = Number((await res.json())?.rates?.TWD);
+    return v >= 20 && v <= 50 ? Math.round(v * 100) / 100 : null;
+  } catch {
+    return null;
+  }
+}
+// The ai-money doc read, its rate made fresh (and saved) on the way.
+export async function aiMoneyDoc(env, deps, now = deps.now()) {
+  const doc = await deps.fsGet(env, 'orbit-config', 'ai-money').catch(() => null);
+  let saved = {};
+  try {
+    if (doc?.exists) saved = JSON.parse(doc.payload);
+  } catch {}
+  const rate = await freshRate(saved, now, deps.fetch || globalThis.fetch);
+  if (rate) {
+    saved = { ...saved, rate, rateAt: now };
+    await deps.fsWrite(env, 'orbit-config', 'ai-money', JSON.stringify(saved)).catch(() => {});
+  }
+  return saved;
+}
 export function moneyLeft(saved, calls, now = Date.now()) {
   const out = {};
   for (const prov of PROVIDERS) {

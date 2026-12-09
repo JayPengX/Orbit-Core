@@ -108,7 +108,8 @@
   .aim-row b { font-size: 15px; }
   .aim-in { display: flex; align-items: center; min-width: 0; border-radius: var(--q-r-cell); background: var(--q-fill-3); }
   .aim-in span { flex: none; padding-left: 12px; color: var(--q-muted); font-size: 15px; font-weight: 600; }
-  .aim-in input { flex: 1 1 0; width: 100%; padding-left: 6px; background: none; font-variant-numeric: tabular-nums; }
+  .aim-in input { flex: 1 1 0; width: 100%; min-width: 0; padding-left: 6px; background: none; font-variant-numeric: tabular-nums; outline: none; box-shadow: none; }
+  .aim-in:focus-within { box-shadow: 0 0 0 2px var(--q-accent, #0a84ff); }
   .ai-list { list-style: none; margin: 14px 0 0; padding: 0; }
   .ai-list li { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--q-divider); }
   .ai-list li > div { min-width: 0; }
@@ -732,14 +733,14 @@
       </div>
       </div>
       <div class="sub" data-sub="ai" hidden>
-      <div class="pane-head" id="ai-use"><div><h2>AI</h2><p class="muted">預付餘額（Claude、GPT 用美元，Gemini 用新台幣，照各家頁面），和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">上限</button><button class="small" id="aim-load">重新整理</button></div></div>
+      <div class="pane-head" id="ai-use"><div><h2>AI</h2><p class="muted">預付餘額（Claude、GPT 用美元，Gemini 用新台幣，照各家頁面；匯率自動），和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">上限</button><button class="small" id="aim-load">重新整理</button></div></div>
       <p id="aim-error" class="error"></p>
       <div class="card">
         <div class="tiles" id="aim-tiles" data-skel="tiles:3"></div>
         <details class="note" id="aim-set"><summary>加值了？輸入新的餘額</summary>
           <!-- (Each in the money its own page shows: Claude and GPT in US$, Gemini in NT$, Jay 12-09.) -->
           <div class="aim-rows" id="aim-rows"></div>
-          <div class="row" style="margin-top:10px"><span class="muted">1 US$ =</span><input id="aim-rate" type="number" min="10" max="100" step="0.1" style="width:90px" /><span class="muted">NT$</span><button id="aim-rate-save" class="small">儲存匯率</button></div>
+          <p class="muted" id="aim-rate" style="margin:10px 0 0;font-size:13px"></p>
         </details>
         <p id="aim-ok" class="ok"></p>
         <ul class="ai-list" id="aim-feat" data-skel="rows:5"></ul>
@@ -3319,7 +3320,7 @@ function drawAiMoney() {
       return t;
     })
   );
-  if (document.activeElement !== $('aim-rate')) $('aim-rate').value = String(rateNow());
+  $('aim-rate').textContent = `匯率每天自動更新：1 US$ = NT$${rateNow()}${aim.rateAt ? `（${ago(aim.rateAt)}）` : ''}`;
   const month = aim.month.features || {};
   const health = aim.health || {};
   const row = (f, v) => {
@@ -3378,13 +3379,15 @@ const AI_TWD = { google: true };
 $('aim-rows').replaceChildren(
   ...Object.entries(AI_PROV).map(([p, name]) => {
     const twd = !!AI_TWD[p];
-    const input = el('input', { type: 'number', min: '0', step: twd ? '1' : '0.01', inputmode: 'decimal', placeholder: '頁面上的餘額', 'aria-label': `${name} 的餘額（${twd ? '新台幣' : '美元'}）` });
+    const input = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: '頁面上的餘額', 'aria-label': `${name} 的餘額（${twd ? '新台幣' : '美元'}）` });
     const save = el('button', { class: 'small primary', type: 'button', text: '儲存' });
     save.onclick = () =>
       busy(save, async () => {
         $('aim-error').textContent = $('aim-ok').textContent = '';
-        const v = Number(input.value);
-        if (!input.value || !(v >= 0)) return ($('aim-error').textContent = `輸入 ${name} 頁面上現在的餘額（${twd ? 'NT$' : 'US$'}）。`);
+        // (As the page shows it, pasted or typed: "NT$1,234.56", "$12.30", "1 234"; a comma never a decimal point.)
+        const raw = input.value.replace(/[\s,，]/g, '').replace(/[^\d.]/g, '');
+        const v = Number(raw);
+        if (!raw || !Number.isFinite(v) || !(v >= 0)) return ($('aim-error').textContent = `輸入 ${name} 頁面上現在的餘額（${twd ? 'NT$' : 'US$'}）。`);
         try {
           await admin('ai-set', twd ? { provider: p, twd: v } : { provider: p, usd: v });
           input.value = '';
@@ -3398,19 +3401,6 @@ $('aim-rows').replaceChildren(
     return el('div', { class: 'aim-row' }, [el('b', { text: name }), el('label', { class: 'aim-in' }, [el('span', { text: twd ? 'NT$' : 'US$' }), input]), save]);
   })
 );
-$('aim-rate-save').onclick = () =>
-  busy($('aim-rate-save'), async () => {
-    $('aim-error').textContent = $('aim-ok').textContent = '';
-    const v = Number($('aim-rate').value);
-    if (!(v >= 10 && v <= 100)) return ($('aim-error').textContent = '匯率是 1 美元換幾元新台幣，例如 32。');
-    try {
-      await admin('ai-set', { rate: v });
-      $('aim-ok').textContent = `匯率已儲存：1 US$ = NT$${v}。`;
-      await loadAiMoney();
-    } catch (e) {
-      $('aim-error').textContent = e.message;
-    }
-  });
 
 // Orbit AI 額度 (Orbit-Core ai-allow.js, Jay 11-14): a rule is { n (blank: 不限), per, until }, or
 // `auto` (Jay 12-08: 基本's built-in, by the AI money left: today's points, alw.today);

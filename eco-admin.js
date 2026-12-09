@@ -20,7 +20,7 @@ import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_CO
 import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
 import { usage as transitUsage, CAPS as TRANSIT_CAPS, TDX_POINTS, TDX_BOOK, tdxPoints, tdxGuard, tdxUse, tdxPlan } from './transit.js';
 import { aiUse, callsSince } from './gemini-use.js';
-import { moneyLeft, spendOf, healthOf, PROVIDERS, MODELS, runFeature, spendDay, readHistory, twDay } from './ai.js';
+import { aiMoneyDoc, moneyLeft, spendOf, healthOf, PROVIDERS, MODELS, runFeature, spendDay, readHistory, twDay } from './ai.js';
 import { FEATURES } from './ai-features.js';
 import { twDate, googleToday, GOOGLE_MONTH_CALLS } from './weather.js';
 import { cleanDev, DEV } from './kit/devconfig.mjs';
@@ -956,11 +956,7 @@ export const ADMIN_TOOLS = {
   // speed and health, and its cap (DEV ai*). From gemini_call (70 days).
   async ai({ env, deps }) {
     const now = deps.now();
-    const doc = await deps.fsGet(env, CONFIG_COLLECTION, 'ai-money').catch(() => ({ exists: false }));
-    let saved = {};
-    try {
-      if (doc.exists) saved = JSON.parse(doc.payload);
-    } catch {}
+    const saved = await aiMoneyDoc(env, deps, now);
     const since = Math.min(now - 35 * 86_400_000, ...PROVIDERS.map(p => saved[p]?.at || now));
     const calls = await callsSince(env, Math.max(since, now - 70 * 86_400_000)).catch(() => []);
     const monthStart = Date.parse(`${new Date(now + 8 * 3_600_000).toISOString().slice(0, 7)}-01T00:00:00+08:00`);
@@ -969,25 +965,22 @@ export const ADMIN_TOOLS = {
     const first = Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, MODELS[f.models[0]] || f.models[0]]));
     const dev = await readDev(env, deps).catch(() => cleanDev());
     const caps = Object.fromEntries(Object.entries(DEV).filter(([, d]) => d.ai).map(([k]) => [k, dev[k]]));
-    return { at: now, rate: saved.rate || 32, money: moneyLeft(saved, calls, now), month, health: healthOf(week, first, now), features: Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, { app: f.app || null, tap: !!f.tap, models: f.models.map(m => MODELS[m] || m) }])), caps };
+    return { at: now, rate: saved.rate || 32, rateAt: saved.rateAt || null, money: moneyLeft(saved, calls, now), month, health: healthOf(week, first, now), features: Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, { app: f.app || null, tap: !!f.tap, models: f.models.map(m => MODELS[m] || m) }])), caps };
   },
   // A provider's balance as read off its own page: from now, its calls' cost is taken off it.
   // Claude and GPT in US$ (`usd`), Gemini in NT$ (`twd`: Google's page shows only NT$, Jay 12-09).
-  // Or `rate` alone: how many NT$ a US$ is, for the panel's NT$ (the calls are priced in US$).
+  // (US$ → NT$ is the day's market rate, kept by aiMoneyDoc: never typed, Jay 12-09.)
   async 'ai-set'({ env, deps, body }) {
     const prov = String(body.provider || '');
     const twd = body.twd != null;
     const amount = Number(twd ? body.twd : body.usd);
-    const rate = Number(body.rate);
-    const rateOnly = body.rate != null && !body.provider;
-    if (rateOnly ? !(rate >= 10 && rate <= 100) : !PROVIDERS.includes(prov) || !Number.isFinite(amount) || amount < 0 || amount > (twd ? 3e7 : 1e6)) return { error: 'ADMIN_BAD_AMOUNT' };
+    if (!PROVIDERS.includes(prov) || !Number.isFinite(amount) || amount < 0 || amount > (twd ? 3e7 : 1e6)) return { error: 'ADMIN_BAD_AMOUNT' };
     const doc = await deps.fsGet(env, CONFIG_COLLECTION, 'ai-money').catch(() => ({ exists: false }));
     let saved = {};
     try {
       if (doc.exists) saved = JSON.parse(doc.payload);
     } catch {}
-    if (rateOnly) saved.rate = rate;
-    else saved[prov] = twd ? { twd: amount, at: deps.now() } : { usd: amount, at: deps.now() };
+    saved[prov] = twd ? { twd: amount, at: deps.now() } : { usd: amount, at: deps.now() };
     await deps.fsWrite(env, CONFIG_COLLECTION, 'ai-money', JSON.stringify(saved));
     return saved;
   },
