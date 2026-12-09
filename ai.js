@@ -64,7 +64,8 @@ export const twDay = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISOSt
 export const AI_COST = { sonnet: 25, sol: 25, flash: 3, haiku: 1, luna: 1, lite: 1 };
 // (問法律 and 法律白話 ask Flash-Lite to plan and Sonnet to answer, law-chat.js; Class's photo and edit, Flash.)
 const ROUTE_COST = { 'law-chat': 'sonnet', 'law-ask': 'lite', gemini: 'flash', 'nl-edit': 'flash' };
-export const costOf = name => AI_COST[FEATURES[name]?.models?.[0] || ROUTE_COST[name]] || 1;
+// (A feature's own `cost` where its first model alone doesn't say it: the showcase's reads ~80k tokens.)
+export const costOf = name => FEATURES[name]?.cost ?? (AI_COST[FEATURES[name]?.models?.[0] || ROUTE_COST[name]] || 1);
 
 // The Pass behind an app's session, or null.
 // ('*': any app's; 'showcase': the showcase's
@@ -91,12 +92,12 @@ export function jsonOf(text) {
 // Claude was a 400, and every tap feature fell to its second model).
 export const effortFor = (f, m) => (typeof f.effort === 'string' ? f.effort : f.effort && typeof f.effort === 'object' ? (f.effort[m] ?? null) : null);
 
-export async function askModel(env, ctx, feature, model, parts, schema, { effort = null, gemini = null, timeoutMs = 30_000, firstMs = Math.min(timeoutMs, 20_000) } = {}) {
+export async function askModel(env, ctx, feature, model, parts, schema, { effort = null, gemini = null, timeoutMs = 30_000, firstMs = Math.min(timeoutMs, 20_000), cache = 0 } = {}) {
   let res;
   const t0 = Date.now();
   const keep = p => (ctx?.waitUntil ? ctx.waitUntil(p) : p);
   if (makerOf(model)) {
-    res = await streamOther(model, parts, schema, env, { timeoutMs, firstMs, effort });
+    res = await streamOther(model, parts, schema, env, { timeoutMs, firstMs, effort, cache });
     if (!res.ok) {
       await keep(logCall(env, { feature, model, status: res.status, ms: Date.now() - t0 }));
       throw new Error(`${model} ${res.status}`);
@@ -218,7 +219,10 @@ export async function runFeature(env, ctx, name, input, { gemini = null, answers
       // (A tap gives up on a model silent for 20 s, a person waits; a build waits its whole time:
       // a long answer's thinking passed 20 s and every such call was paid for twice, 11-11's words cards 177 times.)
       const timeoutMs = f.timeoutMs || 30_000;
-      const raw = twChars(await askModel(env, ctx, name, model, parts, schema, { effort: effortFor(f, m), gemini, timeoutMs, firstMs: f.tap ? Math.min(timeoutMs, 20_000) : timeoutMs }));
+      // (A feature's `cache`: its first parts are the same for every ask, kept by the maker an hour:
+      // ai-other.js requestOf. Not behind a chat's earlier turns, which come first and differ.)
+      const cache = f.cache && !(f.chat && history.length) ? f.cache : 0;
+      const raw = twChars(await askModel(env, ctx, name, model, parts, schema, { effort: effortFor(f, m), gemini, timeoutMs, firstMs: f.tap ? Math.min(timeoutMs, 20_000) : timeoutMs, cache }));
       const ask = f.clarify ? askOf(raw, answers, Object.fromEntries((f.pick || []).map(k => [k, input?.[`${k}s`] || []]))) : null;
       const out = await f.clean(raw, input);
       if (out != null || ask) return { out, ask, model };

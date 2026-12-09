@@ -55,10 +55,17 @@ function openaiBlock(p, i) {
 // The request each maker takes. effort: 'low' | 'medium' | 'high' (the model's own default when not said),
 // or 'none': Claude answers without thinking first (11-14: Haiku's thinking was ~2.7k tokens and
 // 13 s of a 3-point brief someone waits for); OpenAI's takes it as 'low'.
-export function requestOf(model, parts, schema, env, effort = null) {
+// cache: how many of the parts, from the first, are a prefix every ask shares (12-09, the showcase's
+// whole knowledge, ~80k tokens): Claude keeps it an hour (a read is a tenth of the price; the write,
+// twice, pays back from the third ask within the hour); OpenAI's and Gemini's cache a shared prefix
+// by themselves.
+export const CACHE_TTL = '1h';
+export function requestOf(model, parts, schema, env, effort = null, cache = 0) {
   const maker = makerOf(model);
   if (maker === 'anthropic') {
-    const body = { model, max_tokens: 16000, messages: [{ role: 'user', content: parts.map(claudeBlock).filter(Boolean) }] };
+    const blocks = parts.map((p, i) => [claudeBlock(p), i]).filter(([b]) => b);
+    const content = blocks.map(([b, i]) => (cache > 0 && i === cache - 1 ? { ...b, cache_control: { type: 'ephemeral', ttl: CACHE_TTL } } : b));
+    const body = { model, max_tokens: 16000, messages: [{ role: 'user', content }] };
     const config = {};
     if (schema) config.format = { type: 'json_schema', schema: jsonSchemaOf(schema) };
     if (effort === 'none') {
@@ -82,7 +89,10 @@ export function geminiShapeOf(model, j) {
   if (makerOf(model) === 'anthropic') {
     const text = (j?.content || []).filter(b => b.type === 'text').map(b => b.text || '').join('');
     const u = j?.usage || {};
-    return { candidates: [{ content: { parts: [{ text }] }, finishReason: j?.stop_reason === 'max_tokens' ? 'MAX_TOKENS' : j?.stop_reason === 'refusal' ? 'SAFETY' : 'STOP' }], usageMetadata: { promptTokenCount: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0), cachedContentTokenCount: u.cache_read_input_tokens || 0, candidatesTokenCount: u.output_tokens || 0 } };
+    // (A cache write is billed at twice the input price for CACHE_TTL's hour: counted twice, so the
+    // admin's spend and money left stay true.)
+    const wrote = 2 * (u.cache_creation_input_tokens || 0);
+    return { candidates: [{ content: { parts: [{ text }] }, finishReason: j?.stop_reason === 'max_tokens' ? 'MAX_TOKENS' : j?.stop_reason === 'refusal' ? 'SAFETY' : 'STOP' }], usageMetadata: { promptTokenCount: (u.input_tokens || 0) + wrote + (u.cache_read_input_tokens || 0), cachedContentTokenCount: u.cache_read_input_tokens || 0, candidatesTokenCount: u.output_tokens || 0 } };
   }
   const c = j?.choices?.[0];
   const u = j?.usage || {};
@@ -93,10 +103,10 @@ export function geminiShapeOf(model, j) {
 const viaRelay = (env, url, init) => (env.GEMINI_RELAY ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init));
 
 // One call: a Response of Gemini's shape (or the maker's own error, its status kept).
-export async function otherAnswer(model, parts, schema, env, { timeoutMs = 60_000, effort = null } = {}) {
+export async function otherAnswer(model, parts, schema, env, { timeoutMs = 60_000, effort = null, cache = 0 } = {}) {
   // (A model its maker has retired: the successor the cron found, ai-models.js.)
   model = await liveModel(env, model);
-  const req = requestOf(model, parts, schema, env, effort);
+  const req = requestOf(model, parts, schema, env, effort, cache);
   if (!req) return new Response(JSON.stringify({ error: { message: 'unknown model' } }), { status: 400 });
   const key = makerOf(model) === 'anthropic' ? env.ANTHROPIC_API_KEY : env.OPENAI_API_KEY;
   if (!key) return new Response(JSON.stringify({ error: { message: 'no key' } }), { status: 503 });
@@ -111,11 +121,11 @@ export async function otherAnswer(model, parts, schema, env, { timeoutMs = 60_00
 // written); the whole answer comes back as otherAnswer's, Gemini's shape, its
 // usage kept. firstMs: given up on when no text has come by then. A maker
 // without a stream here (OpenAI's) answers whole, as otherAnswer.
-export async function streamOther(model, parts, schema, env, { onText = null, timeoutMs = 60_000, firstMs = 0, effort = null } = {}) {
+export async function streamOther(model, parts, schema, env, { onText = null, timeoutMs = 60_000, firstMs = 0, effort = null, cache = 0 } = {}) {
   if (await providerCapped(env, makerOf(model))) return new Response(JSON.stringify({ error: { message: 'day cap' } }), { status: 429 });
-  if (makerOf(model) !== 'anthropic') return otherAnswer(model, parts, schema, env, { timeoutMs, effort });
+  if (makerOf(model) !== 'anthropic') return otherAnswer(model, parts, schema, env, { timeoutMs, effort, cache });
   model = await liveModel(env, model);
-  const req = requestOf(model, parts, schema, env, effort);
+  const req = requestOf(model, parts, schema, env, effort, cache);
   if (!env.ANTHROPIC_API_KEY) return new Response(JSON.stringify({ error: { message: 'no key' } }), { status: 503 });
   const stop = new AbortController();
   let text = '';

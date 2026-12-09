@@ -190,9 +190,23 @@ export const EXAMPLES = {
     { name: 'nonsense', input: { text: '明天幾點開會' } }
   ],
   'showcase-ask': [
+    // (12-09: the questions a visitor who never heard of Orbit asks first; it reads the showcase's
+    // whole know.json, the old cards only when that can't be read.)
     { name: 'free', input: { q: '怎麼做到不花錢？', cards: SHOW_CARDS } },
     { name: 'who codes', input: { q: 'Jay 自己寫程式嗎？', cards: SHOW_CARDS } },
-    { name: 'not there', input: { q: '這個 App 要多少錢？', cards: SHOW_CARDS } }
+    { name: 'not there', input: { q: '這個 App 要多少錢？', cards: SHOW_CARDS } },
+    { name: 'who made it', input: { q: '這是誰做的？' } },
+    { name: 'how to start', input: { q: '我要怎麼開始用？' } },
+    { name: 'mistakes', input: { q: 'Jay 犯過什麼錯？' } },
+    { name: 'bus', input: { q: '公車到站時間怎麼看？' } },
+    { name: 'safe', input: { q: '我的資料安全嗎？' } },
+    { name: 'android', input: { q: 'Does it work on Android?', lang: 'en' } },
+    { name: 'spending', input: { q: 'How do I track my spending?', lang: 'en' } },
+    { name: 'who made it en', input: { q: 'Who made this and how?', lang: 'en' } },
+    { name: 'ai', input: { q: 'AI 可以幫我做什麼？' } },
+    { name: 'nba', input: { q: '可以看 NBA 嗎' } },
+    { name: 'on screen', input: { q: '這個是怎麼做到的？', at: ['transit-fast'] } },
+    { name: 'off topic', input: { q: '幫我寫一首詩' } }
   ],
   'weather-ask': [
     { name: 'mountain', input: { question: '週六合歡山會下雪嗎', place: '合歡山' } },

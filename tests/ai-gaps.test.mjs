@@ -100,7 +100,7 @@ test('the guard at pace 2 or more: every tap answers paused, nothing asked', asy
   forgetPace();
 });
 
-test('the showcase\'s 問 Orbit is shared: the same question over the same cards is one answer for every visitor', () => {
+test('the showcase\'s 問 Orbit is shared: the same question on the same screen is one answer for every visitor', () => {
   assert.equal(FEATURES['showcase-ask'].shared, true);
 });
 
