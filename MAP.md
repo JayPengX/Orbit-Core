@@ -259,7 +259,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 | --- | --- | --- |
 | `quota-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
 | `gemini-relay` | `gemini-relay.js`, `wrangler.gemini.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
-| `orbit-site` | `site.js`, `site-closed.js`, `wrangler.site.toml` | The custom domains; Longshot's closed notice |
+| `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |
 | `orbit-<slug>`, `orbit-pass`, `orbit-home` | `deploy/cf-site.mjs` | Each repo's static site, an assets-only Worker on routes of its paths (§10) |
 
 ## 5. Data and sync
