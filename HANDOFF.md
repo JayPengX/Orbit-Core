@@ -125,7 +125,7 @@ with a new key from its provider.
 `orbit-workers-proxy` (`wrangler.toml`: every route, the Pass, the crons),
 `orbit-relay` (pinned to Taiwan; Gemini and the Taiwan-only sites),
 `orbit-guard` (reads the bill, paces), `orbit-site` (the hostnames), and one
-assets Worker per site: `orbit-<slug>` for each app, `orbit-pass` (the kit,
+assets Worker per site: `orbit-<slug>` for each app, `orbit-core` (the kit,
 the home page, `/app/`), `orbit-admin` (the admin panel, `admin.jaypengx.com`), `orbit-home` (Showcase and the homepage). All on the
 Free plan. Every one is rebuilt by its repo's deploy; nothing in them is
 hand-made except the hand-typed secrets above. Details: `MAP.md` §1, §4.2, §10.

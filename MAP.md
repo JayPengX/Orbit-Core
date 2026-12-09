@@ -13,7 +13,7 @@ its own `MAP.md`; rules are in `docs/RULEBOOK.md`.
 ```
 phone: a home-screen app at orbit.jaypengx.com/<slug>/
  ├─ the app's own files      ← Worker orbit-<slug> (static assets, published by the app's repo)
- ├─ the kit (#kit/…)         ← Worker orbit-pass at /Orbit-Core/kit/ (this repo's pages.yml)
+ ├─ the kit (#kit/…)         ← Worker orbit-core at /Orbit-Core/kit/ (this repo's pages.yml)
  │    on the device: memory → Cache Storage → localStorage (versioned keys) → the service worker's caches
  └─ /api/… on the same origin (a route to the proxy; api.jaypengx.com answers too)
         ▼
@@ -260,7 +260,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 | `orbit-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
 | `orbit-relay` | `relay.js`, `wrangler.relay.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
 | `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |
-| `orbit-<slug>`, `orbit-pass`, `orbit-home` | `deploy/cf-site.mjs` | Each repo's static site, an assets-only Worker on routes of its paths (§10) |
+| `orbit-<slug>`, `orbit-core`, `orbit-home` | `deploy/cf-site.mjs` | Each repo's static site, an assets-only Worker on routes of its paths (§10) |
 
 ## 5. Data and sync
 
@@ -443,7 +443,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 - **The domain:** `kit/domain.mjs` `DOMAIN` (jaypengx.com), the one place
   it is set. Each repo publishes its built site with `deploy/cf-site.mjs`
   (§4.2; `SITE_HEADERS`: no other site's frame): `orbit.<DOMAIN>/<slug>/` every app (`slug`,
-  `SHORT` in `kit/brand.mjs`; one origin, one sign-in), `orbit-pass`
+  `SHORT` in `kit/brand.mjs`; one origin, one sign-in), `orbit-core`
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
