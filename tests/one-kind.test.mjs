@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { handleEcoRequest, dropLevels, WALLET_COLLECTION } from '../eco.js';
+import { handleEcoRequest, WALLET_COLLECTION } from '../eco.js';
 import { aiMay } from '../ai-allow.js';
 import { signToken, readToken } from '../orbit-token.js';
 import { fakeD1 } from './fake-d1.mjs';
@@ -157,22 +157,6 @@ test('making passes stops at the day the panel set, everyone together', async ()
   const third = await newPass(t.call, t.deps, 'stock');
   assert.equal(third.status, 429);
   assert.equal(third.data.error.code, 'ECO_CREATE_FULL');
-});
-
-test('the old tiers taken off every account once, nothing else of it touched; again, it changes nothing', async () => {
-  const db = fakeD1(SCHEMA);
-  const put = (id, w) => db.prepare('INSERT INTO docs (coll, id, payload, updated) VALUES (?1, ?2, ?3, ?4)').bind(WALLET_COLLECTION, id, JSON.stringify({ v: 1, entries: [], ...w }), 'old').run();
-  await put('a', {});
-  await put('b', { sec: { gen: 2, priority: true, level: 'full' } });
-  await put('f', { sec: { level: 'free', ai: { n: 3, per: 'day' } } });
-  const env = { STORE: db };
-  assert.deepEqual(await dropLevels(env, { dry: true }), { left: 2, dry: true });
-  assert.equal((await dropLevels(env)).dropped, 2);
-  const read = async id => JSON.parse((await db.prepare('SELECT payload FROM docs WHERE id = ?1').bind(id).first()).payload);
-  assert.deepEqual((await read('b')).sec, { gen: 2, priority: true });
-  assert.deepEqual((await read('f')).sec, { ai: { n: 3, per: 'day' } });
-  assert.deepEqual(await read('a'), { v: 1, entries: [] });
-  assert.equal((await dropLevels(env)).dropped, 0);
 });
 
 // The routes themselves, as a phone calls them: a pass with no AI is refused before anything is asked.

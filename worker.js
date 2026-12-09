@@ -47,7 +47,7 @@ import { handleLawAudio, AUDIO_GRACE_MS } from './law-audio.js';
 import { handleLawLive } from './law-live.js';
 import en from './locales/en.js';
 import zhTW from './locales/zh-TW.js';
-import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, dropLevels, sealSweep, rekeyAccount, restorePlain } from './eco.js';
+import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, sealSweep, rekeyAccount, restorePlain } from './eco.js';
 import { aiSpend, aiMay, aiBack, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
@@ -1656,8 +1656,6 @@ async function route(request, env, ctx, headers, origin) {
     // Notices sent over 5 minutes late or dropped unsent in the last day (push.js noticeLog): the free plans' watch.
     if (check === 'notices') return json({ late: await pushLate(env) }, 200, headers);
     if (check === 'watch-report') return json(await keepWatchReport(env, await request.json().catch(() => ({})), ECO_DEPS.now()), 200, headers);
-    // The old levels taken off every account, once (eco.js dropLevels; ?dry=1 counts).
-    if (check === 'levels') return json(await dropLevels(env, { dry: new URL(request.url).searchParams.get('dry') === '1' }), 200, headers);
     // What the alert mails would say now, and whether an address is set (never the address): mail-alerts.js.
     if (check === 'mail-check') {
       const set = await mailSettings(env, ECO_DEPS);
