@@ -543,7 +543,11 @@ test('the admin panel: an overview, an account in full, money by hand, sign-out,
   assert.equal(ov.data.used, 1);
   assert.equal(ov.data.active.day, 1);
   assert.equal(ov.data.days.length, 14);
-  assert.equal(ov.data.money.total, acct.pool);
+  // By Pass, not money (Jay 12-09): levels and ways back in; no balance anywhere in the overview or the list.
+  assert.deepEqual(ov.data.pass, { full: 1, passkey: 0, mail: 1 }, 'the handed-out pass is 完整; the one made with an email has it');
+  assert.equal(ov.data.recent.length, 1);
+  assert.ok(!/balance|money|flows/.test(JSON.stringify(ov.data)), 'the overview carries no money');
+  assert.ok(wallets.every(w => !('balance' in w)), 'the account list carries no money');
   // One account.
   const one = await admin('wallet', { wallet: ref });
   assert.equal(one.status, 200);

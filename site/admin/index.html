@@ -316,6 +316,28 @@
   .q-hero-card.ok { --q-accent: #16a34a; }
   .q-hero-card.warn { --q-accent: #d97706; }
   .q-hero-card.bad { --q-accent: #dc2626; }
+  .q-hero-card.wait { --q-accent: #475569; }
+  /* A Pass's level at a row's end: 完整 in the accent, 基本 quiet. */
+  .lvl { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--q-fill-3); color: var(--q-muted); font-size: 13px; font-weight: 600; }
+  .lvl.full { background: color-mix(in srgb, #7c3aed 16%, transparent); color: #7c3aed; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .lvl.full { color: #c4b5fd; } }
+  :root[data-theme='dark'] .lvl.full { color: #c4b5fd; }
+  .kpi.skel, .app-card.skel { pointer-events: none; }
+  .kpi.skel small, .kpi.skel strong, .kpi.skel em { display: block; padding: 3px 0; }
+  /* A long view's parts: a bar of tabs, a dot on one that has a problem. */
+  .subtabs { display: flex; gap: 2px; margin: 14px 0 2px; overflow-x: auto; scrollbar-width: none; }
+  .subtabs::-webkit-scrollbar { display: none; }
+  .subtabs button { position: relative; flex: 1 0 auto; }
+  .subtabs .dot { display: none; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; }
+  .subtabs [data-tone='warn'] .dot { display: block; background: #d97706; }
+  .subtabs [data-tone='bad'] .dot { display: block; background: var(--q-bad); }
+  .sub > .pane-head:first-child { margin-top: 14px; }
+  .sec-head.sub { margin-top: 16px; }
+  button.app-card { text-align: left; font-weight: 400; color: var(--q-text); }
+  .app-card .more-ic svg { width: 12px; height: 12px; vertical-align: -1px; opacity: .5; }
+  .checks li.skel-li { align-items: center; min-height: 44px; }
+  p .q-skel-line, span > .q-skel-line { display: inline-block; vertical-align: middle; }
+  .sec-head.sub h3 { margin: 0; font-size: 17px; }
   .hero-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .hero-chips button { padding: 6px 12px; font-size: 13px; background: rgba(255, 255, 255, 0.2); color: #fff; }
   .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
@@ -500,24 +522,18 @@
     <!-- 總覽 -->
     <section data-pane="overview">
       <p id="ov-error" class="error"></p>
-      <div id="ov" class="ov" hidden>
+      <!-- (Every part has its place from the first frame: the figures fill in, nothing moves.) -->
+      <div id="ov" class="ov">
         <div id="ov-hero"></div>
         <div class="kpis" id="ov-kpis"></div>
         <div class="sec-head"><h2>系統</h2><button class="more" data-go="health">全部</button></div>
         <div class="health-grid" id="ov-health"></div>
-        <div class="sec-head"><h2>各 App</h2></div>
+        <div class="sec-head"><h2>各 App</h2><span class="legend"><span>人數 · 這週用過</span></span></div>
         <div class="app-grid" id="ov-apps"></div>
         <div class="sec-head"><h2>最近 14 天</h2><span class="legend"><span><i style="background:var(--q-accent)"></i>新帳戶</span><span><i style="background:var(--q-good)"></i>最後使用</span></span></div>
-        <div class="card"><svg id="ov-chart" class="chart" viewBox="0 0 700 200" role="img" aria-label="最近 14 天的新帳戶和最後使用"></svg></div>
-        <div class="sec-head"><h2>證券的錢・這週</h2><button class="more" data-go="money">明細</button></div>
-        <div class="card">
-          <div class="econ-top" id="ov-econ-top"></div>
-          <div class="spark-wrap"><svg id="ov-flow" class="chart" viewBox="0 0 700 120" role="img" aria-label="每天流入和流出"></svg></div>
-          <ul class="econ" id="ov-econ"></ul>
-        </div>
-        <div class="credit" id="ov-credit"></div>
+        <div class="card"><svg id="ov-chart" class="chart" viewBox="0 0 700 170" role="img" aria-label="最近 14 天的新帳戶和最後使用"></svg></div>
         <div class="twocol">
-          <div id="ov-attn-wrap"><div class="sec-head"><h2>透支中</h2><span class="count" id="ov-attn-n"></span></div><div id="ov-attn"></div></div>
+          <div><div class="sec-head"><h2>剛用過</h2><button class="more" data-go="accounts">全部</button></div><div id="ov-recent"></div></div>
           <div><div class="sec-head"><h2>最新帳戶</h2><button class="more" data-go="accounts">全部</button></div><div id="ov-new"></div></div>
         </div>
       </div>
@@ -525,25 +541,17 @@
 
     <!-- 帳戶 -->
     <section data-pane="accounts" hidden>
-      <div class="card" id="door" style="margin-top:16px">
-        <div class="row spread"><strong>現在在用</strong><button id="door-load" class="small">重新整理</button></div>
-        <p id="door-error" class="error"></p>
-        <div class="tiles" id="door-tiles"></div>
-        <div class="row door-set"><label for="door-max">同時最多</label><input id="door-max" type="number" min="0" step="10" inputmode="numeric" placeholder="不限" /><span class="muted">人</span><button id="door-save" class="small primary">套用</button></div>
-        <div id="door-pri"></div>
-        <details class="note"><summary>說明</summary><p class="muted" style="margin:8px 0 0">在用＝15 分鐘內開過 App。到 80% 時，即時資料放慢一倍；額滿時再慢一點，新來的人排隊（App 顯示第幾位，每 20 秒再試），已經在用的人不受影響。帳單保護到「先顧基本」時也不再放新的人進來。優先通行的 Pass 不受限制、不占位置，到帳戶裡設定。0＝不限。</p></details>
-      </div>
       <div class="acct-tools">
         <label class="field-search"><span id="search-ic" aria-hidden="true"></span><input id="search" type="search" placeholder="代號、App 或 Pass" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label>
         <div class="seg" id="sort" role="group" aria-label="排序">
-          <button data-sort="lastUsed" aria-pressed="true">最近</button><button data-sort="balance" aria-pressed="false">餘額</button><button data-sort="created" aria-pressed="false">最新</button>
+          <button data-sort="lastUsed" aria-pressed="true">最近</button><button data-sort="created" aria-pressed="false">最新</button><button data-sort="apps" aria-pressed="false">App 數</button>
         </div>
       </div>
       <p id="find-error" class="error"></p>
-      <div class="chips" id="filters"></div>
-      <div class="stats-strip" id="wallets-sum"></div>
+      <div class="chips" id="filters" data-skel="box:34"></div>
+      <div class="stats-strip" id="wallets-sum" data-skel="tiles:4"></div>
       <p id="wallets-error" class="error"></p>
-      <div id="wallets" class="acct-list"></div>
+      <div id="wallets" class="acct-list" data-skel="rows:8"></div>
       <div class="row foot-row"><button id="csv" class="small">下載 CSV</button></div>
     </section>
 
@@ -551,42 +559,54 @@
     <section data-pane="use" hidden>
       <div class="pane-head"><div><h2>使用情形</h2><p class="muted">裝置數是匿名的「今天第一次打開」加總，同一個人在 Orbit 和單獨的 App 會各算一次。關掉統計的人不算。</p></div></div>
       <p id="use-error" class="error"></p>
-      <div class="kpis" id="use-kpis"></div>
+      <div class="kpis" id="use-kpis" data-skel="kpis:4"></div>
       <div class="sec-head"><h2>最近 30 天</h2><span class="legend"><span><i style="background:var(--q-accent)"></i>裝置</span><span><i style="background:var(--q-good)"></i>新裝置</span></span></div>
       <div class="card"><svg id="use-chart" class="chart" viewBox="0 0 700 180" role="img" aria-label="最近 30 天每天的裝置和新裝置"></svg></div>
       <div class="sec-head"><h2>各 App・7 天</h2></div>
-      <div id="use-apps" class="q-rowcard"></div>
+      <div id="use-apps" class="q-rowcard" data-skel="rows:6"></div>
       <div class="sec-head"><h2>用什麼打開・30 天</h2></div>
-      <div id="use-dims" class="use-dims"></div>
+      <div id="use-dims" class="use-dims" data-skel="box:220"></div>
       <div class="sec-head"><h2>回來的比例</h2></div>
-      <div class="card"><p class="muted" style="margin:0 0 8px">每一列是第一次打開 Orbit 的那一週，往右每一格是之後的一週（+1、+2…），還有多少裝置回來。</p><div id="use-ret" class="use-ret"></div></div>
+      <div class="card"><p class="muted" style="margin:0 0 8px">每一列是第一次打開 Orbit 的那一週，往右每一格是之後的一週（+1、+2…），還有多少裝置回來。</p><div id="use-ret" class="use-ret" data-skel="box:160"></div></div>
       <div class="sec-head"><h2>登入的步驟・30 天</h2></div>
-      <div id="use-steps" class="card"></div>
+      <div id="use-steps" class="card" data-skel="box:140"></div>
       <div class="sec-head"><h2>錯誤・7 天</h2></div>
-      <div id="use-errs" class="card"></div>
+      <div id="use-errs" class="card" data-skel="box:100"></div>
     </section>
 
     <!-- 健康 -->
     <section data-pane="health" hidden>
       <div class="attn" id="health-attn" hidden></div>
-      <div class="pane-head"><div><h2>外部來源</h2><p class="muted" id="src-sum">讀取中…</p></div><button id="health-load" class="small">現在問一次</button></div>
+      <div class="seg subtabs" role="tablist" aria-label="健康">
+        <button type="button" data-sub="src" aria-pressed="true">來源<i class="dot"></i></button><button type="button" data-sub="jobs" aria-pressed="false">排程<i class="dot"></i></button><button type="button" data-sub="errs" aria-pressed="false">錯誤<i class="dot"></i></button><button type="button" data-sub="runs" aria-pressed="false">部署<i class="dot"></i></button><button type="button" data-sub="data" aria-pressed="false">資料<i class="dot"></i></button>
+      </div>
+      <div class="sub" data-sub="src">
+      <div class="pane-head"><div><h2>外部來源</h2><p class="muted" id="src-sum"><span class="q-skel q-skel-line" style="width:45%"></span></p></div><button id="health-load" class="small">現在問一次</button></div>
       <p id="health-error" class="error"></p>
       <ul id="health" class="checks" hidden></ul>
       <div id="sources" class="src-groups"></div>
+      </div>
+      <div class="sub" data-sub="jobs" hidden>
       <div class="pane-head"><div><h2>排程工作</h2><p class="muted">黃色是比平常晚，紅色是失敗。</p></div></div>
       <ul class="checks" id="beats"></ul>
-      <div class="pane-head"><div><h2>錯誤</h2><p class="muted">Cloudflare 數的是 24 小時，代理的路徑是今天和昨天。</p></div></div>
-      <p id="err-error" class="error"></p>
-      <ul class="checks" id="errs"></ul>
-      <div class="pane-head"><div><h2>App 錯誤</h2><p class="muted" id="aerr-sum">讀取中…</p></div><div class="chips" id="aerr-show"><button type="button" data-show="open" aria-pressed="true">待處理</button><button type="button" data-show="done" aria-pressed="false">處理好了</button></div></div>
-      <p id="aerr-error" class="error"></p>
-      <ul class="checks aerr" id="aerr"></ul>
-      <div class="pane-head"><div><h2>部署</h2><p class="muted">失敗的可以重跑，其他的可以再跑一次（在 main 上）。</p></div></div>
-      <p id="run-out" class="muted"></p>
-      <ul class="runs" id="deploys"></ul>
       <div class="pane-head"><div><h2>檢查與建置</h2><p class="muted">不管節流，現在跑一次。</p></div></div>
       <div class="checks" id="sys-actions"></div>
       <p class="muted" id="sys-out" style="overflow-wrap:anywhere"></p>
+      </div>
+      <div class="sub" data-sub="errs" hidden>
+      <div class="pane-head"><div><h2>錯誤</h2><p class="muted">Cloudflare 數的是 24 小時，代理的路徑是今天和昨天。</p></div></div>
+      <p id="err-error" class="error"></p>
+      <ul class="checks" id="errs" data-skel="rows:4"></ul>
+      <div class="pane-head"><div><h2>App 錯誤</h2><p class="muted" id="aerr-sum"><span class="q-skel q-skel-line" style="width:45%"></span></p></div><div class="chips" id="aerr-show"><button type="button" data-show="open" aria-pressed="true">待處理</button><button type="button" data-show="done" aria-pressed="false">處理好了</button></div></div>
+      <p id="aerr-error" class="error"></p>
+      <ul class="checks aerr" id="aerr" data-skel="rows:3"></ul>
+      </div>
+      <div class="sub" data-sub="runs" hidden>
+      <div class="pane-head"><div><h2>部署</h2><p class="muted">失敗的可以重跑，其他的可以再跑一次（在 main 上）。</p></div></div>
+      <p id="run-out" class="muted"></p>
+      <ul class="runs" id="deploys" data-skel="rows:6"></ul>
+      </div>
+      <div class="sub" data-sub="data" hidden>
       <div class="twocol" style="margin-top:12px">
         <div class="card"><div class="row spread"><strong>R2 資料</strong><span class="muted" id="r2-sum"></span></div><ul class="checks" id="r2" style="margin-top:8px"></ul></div>
         <div class="card"><div class="row spread"><strong>D1 資料庫</strong><span class="muted" id="d1-sum"></span></div><ul class="checks" id="d1" style="margin-top:8px"></ul></div>
@@ -595,22 +615,37 @@
       <ul class="checks" id="secrets"></ul>
       <div class="pane-head"><div><h2>連結</h2></div></div>
       <div class="links" id="links"></div>
+      </div>
     </section>
 
     <!-- 用量 -->
     <section data-pane="usage" hidden>
+      <div class="seg subtabs" role="tablist" aria-label="額度">
+        <button type="button" data-sub="cap" aria-pressed="true">容量<i class="dot"></i></button><button type="button" data-sub="cf" aria-pressed="false">Cloudflare<i class="dot"></i></button><button type="button" data-sub="ai" aria-pressed="false">AI<i class="dot"></i></button><button type="button" data-sub="tdx" aria-pressed="false">TDX<i class="dot"></i></button>
+      </div>
+      <div class="sub" data-sub="cap">
       <div class="pane-head"><div><h2>撐得住多少人</h2><p class="muted">每一項額度照現在的用法能撐的人數，最少的那項就是上限。</p></div></div>
       <div class="card" id="cap">
         <div class="row spread"><strong>容量</strong><button id="cap-load" class="small">重新估算</button></div>
         <p id="cap-error" class="error"></p>
-        <div class="tiles" id="cap-tiles"></div>
-        <ul class="flow stack" id="cap-plans" style="margin-top:8px"></ul>
+        <div class="tiles" id="cap-tiles" data-skel="tiles:4"></div>
+        <ul class="flow stack" id="cap-plans" style="margin-top:8px" data-skel="rows:6"></ul>
         <details class="note" id="cap-idle-wrap" hidden><summary id="cap-idle-sum"></summary><ul class="flow stack" id="cap-idle" style="margin-top:8px"></ul></details>
         <details class="note"><summary>說明</summary><p class="muted" id="cap-note" style="margin:8px 0 0"></p><p class="muted" id="cap-bill" style="margin:8px 0 0"></p></details>
       </div>
+      <div class="card" id="door" style="margin-top:12px">
+        <div class="row spread"><strong>現在在用</strong><button id="door-load" class="small">重新整理</button></div>
+        <p id="door-error" class="error"></p>
+        <div class="tiles" id="door-tiles" data-skel="tiles:3"></div>
+        <div class="row door-set"><label for="door-max">同時最多</label><input id="door-max" type="number" min="0" step="10" inputmode="numeric" placeholder="不限" /><span class="muted">人</span><button id="door-save" class="small primary">套用</button></div>
+        <div id="door-pri"></div>
+        <details class="note"><summary>說明</summary><p class="muted" style="margin:8px 0 0">在用＝15 分鐘內開過 App。到 80% 時，即時資料放慢一倍；額滿時再慢一點，新來的人排隊（App 顯示第幾位，每 20 秒再試），已經在用的人不受影響。帳單保護到「先顧基本」時也不再放新的人進來。優先通行的 Pass 不受限制、不占位置，到帳戶裡設定。0＝不限。</p></details>
+      </div>
+      </div>
+      <div class="sub" data-sub="cf" hidden>
       <div class="pane-head" id="bill-guard"><div><h2>Cloudflare</h2><p class="muted">免費方案：每天的免費額度，台灣早上 8 點重算。真的用到 60%、75%、85% 而且照這速度會超過，才慢慢放慢；永遠不收費。</p></div></div>
       <p id="sys-error" class="error"></p>
-      <div class="tiles" id="sys-tiles"></div>
+      <div class="tiles" id="sys-tiles" data-skel="tiles:6"></div>
       <p class="muted" id="sys-pace" style="margin:10px 0 0"></p>
       <div class="card" style="margin-top:12px">
         <strong>帳單警示</strong>
@@ -618,32 +653,37 @@
         <div class="row"><input id="alert-pass" placeholder="Orbit Pass" autocomplete="off" spellcheck="false" style="flex:1 1 0;min-width:0" /><button id="alert-save" class="small" style="flex:none">設定</button><button id="alert-test" class="small" style="flex:none">測試</button></div>
         <p id="alert-ok" class="ok"></p>
       </div>
+      </div>
+      <div class="sub" data-sub="ai" hidden>
       <div class="pane-head" id="ai-use"><div><h2>AI</h2><p class="muted">預付餘額，和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">上限</button><button class="small" id="aim-load">重新整理</button></div></div>
       <p id="aim-error" class="error"></p>
       <div class="card">
-        <div class="tiles" id="aim-tiles"></div>
+        <div class="tiles" id="aim-tiles" data-skel="tiles:3"></div>
         <details class="note" id="aim-set"><summary>加值了？輸入新的餘額</summary>
           <div class="row" style="margin-top:10px"><select id="aim-prov" style="flex:none"><option value="anthropic">Claude</option><option value="openai">GPT</option><option value="google">Gemini</option></select><input id="aim-usd" type="number" min="0" step="0.01" placeholder="該家頁面上的餘額（US$）" class="grow" /><button id="aim-save" class="primary">儲存</button></div>
           <div class="row" style="margin-top:10px"><span class="muted">1 US$ =</span><input id="aim-rate" type="number" min="10" max="100" step="0.1" style="width:90px" /><span class="muted">NT$</span><button id="aim-rate-save" class="small">儲存匯率</button></div>
         </details>
         <p id="aim-ok" class="ok"></p>
-        <ul class="ai-list" id="aim-feat"></ul>
+        <ul class="ai-list" id="aim-feat" data-skel="rows:5"></ul>
         <p class="muted" style="margin:8px 0 0">每個 App：今天用了幾次 / 每天上限（全部人一起，上限在設定）。秒數：一半在這之內答完 / 九成在這之內。主要的模型沒答時，由另一家同一級的備用接手（Sonnet ↔ GPT Sol、Haiku ↔ Luna、Flash → Haiku），這時是黃字；紅字是連備用都沒答到。</p>
       </div>
       <div class="pane-head" id="ai-allow"><div><h2>Orbit AI 額度</h2><p class="muted">每個帳戶能讓 AI 做幾次。已經做好、大家共用的答案不算次數。基本帳戶要有驗證過的信箱才有。</p></div><button class="small" id="alw-load" style="flex:none">重新整理</button></div>
       <p id="alw-error" class="error"></p>
-      <div class="card" id="alw-levels"></div>
-      <div class="card" id="alw-all" style="margin-top:12px"></div>
+      <div class="card" id="alw-levels" data-skel="box:220"></div>
+      <div class="card" id="alw-all" style="margin-top:12px" data-skel="box:160"></div>
+      </div>
+      <div class="sub" data-sub="tdx" hidden>
       <div class="pane-head"><div><h2>TDX</h2></div></div>
       <p id="use-error" class="error"></p>
       <div class="card">
         <div><strong id="tdx-head">點數</strong><p class="muted" style="margin:2px 0 0">呼叫：基本 1,500 次 1 點 · 進階 200 次 1 點；資料量另計：基本 150 MB 1 點 · 進階 20 MB 1 點</p></div>
-        <div class="tiles" id="tdx-tiles" style="margin-top:10px"></div>
+        <div class="tiles" id="tdx-tiles" style="margin-top:10px" data-skel="tiles:4"></div>
         <svg id="tdx-chart" class="chart" viewBox="0 0 360 150" role="img" aria-label="每天的 TDX 點數" style="margin-top:12px"></svg>
         <details class="note"><summary>每天的明細</summary>
           <div class="tablewrap"><table id="tdx-days"><thead><tr><th>日期</th><th class="right">呼叫</th><th class="right">資料量 (KB)</th><th class="right">點數</th></tr></thead><tbody></tbody></table></div>
           <p class="muted" id="tdx-note" style="margin:10px 0 0"></p>
         </details>
+      </div>
       </div>
     </section>
 
@@ -655,8 +695,8 @@
         <strong>比賽進行中，比 ESPN 晚多久</strong>
         <div class="lag" id="dev-lag"></div>
       </div>
-      <div id="dev-sets"></div>
-      <div class="savebar"><span id="dev-state" class="muted">載入中…</span><div class="row"><button id="dev-defaults" class="small">恢復預設</button><button id="dev-save" class="primary" disabled>儲存</button></div></div>
+      <div id="dev-sets" data-skel="cards:8"></div>
+      <div class="savebar"><span id="dev-state" class="muted"><span class="q-skel q-skel-line" style="width:90px"></span></span><div class="row"><button id="dev-defaults" class="small">恢復預設</button><button id="dev-save" class="primary" disabled>儲存</button></div></div>
       <p id="dev-ok" class="ok"></p>
     </section>
 
@@ -670,7 +710,7 @@
         <p id="mail-ok" class="ok"></p>
         <div class="mail-sw" style="margin-top:10px"><div><strong>寄警示信</strong><p class="muted" id="mail-on-note">代理停了、免費額度暴衝、排程一直失敗、外部來源壞了、錯誤變多、AI 上限用完或餘額快沒了。同一件事一天最多一封。</p></div><button class="q-switch" type="button" role="switch" aria-checked="true" aria-label="寄警示信" id="mail-on"></button></div>
         <div class="mail-sw"><div><strong>半夜不寄</strong><p class="muted">00:00 到 07:00 的先存著，早上 7 點一起寄；代理停了照樣馬上寄。</p></div><button class="q-switch" type="button" role="switch" aria-checked="true" aria-label="半夜不寄" id="mail-quiet"></button></div>
-        <div class="mail-sw"><div style="flex:1 1 0"><strong>現在的狀況</strong><p class="muted" id="mail-state">載入中…</p><ul class="mail-open" id="mail-open"></ul></div><button id="mail-check" class="small" style="flex:none">現在檢查</button></div>
+        <div class="mail-sw"><div style="flex:1 1 0"><strong>現在的狀況</strong><p class="muted" id="mail-state"><span class="q-skel q-skel-line" style="width:60%"></span></p><ul class="mail-open" id="mail-open"></ul></div><button id="mail-check" class="small" style="flex:none">現在檢查</button></div>
         <details class="note"><summary id="mail-log-sum">最近寄出</summary><div class="tablewrap"><table id="mail-log"><thead><tr><th>時間</th><th>主旨</th><th class="wide">寄給</th><th class="right">經由</th></tr></thead><tbody></tbody></table></div><p class="muted" id="mail-room" style="margin:8px 0 0"></p></details>
       </div>
       <div class="card tool" id="tool-invite">
@@ -697,7 +737,7 @@
       <div class="card tool" id="tool-notify">
         <div class="tool-head"><i data-ic="bell" style="--t:#ea580c"></i><div><h3>廣播通知</h3><p class="muted">送給某個 App（或全部）訂閱通知的每個人，一次最多 500 台。</p></div></div>
         <p id="push-error" class="error"></p>
-        <div class="tiles" id="push-tiles"></div>
+        <div class="tiles" id="push-tiles" data-skel="tiles:3"></div>
         <div class="row" style="margin-top:12px"><select id="bc-app"></select><input id="bc-title" class="grow" maxlength="60" placeholder="標題" /></div>
         <div class="row" style="margin-top:10px"><input id="bc-body" class="grow" maxlength="200" placeholder="內容" /><button id="bc-send" class="primary">送出</button></div>
         <p id="bc-error" class="error"></p>
@@ -951,10 +991,10 @@ $('forget').onclick = () => {
 // ---- Views (the address keeps the one open: #health opens on it) ----
 const VIEWS = {
   overview: () => loadOverview(),
-  accounts: () => Promise.all([loadWallets(), loadDoor()]),
+  accounts: () => loadWallets(),
   use: () => loadUse(),
   health: () => Promise.all([loadSystem(), loadSources(), loadErrors(), loadAppErrors()]),
-  usage: () => Promise.all([loadCapacity(), loadSystem(), loadUsage(), loadAiMoney(), loadAllow()]),
+  usage: () => Promise.all([loadCapacity(), loadDoor(), loadSystem(), loadUsage(), loadAiMoney(), loadAllow()]),
   dev: () => loadDev(),
   tools: () => Promise.all([loadMail(), loadPushes(), loadBackups()])
 };
@@ -968,7 +1008,11 @@ function show(next, { reload = false } = {}) {
   if (reload) loaded.delete(view);
   if (loaded.has(view)) return Promise.resolve();
   loaded.add(view);
-  return Promise.resolve(VIEWS[view]()).catch(() => {});
+  const pane = document.querySelector(`[data-pane="${view}"]`);
+  fillSkel(pane);
+  return Promise.resolve(VIEWS[view]())
+    .catch(() => {})
+    .finally(() => clearSkel(pane));
 }
 $('tabs').onclick = e => {
   const b = e.target.closest('button[data-view]');
@@ -992,10 +1036,65 @@ document.addEventListener('click', e => {
     // (A part drawn once the view has loaded is scrolled to then.)
     const shown = show(g.dataset.go);
     if (!g.dataset.to) return scrollTo({ top: 0 });
-    const go = () => $(g.dataset.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const go = () => {
+      const t = $(g.dataset.to);
+      const sub = t?.closest('.sub');
+      if (sub) showSub(sub.closest('[data-pane]'), sub.dataset.sub);
+      t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     $(g.dataset.to) ? setTimeout(go, 50) : shown.then(() => setTimeout(go, 50));
   }
 });
+
+// ---- A view's shape before its answers: each empty part marked data-skel shimmers at about its
+// size (rows:n, kpis:n, tiles:n, box:px); what's left once the view has loaded is taken away.
+function fillSkel(pane) {
+  for (const n of pane.querySelectorAll('[data-skel]')) {
+    if (n.childElementCount) continue;
+    const [kind, v] = n.dataset.skel.split(':');
+    const k = Number(v) || 1;
+    n.innerHTML =
+      kind === 'kpis' ? skelKpi().repeat(k).replaceAll('class="kpi skel"', 'class="kpi skel skel-fill"')
+      : kind === 'tiles' ? `<div class="tile skel-fill"><small><span class="q-skel q-skel-line" style="width:50%"></span></small><strong><span class="q-skel q-skel-line" style="width:65%;height:20px"></span></strong></div>`.repeat(k)
+      : kind === 'rows' ? (n.tagName === 'UL' ? skelLi(k).map(li => (li.classList.add('skel-fill'), li.outerHTML)).join('') : skelRows(k).replace('class="q-rowcard"', 'class="q-rowcard skel-fill"'))
+      : kind === 'cards' ? `<div class="q-skel skel-fill" style="height:360px;border-radius:18px;margin-top:12px"></div>`.repeat(k)
+      : `<div class="q-skel skel-fill" style="height:${k}px;border-radius:18px"></div>`;
+  }
+}
+const clearSkel = pane => pane.querySelectorAll('.skel-fill').forEach(n => n.remove());
+
+// ---- Parts of a long view (健康, 額度): one at a time, the one last opened kept for the visit ----
+function showSub(pane, key) {
+  if (!pane?.querySelector(`.sub[data-sub="${key}"]`)) return;
+  for (const b of pane.querySelectorAll('.subtabs [data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === key));
+  for (const d of pane.querySelectorAll('.sub[data-sub]')) d.hidden = d.dataset.sub !== key;
+  try {
+    sessionStorage.setItem(`orbit.admin.sub:${pane.dataset.pane}`, key);
+  } catch {}
+}
+for (const t of document.querySelectorAll('.subtabs')) {
+  const pane = t.closest('[data-pane]');
+  t.onclick = e => {
+    const b = e.target.closest('[data-sub]');
+    if (b) showSub(pane, b.dataset.sub);
+  };
+  try {
+    showSub(pane, sessionStorage.getItem(`orbit.admin.sub:${pane.dataset.pane}`));
+  } catch {}
+}
+// Each health cell's part, so its tab carries the cell's colour.
+const CELL_SUB = { sources: ['health', 'src'], jobs: ['health', 'jobs'], errors: ['health', 'errs'], deploys: ['health', 'runs'], secrets: ['health', 'data'], guard: ['usage', 'cf'], pace: ['usage', 'cf'], ai: ['usage', 'ai'] };
+function drawSubDots() {
+  const worst = {};
+  const rank = { bad: 2, warn: 1 };
+  for (const [k, c] of Object.entries(health.cells)) {
+    const at = CELL_SUB[k];
+    if (!at || !rank[c.tone]) continue;
+    const id = at.join(':');
+    if ((rank[c.tone] || 0) > (rank[worst[id]] || 0)) worst[id] = c.tone;
+  }
+  for (const b of document.querySelectorAll('.subtabs [data-sub]')) b.dataset.tone = worst[`${b.closest('[data-pane]').dataset.pane}:${b.dataset.sub}`] || '';
+}
 
 // ---- 總覽 ----
 // A tile's figure on one line: a wide one shrinks (to 60% at most) once it's on the page.
@@ -1014,64 +1113,21 @@ const tile = (label, value, sub = '') => {
 // A figure as a card: its icon, name, number, a note and its trend.
 const kpi = ({ icon, color, label, value, sub = '', up = false, trend = null, go = '' }) =>
   `<${go ? `button type="button" data-go="${go}"` : 'div'} class="kpi">${tileHtml(ic(icon), color, 'sm')}${trend ? spark(trend, color) : ''}<small>${escHtml(label)}</small><strong>${escHtml(value)}</strong>${sub ? `<em class="${up ? 'up' : ''}">${escHtml(sub)}</em>` : ''}</${go ? 'button' : 'div'}>`;
-// An account as a row: its colour, its reference, where it stands, its money.
-function acctItem(w, { value = w.shown ?? money(w.balance), sub, compact = false } = {}) {
+// An account as a row: its colour, its reference, when it was last used, its apps and its Pass's
+// level (a money sheet passes its own `shown` figure).
+function acctItem(w, { sub, compact = false } = {}) {
   const tags = [
-    w.balance < 0 ? `<span class="q-tag red">透支</span>` : '',
-    w.reliefs ? `<span class="q-tag indigo">紓困 ×${w.reliefs}</span>` : '',
+    w.priority ? `<span class="q-tag orange">優先</span>` : '',
+    w.passkeys ? `<span class="q-tag">通行密鑰</span>` : '',
     !w.last && !w.lastUsed ? `<span class="q-tag">未使用</span>` : ''
   ].join('');
   const apps = compact ? '' : (w.apps || []).map(appIc).join('');
   const last = w.last || (w.lastUsed ? Date.parse(w.lastUsed) : 0);
-  return `<button class="q-ritem chevron" type="button" data-acct="${escHtml(w.ref)}"><span class="av" style="--t:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span class="q-ritem-text"><span class="q-ritem-title mono">${escHtml(w.ref)}</span><small>${escHtml(sub ?? [last ? ago(last) : '還沒人用'].filter(Boolean).join(' · '))}</small>${tags ? `<span class="q-tags">${tags}</span>` : ''}${apps ? `<span class="apps">${apps}</span>` : ''}</span><span class="q-ritem-value big ${w.red ?? w.balance < 0 ? 'neg' : ''}">${escHtml(value)}</span></button>`;
+  const right = w.shown != null ? `<span class="q-ritem-value big ${w.red ? 'neg' : ''}">${escHtml(w.shown)}</span>` : `<span class="lvl ${w.level === 'full' ? 'full' : ''}">${escHtml(LEVEL_NAME[w.level] || LEVEL_NAME.free)}</span>`;
+  return `<button class="q-ritem chevron" type="button" data-acct="${escHtml(w.ref)}"><span class="av" style="--t:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span class="q-ritem-text"><span class="q-ritem-title mono">${escHtml(w.ref)}</span><small>${escHtml(sub ?? (last ? `${ago(last)}用過` : '還沒用過'))}</small>${tags && !compact ? `<span class="q-tags">${tags}</span>` : ''}${apps ? `<span class="apps">${apps}</span>` : ''}</span>${right}</button>`;
 }
-// A sum in 萬 for a short line (欠 8.4萬).
-const wan = v => (Math.abs(v) >= 1e4 ? `${(v / 1e4).toLocaleString(undefined, { maximumFractionDigits: 1 })}萬` : Math.round(v).toLocaleString());
 const acctCard = (list, opts) => `<div class="q-rowcard">${list.map(w => acctItem(w, opts)).join('')}</div>`;
 const emptyCard = (icon, text) => `<div class="empty-card">${tileHtml(ic(icon), 'var(--q-good)', 'sm')}<span>${escHtml(text)}</span></div>`;
-// The week's money by what moved it (flows: `app:kind`), into accounts and out of them.
-const ECON = [
-  ['薪水', 'work', '#16a34a', k => k === 'eco:pay'],
-  ['開戶金', 'wallet', '#0ea5e9', k => k === 'eco:start'],
-  ['財富等級', 'trophy', '#d97706', k => k === 'eco:rank'],
-  ['急難紓困', 'spark', '#db2777', k => k === 'eco:relief'],
-  ['證券', 'chart', '#0d9488', k => k.startsWith('stock:')],
-  ['手動調整', 'pencil', '#64748b', k => k === 'eco:admin'],
-  ['其他', 'list', '#94a3b8', () => true]
-];
-function econRows(flows) {
-  const rows = ECON.map(([name, icon, color]) => ({ name, icon, color, in: 0, out: 0, n: 0 }));
-  for (const [k, v] of Object.entries(flows || {})) {
-    const r = rows[ECON.findIndex(c => c[3](k))];
-    r.in += v.in;
-    r.out += v.out;
-    r.n += v.n;
-  }
-  return rows.filter(r => r.n).sort((a, b) => b.in + b.out - (a.in + a.out));
-}
-function drawEcon(o) {
-  const rows = econRows(o.flows);
-  const tin = rows.reduce((a, r) => a + r.in, 0), tout = rows.reduce((a, r) => a + r.out, 0);
-  $('ov-econ-top').innerHTML = [['進帳戶', big(tin), 'pos'], ['出帳戶', big(tout), 'neg'], ['淨額', big(tin - tout), tin >= tout ? 'pos' : 'neg']].map(([k, v, c]) => `<div><small>${k}</small><strong class="${c}">${escHtml(v)}</strong></div>`).join('');
-  const max = Math.max(1, ...rows.map(r => Math.max(r.in, r.out)));
-  $('ov-econ').innerHTML = rows.length
-    ? rows.map(r => `<li>${tileHtml(ic(r.icon), r.color, 'sm')}<span class="nm">${escHtml(r.name)}<small>${r.n} 筆</small></span><span class="v ${r.in - r.out >= 0 ? 'pos' : 'neg'}">${escHtml(signed(Math.round(r.in - r.out)))}</span><span class="dv">${r.out ? `<i class="out" style="width:${Math.max(1, (r.out / max) * 50)}%"></i>` : ''}${r.in ? `<i class="in" style="width:${Math.max(1, (r.in / max) * 50)}%"></i>` : ''}</span></li>`).join('')
-    : `<li class="muted" style="display:block">這週沒有金流。</li>`;
-  // Each day: in above the line, out below.
-  const W = 700, mid = 60, bw = W / o.days.length;
-  const m = Math.max(1, ...o.daily.in, ...o.daily.out);
-  let svg = `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="currentColor" stroke-opacity=".15"/>`;
-  o.days.forEach((d, i) => {
-    const a = (o.daily.in[i] / m) * (mid - 6), b = (o.daily.out[i] / m) * (mid - 6);
-    svg += `<rect x="${i * bw + bw * 0.2}" y="${mid - a}" width="${bw * 0.6}" height="${a}" rx="3" fill="var(--q-good)"><title>${d} 進 ${money(o.daily.in[i])}</title></rect><rect x="${i * bw + bw * 0.2}" y="${mid}" width="${bw * 0.6}" height="${b}" rx="3" fill="var(--q-bad)" fill-opacity=".8"><title>${d} 出 ${money(o.daily.out[i])}</title></rect>`;
-  });
-  $('ov-flow').innerHTML = svg;
-  const R = o.relief || {};
-  $('ov-credit').innerHTML = [
-    kpi({ icon: 'flag', color: '#dc2626', label: '透支中', value: `${o.money?.overdrawn || 0} 個帳戶`, sub: o.money?.overdrawn ? '每月計息 1%' : '沒有', go: 'accounts' }),
-    kpi({ icon: 'spark', color: '#db2777', label: '急難紓困（30 天）', value: `${R.month || 0} 次`, sub: `共 ${R.total || 0} 次 · ${big(R.paid || 0)}` })
-  ].join('');
-}
 // The health of everything behind the apps, as cells; each problem also a chip on the status card.
 const health = { cells: {}, issues: [] };
 const HEALTH_CELLS = [
@@ -1105,52 +1161,64 @@ function drawHealth() {
   $('health-badge').hidden = !bad.length;
   $('health-badge').textContent = bad.length;
   $('health-attn').hidden = !bad.length;
+  drawSubDots();
   $('health-attn').innerHTML = bad.map(c => `<button type="button" class="${c.tone}" data-go="${c.go}" data-to="${c.to}"><i></i>${escHtml(c.text)}</button>`).join('');
   drawHero();
 }
 let ovData = null;
+// The status card: drawn at once, its chip row always there (checking, all well, or each problem),
+// so the page below never moves when the checks answer.
 function drawHero() {
   const o = ovData;
-  if (!o) return;
-  const chips = [
+  const chips = healthIssues()
     // (The rest of 健康's amber, a late job, a flaky source with its cache, a few more errors,
     // stays in 健康: amber on every sign-in taught Jay to look past it, 11-14.)
-    ...healthIssues()
-      .filter(c => c.tone === 'bad' || ['pace', 'ai', 'guard'].includes(c.key))
-      .map(c => [c.text, c.go, c.tone, c.to]),
-    ...(o.attention.length ? [[`${o.attention.length} 個帳戶透支`, 'overview', 'warn', 'ov-attn']] : [])
-  ];
-  const tone = chips.some(c => c[2] === 'bad') ? 'bad' : chips.length ? 'warn' : 'ok';
-  const waiting = Object.keys(health.cells).length < HEALTH_CELLS.length;
-  const html = heroCardHtml({ eyebrow: waiting ? '檢查中' : tone === 'ok' ? '一切正常' : '要注意', icon: ic(tone === 'ok' ? 'check' : 'bell'), title: tone === 'ok' ? (waiting ? '檢查中…' : '一切正常') : `${chips.length} 件事要注意`, sub: `${o.accounts.toLocaleString()} 個帳戶 · 今天 ${o.active.day} 人用過` }, chips.length ? `<div class="hero-chips">${chips.map(([t, go, , to]) => `<button type="button" data-go="${go}"${to ? ` data-to="${to}"` : ''}>${escHtml(t)}</button>`).join('')}</div>` : '');
-  $('ov-hero').innerHTML = html;
+    .filter(c => c.tone === 'bad' || ['pace', 'ai', 'guard'].includes(c.key))
+    .map(c => [c.text, c.go, c.tone, c.to]);
+  const done = Object.keys(health.cells).length;
+  const waiting = done < HEALTH_CELLS.length;
+  const tone = chips.some(c => c[2] === 'bad') ? 'bad' : chips.length ? 'warn' : waiting ? 'wait' : 'ok';
+  const row = chips.length ? chips : [[waiting ? `檢查中 ${done} / ${HEALTH_CELLS.length}` : `${HEALTH_CELLS.length} 項都正常`, 'health', 'ok', '']];
+  const sub = o ? `${o.accounts.toLocaleString()} 個帳戶 · 今天 ${o.active.day} 人用過` : '\u00a0';
+  $('ov-hero').innerHTML = heroCardHtml({ eyebrow: tone === 'ok' ? '一切正常' : tone === 'wait' ? '檢查中' : '要注意', icon: ic(tone === 'ok' || tone === 'wait' ? 'check' : 'bell'), title: tone === 'ok' ? '一切正常' : tone === 'wait' ? '正在檢查…' : `${chips.length} 件事要注意`, sub }, `<div class="hero-chips">${row.map(([t, go, , to]) => `<button type="button" data-go="${go}"${to ? ` data-to="${to}"` : ''}>${escHtml(t)}</button>`).join('')}</div>`);
   $('ov-hero').firstElementChild.classList.add(tone);
+}
+// The overview's shape before its figures: the same cards, shimmering.
+const skelKpi = () => `<div class="kpi skel"><span class="q-skel" style="width:36px;height:36px;border-radius:10px"></span><small><span class="q-skel q-skel-line" style="width:40%"></span></small><strong><span class="q-skel q-skel-line" style="width:55%;height:22px"></span></strong><em><span class="q-skel q-skel-line" style="width:70%"></span></em></div>`;
+const skelRows = n => `<div class="q-rowcard">${Array.from({ length: n }, () => `<div class="q-ritem"><span class="q-skel" style="width:36px;height:36px;border-radius:50%;flex:none"></span><span class="q-ritem-text"><span class="q-skel q-skel-line" style="width:45%"></span><span class="q-skel q-skel-line" style="width:30%;margin-top:6px"></span></span></div>`).join('')}</div>`;
+function ovSkeleton() {
+  drawHero();
+  drawHealth();
+  $('ov-kpis').innerHTML = skelKpi().repeat(4);
+  $('ov-apps').innerHTML = Object.keys(BRANDS).filter(k => APPS[k]).slice(0, 6).map(() => `<div class="app-card skel"><span class="q-skel" style="width:32px;height:32px;border-radius:9px"></span><b><span class="q-skel q-skel-line" style="width:60%"></span></b><small><span class="q-skel q-skel-line" style="width:80%"></span></small><span class="meter"></span></div>`).join('');
+  $('ov-chart').innerHTML = '';
+  $('ov-recent').innerHTML = skelRows(5);
+  $('ov-new').innerHTML = skelRows(5);
 }
 async function loadOverview() {
   $('ov-error').textContent = '';
   health.cells = {};
+  if (!ovData) ovSkeleton();
+  else drawHealth();
+  healthSummary();
   try {
     const o = await admin('overview');
     ovData = o;
-    $('ov').hidden = false;
-    const weekIn = Object.values(o.flows).reduce((a, v) => a + v.in - v.out, 0);
+    const pctOf = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : '—');
     $('ov-kpis').innerHTML = [
       kpi({ icon: 'user', color: '#2563eb', label: '帳戶', value: o.accounts.toLocaleString(), sub: o.newWeek ? `這週 +${o.newWeek}` : `${o.used} 個用過`, up: o.newWeek > 0, trend: o.signups, go: 'accounts' }),
       kpi({ icon: 'live', color: '#16a34a', label: '今天使用', value: o.active.day.toLocaleString(), sub: `7 天 ${o.active.week} · 30 天 ${o.active.month}`, trend: o.lastSeen }),
-      kpi({ icon: 'coin', color: '#d97706', label: '大家的錢', value: big(o.money.total), sub: `最多 ${big(o.money.top)}`, go: 'money' }),
-      kpi({ icon: 'exchange', color: weekIn >= 0 ? '#0d9488' : '#dc2626', label: '這週進出', value: big(weekIn), sub: o.money.overdrawn ? `${o.money.overdrawn} 個透支` : '沒有透支', trend: o.days.map((_, i) => Math.max(0, o.daily.in[i] - o.daily.out[i])), go: 'money' })
+      kpi({ icon: 'ticket', color: '#7c3aed', label: '完整 Pass', value: o.pass.full.toLocaleString(), sub: `基本 ${o.accounts - o.pass.full}`, go: 'accounts' }),
+      kpi({ icon: 'key', color: '#0d9488', label: '能找回帳戶', value: pctOf(Math.max(o.pass.passkey, o.pass.mail), o.accounts), sub: `信箱 ${o.pass.mail} · 通行密鑰 ${o.pass.passkey}`, go: 'accounts' })
     ].join('');
-    $('ov-attn-n').textContent = o.attention.length || '';
-    $('ov-attn-wrap').hidden = !o.attention.length;
-    $('ov-attn').innerHTML = o.attention.length ? acctCard(o.attention, { compact: true }) : '';
-    drawEcon(o);
     const appRows = Object.entries(o.apps).sort((a, b) => b[1].users - a[1].users);
-    $('ov-apps').innerHTML = appRows.map(([a, v]) => `<div class="app-card" style="--c:${BRANDS[a]?.color || 'var(--q-accent)'}">${appIc(a)}<b>${escHtml(BRANDS[a]?.short || appName(a))}</b><small>${v.users} 人 · 這週 ${v.week}</small><span class="meter"><i style="width:${v.users ? Math.max(3, (v.week / v.users) * 100) : 0}%"></i></span></div>`).join('');
+    // (Securities' card opens its money, 證券的錢: the one app whose money the panel shows.)
+    $('ov-apps').innerHTML = appRows.map(([a, v]) => { const tag = a === 'stock' ? 'button type="button" data-go="money"' : 'div'; return `<${tag} class="app-card" style="--c:${BRANDS[a]?.color || 'var(--q-accent)'}">${appIc(a)}<b>${escHtml(BRANDS[a]?.short || appName(a))}${a === 'stock' ? ` <span class="more-ic">${ic('chevron')}</span>` : ''}</b><small>${v.users} 人 · 這週 ${v.week}</small><span class="meter"><i style="width:${v.users ? Math.max(3, (v.week / v.users) * 100) : 0}%"></i></span></${tag.split(' ')[0]}>`; }).join('') || emptyCard('grid', '還沒有人用 App');
     drawChart(o);
+    $('ov-recent').innerHTML = o.recent.length ? acctCard(o.recent, { compact: true }) : emptyCard('user', '還沒有人用過');
     $('ov-new').innerHTML = acctCard(o.newest.map(w => ({ ...w, shown: fmtDay(w.created) })), { compact: true, sub: null });
     fitAll($('ov'));
-    drawHealth();
-    healthSummary();
+    drawHero();
   } catch (e) {
     $('ov-error').textContent = e.message;
   }
@@ -1228,16 +1296,16 @@ const FILTERS = {
   all: ['全部', () => true],
   week: ['這週用過', w => Date.now() - lastOf(w) < 7 * 86_400_000],
   unused: ['未使用', w => !w.lastUsed],
-  neg: ['透支', w => w.balance < 0],
-  relief: ['紓困過', w => w.reliefs],
   idle: ['30 天沒用', w => w.lastUsed && Date.now() - lastOf(w) > 30 * 86_400_000],
-  passkey: ['有通行密鑰', w => w.passkeys > 0],
   full: ['完整', w => w.level === 'full'],
-  free: ['基本', w => w.level !== 'full']
+  free: ['基本', w => w.level !== 'full'],
+  mail: ['有信箱', w => w.mail],
+  passkey: ['有通行密鑰', w => w.passkeys > 0],
+  priority: ['優先', w => w.priority]
 };
 // A pass's level (eco.js levelOf): 完整 asks Orbit AI; 基本 (made by anyone, or the giveaway's) never spends.
 const LEVEL_NAME = { full: '完整', free: '基本' };
-const SORTS = { lastUsed: lastOf, balance: w => w.balance ?? -Infinity, created: w => Date.parse(w.created || 0) || 0 };
+const SORTS = { lastUsed: lastOf, created: w => Date.parse(w.created || 0) || 0, apps: w => w.apps.length * 1e13 + lastOf(w) };
 // A Orbit Pass as typed (10 letters and digits, a dash or spaces anywhere).
 const asPass = q => {
   const c = q.toUpperCase().replace(/[\s-]/g, '');
@@ -1255,7 +1323,7 @@ function drawWallets() {
   );
   const rows = base.filter(FILTERS[filter][1]).sort((a, b) => SORTS[sortKey](b) - SORTS[sortKey](a));
   const used = wallets.filter(w => w.lastUsed).length;
-  $('wallets-sum').innerHTML = [['帳戶', wallets.length.toLocaleString()], ['用過', used.toLocaleString()], ['透支', String(wallets.filter(w => w.balance < 0).length)], ['總餘額', big(wallets.reduce((a, w) => a + (w.balance || 0), 0))]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
+  $('wallets-sum').innerHTML = [['帳戶', wallets.length.toLocaleString()], ['用過', used.toLocaleString()], ['這週', wallets.filter(FILTERS.week[1]).length.toLocaleString()], ['完整', wallets.filter(FILTERS.full[1]).length.toLocaleString()]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
   const pass = asPass(q);
   $('wallets').innerHTML = rows.length
     ? acctCard(rows, {})
@@ -1303,8 +1371,8 @@ $('sort').onclick = e => {
   drawWallets();
 };
 $('csv').onclick = () => {
-  const head = ['代號', '狀態', '等級', 'App', '建立', '最後使用', '餘額', '紀錄筆數', '紓困次數', '繳稅', '通行密鑰'];
-  const rows = wallets.map(w => [w.ref, w.lastUsed ? '使用中' : '未使用', LEVEL_NAME[w.level] || LEVEL_NAME.free, w.apps.map(appName).join(' / '), w.created || '', w.lastUsed || '', w.balance ?? '', w.entries, w.reliefs || '', w.tax || '', w.passkeys || 0]);
+  const head = ['代號', '狀態', '等級', 'App', '建立', '最後使用', '信箱', '通行密鑰', '優先'];
+  const rows = wallets.map(w => [w.ref, w.lastUsed ? '使用中' : '未使用', LEVEL_NAME[w.level] || LEVEL_NAME.free, w.apps.map(appName).join(' / '), w.created || '', w.lastUsed || '', w.mail ? '有' : '', w.passkeys || 0, w.priority ? '是' : '']);
   const text = '﻿' + [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `Orbit 帳戶 ${new Date().toISOString().slice(0, 10)}.csv` });
   a.click();
@@ -1341,7 +1409,7 @@ async function omniDraw() {
   const pass = asPass(raw);
   if (pass) hits.push({ group: 'Orbit Pass', html: `${tileHtml(ic('key'), '#0d9488', 'sm')}<span>用這組 Pass 找帳戶<small>${escHtml(pretty(pass))}</small></span>`, run: () => findPass(pass).then(() => $('find-error').textContent && (show('accounts'), ($('search').value = raw), drawWallets())) });
   const accts = wallets.filter(w => matches(w, q)).sort((a, b) => lastOf(b) - lastOf(a));
-  for (const w of accts.slice(0, 6)) hits.push({ group: '帳戶', html: `<span class="av" style="--t:${refColor(w.ref)};width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font:700 12px ui-monospace,monospace;background:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span><span class="mono">${escHtml(w.ref)}</span><small>${escHtml(w.apps.map(k => BRANDS[k]?.short || appName(k)).join('、') || '還沒用過')}</small></span><em>${escHtml(money(w.balance))}</em>`, run: () => openAccount(w.ref) });
+  for (const w of accts.slice(0, 6)) hits.push({ group: '帳戶', html: `<span class="av" style="--t:${refColor(w.ref)};width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font:700 12px ui-monospace,monospace;background:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span><span class="mono">${escHtml(w.ref)}</span><small>${escHtml(w.apps.map(k => BRANDS[k]?.short || appName(k)).join('、') || '還沒用過')}</small></span><em>${escHtml(LEVEL_NAME[w.level] || LEVEL_NAME.free)}</em>`, run: () => openAccount(w.ref) });
   if (accts.length > 6) hits.push({ group: '帳戶', html: `${tileHtml(ic('list'), '#64748b', 'sm')}<span>全部 ${accts.length} 個符合的帳戶</span>`, run: () => (show('accounts'), ($('search').value = raw), drawWallets()) });
   if (/^[0-9a-f]{6,8}$/.test(q) && !accts.length) hits.push({ group: '帳戶', html: `${tileHtml(ic('user'), '#64748b', 'sm')}<span>打開帳戶 ${escHtml(q)}</span>`, run: () => openAccount(q) });
   for (const [k, n] of Object.entries(APPS)) if (n.toLowerCase().includes(q) || k.includes(q)) hits.push({ group: 'App', html: `${appIc(k).replace('app-ic', 'app-ic" style="width:32px;height:32px')}<span>${escHtml(n)} 的帳戶<small>${wallets.filter(w => w.apps.includes(k)).length} 個用過</small></span>`, run: () => (show('accounts'), ($('search').value = n), drawWallets()) });
@@ -1403,7 +1471,7 @@ dialog.addEventListener('close', sayOn);
 async function openAccount(ref) {
   sayOn();
   $('acct-title').textContent = `帳戶 ${ref}`;
-  $('acct-body').replaceChildren(el('p', { class: 'muted', text: '載入中…' }));
+  $('acct-body').replaceChildren(el('div', { class: 'q-skel', style: 'height:150px;border-radius:22px' }), skelBlock(6));
   if (!dialog.open) dialog.showModal();
   try {
     drawAccount(await admin('wallet', { wallet: ref }));
@@ -1589,17 +1657,20 @@ const kindIc = k => KIND_IC[k] || ['list', '#94a3b8'];
 const REC_FILTERS = { all: ['全部', () => true], in: ['進', e => e.amount > 0], out: ['出', e => e.amount < 0], eco: ['Orbit', e => e.app === 'eco'] };
 function drawAccount(a) {
   const reload = () => openAccount(a.ref);
-  const tags = [LEVEL_NAME[a.level] || LEVEL_NAME.free, a.priority ? '優先' : '', a.balance < 0 ? '透支' : '', a.reliefs ? `紓困 ×${a.reliefs}` : '', a.lastUsed ? '' : '未使用'].filter(Boolean);
+  // The Pass first (Jay 12-09: money is one app's, Securities', and stays in its own part below).
+  const tags = [a.priority ? '優先通行' : '', a.mail ? '有信箱' : '', a.passkeys?.length ? `${a.passkeys.length} 個通行密鑰` : '', a.lastUsed ? '' : '未使用'].filter(Boolean);
   const hero = el('div', { class: 'acct-hero' });
-  hero.innerHTML = heroCardHtml({ eyebrow: '餘額', icon: ic('wallet'), big: money(a.balance), sub: a.apps.length ? `${a.apps.length} 個 App · ${ago(a.lastUsed)}用過` : '還沒用過', color: refColor(a.ref) }, tags.length ? `<div class="hero-chips">${tags.map(t => `<button type="button" tabindex="-1">${escHtml(t)}</button>`).join('')}</div>` : '');
+  hero.innerHTML = heroCardHtml({ eyebrow: 'Orbit Pass', icon: ic('ticket'), big: `${LEVEL_NAME[a.level] || LEVEL_NAME.free}`, sub: a.apps.length ? `${a.apps.length} 個 App · ${ago(a.lastUsed)}用過` : '還沒用過', color: refColor(a.ref) }, tags.length ? `<div class="hero-chips">${tags.map(t => `<button type="button" tabindex="-1">${escHtml(t)}</button>`).join('')}</div>` : '');
   const facts = el('div', { class: 'facts' });
-  facts.innerHTML = [['建立', fmtDay(a.created)], ['紀錄', `${a.entries} 筆`], ['通知', a.pushes.length ? `${a.pushes.length} 個 App` : '沒訂閱'], ['登入世代', String(a.gen)], ['通行密鑰', a.passkeys?.length ? `${a.passkeys.length} 個` : '沒有'], ['設定', `${a.settings.length} 項`], ['收件匣', `${Object.values(a.inbox || {}).reduce((x, y) => x + y, 0)} 則`]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
+  facts.innerHTML = [['建立', fmtDay(a.created)], ['最後使用', a.lastUsed ? ago(a.lastUsed) : '還沒'], ['信箱', a.mail?.shown || '沒有'], ['通行密鑰', a.passkeys?.length ? `${a.passkeys.length} 個` : '沒有'], ['通知', a.pushes.length ? `${a.pushes.length} 個 App` : '沒訂閱'], ['設定', `${a.settings.length} 項`]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
   const apps = el('div', { class: 'app-grid' });
   apps.innerHTML = [...a.apps].sort((x, y) => (y.last || 0) - (x.last || 0)).map(x => `<div class="app-card" style="--c:${BRANDS[x.app]?.color || 'var(--q-accent)'}">${appIc(x.app)}<b>${escHtml(BRANDS[x.app]?.short || appName(x.app))}</b><small>${escHtml(ago(x.last))}</small></div>`).join('');
   // 政府: what this account paid and got (as its 真相 shows it).
   const G = a.gov || {};
   const govRows = GOV_ROWS.map(([k, , side, icon, short]) => [short, side === 'got' ? G.got?.[k] || 0 : -(G.paid?.[k] || 0), icon]).filter(r => r[1]);
   const govBox = govRows.length ? el('div', { class: 'q-rowcard', style: 'margin-top:10px' }) : null;
+  const moneyTop = el('div', { class: 'econ-top' });
+  moneyTop.innerHTML = [['餘額', money(a.balance), a.balance < 0 ? 'neg' : ''], ['急難紓困', a.reliefs ? `${a.reliefs} 次` : '沒有', ''], ['繳稅', money(a.tax || 0), '']].map(([k, v, c]) => `<div><small>${k}</small><strong class="${c}">${escHtml(v)}</strong></div>`).join('');
   if (govBox) govBox.innerHTML = govRows.map(([name, v, icon]) => `<div class="q-ritem">${tileHtml(ic(icon), v > 0 ? '#16a34a' : '#475569', 'sm')}<span class="q-ritem-text"><span class="q-ritem-title">${escHtml(name)}</span></span><span class="q-ritem-value ${v > 0 ? 'pos' : 'neg'}">${escHtml(signed(v))}</span></div>`).join('') + `<div class="q-ritem"><span class="q-ritem-text"><span class="q-ritem-title"><b>政府淨額</b></span></span><span class="q-ritem-value big">${escHtml(signed(G.net || 0))}</span></div>`;
 
   // The actions, each a button; its form opens under the row of buttons.
@@ -1669,7 +1740,7 @@ function drawAccount(a) {
   const clearApp = el('select', { class: 'grow' }, a.apps.map(x => el('option', { value: x.app, text: appName(x.app) })));
   const clearBtn = el('button', { class: 'danger', text: '清除' });
   const clear = a.apps.length
-    ? action('清除某個 App 的資料', '錢包和其他 App 不動，所有裝置登出。無法復原。', [clearApp, clearBtn], async () => {
+    ? action('清除某個 App 的資料', '其他 App 不動，所有裝置登出。無法復原。', [clearApp, clearBtn], async () => {
         if (!(await sure(`清除帳戶 ${a.ref} 在 ${appName(clearApp.value)} 的資料？`, { body: '無法復原。', ok: '清除', danger: true }))) return '已取消';
         await admin('clear-app', { wallet: a.ref, app: clearApp.value });
         setTimeout(reload, 900);
@@ -1678,7 +1749,7 @@ function drawAccount(a) {
     : null;
   if (clear) clearBtn.onclick = () => clear.run(clearBtn);
   const exportBtn = el('button', { class: 'primary', text: '下載 JSON' });
-  const exporter = action('匯出', '錢包和每個 App 的資料：存成一個檔，或解開了在這裡看。', [exportBtn], async view => {
+  const exporter = action('匯出', 'Pass 和每個 App 的資料：存成一個檔，或解開了在這裡看。', [exportBtn], async view => {
     const r = await admin('export', { wallet: a.ref });
     if (view === true) return void showExport(a.ref, r) || '已打開';
     el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })), download: `Orbit 帳戶 ${a.ref} ${new Date().toISOString().slice(0, 10)}.json` }).click();
@@ -1691,9 +1762,9 @@ function drawAccount(a) {
   exportBtn.after(viewBtn);
   const confirmRef = el('input', { class: 'grow', autocomplete: 'off', placeholder: `輸入 ${a.ref} 確認` });
   const delBtn = el('button', { class: 'danger', text: '刪除' });
-  const del = action('刪除帳戶', 'Pass、錢包、所有 App 的資料和通知都刪掉。無法復原，建議先匯出。', [confirmRef, delBtn], async () => {
+  const del = action('刪除帳戶', 'Pass、所有 App 的資料和通知都刪掉。無法復原，建議先匯出。', [confirmRef, delBtn], async () => {
     if (confirmRef.value.trim() !== a.ref) throw new Error(WHY.ADMIN_CONFIRM);
-    if (!(await sure(`永久刪除帳戶 ${a.ref}？`, { body: `餘額 ${money(a.balance)}。無法復原。`, ok: '刪除', danger: true }))) return '已取消';
+    if (!(await sure(`永久刪除帳戶 ${a.ref}？`, { body: '無法復原。', ok: '刪除', danger: true }))) return '已取消';
     const r = await admin('delete', { wallet: a.ref, confirm: confirmRef.value.trim() });
     setTimeout(() => (dialog.close(), loadWallets(), loaded.delete('overview')), 900);
     return `已刪除帳戶 ${r.ref}${r.pushes ? `、${r.pushes} 個通知訂閱` : ''}${r.shares ? `、${r.shares} 個分享碼` : ''}`;
@@ -1733,7 +1804,6 @@ function drawAccount(a) {
     ['等級', 'spark', '#7c3aed', level],
     ['AI 額度', 'ai', '#0ea5e9', aiAct],
     ['優先', 'star', '#ca8a04', priority],
-    ['調整金額', 'pencil', '#2563eb', grant],
     ['裝置代碼', 'key', '#0d9488', recover],
     ['登出裝置', 'lock', '#64748b', signout],
     ['測試通知', 'bell', '#ea580c', pushTest],
@@ -1813,18 +1883,35 @@ function drawAccount(a) {
     item.append(btn);
     keyBox.append(item);
   }
+  // 證券的錢: the balance, 政府, the records and 調整金額, together and last.
+  const grantOpen = el('button', { type: 'button', class: 'more', text: '調整金額', 'aria-expanded': 'false' });
+  const grantPane = el('div', { class: 'act-pane' });
+  grantOpen.onclick = () => {
+    const on = grantOpen.getAttribute('aria-expanded') !== 'true';
+    grantOpen.setAttribute('aria-expanded', String(on));
+    grantPane.replaceChildren(...(on ? [grant] : []));
+    if (on) setTimeout(() => amt.focus({ preventScroll: true }), 30);
+  };
+  const stock = a.apps.some(x => x.app === 'stock') || a.entries;
   $('acct-body').replaceChildren(
     hero,
     facts,
     ...(a.apps.length ? [el('div', { class: 'sec-head' }, [el('h2', { text: 'App' })]), apps] : []),
-    ...(govBox ? [el('div', { class: 'sec-head' }, [el('h2', { text: '政府' })]), govBox] : []),
     ...(keyBox ? [el('div', { class: 'sec-head' }, [el('h2', { text: '通行密鑰' })]), keyBox] : []),
     el('div', { class: 'sec-head' }, [el('h2', { text: '操作' })]),
     acts,
     pane,
-    el('div', { class: 'sec-head' }, [el('h2', { text: '紀錄' }), el('span', { class: 'count', text: a.recent.length < a.entries ? `${a.recent.length} / ${a.entries}` : String(a.entries) })]),
-    recChips,
-    recList
+    ...(stock
+      ? [
+          el('div', { class: 'sec-head' }, [el('h2', { text: '證券的錢' }), grantOpen]),
+          el('div', { class: 'card' }, [moneyTop]),
+          grantPane,
+          ...(govBox ? [govBox] : []),
+          el('div', { class: 'sec-head sub' }, [el('h3', { text: '紀錄' }), el('span', { class: 'count', text: a.recent.length < a.entries ? `${a.recent.length} / ${a.entries}` : String(a.entries) })]),
+          recChips,
+          recList
+        ]
+      : [])
   );
   fitAll($('acct-body'));
 }
@@ -1880,7 +1967,7 @@ $('recover').onclick = async () => {
 // ---- 備份與復原 (doc-store.js history, store-backup.js) ----
 const WHY_KEPT = { hour: '每小時', shrink: '變小前', delete: '刪除前', restore: '復原前', overwrite: '被舊裝置覆蓋前' };
 const kb = n => `${Math.max(1, Math.round(n / 1024)).toLocaleString()} KB`;
-const bkName = a => (a === 'wallet' ? '錢包' : appName(a));
+const bkName = a => (a === 'wallet' ? 'Orbit Pass' : appName(a));
 function bkRows(rows) {
   const body = $('bk-out').querySelector('tbody');
   body.replaceChildren(...rows.map(r => el('tr', {}, [el('td', {}, r.name), el('td', {}, r.when), el('td', { class: 'right' }, r.size || ''), el('td', { class: 'right' }, r.go ? [r.go] : [])])));
@@ -2191,7 +2278,7 @@ function drawTdx(t, now) {
 async function loadHealth() {
   $('health-error').textContent = '';
   $('health').hidden = false;
-  $('health').replaceChildren(el('li', {}, [el('span', { class: 'muted', text: '檢查中…' })]));
+  $('health').replaceChildren(...skelLi(4));
   try {
     const h = await admin('health');
     $('health').replaceChildren(
@@ -2492,7 +2579,7 @@ function errLines(rows, from) {
 }
 async function loadSources() {
   $('health-error').textContent = '';
-  if (!$('sources').childElementCount) $('sources').replaceChildren(el('p', { class: 'muted', text: '讀取中…' }));
+  if (!$('sources').childElementCount) $('sources').replaceChildren(skelBlock(24));
   try {
     const x = await sourcesNow();
     sourcesCell(x);
@@ -2531,7 +2618,7 @@ $('scan').onclick = () =>
       $('scan-out').hidden = false;
       $('scan-out').querySelector('tbody').replaceChildren(...names.map(n => el('tr', {}, [el('td', { text: n }), el('td', { class: 'right', text: s.counts[n] ?? '—' }), el('td', { class: `right ${s.wouldDelete[n] ? 'neg' : ''}`, text: s.wouldDelete[n] || 0 })])));
       const del = Object.values(s.wouldDelete).reduce((a, b) => a + b, 0);
-      $('scan-more').textContent = `會刪除 ${del} 份文件、整理 ${s.wouldTidyWallets} 個錢包（移除 ${s.wouldRetire.entries} 筆舊紀錄、${s.wouldRetire.settings} 個舊設定${s.wouldRetire.apps ? `、${s.wouldRetire.apps} 個舊 App` : ''}）。${s.unknown.length ? `不認得的集合（不會動）：${s.unknown.join('、')}` : ''}`;
+      $('scan-more').textContent = `會刪除 ${del} 份文件、整理 ${s.wouldTidyWallets} 個帳戶（移除 ${s.wouldRetire.entries} 筆舊紀錄、${s.wouldRetire.settings} 個舊設定${s.wouldRetire.apps ? `、${s.wouldRetire.apps} 個舊 App` : ''}）。${s.unknown.length ? `不認得的集合（不會動）：${s.unknown.join('、')}` : ''}`;
       $('clean').disabled = !(del || s.wouldTidyWallets);
     } catch (e) {
       $('clean-error').textContent = e.message;
@@ -2551,7 +2638,7 @@ $('clean').onclick = () =>
         $('clean-ok').textContent = `整理中… 刪除 ${deleted}、整理 ${tidied}，還剩 ${r.left}`;
         if (r.done) break;
       }
-      $('clean-ok').textContent = `完成：刪除 ${deleted} 份文件${pushes ? `、${pushes} 個通知訂閱` : ''}、整理 ${tidied} 個錢包。`;
+      $('clean-ok').textContent = `完成：刪除 ${deleted} 份文件${pushes ? `、${pushes} 個通知訂閱` : ''}、整理 ${tidied} 個帳戶。`;
       $('clean').disabled = true;
     } catch (e) {
       $('clean-error').textContent = e.message;
@@ -2739,10 +2826,13 @@ function drawCapacity(p) {
     // what's kept); what nobody used yet (or is paused) folded below.
     const idle = r => r.by === 'people' && (r.paused || r.holds == null);
     const order = r => (r.by !== 'people' ? 2e9 + (r.by === 'place' ? 0 : 1) : r.holds);
-    const rows = q.rows.filter(r => !idle(r)).sort((a, b) => order(a) - order(b)).map(r => row(r, subOf(r)));
-    const rest = q.rows.filter(idle);
+    // (The six that fill first show; the rest, roomier or idle, are folded: Jay 12-09, a page of
+    // thirty bars read as a mess.)
+    const used = q.rows.filter(r => !idle(r)).sort((a, b) => order(a) - order(b));
+    const rows = used.slice(0, 6).map(r => row(r, subOf(r)));
+    const rest = [...used.slice(6), ...q.rows.filter(idle)];
     $('cap-idle').replaceChildren(...rest.map(r => row(r, subOf(r))));
-    $('cap-idle-sum').textContent = `還沒用到或暫停的額度（${rest.length}）`;
+    $('cap-idle-sum').textContent = `其他 ${rest.length} 項額度（還很寬、沒用到或暫停）`;
     $('cap-idle-wrap').hidden = !rest.length;
     const g = p.guard;
     $('cap-bill').textContent = !g
@@ -2923,11 +3013,14 @@ const noteText = note => {
     return String(note || '');
   }
 };
+// A list's rows before its answer: the family's shimmer, never words (Jay 11-14).
+const skelLi = n => Array.from({ length: n }, (_, i) => el('li', { class: 'skel-li' }, [el('span', { class: 'q-skel', style: 'width:10px;height:10px;border-radius:50%;flex:none' }), el('span', { class: 'q-skel q-skel-line', style: `width:${[62, 48, 70, 55][i % 4]}%` })]));
+const skelBlock = n => el('div', { class: 'q-skel-lines' }, Array.from({ length: n }, () => el('span', { class: 'q-skel' })));
 const checkRow = (dot, name, sub, right) => el('li', {}, [el('span', { class: `dot${dot ? ` ${dot}` : ''}` }), el('span', {}, [name, sub ? el('small', { text: sub }) : null]), right ? el('span', { class: 'muted num', text: right }) : null]);
 async function loadSystem() {
   $('sys-error').textContent = '';
-  // (While the report comes: its lists say so, never blank.)
-  for (const id of ['beats', 'r2', 'd1', 'secrets']) $(id).replaceChildren(checkRow('off', '讀取中…', '', ''));
+  // (While the report comes: its lists shimmer where the rows will be; a reload keeps the rows it has.)
+  for (const [id, n] of [['beats', 6], ['r2', 3], ['d1', 3], ['secrets', 6]]) if (!$(id).childElementCount) $(id).replaceChildren(...skelLi(n));
   try {
     const r = await admin('system');
     const g = r.guard;
