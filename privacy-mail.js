@@ -43,12 +43,16 @@ const site = () => `https://orbit.${DOMAIN}`;
 
 // ---- The mail and its reply ----
 
-// The links a reply carries, one a kind (`d`: the account, when the address is its recovery email).
+// The links a reply carries, one a kind (`d`: the account, when the address is its recovery email;
+// `m`: that address's mark, so the link acts only while it still is: a recovery email changed
+// after a link went, the old inbox's link no longer reaches the account, 12-09).
 // (`lang`: the page opens in the reply's language.)
-export async function requestLinks(secret, docId, now = Date.now(), lang = 'zh') {
+const addrMark = async (secret, addr) => (await mailIndexId(secret, cleanAddr(addr))).slice(0, 24);
+export async function requestLinks(secret, docId, now = Date.now(), lang = 'zh', addr = '') {
   const out = {};
+  const m = docId ? await addrMark(secret, addr) : '';
   for (const w of KINDS) {
-    const t = await signToken(secret, { k: 'priv', w, ...(docId ? { d: docId } : {}), e: now + LINK_MS });
+    const t = await signToken(secret, { k: 'priv', w, ...(docId ? { d: docId, m } : {}), e: now + LINK_MS });
     out[w] = `${site()}/privacy/request/#t=${t}&l=${lang === 'en' ? 'en' : 'zh'}`;
   }
   return out;
@@ -156,7 +160,7 @@ export const privacyOps = {
     const now = deps.now();
     const lang = body.lang === 'en' || body.lang === 'zh' ? body.lang : mailLang({ get: k => (k === 'Subject' ? t.subject : '') });
     const docId = await accountOfMail(env, deps, t.who.addr).catch(() => '');
-    const links = await requestLinks(secret, docId, now, lang);
+    const links = await requestLinks(secret, docId, now, lang, t.who.addr);
     const last = [...t.msgs].reverse().find(m => m.by === 'them' && m.mid);
     let sent;
     try {
@@ -325,6 +329,13 @@ export async function privacyDo(ctx) {
   const c = await readToken(secret, String(body.token || ''), 'priv', now);
   if (!c || !KINDS.includes(c.w)) return bad('PRIVACY_LINK_OLD', 400);
   let docId = typeof c.d === 'string' ? c.d : '';
+  // (A link that carries the account: only while the address it went to is still the account's
+  // recovery email; else, as any other address's link, the pass shows it's them.)
+  if (docId) {
+    const w = await deps.fsGet(env, WALLET_COLLECTION, docId);
+    if (!w.exists) return bad('PRIVACY_NO_ACCOUNT', 404);
+    if (!c.m || c.m !== (await addrMark(secret, mailOf(parseWallet(w.payload))))) docId = '';
+  }
   if (!docId) {
     // (Full-width letters and digits, as a 注音 keyboard types them, count: the right pass was called wrong, 11-17.)
     const passcode = String(body.passcode || '')

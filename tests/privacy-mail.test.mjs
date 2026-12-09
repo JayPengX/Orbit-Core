@@ -177,6 +177,30 @@ test('from another address the pass is asked; deletion takes the account and its
   assert.equal(await accountOfMail(t.env, t.deps, 'me@example.com'), '');
 });
 
+test('a link from a recovery email works only while it still is the account’s: changed since, the pass is asked (12-09)', async () => {
+  const t = setup();
+  const a = await account(t);
+  await link(t, a.token, 'old@example.com');
+  const r = await ask(t, 'old@example.com');
+  assert.ok(r.docId);
+  // (The owner changes it: their pass shows it's them, eco.js proven.)
+  t.advance(120_000);
+  const begin = await t.post({ op: 'mail-begin', qt: a.token, addr: 'new@example.com', passcode: a.passcode });
+  assert.equal(begin.status, 200, JSON.stringify(begin.data));
+  await t.settle();
+  const changed = await t.post({ op: 'mail-confirm', qt: a.token, code: t.sent.at(-1).text.match(/\b(\d{6})\b/)[1] });
+  assert.equal(changed.status, 200, JSON.stringify(changed.data));
+  assert.equal((await t.post({ op: 'privacy', token: tokenOf(r.links, 'delete') })).data.error.code, 'PRIVACY_NEEDS_PASS');
+  assert.equal((await t.post({ op: 'privacy', token: tokenOf(r.links, 'export') })).data.error.code, 'PRIVACY_NEEDS_PASS');
+  const id = await accountOfMail(t.env, t.deps, 'new@example.com');
+  assert.ok(t.store.has(`${WALLET_COLLECTION}/${id}`), 'still there');
+  const stop = await t.post({ op: 'privacy', token: tokenOf(r.links, 'stop'), passcode: a.passcode });
+  assert.equal(stop.data.stopped, true, 'with the pass it is theirs');
+  // (A new request from the new address: the link alone again.)
+  const now = await ask(t, 'new@example.com');
+  assert.equal((await t.post({ op: 'privacy', token: tokenOf(now.links, 'stop') })).data.stopped, true);
+});
+
 test('a link is good 24 hours, and only as a privacy link', async () => {
   const t = setup();
   const r = await ask(t, 'x@example.com');
