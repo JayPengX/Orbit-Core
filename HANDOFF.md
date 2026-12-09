@@ -124,7 +124,7 @@ with a new key from its provider.
 
 `orbit-workers-proxy` (`wrangler.toml`: every route, the Pass, the crons),
 `orbit-relay` (pinned to Taiwan; Gemini and the Taiwan-only sites),
-`quota-guard` (reads the bill, paces), `orbit-site` (the hostnames), and one
+`orbit-guard` (reads the bill, paces), `orbit-site` (the hostnames), and one
 assets Worker per site: `orbit-<slug>` for each app, `orbit-pass` (the kit,
 the home page, `/app/`), `orbit-admin` (the admin panel, `admin.jaypengx.com`), `orbit-home` (Showcase and the homepage). All on the
 Free plan. Every one is rebuilt by its repo's deploy; nothing in them is
@@ -176,7 +176,7 @@ them on by hand in each repo's Actions tab.
 | Where | When | What |
 | --- | --- | --- |
 | Proxy Worker crons | every minute (even and odd) | Live sports, builders, backups at 04:30, the Runner's work, alert mails, keeping GitHub's schedules on |
-| `quota-guard` cron | every 5 minutes | Reads the bill, paces, warns at 50/75/90% |
+| `orbit-guard` cron | every 5 minutes | Reads the bill, paces, warns at 50/75/90% |
 | Orbit-Core `free-watch.yml` | every 3 hours | Pages, routes, crons, free amounts, AI balances; a failure mails Jay |
 | Orbit-Core `flight.yml` | every 10 minutes | 專注飛行's flight pool |
 | Orbit-Showcase `deploy.yml` with look=true | hourly 08:22–21:22 Taipei, started by the proxy's `startShowcaseLook` | The demos recorded again once an app or the kit is newer (`scripts/demo/stale.mjs`) |

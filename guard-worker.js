@@ -1,4 +1,4 @@
-// The quota-guard Worker's entry (wrangler.guard.toml). A Worker's main
+// The orbit-guard Worker's entry (wrangler.guard.toml). A Worker's main
 // module may export only handlers and classes, so guard.js's tables live
 // there and this runs it.
 //

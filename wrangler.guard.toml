@@ -9,7 +9,8 @@
 # Edit for who calls, the panel's 容量); the account is the
 # token's own. Manual deploy:
 #   npx wrangler deploy -c wrangler.guard.toml
-name = "quota-guard"
+# (quota-guard until 12-09: each Worker named orbit-<what it does>.)
+name = "orbit-guard"
 main = "guard-worker.js"
 compatibility_date = "2025-01-01"
 

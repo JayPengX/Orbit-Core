@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # The hard stop on the bill (guard.js, wrangler.guard.toml): its own
       # Worker and cron, armed once the repo has CF_GUARD_TOKEN.
-      - name: Deploy quota-guard (the hard stop on the bill)
+      - name: Deploy orbit-guard (the hard stop on the bill)
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
