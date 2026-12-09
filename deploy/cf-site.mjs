@@ -174,40 +174,8 @@ async function main() {
   await writeFile(join(stage, 'wrangler.json'), JSON.stringify(config, null, 2));
   console.log(`${repo} → ${site.name}: ${files.length} files, ${redirects.length} redirects, routes ${site.routes.join(' ')}`);
   if (flags.includes('--dry')) return console.log('staged at', stage);
-  const deploy = () => {
-    const run = spawnSync('npx', ['--yes', WRANGLER, 'deploy', '--config', join(stage, 'wrangler.json')], { stdio: 'inherit', cwd: stage });
-    if (run.status !== 0) process.exit(run.status || 1);
-  };
-  const was = RENAMED[site.name];
-  if (was) await takeOver(was, site.name, zone, async () => {
-    await writeFile(join(stage, 'wrangler.json'), JSON.stringify({ ...config, routes: [] }, null, 2));
-    deploy();
-    await writeFile(join(stage, 'wrangler.json'), JSON.stringify(config, null, 2));
-  });
-  deploy();
-}
-
-// A site Worker renamed (12-09: each named for what it serves; orbit-pass held Orbit-Core's site, never
-// the Pass): the new one goes up with no routes, each of the old one's routes is handed to it in one
-// step (no moment with nothing on it: the kit is every app's), and the old one is deleted. Gone already: nothing.
-export const RENAMED = { 'orbit-core': 'orbit-pass' };
-export async function takeOver(from, to, zoneName, upNew) {
-  const token = process.env.CLOUDFLARE_API_TOKEN;
-  const cf = (path, init = {}) => fetch(`https://api.cloudflare.com/client/v4${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }).then(r => r.json());
-  const account = process.env.CLOUDFLARE_ACCOUNT_ID || (await cf('/accounts')).result?.[0]?.id;
-  if (!token || !account) throw new Error('no Cloudflare token or account');
-  if (!(await cf(`/accounts/${account}/workers/scripts/${from}/settings`)).success) return console.log(`${from}: not there, nothing to take over`);
-  const zone = (await cf(`/zones?name=${zoneName}`)).result?.[0]?.id;
-  if (!zone) throw new Error(`no zone ${zoneName}`);
-  await upNew();
-  const routes = ((await cf(`/zones/${zone}/workers/routes`)).result || []).filter(r => r.script === from);
-  for (const r of routes) {
-    const done = await cf(`/zones/${zone}/workers/routes/${r.id}`, { method: 'PUT', body: JSON.stringify({ pattern: r.pattern, script: to }) });
-    if (!done.success) throw new Error(`${r.pattern} not handed to ${to}: ${JSON.stringify(done.errors)}`);
-    console.log(`${r.pattern}: ${from} → ${to}`);
-  }
-  const gone = await cf(`/accounts/${account}/workers/scripts/${from}`, { method: 'DELETE' });
-  console.log(`${from} deleted: ${gone.success}`);
+  const run = spawnSync('npx', ['--yes', WRANGLER, 'deploy', '--config', join(stage, 'wrangler.json')], { stdio: 'inherit', cwd: stage });
+  if (run.status !== 0) process.exit(run.status || 1);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();
