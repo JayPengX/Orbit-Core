@@ -103,6 +103,10 @@
   .who-card { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
   .who-card .face { width: 44px; height: 44px; }
   .who-card b { display: block; }
+  /* A privacy@ request: whom it leads to, and the regular links in one tap. */
+  .priv-card { margin: 0 0 16px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--q-accent) 8%, var(--q-surface)); display: grid; gap: 8px; }
+  .priv-card p { margin: 0; line-height: 1.5; }
+  .priv-card .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .msg { max-width: min(680px, 92%); margin: 0 0 14px; }
   .msg.me { margin-left: auto; }
   .msg-meta { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--q-muted); margin: 0 4px 4px; }
@@ -688,6 +692,28 @@ function paintHead(t) {
   if (st) ((($('t-state').textContent = t.closed === 'them' || t.closed?.by === 'them' ? '對方結束了對話' : st[0]), ($('t-state').className = `state ${st[1]}`)));
   $('t-done').textContent = app ? (t.closed ? '重新打開' : '結案') : t.done ? '移回待處理' : '標成已處理';
 }
+// A privacy@ request (Jay 12-09: "I decide or send the regular link in one click"): whom the
+// links would lead to, and them sent in one tap from privacy@ (privacy-mail.js box-privacy).
+// He can answer it below as any mail too (from privacy@).
+function privacyCard(t) {
+  const went = t.msgs.filter(m => m.privacy).length;
+  const lang = el('select', { 'aria-label': '連結信的語言' }, [el('option', { value: '', text: '跟來信同語言' }), el('option', { value: 'zh', text: '中文' }), el('option', { value: 'en', text: 'English' })]);
+  const go = el('button', { type: 'button', class: 'primary', text: went ? '再寄一次連結' : '寄出資料請求連結' });
+  go.onclick = () =>
+    busy(go, async () => {
+      const r = await admin('box-privacy', { id: t.id, ...(lang.value ? { lang: lang.value } : {}) }).catch(e => ({ failed: e.message }));
+      if (r.failed) return void toast(`沒寄出：${r.failed}`);
+      drawThread({ ...r.thread, account: r.account });
+      toast('已寄出資料請求連結');
+      await loadList();
+    });
+  return el('div', { class: 'priv-card' }, [
+    el('b', { text: '資料請求' }),
+    el('p', { text: t.account ? `寄件信箱是帳戶 ${t.account} 的救援信箱：對方點連結就能完成。` : '寄件信箱不是任何帳戶的救援信箱：連結會請對方輸入通行碼。' }),
+    el('p', { class: 'muted', text: `連結 24 小時有效：下載副本、刪除帳戶、停止使用統計。${went ? `已寄過 ${went} 次。` : ''}也可以在下面直接回信。` }),
+    el('div', { class: 'row' }, [lang, go])
+  ]);
+}
 function drawThread(t) {
   thread = t;
   paintHead(t);
@@ -721,11 +747,11 @@ function drawThread(t) {
     const body = fwd && !m.text ? [] : asMail ? [mailCard(t, m), (() => { const b = wordsOf(m); b.hidden = true; return b; })()] : [wordsOf(m, m.files?.length ? '（只有附件）' : '')];
     return el('div', { class: `msg${mine ? ' me' : ''}${fwd ? ' fwd' : ''}${asMail ? ' mail' : ''}` }, [meta, ...body, filesOf(t, m), diagOf(t, m)]);
   });
-  $('thread').replaceChildren(head, ...msgs);
+  $('thread').replaceChildren(head, ...(t.box === 'privacy' && !app ? [privacyCard(t)] : []), ...msgs);
   $('thread').scrollTop = $('thread').scrollHeight;
   $('r-from-wrap').hidden = $('r-look').hidden = $('r-preview').hidden = app;
   $('r-from').replaceChildren(...fromOptions(t.box || 'hello'));
-  $('r-from').value = me.boxes.some(b => b.user === t.box) ? t.box : 'hello';
+  $('r-from').value = t.box === 'privacy' || me.boxes.some(b => b.user === t.box) ? t.box : 'hello';
   // (An app case stays open after an answer unless closed with it; a mail is Jay's to mark done.)
   $('r-done-label').textContent = app ? '回覆後結案' : '回覆後標成已處理';
   $('r-done').checked = !app;
@@ -1046,7 +1072,8 @@ $('cm-looks').innerHTML = Object.entries(MAIL_LOOKS).map(([k, l]) => `<button ty
 buildSwatches($('cm-colors'), id => ((cm = { ...cmFields(), accent: id }), cmDraw()));
 const HINT = '空一行分段 ·「- 」一點 ·「1. 」編號 ·「## 」小標 ·「> 」框起來 ·「---」分隔線 · **粗體** · [文字](網址) · 單獨一行的圖片網址會變成圖片。';
 // The addresses mail goes from: every one on the list, named.
-const fromOptions = pick => (me.boxes.length ? me.boxes : [{ user: 'hello', name: 'Orbit' }]).map(b => el('option', { value: b.user, text: `${b.user}@${DOMAIN}`, title: b.name || '', ...(b.user === pick ? { selected: '' } : {}) }));
+// (A privacy@ request is answered from privacy@ first: it's no address of Jay's list.)
+const fromOptions = pick => [...(pick === 'privacy' ? [{ user: 'privacy', name: 'Orbit' }] : []), ...(me.boxes.length ? me.boxes : [{ user: 'hello', name: 'Orbit' }])].map(b => el('option', { value: b.user, text: `${b.user}@${DOMAIN}`, title: b.name || '', ...(b.user === pick ? { selected: '' } : {}) }));
 function fillFrom() {
   const was = $('cm-from').value || cm.from || 'hello';
   $('cm-from').replaceChildren(...fromOptions(was));

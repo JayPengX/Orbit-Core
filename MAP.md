@@ -174,7 +174,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 
 | Route | File | What |
 | --- | --- | --- |
-| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links (`email()`); `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit (除錯紀錄 scrubbed by `rec-report.js`), into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors (admin App 錯誤) |
+| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links (sent from the mailbox); `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit (除錯紀錄 scrubbed by `rec-report.js`), into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors (admin App 錯誤) |
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
 | `/weather…` | `weather.js`, `weather-skill.js`, `weather-stations.js`, `weather-towns.js`, `weather-radar.js`, `typhoon.js` | A ~1 km cell's blend (Google, CWA, MOENV, stations), bias-corrected, scored (`/weather/skill`); `radar`: 2 hours' rain; in a typhoon, `dayOff`: each county's 停班停課 or a fitted chance |
@@ -447,7 +447,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
-  `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy (`deploy.yml`): privacy@ by code, Jay's addresses (`mail.js` `boxes`) kept, others refused. `deploy.yml`
+  `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy (`deploy.yml`): privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links in one tap: `box-privacy`), others refused. `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
 - **Moving Orbit** (another account, host or agent): `HANDOFF.md`.

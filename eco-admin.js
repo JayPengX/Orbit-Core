@@ -44,6 +44,7 @@ import { mailSettings, setMailSettings, sendMail, sentCounts, mailLog, isAddress
 import { alertState, gather } from './mail-alerts.js';
 import { alertMail } from './site/admin/mail-look.mjs';
 import { boxOps, readThread } from './inbox.js';
+import { privacyOps } from './privacy-mail.js';
 import { errorOps } from './app-errors.js';
 
 // The developer settings (kit/devconfig.mjs), one document; GET /config
@@ -188,7 +189,8 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
   // The panel's other views and tools (adminTools below): an overview,
   // one account in full, money by hand, signing an account out,
   // a never-used pass removed, notices, the sources' health.
-  const tool = ADMIN_TOOLS[body.action];
+  // (The mailbox's and privacy@'s ops looked up here, not copied in: the modules read each other in a circle, and a copy made at the start found them not made yet.)
+  const tool = Object.hasOwn(ADMIN_TOOLS, body.action) ? ADMIN_TOOLS[body.action] : Object.hasOwn(boxOps, body.action) ? boxOps[body.action] : Object.hasOwn(privacyOps, body.action) ? privacyOps[body.action] : null;
   if (tool) {
     try {
       const out = await tool({ env, deps, body });
@@ -487,7 +489,6 @@ const HEALTH = [
 
 export const ADMIN_TOOLS = {
   // Jay's mailbox (inbox.js; read at mail.<domain>, site/mail/) and the apps' own errors (app-errors.js).
-  ...boxOps,
   ...errorOps,
   // The mailbox's AI (mail-ai.js, Jay 12-09: "my mail agent"): Jay's words in, changes to his draft out,
   // or a reply's words from the thread. Never sends; within the day's `aiMail`.

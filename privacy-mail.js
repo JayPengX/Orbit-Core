@@ -1,25 +1,27 @@
-// ---- privacy-mail.js: data requests by email, answered by code (Jay 2026-11-14) ----
+// ---- privacy-mail.js: data requests by email, Jay's to answer (Jay 2026-11-14, 12-09) ----
 //
-// Jay: "only email them, so it's a more process way not something people
-// just access everyday", "just send them automatically no need to send
-// anything to me", "and limit request for a duration". So:
+// Jay 11-14: "only email them, so it's a more process way not something people
+// just access everyday". Jay 12-09: "privacy no longer auto replies, requests
+// go through mail.jaypengx.com, where I decide or send the regular link in one
+// click". So:
 //
 //   1. Someone writes to privacy@<DOMAIN> (the privacy policy's address).
-//      Email Routing hands it to the proxy's email() (worker.js), here.
-//   2. The answer is a reply to that mail (Email Routing's own reply: no
-//      outside sender, only to the address that wrote): three links, 24 h,
-//      signed (orbit-token.js, kind 'priv'): a copy of the account's data,
-//      the account deleted, usage stats off. From an account's verified
-//      recovery email (pass-mail.js accountOfMail) the link carries the
-//      account; from any other address, the page asks for the pass.
+//      Email Routing hands it to the proxy's email() (worker.js) and it is
+//      kept in Jay's mailbox (inbox.js mailIn, box `privacy`), with the alert
+//      every new mail brings him. Nothing is answered by itself.
+//   2. In the mailbox (site/mail/) Jay answers it as any mail, from privacy@,
+//      or sends the regular links in one tap (`box-privacy` below): three
+//      links, 24 h, signed (orbit-token.js, kind 'priv'): a copy of the
+//      account's data, the account deleted, usage stats off. From an account's
+//      verified recovery email (pass-mail.js accountOfMail) the link carries
+//      the account; from any other address, the page asks for the pass. The
+//      thread shows which before he taps (inbox.js box-thread `account`).
 //   3. The link opens /privacy/request/ (site/privacy/request/), which asks
 //      `/eco { op: 'privacy', token, passcode? }` (privacyDo) once tapped.
 //
-// Limits: replies to one address 3 a day (D1 docs `eco-privacy`, by the
-// address's HMAC); a copy once in 30 days an account (the same link again,
+// Limits: a copy once in 30 days an account (the same link again,
 // EXPORT_TRIES in all, for a copy that never arrived); deletion always (a
 // right); a pass typed on the page as a sign-in is (ECO_LIMITS.login an hour).
-// Nothing reaches Jay's inbox.
 
 import { DOMAIN } from './kit/domain.mjs';
 import { accountOfMail, cleanAddr, mailIndexId, mailOf } from './pass-mail.js';
@@ -27,17 +29,16 @@ import { WALLET_COLLECTION, INBOX_COLLECTION, NOW_COLLECTION, FAMILY_SHELF, ECO_
 import { signToken, readToken, tokenSecret } from './orbit-token.js';
 import { BRANDS } from './kit/brand.mjs';
 import * as look from './site/admin/mail-look.mjs';
-import { accountThreads } from './inbox.js';
+import { accountThreads, readThread, noteMine } from './inbox.js';
+import { sendMail } from './mail.js';
 
+// (inbox.js's PRIVACY_BOX, the same: the two read each other, so each holds it.)
 export const PRIVACY_USER = 'privacy';
 export const PRIVACY_COLLECTION = 'eco-privacy';
 export const LINK_MS = 24 * 3_600_000;
 export const EXPORT_EVERY_MS = 30 * 86_400_000;
 export const EXPORT_TRIES = 3;
-export const REPLIES_A_DAY = 3;
 export const KINDS = ['export', 'delete', 'stop'];
-const DAY = 86_400_000;
-const twDay = t => new Date(t + 8 * 3_600_000).toISOString().slice(0, 10);
 const site = () => `https://orbit.${DOMAIN}`;
 
 // ---- The mail and its reply ----
@@ -53,9 +54,9 @@ export async function requestLinks(secret, docId, now = Date.now(), lang = 'zh')
   return out;
 }
 
-// The reply's one language (Jay 11-14: two stacked looked odd): the mail's
-// own (its Content-Language, else Chinese characters in its subject), else
-// English for a subject in Latin letters, else Chinese (Orbit is Taiwan's).
+// The links' mail in one language (Jay 11-14: two stacked looked odd): the
+// mail's own (its Content-Language, else Chinese characters in its subject),
+// else English for a subject in Latin letters, else Chinese (Orbit is Taiwan's).
 const words = v => String(v || '').replace(/=\?utf-8\?([bq])\?([^?]*)\?=/gi, (m, enc, x) => {
   try {
     if (enc.toLowerCase() === 'q') return decodeURIComponent(x.replace(/_/g, ' ').replace(/=([0-9a-f]{2})/gi, '%$1'));
@@ -143,75 +144,32 @@ export function replyHtml(links, lang = 'zh') {
   });
 }
 
-// A reply as raw MIME (Email Routing's reply takes the whole message).
-const b64 = text => {
-  const bytes = new TextEncoder().encode(text);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin).replace(/.{76}/g, '$&\r\n');
+// Jay's one tap on a privacy@ thread in the mailbox (eco-admin.js, admin op
+// `box-privacy` { id, lang? }): the three links mailed from privacy@ as an
+// answer to it, in its language unless he picks one; the thread notes it.
+export const privacyOps = {
+  async 'box-privacy'({ env, deps, body }) {
+    const t = await readThread(env, deps, String(body.id || '').slice(0, 24));
+    if (!t || t.ch !== 'mail' || t.box !== PRIVACY_USER) return { error: 'BOX_NOT_FOUND', status: 404 };
+    const secret = await tokenSecret(env);
+    if (!secret) return { error: 'MISSING_SECRET', status: 500 };
+    const now = deps.now();
+    const lang = body.lang === 'en' || body.lang === 'zh' ? body.lang : mailLang({ get: k => (k === 'Subject' ? t.subject : '') });
+    const docId = await accountOfMail(env, deps, t.who.addr).catch(() => '');
+    const links = await requestLinks(secret, docId, now, lang);
+    const last = [...t.msgs].reverse().find(m => m.by === 'them' && m.mid);
+    let sent;
+    try {
+      sent = await sendMail(env, { to: t.who.addr, subject: replySubject(lang), text: replyText(links, lang), html: replyHtml(links, lang), from: { name: 'Orbit', user: PRIVACY_USER }, kind: 'privacy', headers: last?.mid ? { 'In-Reply-To': last.mid, References: last.mid } : {} }, { now });
+    } catch (e) {
+      return { failed: e.why || String(e?.message || e) };
+    }
+    // (The links themselves are kept nowhere: the thread says they went, and to whom they lead.)
+    const text = `已寄出資料請求連結（${lang === 'en' ? '英文' : '中文'}，24 小時有效）：下載副本、刪除帳戶、停止使用統計。${docId ? `這個信箱是帳戶 ${docId.slice(0, 8)} 的救援信箱，點連結就能完成。` : '這個信箱不是任何帳戶的救援信箱，連結會請對方輸入通行碼。'}`;
+    const thread = await noteMine(env, deps, t.id, { text, from: `${PRIVACY_USER}@${DOMAIN}`, via: sent.via, privacy: docId ? 'account' : 'pass' }, { done: true });
+    return { thread, account: docId ? docId.slice(0, 8) : '' };
+  }
 };
-export function replyMime({ from, to, inReplyTo, subject, text, html, id = crypto.randomUUID(), now = Date.now() }) {
-  const b = `orbit-${id}`;
-  return [
-    `From: Orbit <${from}>`,
-    `To: <${to}>`,
-    `Subject: =?UTF-8?B?${b64(subject).replace(/\r\n/g, '')}?=`,
-    `Message-ID: <${id}@${DOMAIN}>`,
-    ...(inReplyTo ? [`In-Reply-To: ${inReplyTo}`, `References: ${inReplyTo}`] : []),
-    `Date: ${new Date(now).toUTCString()}`,
-    'MIME-Version: 1.0',
-    'Auto-Submitted: auto-replied',
-    `Content-Type: multipart/alternative; boundary="${b}"`,
-    '',
-    `--${b}`,
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    b64(text),
-    `--${b}`,
-    'Content-Type: text/html; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    b64(html),
-    `--${b}--`,
-    ''
-  ].join('\r\n');
-}
-
-// Replies to one address today: under the cap → true (and counted).
-async function replyRoom(env, deps, secret, addr, now) {
-  const id = `m-${(await mailIndexId(secret, addr)).slice(0, 40)}`;
-  const doc = await deps.fsGet(env, PRIVACY_COLLECTION, id).catch(() => ({ exists: false }));
-  let row = { day: twDay(now), n: 0 };
-  try {
-    const was = doc.exists ? JSON.parse(doc.payload) : null;
-    if (was?.day === row.day) row = was;
-  } catch {}
-  if (row.n >= REPLIES_A_DAY) return false;
-  row.n++;
-  await deps.fsWrite(env, PRIVACY_COLLECTION, id, JSON.stringify(row));
-  return true;
-}
-
-// Mail to the domain (worker.js email()): privacy@ answered, the rest refused.
-// `reply`: how a reply goes (tests); by default Email Routing's own.
-export async function privacyMail(message, env, deps, { now = Date.now(), reply = null } = {}) {
-  const to = cleanAddr(message.to);
-  if (to !== `${PRIVACY_USER}@${DOMAIN}`) return void message.setReject('No mailbox here');
-  const from = cleanAddr(message.from);
-  const secret = await tokenSecret(env);
-  // (No address to answer, an automatic mail (a bounce, an auto-reply: never answered, so two robots can't loop), or no secret.)
-  const auto = /^(auto-|yes)/i.test(message.headers?.get?.('Auto-Submitted') || '') || /^(mailer-daemon|postmaster|no-?reply)@/i.test(from);
-  if (!from || !secret || auto) return;
-  if (!(await replyRoom(env, deps, secret, from, now))) return;
-  const docId = await accountOfMail(env, deps, from).catch(() => '');
-  const lang = mailLang(message.headers);
-  const links = await requestLinks(secret, docId, now, lang);
-  const raw = replyMime({ from: `${PRIVACY_USER}@${DOMAIN}`, to: from, inReplyTo: message.headers?.get?.('Message-ID') || '', subject: replySubject(lang), text: replyText(links, lang), html: replyHtml(links, lang), now });
-  if (reply) return reply(raw, { from, docId, links, lang });
-  const { EmailMessage } = await import('cloudflare:email');
-  await message.reply(new EmailMessage(`${PRIVACY_USER}@${DOMAIN}`, message.from, raw));
-}
 
 // ---- The confirm page's ask (POST /eco { op: 'privacy', token, passcode? }) ----
 
