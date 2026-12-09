@@ -14,7 +14,7 @@ async function oldAccount(t, extra = {}) {
   await t.admin('issue', { count: 1 });
   const old = await sha256Hex(PASS);
   const now = Date.now();
-  const wallet = { ...emptyWallet(now - 90 * 86_400_000), v2: now - 90 * 86_400_000, apps: { stock: { first: now - 1e9, last: now - 1e6 } }, sec: { level: 'full', gen: 2 }, ...extra };
+  const wallet = { ...emptyWallet(now - 90 * 86_400_000), v2: now - 90 * 86_400_000, apps: { stock: { first: now - 1e9, last: now - 1e6 } }, sec: { gen: 2, ai: { n: 3, per: 'day' } }, ...extra };
   await t.put('eco-wallets', old, JSON.stringify(wallet));
   await t.put('orbit-law', old, 'e1:vaultid:iv:sealed-law-data');
   await t.put('stock-fills', old, JSON.stringify({ v: 2, fills: { o1: { quote: 7, t: Date.now() } }, open: {}, plans: {}, cancelled: {} }));
@@ -31,7 +31,7 @@ test('a pass signing in to an old kind of id moves the account to the new kind, 
   assert.equal(r.status, 200);
   assert.equal(await t.idOf(r.data.token), fresh);
   assert.equal(r.data.payload, 'e1:vaultid:iv:sealed-law-data', 'its data came along');
-  assert.equal(r.data.level, 'full');
+  assert.equal(r.data.ai.n, 3, 'its own AI quota came along');
   assert.equal(JSON.parse(await t.doc('stock-fills', fresh)).fills.o1.quote, 7);
   assert.ok(await t.doc('eco-now', `${fresh}_law`));
   // (Nothing left under the id a database copy could crack, kept versions included.)

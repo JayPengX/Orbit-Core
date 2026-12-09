@@ -7,7 +7,7 @@ import { signToken } from '../orbit-token.js';
 import { fakeD1 } from './fake-d1.mjs';
 import { runsInRunner, partOf } from '../runner.js';
 
-const env = { ECO_TOKEN_SECRET: 'gaps-secret', GEMINI_API_KEY: '', STORE: fakeD1('', { fullPasses: true }) };
+const env = { ECO_TOKEN_SECRET: 'gaps-secret', GEMINI_API_KEY: '', STORE: fakeD1('', { aiPasses: true }) };
 const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 const session = async (a = 'orbit') => signToken(env.ECO_TOKEN_SECRET, { k: 'ses', d: 'doc1', a, s: `s-${Math.random()}`, e: Date.now() + 600_000 });
 const ask = async (path, body, qt) =>
@@ -114,7 +114,7 @@ test('/gemini with Gemini failing (out of credit, down): Claude\'s Haiku reads t
     }
     return was(url, init);
   };
-  const keyed = { ...env, GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', STORE: fakeD1('', { fullPasses: true }) };
+  const keyed = { ...env, GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', STORE: fakeD1('', { aiPasses: true }) };
   const go = async () => {
     const qt = await signToken(keyed.ECO_TOKEN_SECRET, { k: 'ses', d: 'doc1', a: 'orbit', s: `s-${Math.random()}`, e: Date.now() + 600_000 });
     const r = await worker.fetch(new Request(`https://api.jaypengx.com/gemini?qt=${encodeURIComponent(qt)}`, { method: 'POST', headers: { Origin: 'https://orbit.jaypengx.com', 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.8' }, body: JSON.stringify({ model: 'gemini-3.6-flash', files: [file] }) }), keyed, ctx);

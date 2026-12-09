@@ -374,11 +374,11 @@
   .q-hero-card.warn { --q-accent: #d97706; }
   .q-hero-card.bad { --q-accent: #dc2626; }
   .q-hero-card.wait { --q-accent: #475569; }
-  /* A Pass's level at a row's end: 完整 in the accent, 基本 quiet. */
+  /* An account with its own Orbit AI quota, at its row's end. */
   .lvl { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--q-fill-3); color: var(--q-muted); font-size: 13px; font-weight: 600; }
-  .lvl.full { background: color-mix(in srgb, #7c3aed 16%, transparent); color: #7c3aed; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .lvl.full { color: #c4b5fd; } }
-  :root[data-theme='dark'] .lvl.full { color: #c4b5fd; }
+  .lvl.own { background: color-mix(in srgb, #7c3aed 16%, transparent); color: #7c3aed; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .lvl.own { color: #c4b5fd; } }
+  :root[data-theme='dark'] .lvl.own { color: #c4b5fd; }
   .kpi.skel, .app-card.skel { pointer-events: none; }
   .kpi.skel small, .kpi.skel strong, .kpi.skel em { display: block; padding: 3px 0; }
   /* A long view's parts: a bar of tabs, a dot on one that has a problem. */
@@ -746,7 +746,7 @@
         <ul class="ai-list" id="aim-feat" data-skel="rows:5"></ul>
         <p class="muted" style="margin:8px 0 0">每個 App：今天用了幾次 / 每天上限（全部人一起，上限在設定）。秒數：一半在這之內答完 / 九成在這之內。主要的模型沒答時，由另一家同一級的備用接手（Sonnet ↔ GPT Sol、Haiku ↔ Luna、Flash → Haiku），這時是黃字；紅字是連備用都沒答到。</p>
       </div>
-      <div class="pane-head" id="ai-allow"><div><h2>Orbit AI 額度</h2><p class="muted">每個帳戶能讓 AI 做幾次。已經做好、大家共用的答案不算次數。基本帳戶要有驗證過的信箱才有。</p></div><button class="small" id="alw-load" style="flex:none">重新整理</button></div>
+      <div class="pane-head" id="ai-allow"><div><h2>Orbit AI 額度</h2><p class="muted">每個帳戶能讓 AI 做幾次。已經做好、大家共用的答案不算次數。沒有自己額度的帳戶要有驗證過的信箱才有。</p></div><button class="small" id="alw-load" style="flex:none">重新整理</button></div>
       <p id="alw-error" class="error"></p>
       <div class="card" id="alw-levels" data-skel="box:220"></div>
       <div class="card" id="alw-all" style="margin-top:12px" data-skel="box:160"></div>
@@ -796,13 +796,13 @@
         <details class="note"><summary id="mail-log-sum">最近寄出</summary><div class="tablewrap"><table id="mail-log"><thead><tr><th>時間</th><th>主旨</th><th class="wide">寄給</th><th class="right">經由</th></tr></thead><tbody></tbody></table></div><p class="muted" id="mail-room" style="margin:8px 0 0"></p></details>
       </div>
       <div class="card tool" id="tool-invite">
-        <div class="tool-head"><i data-ic="send" style="--t:#4f46e5"></i><div><h3>邀請 QR code</h3><p class="muted">掃了就到 Orbit 的建立帳戶：用信箱建立基本帳戶（沒有 AI）。已經登入的裝置不會再建立。</p></div></div>
+        <div class="tool-head"><i data-ic="send" style="--t:#4f46e5"></i><div><h3>邀請 QR code</h3><p class="muted">掃了就到 Orbit 的建立帳戶：用信箱建立帳戶。已經登入的裝置不會再建立。</p></div></div>
         <div class="invite-link" id="invite-url"></div>
         <div class="invite-acts"><button id="invite-copy" class="small">複製連結</button><button id="invite-qr" class="small">QR code</button></div>
         <p id="invite-error" class="error"></p>
       </div>
       <div class="card tool" id="tool-issue">
-        <div class="tool-head"><i data-ic="ticket" style="--t:#2563eb"></i><div><h3>發放 Orbit Pass</h3><p class="muted">完整等級（有 Orbit AI），誰先登入就是誰的。只顯示這一次，先複製或下載。</p></div></div>
+        <div class="tool-head"><i data-ic="ticket" style="--t:#2563eb"></i><div><h3>發放 Orbit Pass</h3><p class="muted">誰先登入就是誰的。只顯示這一次，先複製或下載。</p></div></div>
         <div class="row"><input id="count" type="number" min="1" max="500" value="10" /><span class="muted">組</span><button id="issue" class="primary">發放</button></div>
         <p id="issue-error" class="error"></p>
         <div id="issued" hidden>
@@ -1219,8 +1219,8 @@ const tile = (label, value, sub = '') => {
 // A figure as a card: its icon, name, number, a note and its trend.
 const kpi = ({ icon, color, label, value, sub = '', up = false, trend = null, go = '' }) =>
   `<${go ? `button type="button" data-go="${go}"` : 'div'} class="kpi">${tileHtml(ic(icon), color, 'sm')}${trend ? spark(trend, color) : ''}<small>${escHtml(label)}</small><strong>${escHtml(value)}</strong>${sub ? `<em class="${up ? 'up' : ''}">${escHtml(sub)}</em>` : ''}</${go ? 'button' : 'div'}>`;
-// An account as a row: its colour, its reference, when it was last used, its apps and its Pass's
-// level (a money sheet passes its own `shown` figure).
+// An account as a row: its colour, its reference, when it was last used, its apps and whether it
+// has its own Orbit AI quota (a money sheet passes its own `shown` figure).
 function acctItem(w, { sub, compact = false } = {}) {
   const tags = [
     w.priority ? `<span class="q-tag orange">優先</span>` : '',
@@ -1229,7 +1229,7 @@ function acctItem(w, { sub, compact = false } = {}) {
   ].join('');
   const apps = compact ? '' : (w.apps || []).map(appIc).join('');
   const last = w.last || (w.lastUsed ? Date.parse(w.lastUsed) : 0);
-  const right = w.shown != null ? `<span class="q-ritem-value big ${w.red ? 'neg' : ''}">${escHtml(w.shown)}</span>` : `<span class="lvl ${w.level === 'full' ? 'full' : ''}">${escHtml(LEVEL_NAME[w.level] || LEVEL_NAME.free)}</span>`;
+  const right = w.shown != null ? `<span class="q-ritem-value big ${w.red ? 'neg' : ''}">${escHtml(w.shown)}</span>` : w.ownAi ? '<span class="lvl own">自訂 AI</span>' : '';
   return `<button class="q-ritem chevron" type="button" data-acct="${escHtml(w.ref)}"><span class="av" style="--t:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span class="q-ritem-text"><span class="q-ritem-title mono">${escHtml(w.ref)}</span><small>${escHtml(sub ?? (last ? `${ago(last)}用過` : '還沒用過'))}</small>${tags && !compact ? `<span class="q-tags">${tags}</span>` : ''}${apps ? `<span class="apps">${apps}</span>` : ''}</span>${right}</button>`;
 }
 const acctCard = (list, opts) => `<div class="q-rowcard">${list.map(w => acctItem(w, opts)).join('')}</div>`;
@@ -1314,7 +1314,7 @@ async function loadOverview() {
     $('ov-kpis').innerHTML = [
       kpi({ icon: 'user', color: '#2563eb', label: '帳戶', value: o.accounts.toLocaleString(), sub: o.newWeek ? `這週 +${o.newWeek}` : `${o.used} 個用過`, up: o.newWeek > 0, trend: o.signups, go: 'accounts' }),
       kpi({ icon: 'live', color: '#16a34a', label: '今天使用', value: o.active.day.toLocaleString(), sub: `7 天 ${o.active.week} · 30 天 ${o.active.month}`, trend: o.lastSeen }),
-      kpi({ icon: 'ticket', color: '#7c3aed', label: '完整 Pass', value: o.pass.full.toLocaleString(), sub: `基本 ${o.accounts - o.pass.full}`, go: 'accounts' }),
+      kpi({ icon: 'ai', color: '#7c3aed', label: '自訂 AI 額度', value: o.pass.ownAi.toLocaleString(), sub: `其他 ${o.accounts - o.pass.ownAi} 個照預設`, go: 'accounts' }),
       kpi({ icon: 'key', color: '#0d9488', label: '能找回帳戶', value: pctOf(Math.max(o.pass.passkey, o.pass.mail), o.accounts), sub: `信箱 ${o.pass.mail} · 通行密鑰 ${o.pass.passkey}`, go: 'accounts' })
     ].join('');
     const appRows = Object.entries(o.apps).sort((a, b) => b[1].users - a[1].users);
@@ -1403,14 +1403,11 @@ const FILTERS = {
   week: ['這週用過', w => Date.now() - lastOf(w) < 7 * 86_400_000],
   unused: ['未使用', w => !w.lastUsed],
   idle: ['30 天沒用', w => w.lastUsed && Date.now() - lastOf(w) > 30 * 86_400_000],
-  full: ['完整', w => w.level === 'full'],
-  free: ['基本', w => w.level !== 'full'],
+  ownAi: ['自訂 AI', w => w.ownAi],
   mail: ['有信箱', w => w.mail],
   passkey: ['有通行密鑰', w => w.passkeys > 0],
   priority: ['優先', w => w.priority]
 };
-// A pass's level (eco.js levelOf): 完整 asks Orbit AI; 基本 (made by anyone, or the giveaway's) never spends.
-const LEVEL_NAME = { full: '完整', free: '基本' };
 const SORTS = { lastUsed: lastOf, created: w => Date.parse(w.created || 0) || 0, apps: w => w.apps.length * 1e13 + lastOf(w) };
 // A Orbit Pass as typed (10 letters and digits, a dash or spaces anywhere).
 const asPass = q => {
@@ -1429,7 +1426,7 @@ function drawWallets() {
   );
   const rows = base.filter(FILTERS[filter][1]).sort((a, b) => SORTS[sortKey](b) - SORTS[sortKey](a));
   const used = wallets.filter(w => w.lastUsed).length;
-  $('wallets-sum').innerHTML = [['帳戶', wallets.length.toLocaleString()], ['用過', used.toLocaleString()], ['這週', wallets.filter(FILTERS.week[1]).length.toLocaleString()], ['完整', wallets.filter(FILTERS.full[1]).length.toLocaleString()]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
+  $('wallets-sum').innerHTML = [['帳戶', wallets.length.toLocaleString()], ['用過', used.toLocaleString()], ['這週', wallets.filter(FILTERS.week[1]).length.toLocaleString()], ['自訂 AI', wallets.filter(FILTERS.ownAi[1]).length.toLocaleString()]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
   const pass = asPass(q);
   $('wallets').innerHTML = rows.length
     ? acctCard(rows, {})
@@ -1477,8 +1474,8 @@ $('sort').onclick = e => {
   drawWallets();
 };
 $('csv').onclick = () => {
-  const head = ['代號', '狀態', '等級', 'App', '建立', '最後使用', '信箱', '通行密鑰', '優先'];
-  const rows = wallets.map(w => [w.ref, w.lastUsed ? '使用中' : '未使用', LEVEL_NAME[w.level] || LEVEL_NAME.free, w.apps.map(appName).join(' / '), w.created || '', w.lastUsed || '', w.mail ? '有' : '', w.passkeys || 0, w.priority ? '是' : '']);
+  const head = ['代號', '狀態', '自訂 AI', 'App', '建立', '最後使用', '信箱', '通行密鑰', '優先'];
+  const rows = wallets.map(w => [w.ref, w.lastUsed ? '使用中' : '未使用', w.ownAi ? '是' : '', w.apps.map(appName).join(' / '), w.created || '', w.lastUsed || '', w.mail ? '有' : '', w.passkeys || 0, w.priority ? '是' : '']);
   const text = '﻿' + [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `Orbit 帳戶 ${new Date().toISOString().slice(0, 10)}.csv` });
   a.click();
@@ -1515,7 +1512,7 @@ async function omniDraw() {
   const pass = asPass(raw);
   if (pass) hits.push({ group: 'Orbit Pass', html: `${tileHtml(ic('key'), '#0d9488', 'sm')}<span>用這組 Pass 找帳戶<small>${escHtml(pretty(pass))}</small></span>`, run: () => findPass(pass).then(() => $('find-error').textContent && (show('accounts'), ($('search').value = raw), drawWallets())) });
   const accts = wallets.filter(w => matches(w, q)).sort((a, b) => lastOf(b) - lastOf(a));
-  for (const w of accts.slice(0, 6)) hits.push({ group: '帳戶', html: `<span class="av" style="--t:${refColor(w.ref)};width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font:700 12px ui-monospace,monospace;background:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span><span class="mono">${escHtml(w.ref)}</span><small>${escHtml(w.apps.map(k => BRANDS[k]?.short || appName(k)).join('、') || '還沒用過')}</small></span><em>${escHtml(LEVEL_NAME[w.level] || LEVEL_NAME.free)}</em>`, run: () => openAccount(w.ref) });
+  for (const w of accts.slice(0, 6)) hits.push({ group: '帳戶', html: `<span class="av" style="--t:${refColor(w.ref)};width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font:700 12px ui-monospace,monospace;background:${refColor(w.ref)}">${escHtml(w.ref.slice(0, 2).toUpperCase())}</span><span><span class="mono">${escHtml(w.ref)}</span><small>${escHtml(w.apps.map(k => BRANDS[k]?.short || appName(k)).join('、') || '還沒用過')}</small></span>${w.ownAi ? '<em>自訂 AI</em>' : ''}`, run: () => openAccount(w.ref) });
   if (accts.length > 6) hits.push({ group: '帳戶', html: `${tileHtml(ic('list'), '#64748b', 'sm')}<span>全部 ${accts.length} 個符合的帳戶</span>`, run: () => (show('accounts'), ($('search').value = raw), drawWallets()) });
   if (/^[0-9a-f]{6,8}$/.test(q) && !accts.length) hits.push({ group: '帳戶', html: `${tileHtml(ic('user'), '#64748b', 'sm')}<span>打開帳戶 ${escHtml(q)}</span>`, run: () => openAccount(q) });
   for (const [k, n] of Object.entries(APPS)) if (n.toLowerCase().includes(q) || k.includes(q)) hits.push({ group: 'App', html: `${appIc(k).replace('app-ic', 'app-ic" style="width:32px;height:32px')}<span>${escHtml(n)} 的帳戶<small>${wallets.filter(w => w.apps.includes(k)).length} 個用過</small></span>`, run: () => (show('accounts'), ($('search').value = n), drawWallets()) });
@@ -1725,7 +1722,7 @@ async function showExport(ref, raw) {
     el('div', { class: 'xp-body' }, [
       el('div', { class: 'xp-cards' }, [
         ['開始使用', day(w.created)],
-        ['方案', LEVEL_NAME[w.sec?.level] || LEVEL_NAME.free],
+        ['AI 額度', w.sec?.ai ? '自訂' : '預設'],
         ['模擬金餘額', nt(balance)],
         ['App 資料', sealed ? '🔒 已上鎖' : w.vault ? '上鎖中' : '⚠️ 還沒上鎖']
       ].map(([k, v]) => el('div', { class: 'xp-card' }, [el('small', { text: k }), el('b', { text: v })]))),
@@ -1765,9 +1762,9 @@ const REC_FILTERS = { all: ['全部', () => true], in: ['進', e => e.amount > 0
 function drawAccount(a) {
   const reload = () => openAccount(a.ref);
   // The Pass first (Jay 12-09: money is one app's, Securities', and stays in its own part below).
-  const tags = [a.priority ? '優先通行' : '', a.mail ? '有信箱' : '', a.passkeys?.length ? `${a.passkeys.length} 個通行密鑰` : '', a.lastUsed ? '' : '未使用'].filter(Boolean);
+  const tags = [a.ai?.own ? '自訂 AI 額度' : '', a.priority ? '優先通行' : '', a.mail ? '有信箱' : '', a.passkeys?.length ? `${a.passkeys.length} 個通行密鑰` : '', a.lastUsed ? '' : '未使用'].filter(Boolean);
   const hero = el('div', { class: 'acct-hero' });
-  hero.innerHTML = heroCardHtml({ eyebrow: 'Orbit Pass', icon: ic('ticket'), big: `${LEVEL_NAME[a.level] || LEVEL_NAME.free}`, sub: a.apps.length ? `${a.apps.length} 個 App · ${ago(a.lastUsed)}用過` : '還沒用過', color: refColor(a.ref) }, tags.length ? `<div class="hero-chips">${tags.map(t => `<button type="button" tabindex="-1">${escHtml(t)}</button>`).join('')}</div>` : '');
+  hero.innerHTML = heroCardHtml({ eyebrow: 'Orbit Pass', icon: ic('ticket'), big: a.apps.length ? `${a.apps.length} 個 App` : '還沒用過', sub: a.lastUsed ? `${ago(a.lastUsed)}用過` : '', color: refColor(a.ref) }, tags.length ? `<div class="hero-chips">${tags.map(t => `<button type="button" tabindex="-1">${escHtml(t)}</button>`).join('')}</div>` : '');
   const facts = el('div', { class: 'facts' });
   facts.innerHTML = [['建立', fmtDay(a.created)], ['最後使用', a.lastUsed ? ago(a.lastUsed) : '還沒'], ['信箱', a.mail?.shown || '沒有'], ['通行密鑰', a.passkeys?.length ? `${a.passkeys.length} 個` : '沒有'], ['通知', a.pushes.length ? `${a.pushes.length} 個 App` : '沒訂閱'], ['設定', `${a.settings.length} 項`]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
   const apps = el('div', { class: 'app-grid' });
@@ -1885,30 +1882,21 @@ function drawAccount(a) {
     return r.priority ? '已設為優先' : '已取消優先';
   });
   priBtn.onclick = () => priority.run(priBtn);
-  // 等級: 完整 has Orbit AI; 基本 never starts anything that costs money. Holds from the next ask.
-  const full = a.level === 'full';
-  const lvlBtn = el('button', { class: full ? '' : 'primary', text: full ? '改成基本' : '改成完整' });
-  const level = action(full ? '完整：有 Orbit AI' : '基本：沒有 AI', full ? '改成基本：AI 和其他花錢的功能都關掉。' : '改成完整：可以用 Orbit AI。', [lvlBtn], async () => {
-    const r = await admin('level', { wallet: a.ref, level: full ? 'free' : 'full' });
-    setTimeout(() => (reload(), loadWallets()), 700);
-    return r.level === 'full' ? '已改成完整' : '已改成基本';
-  });
-  lvlBtn.onclick = () => level.run(lvlBtn);
-  // AI 額度: this account's own (or back to its level's), from its next ask.
+  // AI 額度: this account's own (Jay 12-09: one kind of account, a quota of its own for certain
+  // ones), or back to every account's, from its next ask.
   const ai = a.ai || {};
   const aiNow = ai.n === 0 ? (ai.from === 'mail' ? '沒有（要先驗證信箱）' : '沒有') : ai.left == null ? `不限（今天用了 ${ai.used || 0} 次）` : `還有 ${ai.left} 次`;
   const aiEd = ruleEditor(ai.own || (ai.n ? ai : { n: 10, per: 'day', until: 0 }));
   const aiSave = el('button', { class: 'primary', text: '儲存' });
-  const aiBack = el('button', { text: '照等級', disabled: ai.own ? null : '' });
-  const aiAct = action(`AI 額度：${aiNow}`, ai.own ? `自己的額度：${ruleText(ai.own)}。` : `照等級：${ruleText(ai) || '沒有'}。設定後照自己的。`, [...aiEd.lines, [aiSave, aiBack]], async rule => {
+  const aiBack = el('button', { text: '照預設', disabled: ai.own ? null : '' });
+  const aiAct = action(`AI 額度：${aiNow}`, ai.own ? `自己的額度：${ruleText(ai.own)}。` : `照預設：${ruleText(ai) || '沒有'}。設定後照自己的。`, [...aiEd.lines, [aiSave, aiBack]], async rule => {
     const r = await admin('ai-grant', { wallet: a.ref, rule });
     setTimeout(reload, 700);
-    return rule ? `已設定：${ruleText(r.ai)}` : '已改回照等級';
+    return rule ? `已設定：${ruleText(r.ai)}` : '已改回照預設';
   });
   aiSave.onclick = () => aiAct.run(aiSave, aiEd.read());
   aiBack.onclick = () => aiAct.run(aiBack, null);
   const ACTS = [
-    ['等級', 'spark', '#7c3aed', level],
     ['AI 額度', 'ai', '#0ea5e9', aiAct],
     ['優先', 'star', '#ca8a04', priority],
     ['裝置代碼', 'key', '#0d9488', recover],
@@ -3409,8 +3397,8 @@ $('aim-rows').replaceChildren(
 );
 
 // Orbit AI 額度 (Orbit-Core ai-allow.js, Jay 11-14): a rule is { n (blank: 不限), per, until }, or
-// `auto` (Jay 12-08: 基本's built-in, by the AI money left: today's points, alw.today);
-// each level's (or its built-in one), an account's own (帳戶 › AI 額度), or set on every account there is now.
+// `auto` (Jay 12-08: the built-in one, by the AI money left: today's points, alw.today);
+// every account's (or the built-in one), an account's own (帳戶 › AI 額度), or set on every account there is now.
 const PER_NAME = { day: '每天', month: '每月', total: '總共' };
 const twDate = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
 const ruleText = r => (!r ? '' : `${r.auto ? `隨 AI 餘額（今天每人 ${alw?.today?.mine ?? '?'} 點）` : r.n == null ? '不限次數' : r.n === 0 ? '沒有' : `${PER_NAME[r.per] || '每天'} ${r.n} 次`}${r.until ? `，到 ${twDate(r.until).slice(5).replace('-', '/')}` : ''}`);
@@ -3430,35 +3418,31 @@ function ruleEditor(r) {
 let alw = null;
 function drawAllow() {
   const now = Date.now();
-  $('alw-levels').replaceChildren(
-    ...['full', 'free'].map(lv => {
-      const set = alw.levels?.[lv];
-      const live = set && !(set.until && set.until <= now) ? set : null;
-      const ed = ruleEditor(live || alw.defaults[lv]);
-      const save = el('button', { class: 'primary', text: '儲存' });
-      const back = el('button', { text: '恢復預設', disabled: live ? null : '' });
-      const own = alw.own?.[lv] ? `另有 ${alw.own[lv]} 個帳戶有自己的額度。` : '';
-      const t = alw.today;
-      const auto = lv === 'free' && t ? `自動：AI 餘額 US$${t.left.toFixed(2)} 的十四分之一（一天最多 US$0.50，可以用到 0；剩不到 US$1 或一週會寄信給你），今天 US$${t.usd.toFixed(2)}：基本帳戶共 ${t.free} 點、每人 ${t.mine} 點，Showcase 共 ${t.show} 點、每個網路 ${t.place} 點。快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點。` : '';
-      const note = [lv === 'free' ? '要有驗證過的信箱。' : '', auto, live ? `到期或恢復後是預設的${ruleText(alw.defaults[lv])}。` : '', own].join('');
-      const box = action(`${LEVEL_NAME[lv]}：${ruleText(live || alw.defaults[lv])}${live ? '' : '（預設）'}`, note, [...ed.lines, [save, back]], async rule => {
-        await admin('ai-allow-set', { level: lv, rule });
-        setTimeout(loadAllow, 700);
-        return rule ? `已儲存：${LEVEL_NAME[lv]}${ruleText(rule)}` : '已恢復預設';
-      });
-      save.onclick = () => box.run(save, ed.read());
-      back.onclick = () => box.run(back, null);
-      return box;
-    })
-  );
-  const who = el('select', { class: 'grow', 'aria-label': '哪些帳戶' }, [['all', '全部帳戶'], ['full', '完整帳戶'], ['free', '基本帳戶']].map(([v, t]) => el('option', { value: v, text: t })));
+  {
+    const set = alw.all;
+    const live = set && !(set.until && set.until <= now) ? set : null;
+    const ed = ruleEditor(live || alw.default);
+    const save = el('button', { class: 'primary', text: '儲存' });
+    const back = el('button', { text: '恢復預設', disabled: live ? null : '' });
+    const own = alw.own ? `另有 ${alw.own} 個帳戶有自己的額度（帳戶 › AI 額度）。` : '';
+    const t = alw.today;
+    const auto = t ? `自動：AI 餘額 US$${t.left.toFixed(2)} 的十四分之一（一天最多 US$0.50，可以用到 0；剩不到 US$1 或一週會寄信給你），今天 US$${t.usd.toFixed(2)}：帳戶共 ${t.free} 點、每人 ${t.mine} 點，Showcase 共 ${t.show} 點、每個網路 ${t.place} 點。快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點。` : '';
+    const note = ['要有驗證過的信箱。', auto, live ? `到期或恢復後是預設的${ruleText(alw.default)}。` : '', own].join('');
+    const box = action(`每個帳戶：${ruleText(live || alw.default)}${live ? '' : '（預設）'}`, note, [...ed.lines, [save, back]], async rule => {
+      await admin('ai-allow-set', { rule });
+      setTimeout(loadAllow, 700);
+      return rule ? `已儲存：每個帳戶${ruleText(rule)}` : '已恢復預設';
+    });
+    save.onclick = () => box.run(save, ed.read());
+    back.onclick = () => box.run(back, null);
+    $('alw-levels').replaceChildren(box);
+  }
   const ed = ruleEditor({ n: 10, per: 'day', until: 0 });
   const go = el('button', { class: 'primary', text: '套用' });
   const off = el('button', { text: '清除個別額度' });
-  const box = action('套用到現有帳戶', '現在有的帳戶各自拿到這個額度，之後新建的照等級。清除後回到照等級。', [[who], ...ed.lines, [go, off]], async rule => {
-    const label = who.selectedOptions[0].textContent;
-    if (!(await sure(rule ? `${label}都設成${ruleText(rule)}？` : `清除${label}的個別額度？`, { body: rule ? '會換掉這些帳戶原本自己的額度。' : '這些帳戶回到照等級的額度。', ok: rule ? '套用' : '清除' }))) return '已取消';
-    const r = await admin('ai-grant-all', { who: who.value, rule });
+  const box = action('套用到現有帳戶', '現在有的帳戶各自拿到這個額度，之後新建的照預設。清除後回到照預設。', [...ed.lines, [go, off]], async rule => {
+    if (!(await sure(rule ? `全部帳戶都設成${ruleText(rule)}？` : '清除全部帳戶的個別額度？', { body: rule ? '會換掉這些帳戶原本自己的額度。' : '這些帳戶回到照預設的額度。', ok: rule ? '套用' : '清除' }))) return '已取消';
+    const r = await admin('ai-grant-all', { rule });
     setTimeout(loadAllow, 700);
     return `${rule ? '已套用到' : '已清除'} ${r.changed} 個帳戶`;
   });

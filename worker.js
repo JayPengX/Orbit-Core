@@ -47,7 +47,7 @@ import { handleLawAudio, AUDIO_GRACE_MS } from './law-audio.js';
 import { handleLawLive } from './law-live.js';
 import en from './locales/en.js';
 import zhTW from './locales/zh-TW.js';
-import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, stampLevels, sealSweep, rekeyAccount, restorePlain } from './eco.js';
+import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, dropLevels, sealSweep, rekeyAccount, restorePlain } from './eco.js';
 import { aiSpend, aiMay, aiBack, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
@@ -1434,14 +1434,13 @@ async function route(request, env, ctx, headers, origin) {
   }
 
 
-  // A pass's level (eco.js levelOf): only a 'full' pass starts anything that
-  // costs money (an AI call). Read from the account at each ask, so a phone
-  // can't lift it and the admin panel's change holds at once.
+  // What a pass may spend on AI is read from the account at each ask (ai-allow.js), so a
+  // phone can't lift it and the admin panel's change holds at once.
   // (Each AI call started for a person takes one of the account's Orbit AI
   // allowance, ai-allow.js: true | 'level' (none) | 'used' (none left now).
   // An answer already kept for everyone is free; mayAsk only looks.)
   // (`took`: one was taken, for `paidFor` below. `cost`: the ask's points, ai.js costOf: a
-  // 基本 account's free AI a day is counted in them, ai-allow.js publicDay; 'cap' when
+  // account's free AI a day is counted in them, ai-allow.js publicDay; 'cap' when
   // everyone's is spent for today.)
   const spendFor = (session, cost = 1) => {
     const spend = async () => {
@@ -1454,7 +1453,7 @@ async function route(request, env, ctx, headers, origin) {
   };
   // A call that came to nothing isn't the person's to pay for: refused as it came (a picture too
   // big, the minute's limit), the day's cap, every model down. What was taken for it is given back.
-  // (The allowance was taken before the request was even read: a 基本 pass's five a month went on five refusals.)
+  // (The allowance was taken before the request was even read: a pass's five a month went on five refusals.)
   const paidFor = async (session, spend, answer) => {
     const res = await answer;
     if (spend.took && res && !res.ok) ctx.waitUntil(Promise.all(Array.from({ length: spend.took }, () => aiBack(env, ECO_DEPS, session, spend.cost))).catch(() => {}));
@@ -1462,7 +1461,7 @@ async function route(request, env, ctx, headers, origin) {
   };
   const mayAsk = async session => Boolean(session) && (await aiMay(env, ECO_DEPS, session)) === true;
   // (Google's translations: any signed-in pass's live session makes new ones, Jay
-  // 11-17: an English reader on a 基本 pass saw Chinese headlines, bills and stops.
+  // 11-17: an English reader on a pass with no AI saw Chinese headlines, bills and stops.
   // The month's cap, under Google's free 500,000 characters (translate.js TR_MONTH,
   // TR_DAY_MAX), keeps it NT$0 whoever asks.)
   const refused = why => json({ error: why }, why === 'level' ? 403 : 429, headers);
@@ -1657,8 +1656,8 @@ async function route(request, env, ctx, headers, origin) {
     // Notices sent over 5 minutes late or dropped unsent in the last day (push.js noticeLog): the free plans' watch.
     if (check === 'notices') return json({ late: await pushLate(env) }, 200, headers);
     if (check === 'watch-report') return json(await keepWatchReport(env, await request.json().catch(() => ({})), ECO_DEPS.now()), 200, headers);
-    // Every account standing before levels began made 'full', once (eco.js stampLevels; ?dry=1 counts).
-    if (check === 'levels') return json(await stampLevels(env, { dry: new URL(request.url).searchParams.get('dry') === '1' }), 200, headers);
+    // The old levels taken off every account, once (eco.js dropLevels; ?dry=1 counts).
+    if (check === 'levels') return json(await dropLevels(env, { dry: new URL(request.url).searchParams.get('dry') === '1' }), 200, headers);
     // What the alert mails would say now, and whether an address is set (never the address): mail-alerts.js.
     if (check === 'mail-check') {
       const set = await mailSettings(env, ECO_DEPS);

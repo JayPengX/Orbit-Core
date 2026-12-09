@@ -64,7 +64,7 @@ function fakeKV() {
   const m = new Map();
   return { m, get: async (k, o) => (m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), put: async (k, v) => void m.set(k, v) };
 }
-const envOf = () => ({ GEMINI_API_KEY: 'k', ECO_TOKEN_SECRET: 'test-secret', STORE: fakeD1('', { fullPasses: true }), RATE_LIMIT_KV: fakeKV() });
+const envOf = () => ({ GEMINI_API_KEY: 'k', ECO_TOKEN_SECRET: 'test-secret', STORE: fakeD1('', { aiPasses: true }), RATE_LIMIT_KV: fakeKV() });
 // A session of the Pass `pass` in the app `a`, as the kit sends it (`qt=`).
 const qtOf = (pass, { a = 'law', e = Date.now() + 600_000 } = {}) => signToken('test-secret', { k: 'ses', d: pass, s: `s-${pass}`, a, e });
 let passN = 0;
@@ -389,12 +389,12 @@ test("answers made ahead are packed: an article's by a hundred numbers, a ruling
   assert.deepEqual(['1', '15-1', '99', '100', '1225', 's748', 's1', 'j115-7', 'j115-51'].map(aiBucket), ['0', '0', '0', '1', '12', 's14', 's0', 'j115-0', 'j115-1']);
 });
 
-test("a quick question's Orbit AI is taken only when the model is asked: kept, it's anyone's; a 基本 pass is refused before a model", async () => {
+test("a quick question's Orbit AI is taken only when the model is asked: kept, it's anyone's; a pass with no AI is refused before a model", async () => {
   const { SCHEMA } = await import('../doc-store.js');
   const db = fakeD1(SCHEMA);
-  const put = (id, level) => db.prepare('INSERT INTO docs (coll, id, payload, updated) VALUES (?1, ?2, ?3, ?4)').bind('eco-wallets', id, JSON.stringify({ v: 1, created: 1, entries: [], sec: { level } }), 'v1').run();
-  await put('fullone', 'full');
-  await put('freeone', 'free');
+  const put = (id, sec) => db.prepare('INSERT INTO docs (coll, id, payload, updated) VALUES (?1, ?2, ?3, ?4)').bind('eco-wallets', id, JSON.stringify({ v: 1, created: 1, entries: [], sec }), 'v1').run();
+  await put('fullone', { ai: { n: null, per: 'day' } });
+  await put('freeone', {});
   const env = { ...envOf(), STORE: db };
   const first = await ask(OK, { env, pass: 'fullone' });
   assert.equal(first.status, 200);

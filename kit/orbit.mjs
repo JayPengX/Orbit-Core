@@ -397,7 +397,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => root.removeAttribute('data-q-keys'), true);
 }
 
-const KEY = { refresh: 'orbit.refresh', account: 'orbit.account', wallet: 'orbit.wallet', level: 'orbit.level', ai: 'orbit.ai', aff: 'orbit.aff', dismiss: 'orbit.dismiss' };
+const KEY = { refresh: 'orbit.refresh', account: 'orbit.account', wallet: 'orbit.wallet', ai: 'orbit.ai', aff: 'orbit.aff', dismiss: 'orbit.dismiss' };
 // This device's localStorage, never throwing (a private window, storage
 // full or blocked): a string, or a value as JSON (`fallback` when there's
 // none or it can't be read); null (or undefined) removes the key.
@@ -457,15 +457,8 @@ export function aiAllowance(account = storedAccount()) {
   const saved = readJson(KEY.ai, null);
   return account && saved?.account === account ? saved.ai || null : null;
 }
-// The pass's level (Orbit-Core eco.js levelOf), as the Worker last said:
-// 'full' (Orbit AI), 'free' (a pass made in an app: nothing that costs
-// money), '' not known yet.
-export function passLevel(account = storedAccount()) {
-  const saved = readJson(KEY.level, null);
-  return saved && account && saved.account === account && ['free', 'full'].includes(saved.level) ? saved.level : '';
-}
-// Orbit AI shut for this account, as the Worker last said: 'level' (none: a
-// 基本 pass, or an allowance of 0), 'used' (all of it used for now), '' open
+// Orbit AI shut for this account, as the Worker last said: 'level' (none: no
+// verified email, or an allowance of 0), 'used' (all of it used for now), '' open
 // or not known yet. The Worker refuses whatever the phone does; here it's
 // shown before a tap (Jay 11-14: "I have to try it then it reject me"):
 // <html data-ai-lock>, every AI tap (.q-ai-tap, [data-ai-tap]) shown locked,
@@ -477,7 +470,7 @@ export function aiLock(account = storedAccount()) {
   const known = saved?.account === account;
   const ai = known ? saved.ai : null;
   if (ai) return ai.left === 0 ? 'used' : '';
-  return known || passLevel(account) === 'free' ? 'level' : '';
+  return known ? 'level' : '';
 }
 export function aiLockText(lock = aiLock(), lang = 'zh') {
   const en = lang === 'en';
@@ -486,8 +479,8 @@ export function aiLockText(lock = aiLock(), lang = 'zh') {
     const back = { day: en ? ' Back tomorrow.' : '明天再來。', month: en ? ' Back next month.' : '下個月再來。' }[per] || '';
     return en ? `Your Orbit AI is used up for now.${back}` : `你的 Orbit AI 次數用完了，${back || '之後再來。'}`;
   }
-  // ('level': a 基本 pass without a verified email, Orbit-Core ai-allow.js: one added in Orbit Pass opens its free AI a day.)
-  if (lock && passLevel() === 'free') return en ? 'Add an email to your Orbit Pass to use Orbit AI.' : '在 Orbit Pass 加上 Email，就能用 Orbit AI。';
+  // ('level' and no verified email, Orbit-Core ai-allow.js ruleOf: one added in Orbit Pass opens its free AI a day.)
+  if (lock === 'level' && !cachedWallet()?.mail) return en ? 'Add an email to your Orbit Pass to use Orbit AI.' : '在 Orbit Pass 加上 Email，就能用 Orbit AI。';
   return lock ? (en ? 'This Orbit Pass doesn’t include Orbit AI.' : '這組 Orbit Pass 沒有 Orbit AI。') : '';
 }
 // At the start of an AI-only step: true (and why, said) when this account has no Orbit AI now.
@@ -496,11 +489,9 @@ export function aiStop() {
   if (lock) toast(aiLockText(lock, detectLang()));
   return Boolean(lock);
 }
-function markLevel(level = passLevel()) {
+function markAi() {
   const root = globalThis.document?.documentElement;
   if (!root) return;
-  if (level) root.dataset.passLevel = level;
-  else delete root.dataset.passLevel;
   const lock = aiLock();
   if (lock) root.dataset.aiLock = lock;
   else delete root.dataset.aiLock;
@@ -2186,7 +2177,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     try {
       new BroadcastChannel('orbit-vault').onmessage = () => locked && location.reload();
     } catch {}
-  markLevel();
+  markAi();
   // When the Worker's copy of the wallet held here was made: a read sends it,
   // and an unchanged wallet doesn't come back (`same`).
   let walletAt = '';
@@ -2234,9 +2225,6 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     },
     get wallet() {
       return wallet;
-    },
-    get level() {
-      return passLevel();
     },
     get ai() {
       return aiAllowance();
@@ -2322,14 +2310,9 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       // (The reply's wallet as the apps read it: its locked parts opened.)
       data.wallet = wallet;
     }
-    if ((data.level === 'free' || data.level === 'full') && data.level !== passLevel()) {
-      writeStore(KEY.level, JSON.stringify({ account: storedAccount(), level: data.level }));
-      markLevel(data.level);
-      emit('level', data.level);
-    }
     if ('ai' in data && (JSON.stringify(data.ai ?? null) !== JSON.stringify(aiAllowance()) || readJson(KEY.ai, null)?.account !== storedAccount())) {
       writeStore(KEY.ai, JSON.stringify({ account: storedAccount(), ai: data.ai ?? null }));
-      markLevel();
+      markAi();
       emit('ai', data.ai ?? null);
     }
     if (typeof data.payload === 'string') cachePayload(app, storedAccount(), data.payload);
@@ -2480,8 +2463,8 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     // only when the person signed out (wipeDevice keepKeys). (Never signed
     // in, a token asked for by a data fetch: nothing to wipe.)
     if (had) wipeDevice({ keepKeys: !chosen, side });
-    else for (const k of [KEY.refresh, KEY.account, KEY.wallet, KEY.level, KEY.ai, payloadKey(app), tokenKey]) writeStore(k, null);
-    markLevel('');
+    else for (const k of [KEY.refresh, KEY.account, KEY.wallet, KEY.ai, payloadKey(app), tokenKey]) writeStore(k, null);
+    markAi();
     token = '';
     keptRead = ['', 0];
     dataAt = null;
@@ -3203,7 +3186,6 @@ function signInGate(s, look = null) {
       form,
       ...(keys ? [keys.row] : []),
       forgot,
-      // (A pass made here is the 'free' level, Orbit-Core eco.js levelOf: everything but Orbit AI.)
       make,
       node('p', { class: 'q-gate-note', text: en ? 'Signed in on another device? There, Orbit Pass › Devices gives a code for this one.' : '已在其他裝置登入？在那裡的 Orbit Pass › 裝置取得裝置代碼，就能在這裡登入。' })
     ];
@@ -3635,9 +3617,8 @@ export async function shareSheet(opts = {}) {
 // enough to guess the pass from a screenshot.
 const accountNumber = id => (id ? id.slice(0, 6).toUpperCase() : '');
 // The head of the Pass tab: who you are here (the avatar and frame worn),
-// the pass's level and number, how far along the milestones are; a tap
+// the pass's number, how far along the milestones are; a tap
 // opens 外觀. Plain, as iOS's own account row: the medals live in 外觀.
-const LEVEL_NAME = { full: ['完整', 'Full'], free: ['基本', 'Basic'] };
 function accountCard(s, onLooks) {
   const en = s.lang === 'en';
   const w = s.wallet || {};
@@ -3645,11 +3626,10 @@ function accountCard(s, onLooks) {
   const f = frameOf(w);
   const got = MILESTONES.reduce((n, m) => n + milestoneOf(w, m).tier, 0);
   const all = MILESTONES.length * TIERS.length;
-  const level = LEVEL_NAME[passLevel()];
   return node('button', { class: 'q-cell chevron q-pass-head', type: 'button', onclick: onLooks, 'aria-label': en ? `Orbit Pass, looks and milestones ${got} of ${all}` : `Orbit Pass，外觀與里程碑 ${got} / ${all}` }, [
     node('span', { class: `q-pc-face ${frameClass(f)}` }, [node('img', { alt: '', src: avatarSrc(a?.id || DEFAULT_AVATAR) })]),
     node('span', { class: 'q-cell-text' }, [
-      node('span', { class: 'q-ph-name' }, [node('strong', { text: BRAND.pass }), level ? node('span', { class: 'q-tag', text: level[en ? 1 : 0] }) : null]),
+      node('span', { class: 'q-ph-name' }, [node('strong', { text: BRAND.pass })]),
       node('small', { class: 'num', text: [en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].join(' · ') })
     ])
   ]);

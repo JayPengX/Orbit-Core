@@ -1,11 +1,12 @@
-// A pass's level (eco.js levelOf, Jay 2026-11-14): a pass anyone makes is
-// 'free' and never starts anything that costs money; one the owner issues is
-// 'full'. Nothing a phone sends lifts it: not a patch, a rotate, a merge,
-// a forged or stale token, or a call straight to an AI route.
+// One kind of account (Jay 2026-12-09: "remove account tier separation, no more full,
+// but I can still set separate AI quota for certain accounts"; "all full account move to
+// default"): what a pass may spend on AI is its own quota, set in the admin panel, or
+// every account's (ai-allow.js). Nothing a phone sends lifts it: not a patch, a rotate,
+// a merge, a forged or stale token, or a call straight to an AI route.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { handleEcoRequest, levelOf, stampLevels, WALLET_COLLECTION } from '../eco.js';
+import { handleEcoRequest, dropLevels, WALLET_COLLECTION } from '../eco.js';
 import { aiMay } from '../ai-allow.js';
 import { signToken, readToken } from '../orbit-token.js';
 import { fakeD1 } from './fake-d1.mjs';
@@ -69,16 +70,17 @@ const signedIn = async (t, code) => {
   return rot.data;
 };
 
-test("a pass made in an app is 'free': said so on sign-in, and it may not spend", async () => {
+test('a pass made in an app has no tier: none said on sign-in, none kept; with no AI money and no quota of its own, it may not spend', async () => {
   const t = setup();
   const made = await newPass(t.call, t.deps, 'stock');
   assert.equal(made.status, 200);
-  assert.equal(made.data.level, 'free');
-  assert.equal(levelOf(await t.walletOf(made.data.token)), 'free');
+  assert.equal('level' in made.data, false);
+  const w = await t.walletOf(made.data.token);
+  assert.equal('level' in (w.sec || {}), false);
   assert.equal(await t.may(made.data.token), false);
 });
 
-test("a pass the owner issues is 'full', and stays so through its first sign-in's replacement (priority too)", async () => {
+test('a pass the owner issues is like any other, through its first sign-in\'s replacement (priority kept)', async () => {
   const t = setup();
   const code = (await t.admin('issue', { count: 1 })).data.passes[0];
   const first = await t.call({ op: 'login', passcode: code, app: 'stock' });
@@ -86,68 +88,64 @@ test("a pass the owner issues is 'full', and stays so through its first sign-in'
   const ref = (await t.admin('wallets')).data.wallets[0].ref;
   await t.admin('priority', { wallet: ref, on: true });
   const mine = await t.call({ op: 'rotate', qt: first.data.token });
-  assert.equal(mine.data.level, 'full');
-  assert.equal(await t.may(mine.data.token), true);
+  assert.equal('level' in mine.data, false);
+  assert.equal(await t.may(mine.data.token), false);
   const w = await t.walletOf(mine.data.token);
   assert.equal(w.sec.priority, true);
   assert.equal(w.sec.fresh, undefined);
+  assert.equal(w.sec.level, undefined);
 });
 
-test('nothing a phone sends lifts it: a wallet patch carrying sec or a level', async () => {
+test('nothing a phone sends lifts it: a wallet patch carrying sec, a quota or a level', async () => {
   const t = setup();
   const made = (await newPass(t.call, t.deps, 'stock')).data;
-  const r = await handleEcoRequest({ method: 'PATCH', url: `https://w/eco?qt=${encodeURIComponent(made.token)}&app=stock`, body: { wallet: { sec: { level: 'full', priority: true }, level: 'full', created: 1 } } }, t.env, {}, '1.1.1.1', t.deps);
+  const r = await handleEcoRequest({ method: 'PATCH', url: `https://w/eco?qt=${encodeURIComponent(made.token)}&app=stock`, body: { wallet: { sec: { level: 'full', priority: true, ai: { n: null, per: 'day' } }, level: 'full', created: 1 } } }, t.env, {}, '1.1.1.1', t.deps);
   assert.equal(r.status, 200);
   const w = await t.walletOf(made.token);
-  assert.equal(levelOf(w), 'free');
+  assert.equal(w.sec.ai, undefined);
   assert.equal(w.sec.priority, undefined);
   assert.equal(await t.may(made.token), false);
 });
 
 test("a forged, another account's or signed-out token may not spend; nor the Worker's own read sessions", async () => {
   const t = setup();
-  const code = (await t.admin('issue', { count: 1 })).data.passes[0];
-  const full = await signedIn(t, code);
-  assert.equal(await t.may(full.token), true);
-  const c = await readToken('test-secret', full.token, 'ses', 0);
+  const made = (await newPass(t.call, t.deps, 'stock')).data;
+  const ref = (await t.admin('wallets')).data.wallets[0].ref;
+  await t.admin('ai-grant', { wallet: ref, rule: { n: null, per: 'day' } });
+  assert.equal(await t.may(made.token), true);
+  const c = await readToken('test-secret', made.token, 'ses', 0);
   assert.equal((await aiMay(t.env, t.deps, { ...c, d: 'someone-else' })) === true, false);
   assert.equal((await aiMay(t.env, t.deps, { k: 'ses', d: 'worker', s: 'worker:stock' })) === true, false);
   assert.equal((await aiMay(t.env, t.deps, { k: 'ses', d: 'ops-shots', s: 'x' })) === true, false);
   assert.equal((await aiMay(t.env, t.deps, { k: 'ses', d: 'ops-shots', s: 'ops-shots' })) === true, true);
   assert.equal((await aiMay(t.env, t.deps, null)) === true, false);
   // Every device signed out: its old token may no longer.
-  await t.call({ op: 'signout-all', qt: full.token });
+  await t.call({ op: 'signout-all', qt: made.token });
   assert.equal((await aiMay(t.env, t.deps, c)) === true, false);
 });
 
-test("the panel sets it, and it holds at the next ask (no new sign-in)", async () => {
+test('the panel gives an account its own quota, shown on its row; it holds at the next ask (no new sign-in); the tier action is gone', async () => {
   const t = setup();
   const made = (await newPass(t.call, t.deps, 'stock')).data;
   const ref = (await t.admin('wallets')).data.wallets[0].ref;
-  assert.equal((await t.admin('wallets')).data.wallets[0].level, 'free');
-  assert.equal((await t.admin('level', { wallet: ref, level: 'full' })).data.level, 'full');
+  assert.equal((await t.admin('wallets')).data.wallets[0].ownAi, false);
+  await t.admin('ai-grant', { wallet: ref, rule: { n: null, per: 'day' } });
   assert.equal(await t.may(made.token), true);
-  assert.equal((await t.admin('wallet', { wallet: ref })).data.level, 'full');
-  assert.equal((await t.admin('level', { wallet: ref, level: 'free' })).data.level, 'free');
+  assert.equal((await t.admin('wallets')).data.wallets[0].ownAi, true);
+  assert.equal((await t.admin('overview')).data.pass.ownAi, 1);
+  await t.admin('ai-grant', { wallet: ref, rule: null });
   assert.equal(await t.may(made.token), false);
-  assert.equal((await t.admin('level', { wallet: ref, level: 'gold' })).status, 400);
-  assert.equal((await t.call({ op: 'admin', token: 'x'.repeat(40), action: 'level', wallet: ref, level: 'full' })).status, 403);
+  assert.notEqual((await t.admin('level', { wallet: ref, level: 'full' })).status, 200);
 });
 
-test("a merge keeps the higher level of the passes brought together (all the same person's)", async () => {
+test("a merge brings a source's own quota where this pass has none (all the same person's)", async () => {
   const t = setup();
-  const free = (await newPass(t.call, t.deps, 'stock')).data;
-  const code = (await t.admin('issue', { count: 1 })).data.passes[0];
-  const r = await t.call({ op: 'merge', qt: free.token, sources: [{ passcode: code }] });
-  assert.equal(r.status, 200);
-  assert.equal(await t.may(free.token), true);
-  // …and a free pass merged into a full one never lowers it.
-  const t2 = setup();
-  const code2 = (await t2.admin('issue', { count: 1 })).data.passes[0];
-  const full = await signedIn(t2, code2);
-  const other = (await newPass(t2.call, t2.deps, 'stock')).data;
-  assert.equal((await t2.call({ op: 'merge', qt: full.token, sources: [{ passcode: other.passcode }] })).status, 200);
-  assert.equal(await t2.may(full.token), true);
+  const mine = (await newPass(t.call, t.deps, 'stock')).data;
+  const other = (await newPass(t.call, t.deps, 'stock')).data;
+  const refOf = async qt => (await readToken('test-secret', qt, 'ses', 0)).d.slice(0, 8);
+  await t.admin('ai-grant', { wallet: await refOf(other.token), rule: { n: null, per: 'day' } });
+  assert.equal((await t.call({ op: 'merge', qt: mine.token, sources: [{ passcode: other.passcode }] })).status, 200);
+  assert.equal(await t.may(mine.token), true);
 });
 
 test('making passes stops at the day the panel set, everyone together', async () => {
@@ -161,30 +159,28 @@ test('making passes stops at the day the panel set, everyone together', async ()
   assert.equal(third.data.error.code, 'ECO_CREATE_FULL');
 });
 
-test("levels began with every standing account 'full' but the giveaway's; again, it changes nothing", async () => {
+test('the old tiers taken off every account once, nothing else of it touched; again, it changes nothing', async () => {
   const db = fakeD1(SCHEMA);
   const put = (id, w) => db.prepare('INSERT INTO docs (coll, id, payload, updated) VALUES (?1, ?2, ?3, ?4)').bind(WALLET_COLLECTION, id, JSON.stringify({ v: 1, entries: [], ...w }), 'old').run();
   await put('a', {});
-  await put('b', { sec: { gen: 2, priority: true } });
-  await put('g', { gift: 5 });
-  await put('f', { sec: { level: 'free' } });
+  await put('b', { sec: { gen: 2, priority: true, level: 'full' } });
+  await put('f', { sec: { level: 'free', ai: { n: 3, per: 'day' } } });
   const env = { STORE: db };
-  assert.deepEqual(await stampLevels(env, { dry: true }), { full: 2, giveawayFree: 1, dry: true });
-  assert.equal((await stampLevels(env)).full, 2);
+  assert.deepEqual(await dropLevels(env, { dry: true }), { left: 2, dry: true });
+  assert.equal((await dropLevels(env)).dropped, 2);
   const read = async id => JSON.parse((await db.prepare('SELECT payload FROM docs WHERE id = ?1').bind(id).first()).payload);
-  assert.deepEqual((await read('b')).sec, { gen: 2, priority: true, level: 'full' });
-  assert.equal(levelOf(await read('a')), 'full');
-  assert.equal(levelOf(await read('g')), 'free');
-  assert.equal(levelOf(await read('f')), 'free');
-  assert.equal((await stampLevels(env)).full, 0);
+  assert.deepEqual((await read('b')).sec, { gen: 2, priority: true });
+  assert.deepEqual((await read('f')).sec, { ai: { n: 3, per: 'day' } });
+  assert.deepEqual(await read('a'), { v: 1, entries: [] });
+  assert.equal((await dropLevels(env)).dropped, 0);
 });
 
-// The routes themselves, as a phone calls them: a 'free' pass is refused before anything is asked.
-test("every AI route refuses a 'free' pass before any model is asked; a 'full' one goes on", async () => {
+// The routes themselves, as a phone calls them: a pass with no AI is refused before anything is asked.
+test('every AI route refuses a pass with no AI (a former 完整 one too) before any model is asked; one with its own quota goes on', async () => {
   const db = fakeD1(SCHEMA);
-  const put = (id, level) => db.prepare('INSERT INTO docs (coll, id, payload, updated) VALUES (?1, ?2, ?3, ?4)').bind(WALLET_COLLECTION, id, JSON.stringify({ v: 1, created: 1, entries: [], sec: { level } }), 'v1').run();
-  await put('freeacct', 'free');
-  await put('fullacct', 'full');
+  const put = (id, sec) => db.prepare('INSERT INTO docs (coll, id, payload, updated) VALUES (?1, ?2, ?3, ?4)').bind(WALLET_COLLECTION, id, JSON.stringify({ v: 1, created: 1, entries: [], sec }), 'v1').run();
+  await put('noneacct', { level: 'full' });
+  await put('ownacct', { ai: { n: null, per: 'day' } });
   let asked = 0;
   const env = { ECO_TOKEN_SECRET: 'lv-secret', STORE: db, GEMINI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', GEMINI_RELAY: { fetch: async () => (asked++, new Response('{}', { status: 500 })) } };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
@@ -202,7 +198,7 @@ test("every AI route refuses a 'free' pass before any model is asked; a 'full' o
     ['/nl-edit', 'orbit', { text: '把星期一第一節改成數學' }, null]
   ];
   for (const [path, app, body, err] of cases) {
-    const r = await post(path, 'freeacct', app, body);
+    const r = await post(path, 'noneacct', app, body);
     if (err === 'kept-first') {
       assert.notEqual(r.status, 200, path);
       continue;
@@ -212,10 +208,10 @@ test("every AI route refuses a 'free' pass before any model is asked; a 'full' o
     if (err) assert.equal(j.error, err, path);
     else assert.equal(j.error.code, 'PASS_LEVEL', path);
   }
-  assert.equal(asked, 0, 'no model was asked for a free pass');
-  // A full pass gets past the gate (whatever the handler then says, never the level).
+  assert.equal(asked, 0, 'no model was asked for a pass with no AI');
+  // One with its own quota gets past the gate (whatever the handler then says, never the gate's).
   for (const [path, app, body] of cases) {
-    const r = await post(path, 'fullacct', app, body);
+    const r = await post(path, 'ownacct', app, body);
     const j = await r.json().catch(() => ({}));
     assert.notEqual(j.error, 'level', path);
     assert.notEqual(j.error?.code, 'PASS_LEVEL', path);

@@ -16,7 +16,7 @@
 
 import { doorReport, doorSet } from './door.js';
 import { systemReport, alertAccount, tell, OPS_DOC, beats } from './ops.js';
-import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet, levelOf, LEVELS, mintPass } from './eco.js';
+import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet, mintPass } from './eco.js';
 import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
 import { usage as transitUsage, CAPS as TRANSIT_CAPS, TDX_POINTS, TDX_BOOK, tdxPoints, tdxGuard, tdxUse, tdxPlan } from './transit.js';
 import { aiUse, callsSince } from './gemini-use.js';
@@ -34,7 +34,7 @@ import { govOf } from './kit/gov.mjs';
 import { listBackups, fromBackup } from './store-backup.js';
 import { PASSKEY_COLLECTION, passkeySummary, removePasskey } from './passkey.js';
 import { MAIL_COLLECTION, MAIL_CODES, mailSummary, mailIndexId } from './pass-mail.js';
-import { AI_DEFAULTS, cleanRule, levelRules, setLevelRule, allowanceOf, grantAll, forgetAllow, publicToday, forgetMoney } from './ai-allow.js';
+import { AI_DEFAULT, cleanRule, allRules, setAllRule, allowanceOf, grantAll, forgetAllow, publicToday, forgetMoney } from './ai-allow.js';
 import { tokenSecret, readToken, signToken } from './orbit-token.js';
 import { readSources } from './sources.js';
 import { readUsage } from './usage.js';
@@ -288,7 +288,8 @@ async function walletList(env, deps) {
       passkeys: wallet?.passkeys?.keys?.length || 0,
       mail: Boolean(wallet?.mail),
       priority: Boolean(wallet?.sec?.priority),
-      level: levelOf(wallet),
+      // (Its own Orbit AI quota, ai-allow.js: Jay 12-09, set for certain accounts.)
+      ownAi: Boolean(wallet?.sec?.ai),
       updateTime: w.updateTime
     };
   });
@@ -539,15 +540,15 @@ export const ADMIN_TOOLS = {
     const day = t => new Date(t + 8 * 3_600_000).toISOString().slice(0, 10);
     const days = Array.from({ length: 14 }, (_, i) => day(now - (13 - i) * DAY));
     const byDay = f => days.map(d => list.filter(x => f(x.w) && day(f(x.w)) === d).length);
-    const rows = list.map(x => ({ ref: x.id.slice(0, 8), created: x.w.created || 0, last: lastUsed(x.w), apps: appsOf(x.w).map(a => a.app), level: levelOf(x.w) }));
+    const rows = list.map(x => ({ ref: x.id.slice(0, 8), created: x.w.created || 0, last: lastUsed(x.w), apps: appsOf(x.w).map(a => a.app), ownAi: Boolean(x.w.sec?.ai) }));
     return {
       at: now,
       accounts: list.length,
       used: list.filter(x => lastUsed(x.w)).length,
       active: { day: active(DAY), week: active(7 * DAY), month: active(30 * DAY) },
       newWeek: list.filter(x => now - (x.w.created || 0) < 7 * DAY).length,
-      // The Pass itself: its level, a passkey, a verified email.
-      pass: { full: rows.filter(r => r.level === 'full').length, passkey: list.filter(x => x.w.passkeys?.keys?.length).length, mail: list.filter(x => x.w.mail).length },
+      // The Pass itself: its own AI quota, a passkey, a verified email.
+      pass: { ownAi: rows.filter(r => r.ownAi).length, passkey: list.filter(x => x.w.passkeys?.keys?.length).length, mail: list.filter(x => x.w.mail).length },
       apps,
       days,
       signups: byDay(w => w.created || 0),
@@ -579,7 +580,6 @@ export const ADMIN_TOOLS = {
       passkeys: passkeySummary(wallet),
       mail: mailSummary(wallet),
       priority: Boolean(wallet.sec?.priority),
-      level: levelOf(wallet),
       gift: Boolean(wallet.gift),
       // (Orbit AI 額度, ai-allow.js: the rule in force and what's used of it; `own`, the account's own rule.)
       ai: { ...(await allowanceOf(env, deps, id, wallet, now).catch(() => null)), own: wallet.sec?.ai || null },
@@ -615,35 +615,25 @@ export const ADMIN_TOOLS = {
     });
     return { ok: true, priority: Boolean(res?.wallet?.sec?.priority) };
   },
-  // A pass's level (eco.js levelOf): 'full' asks Orbit AI, 'free' never
-  // spends. Read at each ask, so it holds from the next one.
-  async level({ env, deps, body }) {
-    if (!LEVELS.includes(body.level)) return { error: 'ADMIN_BAD_LEVEL', status: 400 };
-    const hit = await findWallet(env, deps, body.wallet);
-    if (!hit) return notFound;
-    const res = await updateWallet(env, deps, hit.id, w => (levelOf(w) === body.level && w.sec?.level ? w : { ...w, sec: { ...(w.sec || {}), level: body.level } }));
-    return { ok: true, level: levelOf(res?.wallet) };
-  },
-  // Orbit AI 額度 (ai-allow.js, Jay 11-14): each level's rule as set (or
-  // none: the built-in one), the built-in ones, and how many accounts have
-  // their own; `today`: the free AI a day by the money left (ai-allow.js publicDay).
+  // Orbit AI 額度 (ai-allow.js, Jay 11-14): every account's rule as set (or none: the
+  // built-in one), the built-in one, and how many accounts have their own; `today`: the
+  // free AI a day by the money left (ai-allow.js publicDay).
   async 'ai-allow'({ env, deps }) {
     forgetAllow();
     forgetMoney();
-    const levels = await levelRules(env, deps, deps.now());
+    const rules = await allRules(env, deps, deps.now());
     const own = env.STORE?.prepare
-      ? await env.STORE.prepare("SELECT COALESCE(json_extract(payload, '$.sec.level'), 'free') AS lv, COUNT(*) AS n FROM docs WHERE coll = ?1 AND json_extract(payload, '$.sec.ai') IS NOT NULL GROUP BY lv").bind(WALLET_COLLECTION).all().then(r => Object.fromEntries((r.results || []).map(x => [x.lv, x.n]))).catch(() => ({}))
-      : {};
-    return { levels, defaults: AI_DEFAULTS, own, today: await publicToday(env, deps) };
+      ? await env.STORE.prepare("SELECT COUNT(*) AS n FROM docs WHERE coll = ?1 AND json_extract(payload, '$.sec.ai') IS NOT NULL").bind(WALLET_COLLECTION).first().then(r => Number(r?.n) || 0).catch(() => 0)
+      : 0;
+    return { all: rules.all || null, default: AI_DEFAULT, own, today: await publicToday(env, deps) };
   },
-  // A level's rule (`rule` null: back to the built-in one).
+  // Every account's rule (`rule` null: back to the built-in one).
   async 'ai-allow-set'({ env, deps, body }) {
-    if (!LEVELS.includes(body.level)) return { error: 'ADMIN_BAD_LEVEL', status: 400 };
     const rule = body.rule == null ? null : cleanRule(body.rule, deps.now());
     if (body.rule != null && !rule) return { error: 'ADMIN_BAD_AMOUNT', status: 400 };
-    return { ok: true, levels: await setLevelRule(env, deps, body.level, rule) };
+    return { ok: true, all: (await setAllRule(env, deps, rule)).all || null };
   },
-  // One account's own rule (`rule` null: its level's again). Holds from its next ask.
+  // One account's own rule (`rule` null: every account's again). Holds from its next ask.
   async 'ai-grant'({ env, deps, body }) {
     const rule = body.rule == null ? null : cleanRule(body.rule, deps.now());
     if (body.rule != null && !rule) return { error: 'ADMIN_BAD_AMOUNT', status: 400 };
@@ -657,13 +647,12 @@ export const ADMIN_TOOLS = {
     });
     return { ok: true, ai: await allowanceOf(env, deps, hit.id, res.wallet).catch(() => null) };
   },
-  // Every account there is now ('all' | 'full' | 'free'): this rule as each one's own
-  // (an account made later follows its level), or each one's own taken off (`rule` null).
+  // Every account there is now: this rule as each one's own (an account made later follows
+  // every account's), or each one's own taken off (`rule` null).
   async 'ai-grant-all'({ env, deps, body }) {
-    if (!['all', 'full', 'free'].includes(body.who)) return { error: 'ADMIN_BAD_LEVEL', status: 400 };
     const rule = body.rule == null ? null : cleanRule(body.rule, deps.now());
     if (body.rule != null && !rule) return { error: 'ADMIN_BAD_AMOUNT', status: 400 };
-    return { ok: true, ...(await grantAll(env, deps, body.who, rule)) };
+    return { ok: true, ...(await grantAll(env, deps, rule)) };
   },
   // Money by hand (a correction, a prize): an 'eco' entry, kind 'admin', with its reason.
   async grant({ env, deps, body }) {
