@@ -18,7 +18,8 @@ import { requestOf } from '../../../ai-other.js';
 const KEY = process.env.ANTHROPIC_CREDIT_KEY;
 const JUDGE = 'claude-opus-5-5';
 const PRICE = { ...PRICES, 'claude-opus-5-5': { in: 4, cached: 0.2, out: 20 } };
-const usd = (m, u) => ((u.input_tokens || 0) * PRICE[m].in + (u.cache_read_input_tokens || 0) * PRICE[m].cached + (u.output_tokens || 0) * PRICE[m].out) / 1e6;
+// (A prefix kept an hour is written at twice the input price: ai-other.js CACHE_TTL.)
+const usd = (m, u) => ((u.input_tokens || 0) * PRICE[m].in + 2 * (u.cache_creation_input_tokens || 0) * PRICE[m].in + (u.cache_read_input_tokens || 0) * PRICE[m].cached + (u.output_tokens || 0) * PRICE[m].out) / 1e6;
 
 // [model key, effort] per feature: the first is how it runs now (null effort: the model's own default).
 const CUR = name => {
@@ -30,7 +31,11 @@ const CANDIDATES = {
   'law-contract': [['sonnet', 'low']],
   'law-contract-read': [['haiku', 'low'], ['haiku', 'medium']],
   'law-doc-read': [['haiku', 'low'], ['haiku', 'medium']],
-  'words-photo': [['haiku', 'low'], ['haiku', 'medium']]
+  'words-photo': [['haiku', 'low'], ['haiku', 'medium']],
+  // (12-09: the showcase reads all it knows each ask now; sec-filing scored lowest of the Haiku features.)
+  'showcase-ask': [['haiku', 'low'], ['sonnet', 'low']],
+  'sec-filing': [['sonnet', 'low']],
+  'money-ask': [['sonnet', 'low']]
 };
 // (A feature that runs on Gemini now: its "current" is Haiku at its default, the candidates beside it.)
 const GEMINI_NOW = new Set(['words-photo', 'law-contract-read', 'law-doc-read']);
@@ -53,8 +58,8 @@ async function given(raw) {
   return g;
 }
 
-async function call(model, parts, schema, effort) {
-  const req = requestOf(model, parts, schema, { ANTHROPIC_API_KEY: KEY }, effort);
+async function call(model, parts, schema, effort, cache = 0) {
+  const req = requestOf(model, parts, schema, { ANTHROPIC_API_KEY: KEY }, effort, cache);
   for (let i = 0; i < 3; i++) {
     const t0 = Date.now();
     const res = await fetch(req.url, { ...req.init, signal: AbortSignal.timeout(180_000) }).catch(e => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }));
@@ -76,7 +81,7 @@ async function answer(name, input, [mk, effort], answers = []) {
     const { withAsk } = await import('../../../ai.js');
     ({ parts, schema } = withAsk(parts, schema, answers, !!input?.en, f.pick || []));
   }
-  const { j, ms } = await call(model, parts, schema, effort);
+  const { j, ms } = await call(model, parts, schema, effort, f.cache || 0);
   const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   let out = null, error = null;
   try {
@@ -92,11 +97,14 @@ async function answer(name, input, [mk, effort], answers = []) {
 
 async function judge(name, input, a, b) {
   const f = FEATURES[name];
-  const brief = (await f.parts(input, {})).map(p => p.text || '[a picture or file]').join('\n').slice(0, 7000);
+  const given = await f.parts(input, {});
+  // (A feature whose knowledge is a long prefix kept an hour: the judge reads all of it, kept the same way.)
+  const whole = f.cache ? given.slice(0, f.cache).map(p => p.text).join('\n') : '';
+  const brief = given.slice(f.cache ? f.cache : 0).map(p => p.text || '[a picture or file]').join('\n').slice(0, 7000);
   const flip = Math.random() < 0.5;
   const [A, B] = flip ? [b, a] : [a, b];
   const prompt = [
-    'You check an app feature\'s AI answers. Below: the instructions and input the model was given (the feature\'s own prompt), then two answers A and B after the app\'s own checks (fields a check threw away are already gone; null means nothing usable).',
+    'You check an app feature\'s AI answers. Below: the instructions and input the model was given (the feature\'s own prompt; for a long one, above as well), then two answers A and B after the app\'s own checks (fields a check threw away are already gone; null means nothing usable).',
     'Judge each against what the prompt asks: correct and faithful to the input (no invented facts, names, numbers), follows every length and format rule, as useful to the person. Ignore wording differences that don\'t change quality.',
     'Return: better "A", "B" or "same" (same when a reader would not notice a difference in quality), a 1–10 score for each, and issues: the concrete problems of the worse one (empty when same).',
     '--- PROMPT ---', brief,
@@ -104,7 +112,8 @@ async function judge(name, input, a, b) {
     '--- ANSWER B ---', JSON.stringify(B.out ?? null).slice(0, 6000)
   ].join('\n');
   const schema = { type: 'object', properties: { better: { type: 'string', enum: ['A', 'B', 'same'] }, scoreA: { type: 'number' }, scoreB: { type: 'number' }, issues: { type: 'string' } }, required: ['better', 'scoreA', 'scoreB', 'issues'] };
-  const { j } = await call(JUDGE, [{ text: prompt }], schema, 'medium');
+  const parts = whole ? [{ text: `The feature's instructions and all it was given to know:\n${whole}` }, { text: prompt }] : [{ text: prompt }];
+  const { j } = await call(JUDGE, parts, schema, 'medium', whole ? 1 : 0);
   const v = jsonOf((j.content || []).filter(x => x.type === 'text').map(x => x.text).join(''));
   const un = s => (s === 'same' ? 'same' : (s === 'A') !== flip ? 'current' : 'candidate');
   return { better: un(v.better), current: flip ? v.scoreB : v.scoreA, candidate: flip ? v.scoreA : v.scoreB, issues: v.issues, usd: usd(JUDGE, j.usage) };
@@ -112,7 +121,7 @@ async function judge(name, input, a, b) {
 
 const only = (process.env.BATCHES || process.argv[3] || '').split(',').filter(Boolean);
 const names = Object.keys(EXAMPLES).filter(n => FEATURES[n] && (only.length ? only.includes(n) : true));
-const REPS = Number(process.env.REPS || 2);
+const REPS = Number(process.env.REPS || 1);
 const outFile = path.join(ROOT, 'out', '9-cost.json');
 const all = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : {};
 let spent = 0;
