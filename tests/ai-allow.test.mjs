@@ -146,11 +146,14 @@ test('one account’s own, and every account there is now (a level’s or all); 
 });
 
 // Jay 12-08: "a dynamic quota for both showcase and self-created passes, and full account get more
-// quota or no limit". The free AI a day follows the money left: 1% a day, US$0.20 at most, none
-// under US$2; in points by what an ask costs; each 基本 account a share, all of them a pool.
+// quota or no limit". The free AI a day follows the money left: a fourteenth a day, US$0.50 at
+// most, all of it spendable (Jay 12-09: "allow AI credit to drain to 0"); in points by what an ask
+// costs; each 基本 account a share, all of them a pool.
 test('the free AI a day follows the money left, counted by what each ask costs, and says which limit', async () => {
-  assert.deepEqual([publicDay(1.99).free, publicDay(1.99).show], [0, 0], 'under US$2: none, the rest is the family’s builds’');
-  assert.ok(publicDay(9).free < publicDay(20).free && publicDay(20).free === publicDay(500).free, 'more money, more a day, up to US$0.20');
+  assert.deepEqual([publicDay(0).free, publicDay(-1).show], [0, 0], 'nothing left: none');
+  assert.ok(publicDay(1.99).free > 0 && Math.abs(publicDay(1.99).usd - 1.99 / 14) < 1e-12, 'the last dollars are spent too, a fourteenth a day');
+  assert.ok(publicDay(3).free < publicDay(5).free && publicDay(7).free === publicDay(500).free, 'more money, more a day, up to US$0.50');
+  assert.equal(publicDay(500).usd, 0.5);
   assert.ok(publicDay(9).mine >= costOf('apply-ask') && publicDay(9).place >= costOf('law-chat'), 'a deep answer always fits once');
   assert.equal(costOf('words-check'), 1);
   assert.equal(costOf('law-chat'), costOf('apply-ask'), '問法律 counted as the Sonnet answer it is');
@@ -162,12 +165,13 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   const login = await t.call({ op: 'login', passcode: made.passcode, app: 'stock' });
   assert.deepEqual(login.data.ai, { n: day.mine, per: 'day', left: day.mine, until: 0, auto: true }, 'the phone hears its points');
   const c = await t.ses(login.data.token);
-  // One deep answer, then quick ones, to the point: its own share used up.
-  assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
-  assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), 'used', 'a second deep one doesn’t fit');
+  // Deep answers while they fit, then quick ones, to the point: its own share used up.
+  const deep = Math.floor(day.mine / costOf('apply-ask'));
+  for (let i = 0; i < deep; i++) assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
+  assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), 'used', 'one more deep one doesn’t fit');
   let quick = 0;
   while ((await aiSpend(t.env, t.deps, c, 1)) === true) quick++;
-  assert.equal(quick, day.mine - costOf('apply-ask'));
+  assert.equal(quick, day.mine - deep * costOf('apply-ask'));
   assert.equal(await aiMay(t.env, t.deps, c), 'used');
   // Every 基本 account together: once the pool is spent, the next is told it's everyone's ('cap'),
   // and nothing of its own is taken.
@@ -186,8 +190,8 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   // A new Taiwan day: all of it again.
   t.advance(DAY);
   assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
-  // The money low: none, said as used up for today.
-  await t.admin('ai-set', { provider: 'anthropic', usd: 1.5 });
+  // The money all spent: none, said as used up for today.
+  await t.admin('ai-set', { provider: 'anthropic', usd: 0 });
   forgetMoney();
   assert.equal(await aiMay(t.env, t.deps, c), 'used');
   // 完整 (a Pass Jay handed out): no count of its own, whatever the money.

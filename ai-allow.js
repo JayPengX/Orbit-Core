@@ -49,15 +49,17 @@ export function cleanRule(r, now = Date.now()) {
 const running = (r, now) => Boolean(r) && !(r.until && r.until <= now);
 
 // The free AI a day, by the money left (the admin panel's AI 錢包: each balance typed, less
-// the calls since): 1% of it a day, US$0.20 at most, none under US$2 (the last of it is the
-// family's own builds'), so it can never run the balance out and a top-up opens it up again.
+// the calls since): a fourteenth of it a day, US$0.50 at most, and all of it may go (Jay 12-09:
+// "allow AI credit to drain to 0, just make sure I get the alerts when it's low"; with a few
+// dollars in all, 1% a day and US$2 kept back left almost nothing). mail-alerts.js mails him
+// as it runs low; a top-up opens it up again.
 // In points (ai.js AI_COST: one a quick answer, POINT_USD): 60% for every 基本 account
 // together, each a quarter of that, 30 to 80 (a judgment, 25, always fits once); the rest for
 // the showcase's visitors (showcase.js showAi), each address a quarter, 25 to 50 (one 問法律 fits).
 export const POINT_USD = 0.0007;
-export const PUBLIC = { share: 0.01, most: 0.2, keep: 2, free: 0.6, mine: [30, 80], place: [25, 50] };
+export const PUBLIC = { share: 1 / 14, most: 0.5, free: 0.6, mine: [30, 80], place: [25, 50] };
 export function publicDay(left) {
-  const usd = Number.isFinite(left) && left >= PUBLIC.keep ? Math.min(PUBLIC.most, left * PUBLIC.share) : 0;
+  const usd = Number.isFinite(left) && left > 0 ? Math.min(PUBLIC.most, left * PUBLIC.share) : 0;
   const all = Math.floor(usd / POINT_USD + 1e-9);
   const free = Math.floor(all * PUBLIC.free);
   const show = all - free;

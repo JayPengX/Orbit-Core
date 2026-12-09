@@ -62,10 +62,10 @@ test('a demo’s AI box: a showcase pass asks the quick features, within its add
   assert.equal(other.data.error, 'cap');
 });
 
-test('the showcase’s AI follows the money left: none under US$2', async () => {
+test('the showcase’s AI follows the money left: none once it is all spent', async () => {
   const w = wholeWorker();
   forgetLawCounts();
-  await w.admin('ai-set', { provider: 'anthropic', usd: 1.5 });
+  await w.admin('ai-set', { provider: 'anthropic', usd: 0 });
   forgetMoney();
   const send = (path, body, ip) =>
     import('../worker.js').then(({ default: worker }) =>
