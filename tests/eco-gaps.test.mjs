@@ -260,6 +260,19 @@ test('the vault’s key: kept only sealed by the Worker’s secret, never shown 
   assert.equal((await t.call('POST', '?app=orbit', { op: 'vault-key', qt: 'nope' })).status, 401);
 });
 
+test('every app\'s data sealed by the sweep, side tools\' too (Apply, Jay 12-09: "encrypted like everything else"); only Securities\' left open', async () => {
+  const { sealSweep } = await import('../eco.js');
+  const t = setup();
+  // (Securities' is written by the proxy, never the phone, and stays open: the proxy reads it.)
+  const apps = Object.entries(ECO_APPS).filter(([app]) => app !== 'stock');
+  for (const [app] of apps) {
+    const a = await newPass(t, app);
+    assert.equal((await t.call('PATCH', `${t.qt(a.token)}&app=${app}`, { payload: `{"mine":"${app}"}` })).status, 200, app);
+  }
+  await sealSweep(t.env, t.deps);
+  for (const [app, { collection }] of apps) assert.match([...t.store.entries()].find(([k]) => k.startsWith(`${collection}/`))[1].payload, /^e1:/, `${app} sealed`);
+  assert.ok(ECO_APPS.apply, 'Apply saves on the Pass');
+});
 test('a vault a phone made before the Worker kept its key: a signed-in device holding the key gives it, nothing typed, only if it opens the sealed data (Jay 11-15: no Pass page to read your own data)', async () => {
   const t = setup();
   const a = await newPass(t, 'orbit');
