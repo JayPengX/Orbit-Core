@@ -23,9 +23,9 @@
 //                 runs at once; one app runs in one place (a device, or
 //                 Safari beside the home-screen app) at a time
 //       sec       the token generation (bumped to sign every device out);
-//                 `fresh`: a pass someone handed over, not yet replaced
-//                 (freshPass below); `ai`: its own Orbit AI quota
-//                 (ai-allow.js)
+//                 `fresh`: signed in by the recovery email, a new pass
+//                 next (freshPass below); `ai`: its own Orbit AI quota
+//                 (ai-allow.js); `name`: the name its owner gave it (passName)
 //   - each app's own data (ECO_APPS[app].collection), under the same id;
 //   - inbox documents (`eco-inbox`), device codes (`eco-pairs`) and Orbit
 //     Class share keys (`eco-shares`).
@@ -48,6 +48,7 @@
 //   POST   /eco { op: 'handoff', qt }                 sign-in for a link
 //   POST   /eco { op: 'redeem', handoff, app }        …redeemed by the app
 //   POST   /eco { op: 'signout-all', qt }             every other device out
+//   POST   /eco { op: 'name', qt, name }               the Pass's name (passName)
 //   POST   /eco { op: 'rotate', qt }                  a new pass, same account
 //   POST   /eco { op: 'merge', qt, sources: [{ passcode }] }  other passes in
 //   POST   /eco { op: 'share-create', qt }            an Orbit share key
@@ -362,7 +363,7 @@ export function publicWallet(w) {
   if (!w) return w;
   const { sec, passkeys, mail, vault, ...rest } = w;
   // (`contact`: Jay's answers not read yet, inbox.js: the Pass sheet's row and the account's dot.)
-  return { ...rest, ...(sec?.contact?.unread ? { contact: { unread: sec.contact.unread, at: sec.contact.at || 0 } } : {}), ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
+  return { ...rest, ...(sec?.name ? { name: sec.name } : {}), ...(sec?.contact?.unread ? { contact: { unread: sec.contact.unread, at: sec.contact.at || 0 } } : {}), ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
 }
 
 // The live session of each app (an app opened somewhere else takes only its
@@ -510,6 +511,7 @@ const OPS = {
   handoff: ecoHandoff,
   redeem: ecoRedeem,
   'signout-all': ecoSignOutAll,
+  name: ecoName,
   rotate: ecoRotate,
   merge: ecoMerge,
   'share-create': shareCreate,
@@ -746,11 +748,11 @@ async function doorFor(ctx, id, wallet, { seat = false, from = '' } = {}) {
 
 // ---- A fresh pass: replaced before anything else -------------------------------------
 //
-// A pass the owner issued (eco-admin.js `issue`) was seen by someone else on
-// its way (a list, a message): its first sign-in must replace it before any
-// app opens (Jay 2026-11-03). Marked `sec.fresh` when issued; passes issued
-// before that are known by never having been used (no app opened, no money,
-// no passkey, never signed out). The mark goes only with the pass itself:
+// A pass the owner handed out (none since 12-09, Jay: "remove hand-out pass feature")
+// was seen by someone else on its way (a list, a message): its first sign-in must
+// replace it before any app opens (Jay 2026-11-03), for the ones still in people's
+// hands. Marked `sec.fresh` when handed out; older ones are known by never having
+// been used (no app opened, no money, no passkey, never signed out). The mark goes only with the pass itself:
 // `rotate` makes the account's new one; a passkey is offered after (the
 // kit's freshGate). A pass shown to its own maker (`create`) is never fresh.
 export const unusedPass = w => !gen(w) && !w.entries?.length && !Object.keys(w.apps || {}).length && !w.passkeys?.keys?.length && !w.mail && !w.merged;
@@ -888,9 +890,12 @@ async function ecoCreateStart(ctx) {
   return open.most ? signupMailBegin(ctx) : open;
 }
 async function ecoCreate(ctx) {
-  const { env, deps, headers, request, secret } = ctx;
+  const { env, deps, headers, request, secret, body } = ctx;
   const hit = await limited(ctx, 'create');
   if (hit) return hit;
+  // (Its name, chosen as it's made: passName. A kit from before 12-09 sends none; asked in the Pass sheet.)
+  const name = body.name == null ? '' : passName(body.name);
+  if (body.name != null && !name) return deps.errorJson('ECO_NAME_INVALID', 400, headers, request);
   const open = await createOpen(ctx);
   if (!open.most) return open;
   const proved = await signupMailProve(ctx);
@@ -901,7 +906,7 @@ async function ecoCreate(ctx) {
   // (The address claimed before the wallet is written: two sign-ups with one address, one gets it.)
   if (!(await claimMail(env, deps, secret, proved.addr, docId))) return deps.errorJson('ECO_MAIL_TAKEN', 409, headers, request);
   try {
-    await updateWallet(env, deps, docId, w => ({ ...w, v2: now, sec: {}, mail: proved.mail }), { create: true });
+    await updateWallet(env, deps, docId, w => ({ ...w, v2: now, sec: name ? { name } : {}, mail: proved.mail }), { create: true });
   } catch (e) {
     await dropMailIndex(env, deps, secret, docId, proved.addr).catch(() => {});
     throw e;
@@ -1097,6 +1102,29 @@ async function ecoRedeem(ctx) {
 
 // Every other device signed out: every token issued so far stops working,
 // and this device comes back signed in afresh.
+// A Pass's name (Jay 12-09: "the user names their pass, used as identity across apps and
+// searchable in admin"): chosen by its owner as it's made (`create`) or later in the Pass sheet
+// (`name`); kept in `sec.name` (only this Worker writes it), shown on every app's Pass sheet and
+// in the admin panel, which finds an account by it. Not unique and not secret (docs/PRIVACY.md).
+// → the name cleaned (one line, 1 to NAME_MAX characters), or '' when it isn't one.
+export const NAME_MAX = 20;
+export function passName(v) {
+  if (typeof v !== 'string') return '';
+  const t = v.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+  return t && [...t].length <= NAME_MAX ? t : '';
+}
+async function ecoName(ctx) {
+  const { env, headers, deps, request, body } = ctx;
+  const c = await liveSession(ctx);
+  if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
+  if (sessionLimited(`name:${c.s}`, 10, 60_000, deps.now())) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  const name = passName(body.name);
+  if (!name) return deps.errorJson('ECO_NAME_INVALID', 400, headers, request);
+  const res = await updateWallet(env, deps, c.d, w => (gen(w) !== c.g || w.sec?.name === name ? w : { ...w, sec: { ...(w.sec || {}), name } }));
+  if (!res || gen(res.wallet) !== c.g) return deps.errorJson('ECO_SIGNED_OUT', 401, headers, request);
+  return deps.json({ ok: true, wallet: publicWallet(res.wallet), walletTime: res.updateTime }, 200, headers);
+}
+
 async function ecoSignOutAll(ctx) {
   const { env, headers, deps, request } = ctx;
   const c = await liveSession(ctx);
@@ -1717,14 +1745,6 @@ async function upgradeId(ctx, from, to) {
   return to;
 }
 
-// A pass the owner issues (admin 發 Pass, eco-admin.js issue): a new account,
-// replaced at its first sign-in (freshPass).
-export async function mintPass(env, deps) {
-  const now = deps.now();
-  const { passcode, docId } = await newPasscode(env, deps);
-  await updateWallet(env, deps, docId, w => ({ ...w, v2: now, sec: { fresh: true } }), { create: true });
-  return { passcode, docId };
-}
 export async function newPasscode(env, deps) {
   // A fresh passcode that's already taken is astronomically unlikely (32^10),
   // but checked all the same.

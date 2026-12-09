@@ -4,7 +4,7 @@
 // signs in; a new pass comes next, orbit.mjs freshGate), 建立新的 Orbit Pass
 // (a code to the address that goes on it, createPanel), and the quiet tip
 // that suggests one. Loaded when first needed (orbit.mjs mailKit).
-import { errorText, ask, settingPatch } from './orbit.mjs';
+import { errorText, ask, settingPatch, nameOk, cleanName, NAME_MAX } from './orbit.mjs';
 import { icons, toast, h as node } from './ui.mjs';
 
 const tr = lang => (zh, en) => (lang === 'en' ? en : zh);
@@ -212,14 +212,21 @@ export function createPanel(s, { done, back, recover, had = false }) {
   const lang = s.lang;
   const T = tr(lang);
   let taken = '';
+  // (Its name first, Jay 12-09: "the user names their pass, used as identity across apps".)
+  const name = node('input', { class: 'q-pass-input q-name-input', id: 'q-make-name', type: 'text', name: 'nickname', autocomplete: 'nickname', maxlength: String(NAME_MAX * 2), placeholder: T('你的名字，例如：小明', 'Your name, e.g. Sam'), 'aria-label': T('名字', 'Name') });
   const find = node('button', { class: 'q-btn block', type: 'button', hidden: true, text: T('用這個信箱找回帳戶', 'Get back in with this email'), onclick: () => (form.stop(), recover(taken)) });
   const form = twoStep({
     lang,
     gate: true,
-    begin: addr => ((find.hidden = true), s.createStart(addr)),
+    begin: addr => {
+      find.hidden = true;
+      if (!nameOk(name.value)) return Promise.reject({ code: 'ECO_NAME_INVALID' });
+      return s.createStart(addr);
+    },
     finish: async (addr, code) => {
+      if (!nameOk(name.value)) throw { code: 'ECO_NAME_INVALID' };
       try {
-        await done(await s.create(addr, code));
+        await done(await s.create(addr, code, cleanName(name.value)));
       } catch (e) {
         if (e?.code === 'ECO_MAIL_TAKEN') ((taken = addr), (find.hidden = false));
         throw e;
@@ -229,14 +236,17 @@ export function createPanel(s, { done, back, recover, had = false }) {
     go: T('建立 Orbit Pass', 'Make my Orbit Pass')
   });
   const el = node('div', { class: 'q-gate-form q-mail-create' }, [
-    node('p', { class: 'q-gate-label', text: T('用電子郵件建立 Orbit Pass', 'Make an Orbit Pass with your email') }),
+    node('label', { class: 'q-gate-label', for: name.id, text: T('你的名字', 'Your name') }),
+    name,
+    node('p', { class: 'q-gate-note', text: T('每個 App 都用這個名字認你，之後可以改。', 'Every app knows you by it; you can change it later.') }),
+    node('p', { class: 'q-gate-label', text: T('電子郵件', 'Email') }),
     node('p', { class: 'q-gate-note', text: had ? T('這台裝置用過 Orbit Pass。如果是你的，用救援信箱找回就好：一人一個帳戶。', 'This device has used an Orbit Pass. If it was yours, get it back with your recovery email: one account a person.') : T('一人一個帳戶：這個信箱也是你的救援信箱，忘記通行碼時用它找回。', 'One account a person: this email is also your recovery email, for when you forget your pass.') }),
     form.el,
     find,
     ...(had ? [node('button', { class: 'q-mail-link', type: 'button', text: T('用救援信箱找回', 'Use my recovery email'), onclick: () => (form.stop(), recover('')) })] : []),
     node('button', { class: 'q-mail-link', type: 'button', text: T('返回登入', 'Back to sign in'), onclick: () => (form.stop(), back()) })
   ]);
-  return { el, focus: form.focus };
+  return { el, focus: () => name.focus() };
 }
 
 // ---- The tip: 加入救援信箱 -----------------------------------------------------------------

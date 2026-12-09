@@ -12,7 +12,7 @@ import { signToken, readToken } from '../orbit-token.js';
 import { fakeD1 } from './fake-d1.mjs';
 import { SCHEMA } from '../doc-store.js';
 import worker from '../worker.js';
-import { newPass } from './new-pass.mjs';
+import { newPass, handedOut } from './new-pass.mjs';
 
 function setup({ dayCount = null } = {}) {
   const store = new Map();
@@ -80,9 +80,9 @@ test('a pass made in an app has no tier: none said on sign-in, none kept; with n
   assert.equal(await t.may(made.data.token), false);
 });
 
-test('a pass the owner issues is like any other, through its first sign-in\'s replacement (priority kept)', async () => {
+test('a pass the owner handed out (before 12-09) is like any other, through its first sign-in\'s replacement (priority kept)', async () => {
   const t = setup();
-  const code = (await t.admin('issue', { count: 1 })).data.passes[0];
+  const code = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, WALLET_COLLECTION, id, p), t.deps.now());
   const first = await t.call({ op: 'login', passcode: code, app: 'stock' });
   assert.equal(first.data.fresh, true);
   const ref = (await t.admin('wallets')).data.wallets[0].ref;
@@ -200,4 +200,46 @@ test('every AI route refuses a pass with no AI (a former 完整 one too) before 
     assert.notEqual(j.error, 'level', path);
     assert.notEqual(j.error?.code, 'PASS_LEVEL', path);
   }
+});
+
+// A Pass's name (Jay 12-09: "the user names their pass, used as identity across apps and searchable in admin").
+test('a Pass is named as it is made: kept by the Worker alone, shown to its phone and to the admin panel, found there by it', async () => {
+  const { passName, NAME_MAX } = await import('../eco.js');
+  const kit = await import('../kit/orbit.mjs');
+  for (const [typed, kept] of [['  小明  ', '小明'], ['Jay\n Peng', 'Jay Peng'], ['a​b', 'ab'], ['🙂'.repeat(NAME_MAX), '🙂'.repeat(NAME_MAX)], ['x'.repeat(NAME_MAX + 1), ''], ['​', ''], [42, '']]) {
+    assert.equal(passName(typed), kept, JSON.stringify(typed));
+    assert.equal(kit.nameOk(typed), Boolean(kept), `the kit agrees: ${JSON.stringify(typed)}`);
+  }
+  const t = setup();
+  const bad = await newPass(t.call, t.deps, 'stock', 'bad@example.com', { name: 'x'.repeat(NAME_MAX + 1) });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.data.error.code, 'ECO_NAME_INVALID');
+  const made = await newPass(t.call, t.deps, 'stock', 'ming@example.com', { name: '  小明 ' });
+  assert.equal(made.status, 200);
+  assert.equal(made.data.wallet.name, '小明', 'the phone sees it');
+  assert.equal((await t.walletOf(made.data.token)).sec.name, '小明', 'kept where only the Worker writes');
+  const row = (await t.admin('wallets')).data.wallets[0];
+  assert.equal(row.name, '小明');
+  assert.equal((await t.admin('wallet', { wallet: row.ref })).data.name, '小明');
+  // (A kit from before 12-09 sends none: made all the same, named later.)
+  const old = await newPass(t.call, t.deps, 'stock', 'old@example.com');
+  assert.equal(old.status, 200);
+  assert.equal(old.data.wallet.name, undefined);
+});
+
+test('a Pass renamed by its own signed-in device only; nothing else a phone sends changes it', async () => {
+  const t = setup();
+  const made = (await newPass(t.call, t.deps, 'stock', 'a@example.com', { name: '小明' })).data;
+  const named = await t.call({ op: 'name', qt: made.token, name: ' 大明 ' });
+  assert.equal(named.status, 200);
+  assert.equal(named.data.wallet.name, '大明');
+  assert.equal((await t.call({ op: 'name', qt: made.token, name: '' })).data.error.code, 'ECO_NAME_INVALID');
+  assert.equal((await t.call({ op: 'name', qt: 'nope', name: '壞人' })).status, 401);
+  await handleEcoRequest({ method: 'PATCH', url: `https://w/eco?qt=${encodeURIComponent(made.token)}&app=stock`, body: { wallet: { name: '壞人', sec: { name: '壞人' } } } }, t.env, {}, '1.1.1.1', t.deps);
+  assert.equal((await t.walletOf(made.token)).sec.name, '大明');
+  // Signed out everywhere: the old token renames nothing.
+  const c = await readToken('test-secret', made.token, 'ses', 0);
+  await t.call({ op: 'signout-all', qt: made.token });
+  assert.equal((await t.call({ op: 'name', qt: made.token, name: '壞人' })).status, 401);
+  assert.equal(c.d.length > 0, true);
 });

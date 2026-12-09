@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { handleEcoRequest, mergeWallet, poolBalance, cleanPatch, emptyWallet, paydayEntries, worthOf, PAY, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, ECO_APPS, rankEntries, RANKS } from '../eco.js';
 import { planClean, tidyWallet } from '../eco-admin.js';
 import { passKey } from '../eco.js';
-import { newPass as viaMail } from './new-pass.mjs';
+import { newPass as viaMail, handedOut } from './new-pass.mjs';
 
 function setup() {
   const store = new Map();
@@ -508,31 +508,25 @@ test('setting ECO_TOKEN_SECRET signs nobody out: tokens signed the old way (from
   assert.equal(await readToken('other', old, 'ref'), null);
 });
 
-test('anyone makes a pass in an app unless the panel closed it (0 a day); the owner issues them in a batch', async () => {
+test('anyone makes a pass in an app unless the panel closed it (0 a day); the owner hands none out (Jay 12-09)', async () => {
   const t = setup();
   assert.equal((await viaMail(b => t.call('POST', '', b), t.deps, 'stock')).status, 200);
   await t.deps.fsWrite(t.env, 'orbit-config', 'dev', JSON.stringify({ passNewDay: 0 }));
   const closed = await viaMail(b => t.call('POST', '', b), t.deps, 'stock');
   assert.equal(closed.status, 403);
   assert.match(JSON.stringify(closed.data), /ECO_CREATE_CLOSED/);
-  const refused = await t.call('POST', '', { op: 'admin', token: 'x'.repeat(40), action: 'issue', count: 3 });
-  assert.equal(refused.status, 403);
+  const before = [...t.store.keys()].filter(k => k.startsWith(`${WALLET_COLLECTION}/`)).length;
   const issued = await t.call('POST', '', { op: 'admin', token: 'o'.repeat(40), action: 'issue', count: 3 });
-  assert.equal(issued.status, 200);
-  assert.equal(issued.data.passes.length, 3);
-  assert.equal(new Set(issued.data.passes).size, 3);
-  for (const code of issued.data.passes) {
-    assert.match(code, /^[2-9A-HJ-NP-Z]{10}$/);
-    const signed = await t.call('POST', '', { op: 'login', passcode: code, app: 'stock' });
-    assert.equal(signed.status, 200, 'an issued pass signs in');
-  }
+  assert.notEqual(issued.status, 200, 'no passes handed out');
+  assert.equal(issued.data.passes, undefined);
+  assert.equal([...t.store.keys()].filter(k => k.startsWith(`${WALLET_COLLECTION}/`)).length, before, 'no account made');
 });
 
 test('the admin panel: an overview, an account in full, money by hand, sign-out, an unused pass taken back', async () => {
   const t = setup();
   const admin = (action, extra = {}) => t.call('POST', '', { op: 'admin', token: 'o'.repeat(40), action, ...extra });
   const acct = await newPass(t);
-  const unused = (await admin('issue', { count: 1 })).data.passes[0];
+  const unused = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, WALLET_COLLECTION, id, p), t.deps.now());
   const wallets = (await admin('wallets')).data.wallets;
   const ref = wallets.find(w => w.lastUsed).ref;
   const idle = wallets.find(w => !w.lastUsed).ref;
@@ -862,10 +856,9 @@ test('past: an app reads its own kept versions, never another app\'s or another 
   assert.equal((await t.call('POST', '?app=money', { op: 'past', qt: a.token, updated: 'nope' })).status, 404);
 });
 
-test('a pass someone handed over is replaced at its first sign-in, before any app opens (Jay 2026-11-03)', async () => {
+test('a pass someone handed over (before 12-09) is replaced at its first sign-in, before any app opens (Jay 2026-11-03)', async () => {
   const t = setup();
-  const admin = (action, extra = {}) => t.call('POST', '', { op: 'admin', token: 'o'.repeat(40), action, ...extra });
-  const [code] = (await admin('issue', { count: 1 })).data.passes;
+  const code = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, WALLET_COLLECTION, id, p), t.deps.now());
   const first = await t.call('POST', '', { op: 'login', passcode: code, app: 'stock' });
   assert.equal(first.status, 200);
   assert.equal(first.data.fresh, true);
@@ -908,8 +901,7 @@ test('a pass someone handed over is replaced at its first sign-in, before any ap
 test('fresh: passes issued before the mark count while never used; used accounts and a pass shown to its maker never do', async () => {
   const t = setup();
   // An issued pass from before the mark: a wallet nobody opened.
-  const admin = (action, extra = {}) => t.call('POST', '', { op: 'admin', token: 'o'.repeat(40), action, ...extra });
-  const [code] = (await admin('issue', { count: 1 })).data.passes;
+  const code = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, WALLET_COLLECTION, id, p), t.deps.now());
   const id = await passKey(t.env, code);
   const doc = t.store.get(`${WALLET_COLLECTION}/${id}`);
   const w = JSON.parse(doc.payload);

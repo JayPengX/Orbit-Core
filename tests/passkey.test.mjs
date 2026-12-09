@@ -7,7 +7,7 @@ import { handleEcoRequest, passKey, WALLET_COLLECTION } from '../eco.js';
 import { PASSKEY_COLLECTION, RP_ID, PASSKEY_MAX } from '../passkey.js';
 import { cborDecode, parseAuthData, derToRaw, b64url, unb64url } from '../webauthn.js';
 import { planClean } from '../eco-admin.js';
-import { newPass } from './new-pass.mjs';
+import { newPass, handedOut } from './new-pass.mjs';
 
 const ORIGIN = 'https://orbit.jaypengx.com';
 
@@ -315,7 +315,7 @@ test('a fresh pass: no passkey until the pass is replaced, then one signs in to 
   const t = setup();
   // (Clear of the other tests' per-session counts: the codes repeat.)
   t.advance(3_600_000);
-  const [code] = (await t.post({ op: 'admin', token: 'o'.repeat(40), action: 'issue', count: 1 })).data.passes;
+  const code = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, WALLET_COLLECTION, id, p), t.deps.now());
   const acct = (await t.post({ op: 'login', passcode: code, app: 'stock' })).data;
   assert.equal(acct.fresh, true);
   assert.equal((await t.post({ op: 'passkey-add-begin', qt: acct.token })).status, 401, 'step 1 first: the new pass');

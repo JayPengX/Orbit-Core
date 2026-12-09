@@ -11,7 +11,7 @@ import { sha256Hex } from '../http.js';
 const PASS = 'ABCDEFGH23';
 async function oldAccount(t, extra = {}) {
   // (The store's tables, made by its first use.)
-  await t.admin('issue', { count: 1 });
+  await t.admin('wallets');
   const old = await sha256Hex(PASS);
   const now = Date.now();
   const wallet = { ...emptyWallet(now - 90 * 86_400_000), v2: now - 90 * 86_400_000, apps: { stock: { first: now - 1e9, last: now - 1e6 } }, sec: { gen: 2, ai: { n: 3, per: 'day' } }, ...extra };

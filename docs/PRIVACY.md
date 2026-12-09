@@ -98,7 +98,8 @@ holds no key that opens it.
   books count (`SNAP_OPEN`: cash, cost, result and taxes by market), the
   play money's entries (pay, overdraft, levels), the apps' first and last
   use and live sessions (sign-in), the recovery email (the mail sent to it),
-  notices to send (`/push`, their switches), and a Class timetable shared
+  the Pass's name (Jay 12-09: his panel finds accounts by it; a name its owner
+  chose, `sec.name`), notices to send (`/push`, their switches), and a Class timetable shared
   (`share-create` takes the copy the phone sends). The admin page shows
   locked data as 🔒 (its 匯出 › 在這裡看 decodes the rest).
 - **Notices only while signed in** (`push.js`, 11-17): a device is on an

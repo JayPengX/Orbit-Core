@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleEcoRequest, WALLET_COLLECTION } from '../eco.js';
-import { mintPass } from '../eco.js';
+import { handedOut } from './new-pass.mjs';
 import { MAIL_COLLECTION, MAIL_CODES, MAIL_TRIES, MAIL_PER_DAY, MAIL_WAIT_MS, cleanAddr, maskAddr, accountOfMail, signupMailBegin, signupMailProve, forgetMailCounts, claimMail } from '../pass-mail.js';
 import { tokenSecret } from '../orbit-token.js';
 import { planClean } from '../eco-admin.js';
@@ -59,9 +59,9 @@ function setup() {
   const codeIn = mail => mail.text.match(/\b(\d{6})\b/)[1];
   return { store, deps, env, post, sent, settle, codeIn, advance: ms => (clock += ms) };
 }
-// (A pass with no email yet: one the owner issued, signed in and replaced at once, as its owner would.)
+// (A pass with no email yet: one the owner handed out before 12-09, signed in and replaced at once, as its owner would.)
 async function account(t, app = 'match') {
-  const { passcode } = await mintPass(t.env, t.deps);
+  const passcode = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, 'eco-wallets', id, p), t.deps.now());
   const first = await t.post({ op: 'login', passcode, app });
   const res = await t.post({ op: 'rotate', qt: first.data.token });
   assert.equal(res.status, 200);

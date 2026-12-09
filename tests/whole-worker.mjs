@@ -1,5 +1,6 @@
 // The whole Worker on a real (SQLite) store, as a phone and the admin panel call it: for tests of what
 // only shows with every part in place (the Pass, the notices, the AI counts, kept versions).
+import { handedOut } from './new-pass.mjs';
 import assert from 'node:assert/strict';
 import worker from '../worker.js';
 import { fakeD1 } from './fake-d1.mjs';
@@ -27,9 +28,11 @@ export function wholeWorker(vars = {}) {
   const doc = async (coll, id) => (await sql('SELECT payload FROM docs WHERE coll = ? AND id = ?', coll, id).first())?.payload ?? null;
   const put = (coll, id, payload) => sql('INSERT OR REPLACE INTO docs (coll, id, payload, updated) VALUES (?, ?, ?, ?)', coll, id, payload, `t${Math.random()}`).run();
   const idOf = async token => ((await readToken(env.ECO_TOKEN_SECRET, token, 'ses')) || (await readToken(env.ECO_TOKEN_SECRET, token, 'new'))).d;
-  // An account in use: issued by the owner, its handed-over pass replaced at the first sign-in.
+  // An account in use: one handed out before 12-09, its pass replaced at the first sign-in.
   const account = async (app = 'stock') => {
-    const [pass] = (await admin('issue', { count: 1 })).data.passes;
+    // (The store's tables, made by its first use.)
+    await admin('wallets');
+    const pass = await handedOut(env, (id, p) => put('eco-wallets', id, p));
     const first = await eco({ op: 'login', passcode: pass, app });
     assert.equal(first.data.fresh, true);
     const own = await eco({ op: 'rotate', qt: first.data.token });
