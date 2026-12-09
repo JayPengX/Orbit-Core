@@ -1315,7 +1315,7 @@ const ECO_DEPS = {
     await dropAccountThreads(env, { fsGet: DOCS.get, fsWrite: DOCS.write, fsDelete: DOCS.delete }, id);
   },
   // Jay's answer told to the account's phone (inbox.js box-reply).
-  notifyNow: (env, account, app, kind, make) => notifyNow(env, account, app, kind, make),
+  notifyNow: (env, account, app, kind, make, group) => notifyNow(env, account, app, kind, make, group),
   // Devices signed out by the Pass: only `keep` (the asking device's own) are sent its notices from now on (push.js keepDevices).
   keepDevices: (env, id, keep) => keepDevices(env, id, keep),
   // A new pass: the account's kept versions under its new id (doc-store.js moveKept).

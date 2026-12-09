@@ -804,8 +804,10 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
 
 // News the Worker learns itself, told at once to the account's device for
 // `app` (the owner's bill alerts, ops.js): `make(lang)` the message. Nothing kept
-// (KV's writes are few), unless the device has unsubscribed.
-export async function notifyNow(env, account, app, kind, make) {
+// (KV's writes are few), unless the device has unsubscribed. `group`: whose switch
+// it answers to (kit notice-kinds.mjs), the app's unless it's no app's own (聯絡
+// Orbit's 'pass': Jay's answers come to the app it was written from, Sports off or not).
+export async function notifyNow(env, account, app, kind, make, group = app) {
   const kv = pushStore(env);
   if (!kv) return 'off';
   const key = recordKey(account, app);
@@ -813,7 +815,7 @@ export async function notifyNow(env, account, app, kind, make) {
   const subs = subsOf(record);
   if (!subs.length) return 'none';
   const prefs = await kv.get(prefsKey(account), 'json').catch(() => null);
-  if (!wanted(prefs, app, { kind })) return 'off';
+  if (!wanted(prefs, group, { kind })) return 'off';
   const answers = await Promise.all(subs.map(x => sendPush(env, x, decorate(app, x, make(record.lang))).catch(e => `failed ${e?.message || e}`)));
   if (answers.includes('gone')) {
     await leave(kv, key, record, subs.filter((_, i) => answers[i] !== 'gone'));

@@ -449,7 +449,7 @@ export const boxOps = {
       if (!next) return { error: 'ECO_BUSY', status: 409 };
       await updateWallet(env, deps, t.who.account, w => ({ ...w, sec: { ...(w.sec || {}), contact: { unread: ((w.sec?.contact?.unread || 0) + 1), at: now } } })).catch(() => null);
       const told = deps.notifyNow
-        ? await deps.notifyNow(env, t.who.account, t.who.app || 'orbit', 'reply', lang => ({ title: lang === 'en' ? 'Orbit replied' : 'Orbit 回覆你了', body: text.slice(0, 120) || (lang === 'en' ? `${out.files.length} file${out.files.length > 1 ? 's' : ''}` : `${out.files.length} 個檔案`), tag: `contact:${t.id}`, kind: 'reply', url: `${SITE}/${BRANDS[t.who.app]?.slug || 'app'}/` })).catch(e => `failed ${e?.message || e}`)
+        ? await deps.notifyNow(env, t.who.account, t.who.app || 'orbit', 'reply', lang => ({ title: lang === 'en' ? 'Orbit replied' : 'Orbit 回覆你了', body: text.slice(0, 120) || (lang === 'en' ? `${out.files.length} file${out.files.length > 1 ? 's' : ''}` : `${out.files.length} 個檔案`), tag: `contact:${t.id}`, kind: 'reply', url: `${SITE}/${BRANDS[t.who.app]?.slug || 'app'}/` }), 'pass').catch(e => `failed ${e?.message || e}`)
         : 'off';
       return { thread: next, told };
     }

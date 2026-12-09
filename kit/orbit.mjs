@@ -4532,7 +4532,8 @@ function notifyRows(s, note) {
       : null
   ]);
   // This app's kinds first, then the rest.
-  const order = [s.app, ...Object.keys(NOTICE_KINDS).filter(a => a !== s.app)].filter(a => NOTICE_KINDS[a] && APPS[a]);
+  // (Then 聯絡 Orbit's, the one group that's no app's: NOTICE_KINDS.pass.)
+  const order = [...[s.app, ...Object.keys(NOTICE_KINDS).filter(a => a !== s.app)].filter(a => NOTICE_KINDS[a] && APPS[a]), 'pass'];
   const all = order.flatMap(app => NOTICE_KINDS[app].map(([kind]) => [app, kind]));
   const count = node('span', { class: 'q-cell-value num' });
   const paintCount = () => {
@@ -4540,13 +4541,14 @@ function notifyRows(s, note) {
     count.textContent = on === all.length ? T('全部開啟', 'All on') : T(`${on} 項開啟`, `${on} on`);
   };
   paintCount();
-  const appMark = app => node('img', { src: `data:image/svg+xml,${encodeURIComponent(appIcon(app, { crisp: true }))}`, alt: '', width: 20, height: 20 });
+  const appMark = app => node('img', { src: app === 'pass' ? orbitMarkSrc() : `data:image/svg+xml,${encodeURIComponent(appIcon(app, { crisp: true }))}`, alt: '', width: 20, height: 20 });
+  const groupName = app => (app === 'pass' ? T('聯絡 Orbit', 'Contact Orbit') : APPS[app].short);
   const kinds = node(
     'div',
     { class: 'q-notice-kinds', hidden: true },
     order.map(app =>
       node('div', { class: 'q-notice-group' }, [
-        node('p', { class: 'q-notice-app' }, [appMark(app), document.createTextNode(APPS[app].short), toggle(kindOn(app), T(`${APPS[app].short} 的通知`, `${APPS[app].short} notices`), on => void (setAppNotices(app, on, s), paintCount()))]),
+        node('p', { class: 'q-notice-app' }, [appMark(app), document.createTextNode(groupName(app)), toggle(kindOn(app), T(`${groupName(app)} 的通知`, `${groupName(app)} notices`), on => void (setAppNotices(app, on, s), paintCount()))]),
         ...NOTICE_KINDS[app].map(([kind, zh, e, dzh, de]) =>
           node('div', { class: 'q-notice-row' }, [
             node('div', { class: 'q-notice-text' }, [node('strong', { text: T(zh, e) }), node('small', { class: 'q-notice-sub', text: T(dzh, de) })]),
@@ -7402,9 +7404,48 @@ export function openContactSheet(s) {
       seen: () => {
         writeStore(CONTACT_READ, String(Date.now()));
         contactPaints.forEach(f => f());
-      }
+      },
+      sent: () => askReplyNotices(s)
     })
   );
+}
+// After a message to Jay goes out (Jay 12-09: "ask user if they wanna turn it on when they
+// send a thing (but they can dismiss it to not show again)"): when his answers wouldn't come
+// as a notice here (notices off, not allowed on this device, or 聯絡 Orbit's kind off), the
+// kit's ask offers that one kind. 開啟 turns on only it: with notices off till now, every
+// app's own stay off (an app's own switch, NOTICE_KINDS), so nothing else starts arriving.
+// 不用了 is for good on this device; blocked in the phone's settings, it isn't asked.
+const REPLY_ASK = 'orbit.contact.noticeAsk';
+export function replyNoticesWanted(prefs = notifyPrefs(), permission = globalThis.Notification?.permission) {
+  if (!permission || permission === 'denied') return false;
+  return !(prefs.on === true && permission === 'granted' && !prefs.off.includes('pass:all') && !prefs.off.includes('pass:reply'));
+}
+// What 開啟 leaves the prefs as: on, 聯絡 Orbit's on, and, when notices were off, each app's off.
+export function replyNoticesOn(prefs, apps = Object.keys(NOTICE_KINDS).filter(a => a !== 'pass')) {
+  const off = prefs.off.filter(k => k !== 'pass:all' && k !== 'pass:reply');
+  if (prefs.on !== true) for (const a of apps) if (!off.includes(`${a}:all`)) off.push(`${a}:all`);
+  return { ...prefs, on: true, off };
+}
+async function askReplyNotices(s) {
+  if (globalThis.__DEMO || !s?.pass || !('Notification' in globalThis) || readStore(REPLY_ASK)) return;
+  if (!replyNoticesWanted()) return;
+  const en = s.lang === 'en';
+  const was = notifyPrefs().on === true;
+  const yes = await ask({
+    lang: s.lang,
+    icon: 'bell',
+    tint: 'var(--q-red)',
+    title: en ? 'Get a notice when Jay replies?' : 'Jay 回覆時通知你？',
+    body: was ? (en ? 'Turns on replies from Orbit on this device.' : '在這台裝置開啟「Orbit 的回覆」通知。') : en ? 'Only this kind of notice: other apps’ notices stay off. Change it any time in Orbit Pass › Notices.' : '只開這一種通知，其他 App 的通知不會因此打開。隨時可以在 Orbit Pass 的通知裡改。',
+    ok: en ? 'Turn on' : '開啟',
+    cancel: en ? 'No thanks' : '不用了'
+  });
+  if (!yes) return void writeStore(REPLY_ASK, String(Date.now()));
+  const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission().catch(() => 'denied');
+  if (p !== 'granted') return void toast(en ? 'Allow notifications in system settings.' : '請到系統設定允許通知。');
+  savePrefs(replyNoticesOn(notifyPrefs()), s);
+  enablePush(s, true);
+  toast(en ? 'You’ll get a notice when Jay replies' : 'Jay 回覆時會通知你');
 }
 function contactRow(s, act) {
   const en = s.lang === 'en';
@@ -7418,7 +7459,7 @@ function contactRow(s, act) {
 let contactTold = false;
 function contactOffer(s) {
   const tryNow = () => {
-    if (contactTold || !contactUnread(s) || document.querySelector('dialog[open]')) return;
+    if (contactTold || !contactUnread(s) || !kindOn('pass', 'reply') || document.querySelector('dialog[open]')) return;
     const en = s.lang === 'en';
     if (
       quietTip({
