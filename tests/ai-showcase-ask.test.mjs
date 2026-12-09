@@ -43,14 +43,16 @@ test('showcase-ask reads all it knows in the reader\'s language, the same bytes 
     const [known, ask] = await f.parts(i);
     assert.ok(asked[0] === KNOW_URL);
     // (Who made it: the page's own words, never left out for sharing no words with the question.)
-    assert.match(known.text, /p:made:zh \| 誰做的/);
+    assert.match(known.text, /- 誰做的（Jay 自己說）: 我是 Jay/);
     assert.match(known.text, /21,927 筆/);
-    assert.match(known.text, /f:Orbit-Sports:59/);
+    assert.match(known.text, /### Sports\n- feature 0\n[^]*- feature 59/);
+    // (Only a tree card's id is ever named: the others' ids and titles stay out, 12-09, to fit the price step.)
+    assert.doesNotMatch(known.text, /f:Orbit-Sports|r:Orbit-Core|p:made|Sports feature|rule, 2026/);
     assert.match(known.text, /11-06 Only the domain is paid/);
     assert.doesNotMatch(known.text, /How to start|100,000 a day/, 'the other language stays out');
     assert.doesNotMatch(known.text, /這是誰做的/, 'the question is never in the kept prefix');
     // (The start card first, the rules after the features: one fixed order.)
-    assert.ok(known.text.indexOf('start:zh') < known.text.indexOf('p:made:zh') && known.text.indexOf('p:made:zh') < known.text.indexOf('cheap |') && known.text.indexOf('f:Orbit-Money') < known.text.indexOf('r:Orbit-Core'));
+    assert.ok(known.text.indexOf('怎麼開始用 Orbit') < known.text.indexOf('誰做的（Jay') && known.text.indexOf('誰做的（Jay') < known.text.indexOf('cheap |') && known.text.indexOf('Say what you spent') < known.text.indexOf('11-06 Only'));
     assert.equal((await f.parts(f.input({ q: '要錢嗎', lang: 'zh' })))[0].text, known.text, 'another question, the same prefix');
     assert.match(ask.text, /On the visitor’s screen now: cheap \(不超過額度、不花錢\)\nQuestion: 這是誰做的？/);
     assert.equal(asked.length, 1, 'the file read once an hour, not every ask');
@@ -76,7 +78,7 @@ test('showcase-ask: numbers only from what it knows, ids only the tree\'s cards'
 test('showcase-ask: a page from before sends its cards, read only when the file can\'t be', async () => {
   const f = FEATURES['showcase-ask'];
   const old = f.input({ q: '怎麼做到不花錢', cards: [{ id: 'cheap', title: '不花錢', text: '免費額度內 10 萬次' }], lang: 'zh' });
-  await withFile(CARDS, async () => assert.match((await f.parts(old))[0].text, /p:made:zh/, 'the file wins'));
+  await withFile(CARDS, async () => assert.match((await f.parts(old))[0].text, /我是 Jay/, 'the file wins'));
   await withFile(null, async () => {
     const [known] = await f.parts(old);
     assert.match(known.text, /cheap \| 不花錢 \| 免費額度內 10 萬次/);
@@ -114,7 +116,7 @@ test('a kept prefix: Claude marks the last shared part an hour, and its write is
 });
 
 test('showcase-ask: all it knows fits its maxIn (the showcase\'s know.json at 12-09: 221k characters in Chinese, 282k in English)', async () => {
-  const big = [...CARDS, ...Array.from({ length: 900 }, (_, i) => ({ id: `r:Orbit-Core:${i}`, kind: 'rule', title: `rule ${i}`, text: 'x'.repeat(320) }))];
+  const big = [...CARDS, ...Array.from({ length: 1000 }, (_, i) => ({ id: `r:Orbit-Core:${i}`, kind: 'rule', title: `rule ${i}`, text: 'x'.repeat(320) }))];
   await withFile(big, async () => {
     const f = FEATURES['showcase-ask'];
     const parts = await f.parts(f.input({ q: 'q'.repeat(200), at: ['cheap'], lang: 'en' }));
