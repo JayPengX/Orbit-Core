@@ -638,7 +638,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     // (Not the 立法院's own laws, which a plan guesses for any question about it: only when named.)
     if (!ground.bills.length && !ground.budgets?.length && BILL_WORDS.test(chat.q)) ground.bills = matchBills(items, `${chat.q} ${[...new Set(articles.map(a => a.n))].filter(n => !n.startsWith('立法院')).join(' ')}`);
     // (司法院's judgment pages serve only Taiwan: read through the relay there.)
-    const fetcher = env?.GEMINI_RELAY ? (u, init) => (viaTaiwan(u) ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, { headers: init?.headers, signal: init?.signal }) : fetch(u, init)) : fetch;
+    const fetcher = env?.RELAY ? (u, init) => (viaTaiwan(u) ? env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, { headers: init?.headers, signal: init?.signal }) : fetch(u, init)) : fetch;
     // (A judgment's gist, once read, kept 90 days: 司法院's site is the slowest read of a turn.)
     const gists = env.RATE_LIMIT_KV || env.DATA ? { get: jid => kept(env, `law:jd:v2:${jid}`), put: (jid, t) => keep(env, ctx, `law:jd:v2:${jid}`, t, 90 * 86_400) } : null;
     // (The councils and 代表會 a question names: law-local.js, alongside.)

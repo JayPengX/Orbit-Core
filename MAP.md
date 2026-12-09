@@ -22,7 +22,7 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  │  heavy routes and crons' work in the DO Runner (runner.js: 30 s CPU, the Free plan's 10 ms)
  ├─ upstreams: ESPN, MLB, Jolpica, F1, OpenF1, Polymarket, Yahoo, TDX,
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
- ├─ gemini-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), GEMINI_RELAY
+ ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
  ├─ orbit-law (Orbit Law's site), service LAW_SITE: its data read by the proxy (packed)
  └─ quota-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
      paces (Free plan: a day's amounts, no stop)
@@ -258,7 +258,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 | Worker | File, toml | What |
 | --- | --- | --- |
 | `quota-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
-| `gemini-relay` | `gemini-relay.js`, `wrangler.gemini.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
+| `orbit-relay` | `relay.js`, `wrangler.relay.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
 | `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |
 | `orbit-<slug>`, `orbit-pass`, `orbit-home` | `deploy/cf-site.mjs` | Each repo's static site, an assets-only Worker on routes of its paths (§10) |
 
@@ -302,7 +302,7 @@ A read (`kit proxyJson`) goes down these until one answers:
 | KV | `RATE_LIMIT_KV` | Few writes (Free: 1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the showcase's passes a day (`showcase:passes:*`); the door's state (`door:state`); `ops:data-folders` |
 | Durable Objects | `F1_LOG`, `DOOR`, `RUNNER`, `CLOCK` | `F1Log`: F1's laps; `Door`: seats and the line; `Runner` (`runner.js`): heavy routes, crons by alarm, relays past 40 outside calls or when refused; `GuardClock`: the guard's alarm |
 | Edge cache | (Cache API) | The data proxy's answers by tier (§4.1), `/sports-today`, TDX's reads and routes (`transit.js`), the weather blend's cells (`weather.js`), `/law-live`, `/law-page`, `/config` |
-| Services | `GEMINI_RELAY`, `LAW_SITE`, `GUARD` | The relay; Orbit Law's site (its data, read by the proxy); the guard's `/errors` |
+| Services | `RELAY`, `LAW_SITE`, `GUARD` | The relay; Orbit Law's site (its data, read by the proxy); the guard's `/errors` |
 
 D1 and R2 are bound at deploy (`deploy.yml` adds them to `wrangler.toml`).
 A new Cloudflare product goes into `guard.js` `PLAN` with it.
@@ -423,7 +423,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 ## 10. Deploying, secrets and the domain
 
 - `main` deploys:
-  - `deploy.yml`: the proxy and `gemini-relay` (and `orbit-site`);
+  - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
   - `deploy-guard.yml`: the guard, when its files change;
   - `pages.yml`: the kit and `site/`, to Cloudflare (tests first);
   - `news-site.yml`: News's site (this repo's token), started by `newsSite`;

@@ -519,7 +519,7 @@ test('only the judgments and rules the answer cites come back; a judgment is rea
   const relayed = [];
   const was = answer;
   answer = { ...answer, points: [{ text: '押金返還請求權二年消滅', cites: ['B0000001:456'] }] };
-  const env = { ...envOf(), GEMINI_RELAY: { fetch: async (u, init) => /generativelanguage|api\.anthropic|api\.openai/.test(String(u)) ? fetch(new URL(u).searchParams.get('to'), init) : (relayed.push(String(u)), new Response('<div class="htmlcontent"><div>主文</div><div>上訴駁回。</div><div>理由</div><div>一、押金應返還。</div></div>')) } };
+  const env = { ...envOf(), RELAY: { fetch: async (u, init) => /generativelanguage|api\.anthropic|api\.openai/.test(String(u)) ? fetch(new URL(u).searchParams.get('to'), init) : (relayed.push(String(u)), new Response('<div class="htmlcontent"><div>主文</div><div>上訴駁回。</div><div>理由</div><div>一、押金應返還。</div></div>')) } };
   try {
     // (Not cited: the judgment and the rules were read, but not shown.)
     const r = await chat({ q: '房東不還押金 租賃押金返還', lang: 'zh', city: ['台北市'] }, { env });
@@ -527,7 +527,7 @@ test('only the judgments and rules the answer cites come back; a judgment is rea
     const j = await r.json();
     const p = lastOf('answer');
     assert.match(p, /主文：上訴駁回/);
-    assert.ok(relayed[0].startsWith('https://gemini-relay/?to=' + encodeURIComponent('https://judgment.judicial.gov.tw/FJUD/data.aspx')));
+    assert.ok(relayed[0].startsWith('https://relay/?to=' + encodeURIComponent('https://judgment.judicial.gov.tw/FJUD/data.aspx')));
     assert.match(p, /臺北市房屋租賃押金返還自治條例/);
     assert.doesNotMatch(p, /高雄市房屋/);
     assert.equal(j.cases, undefined);

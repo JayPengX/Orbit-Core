@@ -9,7 +9,7 @@ import { FEATURES } from '../ai-features.js';
 const ev = o => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
 const sse = obj => new Response([{ type: 'message_start', message: { usage: { input_tokens: 100 } } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: JSON.stringify(obj) } }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 20 } }].map(ev).join(''));
 const sent = [];
-const env = { ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', GEMINI_RELAY: { fetch: async (u, init) => (sent.push(JSON.parse(init.body)), sse({ line: '這個月餐飲 1200 元', show: ['cat0'], mark: [], calc: [] })) } };
+const env = { ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', RELAY: { fetch: async (u, init) => (sent.push(JSON.parse(init.body)), sse({ line: '這個月餐飲 1200 元', show: ['cat0'], mark: [], calc: [] })) } };
 const facts = '[cat0] 這個月的分類: 餐飲 1200; 交通 300\nBook starts 2026-09-01';
 const ask = input => handleAi(new Request('https://w/ai', { method: 'POST', headers: { Origin: 'https://orbit.jaypengx.com' }, body: JSON.stringify({ feature: 'money-ask', input }) }), env, {}, {}, { a: 'money', d: 'p-chat' }, { cap: 50, full: true });
 

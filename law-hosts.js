@@ -1,7 +1,7 @@
 // The county 法規查詢 sites that serve only Taiwan (2026-10-21: the cloud box
 // and GitHub's US runners were both refused). Orbit Law's nightly build reads
 // them through /law-page with its build key (LAW_BUILD_KEY, a secret both
-// sides hold), fetched from Taiwan by gemini-relay.js: their rule pages only, GET only.
+// sides hold), fetched from Taiwan by relay.js: their rule pages only, GET only.
 export const TW_ONLY_HOSTS = new Set([
   'law.tycg.gov.tw', // 桃園市
   'law01.tainan.gov.tw', // 臺南市
@@ -65,7 +65,7 @@ export function buildHost(raw) {
 // away every address outside Taiwan by 2026-10-27 (GitHub's US runner timed
 // out connecting; the app's 類似判決 and #r= rulings never loaded): a
 // Pass's /law-page read of one, and /law-chat's gist of one, go through
-// gemini-relay from Taiwan too. That page only, GET only.
+// orbit-relay from Taiwan too. That page only, GET only.
 const JUDGMENT = /^\/FJUD\/data\.aspx$/i;
 export function judgmentPage(raw) {
   let u;

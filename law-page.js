@@ -9,7 +9,7 @@
 // a day); 500 fresh reads a Pass a day (a cached one is free).
 // Orbit Law's nightly build, with its key (X-Build-Key = the secret
 // LAW_BUILD_KEY) in place of a Pass, reads the county 法規 sites that serve
-// only Taiwan (law-hosts.js) here, from Taiwan through gemini-relay (720 a
+// only Taiwan (law-hosts.js) here, from Taiwan through orbit-relay (720 a
 // minute: a page a second for each of the 12 sites).
 import { json, isAllowedOrigin } from './http.js';
 import { fail, twDay, passOf, passKey, countOf, addOne } from './law.js';
@@ -189,7 +189,7 @@ export async function handleLawPage(request, env, ctx, headers, session, fetchFn
   if (sessionLimited(build ? 'law:build' : `law:page:${pass}`, build ? PAGE_LIMITS.buildPerMinute : PAGE_LIMITS.perMinute)) return fail('busy', 429, headers);
   // A site that serves only Taiwan (a county's rules, 司法院's judgments) is read from there (when the relay is bound).
   // (The build's every read too: it runs abroad and wants Taiwan's view.)
-  const via = (viaTaiwan(url) || build) && env?.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetchFn;
+  const via = (viaTaiwan(url) || build) && env?.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetchFn;
 
   // A file's bytes are the build's alone, and never kept at the edge.
   const file = build && new URL(request.url).searchParams.get('file') === '1';
@@ -226,7 +226,7 @@ export async function handleLawJudicial(request, env, headers, fetchFn = null) {
   if (!buildKeyOk(request.headers.get('X-Build-Key'), env?.LAW_BUILD_KEY)) return fail('pass', 401, headers);
   const raw = new URL(request.url).searchParams.get('u') || '';
   if (!judicialData(raw)) return fail('host', 400, headers);
-  const go = fetchFn || (env?.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch);
+  const go = fetchFn || (env?.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch);
   const pick = ['Content-Type', 'Authorization', 'Accept'].filter(h => request.headers.get(h)).map(h => [h, request.headers.get(h)]);
   let r;
   try {

@@ -15,7 +15,7 @@
 //   jobs      a cron job whose unknown hosts count as it (a builder's
 //             outlets: news.js reads pages on any outlet's site)
 //   where     how it's reached: 'worker' (the proxy, near the caller),
-//             'relay' (through the Taiwan relay, gemini-relay.js), 'phone'
+//             'relay' (through the Taiwan relay, relay.js), 'phone'
 //             (the phone itself), 'cron' (the proxy's cron), 'github' (a
 //             GitHub build, which only its data's age shows)
 //   fresh     how its data's age is read, and how old is late:

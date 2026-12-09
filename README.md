@@ -91,7 +91,7 @@ The family page is at [orbit.jaypengx.com](https://orbit.jaypengx.com/); how it'
 | --- | --- |
 | Workers | Cloudflare Workers, plain JavaScript (ES modules), no runtime dependencies |
 | Storage | D1 (`orbit-store`: the Pass, notices), R2 (`orbit-data`: built data and kept reads), KV (caches and limits), Durable Objects (the Runner, the door, the guard's clock, F1 timing log) |
-| AI | Claude, GPT and Gemini on one door (`/ai`), through `gemini-relay`, pinned to Taiwan |
+| AI | Claude, GPT and Gemini on one door (`/ai`), through `orbit-relay`, pinned to Taiwan |
 | Kit and site | Cloudflare: `kit/` and `site/` (the family page and the admin page) |
 | CI/CD | GitHub Actions: tests, then Wrangler deploys from `main` |
 | Tools | Node.js 22 and Playwright (Chromium and WebKit) |
@@ -110,7 +110,7 @@ orbit-workers-proxy (one Worker)
    /weather       Google + CWA + MOENV blended (KV cells)
    /transit       the operators' own sites first (transit-free.js), TDX's free tier as backup, Google Maps / Places / Routes
    /sports-proxy  live data reads for the apps, by host, trimmed and cached
-   /ai            every app's AI by feature name (Claude, GPT, Gemini via gemini-relay)
+   /ai            every app's AI by feature name (Claude, GPT, Gemini via orbit-relay)
    /gemini, /nl-edit, /law-ask, /law-chat   Class's import, Law's questions
    /data          the family's data in R2, built by builders/ on the cron (News's stories too)
    /showcase/pass a short read-only pass for the showcase's live demos
@@ -140,7 +140,7 @@ worker.js            the proxy's router; each route's work in its own file:
 ├── showcase.js (the showcase's pass)
 ├── runner.js (heavy routes and crons in a Durable Object), door.js, sources.js
 └── data.js, http.js, capacity.js, pace.js, ops.js, doc-store.js, store-backup.js
-gemini-relay.js      Gemini, pinned to Taiwan
+relay.js      Gemini, pinned to Taiwan
 guard.js             the cost guard (its own Worker)
 site.js              the site Worker (orbit.jaypengx.com, jaypengx.com)
 builders/            data builds into R2 (seasons, buses from GTFS, photos, highlights, news…)
@@ -186,7 +186,7 @@ Push to `main`. GitHub Actions runs the tests and deploys:
 
 | Workflow | What |
 | --- | --- |
-| `deploy.yml` | The proxy, `gemini-relay` and the site Worker, and attaches the jaypengx.com hostnames |
+| `deploy.yml` | The proxy, `orbit-relay` and the site Worker, and attaches the jaypengx.com hostnames |
 | `deploy-guard.yml` | The cost guard, when its files change |
 | `pages.yml` | The kit and `site/` to Cloudflare |
 | `news-site.yml` | Orbit News's site to Cloudflare (started by the proxy's news build) |

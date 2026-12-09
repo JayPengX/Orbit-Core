@@ -4,7 +4,7 @@
 // finishReason }], usageMetadata } out, so every route that reads Gemini's
 // answer reads theirs unchanged. Raw HTTP like every other upstream here (no
 // SDK in the Worker). Both refuse Hong Kong, where a caller's colo can be:
-// through the Taiwan relay (gemini-relay.js) when bound.
+// through the Taiwan relay (relay.js) when bound.
 
 import { providerCapped } from './gemini-use.js';
 import { liveModel } from './ai-models.js';
@@ -100,7 +100,7 @@ export function geminiShapeOf(model, j) {
 }
 
 // Through the Taiwan relay when bound (the proxy runs near each caller: Hong Kong is refused by both).
-const viaRelay = (env, url, init) => (env.GEMINI_RELAY ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init));
+const viaRelay = (env, url, init) => (env.RELAY ? env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init));
 
 // One call: a Response of Gemini's shape (or the maker's own error, its status kept).
 export async function otherAnswer(model, parts, schema, env, { timeoutMs = 60_000, effort = null, cache = 0 } = {}) {

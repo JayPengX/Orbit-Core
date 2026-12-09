@@ -670,7 +670,7 @@ export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {
   }
   if (check.tsdb) {
     const T = (zh, en) => (lang === 'en' ? en : zh);
-    const e = (await cpblDay(check.day, env?.GEMINI_RELAY)).events.find(x => String(x.idEvent) === check.tsdb);
+    const e = (await cpblDay(check.day, env?.RELAY)).events.find(x => String(x.idEvent) === check.tsdb);
     const status = String(e?.strStatus || '').toUpperCase();
     if (/^(POST|PPD)/.test(status)) return { body: T('延賽', 'Postponed'), result: T('延賽', 'Postponed') };
     if (/^(CANC|ABD)/.test(status)) return { body: T('比賽取消', 'Canceled'), result: T('比賽取消', 'Canceled') };

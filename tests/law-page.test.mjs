@@ -124,7 +124,7 @@ test('the build key reads a Taiwan-only county site, from Taiwan; nothing else g
   assert.equal(buildKeyOk('short', 'short'), false, 'no short secret');
   assert.equal(buildKeyOk('', undefined), false, 'no secret, no door');
   const via = [];
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async u => (via.push(u), html('<p>規則</p>')) } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async u => (via.push(u), html('<p>規則</p>')) } };
   const keyed = (u, key) => new Request(`https://proxy.test/law-page?v=1&u=${encodeURIComponent(u)}`, { headers: key ? { 'X-Build-Key': key } : {} });
   const direct = async () => html('<p>direct</p>');
   assert.equal((await handleLawPage(keyed(page), env, null, {}, null, direct)).status, 401, 'no key');
@@ -133,7 +133,7 @@ test('the build key reads a Taiwan-only county site, from Taiwan; nothing else g
   const ok = await handleLawPage(keyed(page, KEY), env, null, {}, null, direct);
   assert.equal(ok.status, 200);
   assert.match((await ok.json()).html, /規則/);
-  assert.match(via[0], /^https:\/\/gemini-relay\/\?to=https%3A%2F%2Flaw\.tycg\.gov\.tw/);
+  assert.match(via[0], /^https:\/\/relay\/\?to=https%3A%2F%2Flaw\.tycg\.gov\.tw/);
 });
 
 test('司法院\'s judgment pages (Taiwan only since 2026-10) are read from Taiwan, for a Pass; the build key still can\'t', async () => {
@@ -143,7 +143,7 @@ test('司法院\'s judgment pages (Taiwan only since 2026-10) are read from Taiw
   assert.equal(viaTaiwan(jd), true);
   for (const bad of ['https://judgment.judicial.gov.tw/FJUD/default.aspx', 'http://judgment.judicial.gov.tw/FJUD/data.aspx?id=1', 'https://cons.judicial.gov.tw/FJUD/data.aspx']) assert.equal(judgmentPage(bad), false, bad);
   const KEY = 'k'.repeat(32);
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async () => html('<p>判決</p>') } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async () => html('<p>判決</p>') } };
   const r = await handleLawPage(new Request(`https://proxy.test/law-page?v=1&u=${encodeURIComponent(jd)}`, { headers: { 'X-Build-Key': KEY } }), env, null, {}, null, async () => html('<p>direct</p>'));
   assert.equal(r.status, 401);
 });
@@ -151,7 +151,7 @@ test('司法院\'s judgment pages (Taiwan only since 2026-10) are read from Taiw
 test('the build reads a Taiwan-only PDF\u2019s bytes (file=1), passed through, never kept at the edge; a Pass or no key gets only its size', async () => {
   const KEY = 'k'.repeat(32);
   const pdf = 'https://www.zhubei.gov.tw/admin/upload/twgov_file_1.pdf';
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async () => new Response('%PDF-1.7 x', { headers: { 'Content-Type': 'application/pdf' } }) } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async () => new Response('%PDF-1.7 x', { headers: { 'Content-Type': 'application/pdf' } }) } };
   const ask = (q, key) => handleLawPage(new Request(`https://proxy.test/law-page?v=1&u=${encodeURIComponent(pdf)}${q}`, { headers: key ? { 'X-Build-Key': key } : {} }), env, null, {}, null, async () => new Response('direct'));
   const got = await ask('&file=1', KEY);
   assert.equal(got.headers.get('Content-Type'), 'application/pdf');
@@ -165,7 +165,7 @@ test('the build streams a 代表會 recording from Taiwan (file=1) past a file\u
   const KEY = 'k'.repeat(32);
   const mp3 = 'https://subws.hsinchu.gov.tw/001/Upload/1/meeting.mp3';
   const big = String(200 * 1024 * 1024);
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async (u, init) => new Response('ID3 x', { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': big } }) } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async (u, init) => new Response('ID3 x', { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': big } }) } };
   const got = await handleLawPage(new Request(`https://proxy.test/law-page?v=1&file=1&u=${encodeURIComponent(mp3)}`, { headers: { 'X-Build-Key': KEY } }), env, null, {}, null, async () => new Response('direct'));
   assert.equal(got.status, 200);
   assert.equal(got.headers.get('Content-Type'), 'audio/mpeg');
@@ -175,7 +175,7 @@ test('the build streams a 代表會 recording from Taiwan (file=1) past a file\u
 
 test('the build reads a Taiwan-only site’s own JSON and raw page (file=1) as they came; without it, a page is cleaned', async () => {
   const KEY = 'k'.repeat(32);
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async u => (/api/.test(u) ? new Response('[{"a":1}]', { headers: { 'Content-Type': 'application/json; charset=utf-8' } }) : new Response('<p>x</p><script>var api="/api/x"</script>', { headers: { 'Content-Type': 'text/html' } })) } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async u => (/api/.test(u) ? new Response('[{"a":1}]', { headers: { 'Content-Type': 'application/json; charset=utf-8' } }) : new Response('<p>x</p><script>var api="/api/x"</script>', { headers: { 'Content-Type': 'text/html' } })) } };
   const ask = (u, q) => handleLawPage(new Request(`https://proxy.test/law-page?v=1&u=${encodeURIComponent(u)}${q}`, { headers: { 'X-Build-Key': KEY } }), env, null, {}, null, async () => new Response('direct'));
   const j = await ask('https://tccvideo.tcc.gov.tw/api/list', '&file=1');
   assert.equal(j.headers.get('Content-Type'), 'application/json; charset=utf-8');
@@ -193,7 +193,7 @@ test('the build reads any gov.tw page from Taiwan (a township’s site), never a
   assert.equal(buildHost('https://judgment.judicial.gov.tw/FJUD/data.aspx'), false, 'judgments stay a Pass\u2019s');
   const KEY = 'k'.repeat(32);
   let relayed = 0;
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async () => (relayed++, new Response('<p>代表會</p>', { headers: { 'Content-Type': 'text/html' } })) } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async () => (relayed++, new Response('<p>代表會</p>', { headers: { 'Content-Type': 'text/html' } })) } };
   const u = 'https://town.chcg.gov.tw/beidou/';
   const r = await handleLawPage(new Request(`https://proxy.test/law-page?v=1&u=${encodeURIComponent(u)}`, { headers: { 'X-Build-Key': KEY } }), env, null, {}, null, async () => new Response('direct'));
   assert.equal(r.status, 200);
@@ -209,7 +209,7 @@ test('/law-judicial: 司法院\'s open data for the rulings build, its key only,
   for (const bad of ['https://data.judicial.gov.tw/jdg/api/Other', 'http://data.judicial.gov.tw/jdg/api/Auth', 'https://opendata.judicial.gov.tw/api/FilesetLists/x/file', 'https://evil.com/jdg/api/Auth', 'https://data.judicial.gov.tw/jdg/api/Auth?x=1', 'https://judgment.judicial.gov.tw/FJUD/data.aspx']) assert.equal(judicialData(bad), false, bad);
   const KEY = 'k'.repeat(32);
   const seen = [];
-  const env = { LAW_BUILD_KEY: KEY, GEMINI_RELAY: { fetch: async (u, init) => (seen.push([u, init.method, init.body, init.headers]), new Response('{"Token":"t"}', { headers: { 'Content-Type': 'application/json' } })) } };
+  const env = { LAW_BUILD_KEY: KEY, RELAY: { fetch: async (u, init) => (seen.push([u, init.method, init.body, init.headers]), new Response('{"Token":"t"}', { headers: { 'Content-Type': 'application/json' } })) } };
   const at = (u, init = {}) => new Request(`https://proxy.test/law-judicial?u=${encodeURIComponent(u)}`, init);
   const AUTH = 'https://data.judicial.gov.tw/jdg/api/Auth';
   assert.equal((await handleLawJudicial(at(AUTH, { method: 'POST', body: '{}' }), env, {})).status, 401, 'no key');
@@ -219,6 +219,6 @@ test('/law-judicial: 司法院\'s open data for the rulings build, its key only,
   const r = await handleLawJudicial(at(AUTH, { method: 'POST', body: '{"user":"u"}', headers: { 'X-Build-Key': KEY, 'Content-Type': 'application/json' } }), env, {});
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), { Token: 't' });
-  assert.equal(seen[0][0], `https://gemini-relay/?to=${encodeURIComponent(AUTH)}`, 'through the relay');
+  assert.equal(seen[0][0], `https://relay/?to=${encodeURIComponent(AUTH)}`, 'through the relay');
   assert.deepEqual([seen[0][1], seen[0][2], seen[0][3]['Content-Type'], 'X-Build-Key' in seen[0][3]], ['POST', '{"user":"u"}', 'application/json', false], 'the key never passed on');
 });

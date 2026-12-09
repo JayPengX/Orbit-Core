@@ -467,7 +467,7 @@ test("a CPBL final when TheSportsDB turns the proxy away (429): asked again thro
   const real = globalThis.fetch;
   globalThis.fetch = async () => new Response('', { status: 429 });
   const via = [];
-  const env = { GEMINI_RELAY: { fetch: async url => (via.push(String(url)), new Response(JSON.stringify({ events: [{ idEvent: '2618131', strStatus: 'FT', intHomeScore: '5', intAwayScore: '4' }] }), { status: 200 })) } };
+  const env = { RELAY: { fetch: async url => (via.push(String(url)), new Response(JSON.stringify({ events: [{ idEvent: '2618131', strStatus: 'FT', intHomeScore: '5', intAwayScore: '4' }] }), { status: 200 })) } };
   try {
     assert.equal((await runCheck(check, 'zh', env)).title, '中信兄弟 擊敗 味全龍');
     await assert.rejects(runCheck(check, 'zh', {}), /tsdb 429/);
@@ -475,7 +475,7 @@ test("a CPBL final when TheSportsDB turns the proxy away (429): asked again thro
     globalThis.fetch = real;
   }
   assert.equal(via.length, 1);
-  assert.ok(via[0].startsWith('https://gemini-relay/?to=' + encodeURIComponent('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=2026-10-21&l=5111')));
+  assert.ok(via[0].startsWith('https://relay/?to=' + encodeURIComponent('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=2026-10-21&l=5111')));
 });
 
 test('the notices kept in D1 (push_kv): KV moved in once, the due lists without a KV list, expired ones gone', async () => {

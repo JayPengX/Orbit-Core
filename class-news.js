@@ -11,7 +11,7 @@
 // who: [] not for students, 'all', '1' '2' '3' (the school's grades), 'jh'
 // (its 國中部), 'some' (a team, those who signed up). An item the AI hasn't
 // worded (capped, failed) comes with its title alone.
-// The sites are read from Taiwan (gemini-relay): some serve only Taiwan.
+// The sites are read from Taiwan (orbit-relay): some serve only Taiwan.
 import { json, isAllowedOrigin, sha256Hex } from './http.js';
 import { countOf, addOne } from './law.js';
 import { sessionLimited } from './orbit-token.js';
@@ -452,7 +452,7 @@ export async function handleClassNews(request, env, ctx, headers, session, { cap
   const day = twDay();
   const who = `class-news:${(await sha256Hex(`cn|${day}|${pass}`)).slice(0, 24)}`;
   const may = (await countOf(env, who, day)) < NEWS.perPass;
-  const via = fetchFn || (env.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch);
+  const via = fetchFn || (env.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch);
   const out = await schoolNews(env, ctx, site, { cap, fetchFn: via, build: may, ai });
   if (!out) return json({ error: 'cap' }, 429, headers);
   if (may && out.at > Date.now() - 60_000) await addOne(env, who, day);
@@ -468,7 +468,7 @@ export async function handleClassNews(request, env, ctx, headers, session, { cap
 export async function classNewsTry(env, raw, cap, { force = false } = {}) {
   const site = schoolSite(raw);
   if (!site) return { error: 'site' };
-  const via = env.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch;
+  const via = env.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch;
   const pending = [];
   const ctx = { waitUntil: p => pending.push(p) };
   const t0 = Date.now();
@@ -487,7 +487,7 @@ export async function classNewsTry(env, raw, cap, { force = false } = {}) {
 export async function classNewsPeek(env, raw, { from = 0, n = 4000, method = 'GET', body = '', grep = '' } = {}) {
   const url = schoolSite(raw);
   if (!url) return { error: 'site' };
-  const via = env.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch;
+  const via = env.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch;
   const got = await getPage(url, via, method === 'POST' ? { method, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body } : {});
   if (!got) return { url, error: 'unread' };
   const links = [...got.text.matchAll(/<a\b[^>]*href=["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => [textOf(m[2]).slice(0, 40), m[1].slice(0, 160)]).filter(([t]) => t).slice(0, 300);
@@ -501,7 +501,7 @@ export async function classNewsPeek(env, raw, { from = 0, n = 4000, method = 'GE
 // The ops check (ai-try, feature=class-news&read=<site>,<site>…): each school
 // read by code alone, nothing worded or kept: how, how many, from when.
 export async function classNewsRead(env, raws) {
-  const via = env.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch;
+  const via = env.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch;
   const today = twDay();
   return Promise.all(
     String(raws || '').split(',').slice(0, 12).map(async raw => {
@@ -528,7 +528,7 @@ export async function newsCheck(env, { site, grade = '', since = 0, name = '' },
   if (!s) return null;
   const hour = new Date(now + 8 * 3_600_000).getUTCHours();
   if (hour < NEWS_HOURS[0] || hour >= NEWS_HOURS[1]) return null;
-  const via = fetchFn || (env.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetch);
+  const via = fetchFn || (env.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch);
   const pending = [];
   const ctx = { waitUntil: p => pending.push(p) };
   let out = await schoolNews(env, ctx, s, { cap, fetchFn: via, now });

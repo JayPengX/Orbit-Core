@@ -27,7 +27,7 @@ globalThis.fetch = async (url, init) => {
   }
   throw new Error(`unexpected fetch ${u}`);
 };
-// (gemini-relay carries Gemini's calls too: only the judgment page is answered here.)
+// (orbit-relay carries Gemini's calls too: only the judgment page is answered here.)
 const relay = {
   fetch: async (u, init) => {
     const to = decodeURIComponent(String(u).split('?to=')[1] || '');
@@ -45,7 +45,7 @@ function fakeKV() {
   const m = new Map();
   return { get: async (k, o) => (m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), put: async (k, v) => void m.set(k, v) };
 }
-const envOf = () => ({ GEMINI_API_KEY: 'k', ECO_TOKEN_SECRET: 'test-secret', STORE: fakeD1('', { aiPasses: true }), RATE_LIMIT_KV: fakeKV(), GEMINI_RELAY: relay });
+const envOf = () => ({ GEMINI_API_KEY: 'k', ECO_TOKEN_SECRET: 'test-secret', STORE: fakeD1('', { aiPasses: true }), RATE_LIMIT_KV: fakeKV(), RELAY: relay });
 let n = 0;
 const ask = async (body, env = envOf()) => {
   const qt = await signToken('test-secret', { k: 'ses', d: `r${++n}`, s: `s${n}`, a: 'law', e: Date.now() + 600_000 });
@@ -94,7 +94,7 @@ test('a ruling not there is a 404, nothing asked', async () => {
 test("a top court's judgment is read through Taiwan, 主文 and 理由 to the date", async () => {
   reply = { answer: '上訴被駁回。', held: '駁回上訴。', points: [{ text: '原判決沒有錯', cites: ['3'] }], who: [], covered: true };
   const j = await (await ask({ mode: 'ruling', id: JID })).json();
-  assert.match(pages.at(-1), /^https:\/\/gemini-relay\/\?to=https%3A%2F%2Fjudgment\.judicial\.gov\.tw/);
+  assert.match(pages.at(-1), /^https:\/\/relay\/\?to=https%3A%2F%2Fjudgment\.judicial\.gov\.tw/);
   assert.deepEqual(j.quotes, { 3: ['理由', '二、原判決認事用法並無違誤。'] });
   assert.match(j.ruling.title, /最高法院 115年度台上字第4682號/);
   assert.deepEqual(judgmentParas(PAGE), [{ part: '主文', text: '上訴駁回。' }, { part: '理由', text: '一、上訴人主張原判決違法。' }, { part: '理由', text: '二、原判決認事用法並無違誤。' }]);

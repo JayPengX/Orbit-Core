@@ -137,7 +137,7 @@ test('a school read by code at once, worded behind, kept an hour; a title worded
   const env = {
     ANTHROPIC_API_KEY: 'a',
     DATA: { get: async k => (store.has(k) ? { json: async () => JSON.parse(store.get(k)) } : null), put: async (k, v) => store.set(k, v) },
-    GEMINI_RELAY: {
+    RELAY: {
       fetch: async (u, init) => {
         const body = JSON.parse(init.body);
         const items = JSON.parse(body.messages[0].content.at(-1).text.split('\n').at(-1));

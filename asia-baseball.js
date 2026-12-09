@@ -89,7 +89,7 @@ async function fetchCpblTsdb(year, month, { from = Date.UTC(year, month - 1, 1),
   const read = [];
   const lists = await inTurns(days, 2, d =>
     day(d)
-      .catch(error => (relay ? relay.fetch(`https://gemini-relay/?to=${encodeURIComponent(`${TSDB}?d=${d}&l=${TSDB_CPBL}`)}`, { signal: AbortSignal.timeout(TSDB_TIMEOUT) }).then(async r => (r.ok ? parseTsdbDay(await r.json()) : Promise.reject(error)), () => Promise.reject(error)) : Promise.reject(error)))
+      .catch(error => (relay ? relay.fetch(`https://relay/?to=${encodeURIComponent(`${TSDB}?d=${d}&l=${TSDB_CPBL}`)}`, { signal: AbortSignal.timeout(TSDB_TIMEOUT) }).then(async r => (r.ok ? parseTsdbDay(await r.json()) : Promise.reject(error)), () => Promise.reject(error)) : Promise.reject(error)))
       .then(list => (read.push(d), list))
       .catch(error => (failures.push(String(error.message || error)), []))
   );
@@ -440,7 +440,7 @@ async function fetchCpblBox(year, sno, kind = 'A') {
 // `/cpbl/day/<YYYY-MM-DD>.json` -> { via: 'direct' | 'relay', events } (the
 // day list's own events). TheSportsDB's free key turns this Worker's shared
 // addresses away (429) most of the time: then the same address through
-// gemini-relay, a Worker of its own pinned to Taiwan (cpbl.com.tw itself
+// orbit-relay, a Worker of its own pinned to Taiwan (cpbl.com.tw itself
 // answers only its home page to either: 404 for every list and box, 2026-10-22).
 let relay = null;
 export const useCpblRelay = binding => void (relay ||= binding || null);
@@ -448,7 +448,7 @@ export async function cpblDay(day, via = relay) {
   const url = `${TSDB_DAY}?d=${day}&l=${TSDB_CPBL}`;
   let res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TSDB_TIMEOUT), cf: { cacheTtl: 60, cacheEverything: true } }).catch(() => null);
   let how = 'direct';
-  if (!res?.ok && via) (res = await via.fetch(`https://gemini-relay/?to=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(TSDB_TIMEOUT) }).catch(() => null)), (how = 'relay');
+  if (!res?.ok && via) (res = await via.fetch(`https://relay/?to=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(TSDB_TIMEOUT) }).catch(() => null)), (how = 'relay');
   if (!res?.ok) throw new Error(`tsdb ${res?.status ?? 'no answer'} (${how})`);
   return { via: how, events: (await res.json())?.events || [] };
 }

@@ -9,7 +9,7 @@
 //     wrapper (runner.js), so a call is counted once, where it is really
 //     made: answered (any status under 500, but 401, 403, 429), failed
 //     (those, 5xx, or no answer), and how long it took, by its host's source
-//     (kit/sources.mjs). A call the Taiwan relay makes for us (GEMINI_RELAY)
+//     (kit/sources.mjs). A call the Taiwan relay makes for us (RELAY)
 //     is counted by the address it was sent to. Our tools' calls (a page on
 //     localhost, the dev door: nine in ten of the Worker's requests,
 //     2026-11-10) are never counted.
@@ -98,16 +98,16 @@ export function watchFetch() {
 }
 watchFetch();
 
-// The Taiwan relay (gemini-relay.js), counted by where it was sent: the
+// The Taiwan relay (relay.js), counted by where it was sent: the
 // binding wrapped once per env (its own fetch isn't the global one).
 export function watchRelay(env) {
-  const relay = env?.GEMINI_RELAY;
+  const relay = env?.RELAY;
   if (!relay || relay.__counted) return;
   try {
-    env.GEMINI_RELAY = {
+    env.RELAY = {
       __counted: true,
       fetch(input, init) {
-        const to = new URL(urlOf(input), 'https://gemini-relay').searchParams.get('to') || '';
+        const to = new URL(urlOf(input), 'https://orbit-relay').searchParams.get('to') || '';
         const t = Date.now();
         const p = relay.fetch(input, init);
         Promise.resolve(p).then(
