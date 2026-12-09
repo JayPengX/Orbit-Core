@@ -474,6 +474,8 @@ const server = (h2 && !serve ? (fn => createSecureServer(h2Cert(), fn)) : create
   if (path === '/Orbit-Core/kit/version.json' && !existsSync(join(served.root, 'Orbit-Core/kit/version.json'))) return res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end('{"version":"local"}');
   // The kit, as the apps load it from Orbit-Core's Pages (kit/loader.html).
   let file = path.startsWith('/Orbit-Core/kit/') ? join(served.root, path) : suite ? suiteFile(path) : join(served.dir, path.replace(/^\/[^/]+\//, '/'));
+  // (The admin panel's side tools' icons, from their own sites: Apply's, /apply/.)
+  if (key === 'admin' && path.startsWith('/apply/')) file = join(ROOT, 'Apply-116/dist', path.slice(7));
   // (--cdn-lag: the CDN still on the old file at this path.)
   if (lagUntil > Date.now() && oldRoot) {
     const was = path.startsWith('/Orbit-Core/kit/') ? join(oldRoot, path) : join(oldRoot, repo, key === 'orbit' ? 'dist' : 'public', path.replace(/^\/[^/]+\//, '/'));
@@ -946,7 +948,7 @@ if (key === 'admin') {
   const { createHash, randomBytes } = await import('node:crypto');
   const docs = new Map();
   const DAY = 86_400_000;
-  const APPS_USED = ['stock', 'match', 'vocab', 'orbit', 'weather', 'transit'];
+  const APPS_USED = ['stock', 'match', 'vocab', 'orbit', 'weather', 'transit', 'apply'];
   // Twelve accounts (--people n: that many, e.g. 2 for 容量's few-people view): made over the last 40 days, a few apps each, and pay.
   for (let i = 0; i < adminPeople; i++) {
     const made = now - (40 - i * 3) * DAY;
