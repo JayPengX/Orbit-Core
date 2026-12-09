@@ -13,10 +13,10 @@ on:
       job:
         description: The job
         type: choice
-        options: [watch, watch-full, cutouts, buses, asia, cpbl, sports, photos, winprob, kept, kept-dry, f1kept, f1kept-count, f1results, news, gemini-check, gemini-use, ai-money, law-chat-time, ai-models, ai-compare, ai-try, as-phone, ai, system, folders, levels, capacity, detail, cpu, sources, sources-state, store-time, mail-check, use-errors]
+        options: [watch, watch-full, cutouts, buses, asia, cpbl, sports, photos, winprob, kept, kept-dry, f1kept, f1kept-count, f1results, news, gemini-check, gemini-use, ai-money, law-chat-time, ai-models, ai-compare, ai-try, as-phone, ai, system, folders, capacity, detail, cpu, sources, sources-state, store-time, mail-check, use-errors]
         default: watch
       try:
-        description: "law-chat-time: settings to try, e.g. answer=minimal,plan=minimal,model=lite; gemini-check: a model name; ai-money: set=anthropic:5,openai:3 (balances, US$); ai-compare: models=a,b&from=0&n=3; cpu: query, e.g. hours=24&group=…&keys=1&script=…; as-phone: path=/ai&app=money&body=<base64 JSON>; sources: ids, e.g. tnn-bus,txg-bus; levels: dry=1 to count only"
+        description: "law-chat-time: settings to try, e.g. answer=minimal,plan=minimal,model=lite; gemini-check: a model name; ai-money: set=anthropic:5,openai:3 (balances, US$); ai-compare: models=a,b&from=0&n=3; cpu: query, e.g. hours=24&group=…&keys=1&script=…; as-phone: path=/ai&app=money&body=<base64 JSON>; sources: ids, e.g. tnn-bus,txg-bus"
         default: ''
 # The run's GitHub token reads the code only (the security audit, 2026-12-01).
 permissions:
@@ -42,7 +42,6 @@ jobs:
             as-phone) url="$base/ops?check=as-phone&$TRY" ;;
             system) url="$base/ops?check=system" ;;
             folders) url="$base/ops?check=folders" ;;
-            levels) url="$base/ops?check=levels&$TRY" ;;
             capacity) url="$base/ops?check=capacity" ;;
             cpu) url="$base/ops?check=cpu&$TRY" ;;
             detail) url="$base/ops?check=detail" ;;

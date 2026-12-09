@@ -733,20 +733,9 @@ const sessionToken = (secret, c, now) => signToken(secret, { k: c.f ? 'new' : 's
 export const priorityPass = w => Boolean(w?.sec?.priority);
 
 // ---- One kind of account (Jay 12-09: "remove account tier separation, no more full";
-// "all full account move to default") ---------------------------------------------
-// What an account's Orbit AI may spend is ai-allow.js's: its own quota, set in the admin
-// panel, or every account's. The levels (基本, 完整: 11-14 to 12-09) go: each `sec.level`
-// left taken off in one pass of SQL (worker.js /ops?check=levels, build.yml job `levels`),
-// each a new version so a write that read the old one reads again; again it changes
-// nothing. `dry`: the count alone. (For the one run; gone after it.)
-export async function dropLevels(env, { dry = false } = {}) {
-  if (!env.STORE?.prepare) return { error: 'no store' };
-  const which = "coll = ?1 AND json_extract(payload, '$.sec.level') IS NOT NULL";
-  const row = await env.STORE.prepare(`SELECT COUNT(*) AS n FROM docs WHERE ${which}`).bind(WALLET_COLLECTION).first();
-  if (dry) return { left: Number(row?.n) || 0, dry: true };
-  const res = await env.STORE.prepare(`UPDATE docs SET payload = json_remove(payload, '$.sec.level'), updated = ?2 WHERE ${which}`).bind(WALLET_COLLECTION, stamp()).run();
-  return { dropped: res?.meta?.changes ?? 0 };
-}
+// "all full account move to default"): what an account's Orbit AI may spend is ai-allow.js's,
+// its own quota set in the admin panel or every account's. (The levels 基本 and 完整, 11-14
+// to 12-09, taken off every account on 12-09.)
 // Through the door (door.js) before a session is handed out: { ok: true },
 // or the 503 to send with the place in line.
 // (`seat`, `from`: door.js ask's: never turned away; the seat of the id the account had before.)
