@@ -12,159 +12,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "這個月付最多的是台新 Richart，共 8000 元，只付了 1 次房租；現金則用了 11 次。",
-        "line": "這個月付最多的是台新 Richart，共 8000 元，只付了 1 次房租；現金則用了 11 次。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "台新 Richart",
-         "國泰CUBE •8812",
-         "現金"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1890,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 431,
-        "output_tokens_details": {
-         "thinking_tokens": 345
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004045,
-       "ms": 3116,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "台新 Richart 付最多，8000 元，只有一筆房租；國泰CUBE •8812 付 4523 元，6 次。",
-        "line": "台新 Richart 付最多，8000 元，只有一筆房租；國泰CUBE •8812 付 4523 元，6 次。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "台新 Richart",
-         "國泰CUBE •8812"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1890,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 890,
-        "output_tokens_details": {
-         "thinking_tokens": 799
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000634,
-       "ms": 4499,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "這個月最大的付款來源是台新 Richart 的 8000，就是11/8 的房租，只有 1 次。",
-        "line": "這個月最大的付款來源是台新 Richart 的 8000，就是11/8 的房租，只有 1 次。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "台新 Richart",
-         "國泰CUBE •8812"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1890,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 444,
-        "output_tokens_details": {
-         "thinking_tokens": 363
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000411,
-       "ms": 2568,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "這個月付最多的是台新 Richart 的 8000，只有11/8房租那一筆；國泰CUBE •8812 刷了 6 次，共 4523。",
-        "line": "這個月付最多的是台新 Richart 的 8000，只有11/8房租那一筆；國泰CUBE •8812 刷了 6 次，共 4523。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "台新 Richart",
-         "國泰CUBE •8812"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1890,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 548,
-        "output_tokens_details": {
-         "thinking_tokens": 451
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000463,
-       "ms": 3321,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "candidate",
-      "current": 6,
-      "candidate": 8,
-      "issues": "A adds two extra details after the main number (the single rent payment, and cash used 11 times), but the prompt allows at most one. The cash count is also already plain in the pay0 table, which moves toward walking down the rows. A marks 國泰CUBE •8812 even though its line never mentions it. B also marks CUBE without mentioning it, but otherwise keeps to one extra detail (the single 11/8 rent entry behind the 8000).",
-      "usd": 0.021024
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -181,158 +46,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "國泰CUBE •8812 刷了 4523 元（6 次），另有國泰CUBE Apple Pay 260 元也是信用卡，一併標出。",
-        "line": "國泰CUBE •8812 刷了 4523 元（6 次），另有國泰CUBE Apple Pay 260 元也是信用卡，一併標出。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "國泰CUBE •8812",
-         "國泰CUBE Apple Pay"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 868,
-        "output_tokens_details": {
-         "thinking_tokens": 765
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0006226000000000001,
-       "ms": 4765,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "信用卡沒有直接加總；國泰CUBE •8812 最多，4523 元（6 次），另有國泰CUBE Apple Pay 未加總。",
-        "line": "信用卡沒有直接加總；國泰CUBE •8812 最多，4523 元（6 次），另有國泰CUBE Apple Pay 未加總。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "國泰CUBE •8812",
-         "國泰CUBE Apple Pay"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 1018,
-        "output_tokens_details": {
-         "thinking_tokens": 915
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0006976,
-       "ms": 5154,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "信用卡以國泰CUBE •8812 最多，4523 元、刷了 6 次；國泰CUBE Apple Pay 另有 260 元，未加總。",
-        "line": "信用卡以國泰CUBE •8812 最多，4523 元、刷了 6 次；國泰CUBE Apple Pay 另有 260 元，未加總。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "國泰CUBE •8812",
-         "國泰CUBE Apple Pay"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 701,
-        "output_tokens_details": {
-         "thinking_tokens": 596
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005391,
-       "ms": 3657,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "信用卡裡最大的是國泰CUBE •8812，這個月刷了4523元（6次）；另有國泰CUBE Apple Pay，不另加總。",
-        "line": "信用卡裡最大的是國泰CUBE •8812，這個月刷了4523元（6次）；另有國泰CUBE Apple Pay，不另加總。",
-        "show": [
-         "pay0"
-        ],
-        "mark": [
-         "國泰CUBE •8812",
-         "國泰CUBE Apple Pay"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 728,
-        "output_tokens_details": {
-         "thinking_tokens": 624
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005526,
-       "ms": 3657,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "same",
-      "current": 8,
-      "candidate": 8,
-      "issues": "",
-      "usd": 0.023392
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -349,156 +80,58 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "這個月餐飲花了1814元，上個月同期沒有這類支出，算是新增的。",
-        "line": "這個月餐飲花了1814元，上個月同期沒有這類支出，算是新增的。",
-        "show": [
-         "cat0"
-        ],
-        "mark": [
-         "餐飲"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 353,
-        "output_tokens_details": {
-         "thinking_tokens": 293
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00036510000000000004,
-       "ms": 2819,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "這個月餐飲共花了 1814 元；比上個月同期（0 元）是新增的支出。",
-        "line": "這個月餐飲共花了 1814 元；比上個月同期（0 元）是新增的支出。",
-        "show": [
-         "cat0",
-         "vs"
-        ],
-        "mark": [
-         "餐飲"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 566,
-        "output_tokens_details": {
-         "thinking_tokens": 501
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004716,
-       "ms": 3561,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "11月到今天餐飲花了1814元，比上個月同期是新增的，上個月同期沒有這類支出。",
-        "line": "11月到今天餐飲花了1814元，比上個月同期是新增的，上個月同期沒有這類支出。",
-        "show": [
-         "cat0",
-         "vs"
-        ],
-        "mark": [
-         "餐飲"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 404,
-        "output_tokens_details": {
-         "thinking_tokens": 334
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0003906,
-       "ms": 2932,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "這個月餐飲花了1814元，比上個月同期多出來，上個月同期是0，等於新增的花費。",
-        "line": "這個月餐飲花了1814元，比上個月同期多出來，上個月同期是0，等於新增的花費。",
-        "show": [
-         "cat0"
-        ],
-        "mark": [
-         "餐飲"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1886,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 444,
-        "output_tokens_details": {
-         "thinking_tokens": 377
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004106,
-       "ms": 3260,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "same",
-      "current": 8,
-      "candidate": 8,
-      "issues": "",
-      "usd": 0.021876
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "food share",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -515,161 +148,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "比上月同期多花最多的是購物，NT$3233，上月同期沒有這項支出（是新增的）。",
-        "line": "比上月同期多花最多的是購物，NT$3233，上月同期沒有這項支出（是新增的）。",
-        "show": [
-         "vs",
-         "cat0"
-        ],
-        "mark": [
-         "購物",
-         "數位",
-         "餐飲"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1885,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 557,
-        "output_tokens_details": {
-         "thinking_tokens": 482
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000467,
-       "ms": 3181,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "比上個月同期，購物多花最多，3233 元；上個月同期這些分類都是 0，全部是新增。",
-        "line": "比上個月同期，購物多花最多，3233 元；上個月同期這些分類都是 0，全部是新增。",
-        "show": [
-         "vs",
-         "cat0"
-        ],
-        "mark": [
-         "購物"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1885,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 582,
-        "output_tokens_details": {
-         "thinking_tokens": 514
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004795,
-       "ms": 3568,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "比上個月同期多花最多的是購物，3233 元，上個月同期是 0，所以是新增的。",
-        "line": "比上個月同期多花最多的是購物，3233 元，上個月同期是 0，所以是新增的。",
-        "show": [
-         "vs",
-         "cat0"
-        ],
-        "mark": [
-         "購物"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1885,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 576,
-        "output_tokens_details": {
-         "thinking_tokens": 511
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004765,
-       "ms": 3692,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "比上個月同期，購物多花最多，3233元，上月同期是0；數位1940、餐飲1814也是新增。",
-        "line": "比上個月同期，購物多花最多，3233元，上月同期是0；數位1940、餐飲1814也是新增。",
-        "show": [
-         "vs"
-        ],
-        "mark": [
-         "購物",
-         "數位",
-         "餐飲"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1885,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 422,
-        "output_tokens_details": {
-         "thinking_tokens": 348
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0003995,
-       "ms": 2524,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "candidate",
-      "current": 6,
-      "candidate": 7,
-      "issues": "A marks 數位 and 餐飲 even though its line only talks about 購物; mark should list only the rows the line is about. Both answers frame the 購物 row as 多花最多 even though every vs row is 'was 0', which the prompt says to call new rather than more. Both do add that it is 新增.",
-      "usd": 0.021124
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -686,153 +182,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "這個月預算還剩 4121 元，其中最大的一筆支出是 11/8 房租 8000 元。",
-        "line": "這個月預算還剩 4121 元，其中最大的一筆支出是 11/8 房租 8000 元。",
-        "show": [
-         "budget"
-        ],
-        "mark": [
-         "還剩"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1883,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 384,
-        "output_tokens_details": {
-         "thinking_tokens": 320
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00038030000000000003,
-       "ms": 2092,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "這個月預算還剩 4121 元；已花的錢裡，最大一筆是 11/8 的房租 8000 元。",
-        "line": "這個月預算還剩 4121 元；已花的錢裡，最大一筆是 11/8 的房租 8000 元。",
-        "show": [
-         "budget"
-        ],
-        "mark": [
-         "還剩"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1883,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 465,
-        "output_tokens_details": {
-         "thinking_tokens": 397
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00042080000000000004,
-       "ms": 2697,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "這個月預算還剩 4121 元，其中最大一筆支出是 11/8 的房租 8000 元。",
-        "line": "這個月預算還剩 4121 元，其中最大一筆支出是 11/8 的房租 8000 元。",
-        "show": [
-         "budget"
-        ],
-        "mark": [
-         "還剩",
-         "已花"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1883,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 436,
-        "output_tokens_details": {
-         "thinking_tokens": 369
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004063,
-       "ms": 2591,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "預算還剩 4121 元，預算 20000 元，已花 15879 元。",
-        "line": "預算還剩 4121 元，預算 20000 元，已花 15879 元。",
-        "show": [
-         "budget"
-        ],
-        "mark": []
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1883,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 49,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00021280000000000002,
-       "ms": 886,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "same",
-      "current": 7,
-      "candidate": 7,
-      "issues": "",
-      "usd": 0.014688
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -849,154 +216,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "沒有去年的資料，帳本2026年7月才開始；記錄中花最多的是10月，32103元。",
-        "line": "沒有去年的資料，帳本2026年7月才開始；記錄中花最多的是10月，32103元。",
-        "show": [
-         "months"
-        ],
-        "mark": [
-         "10月"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1888,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 772,
-        "output_tokens_details": {
-         "thinking_tokens": 711
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005748,
-       "ms": 4092,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "帳本只有9月到11月的資料，查不到去年；這幾個月中10月花最多，共32103元。",
-        "line": "帳本只有9月到11月的資料，查不到去年；這幾個月中10月花最多，共32103元。",
-        "show": [
-         "months"
-        ],
-        "mark": [
-         "10月"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1888,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 497,
-        "output_tokens_details": {
-         "thinking_tokens": 436
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004373,
-       "ms": 2817,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "資料只有9月、10月和11月到今天，看不到去年；10月花最多，共32103元。",
-        "line": "資料只有9月、10月和11月到今天，看不到去年；10月花最多，共32103元。",
-        "show": [
-         "months"
-        ],
-        "mark": [
-         "10月"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1888,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 57,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00021730000000000002,
-       "ms": 943,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "資料只有9月、10月和11月到今天，看不到去年；最高的是10月，32103元。",
-        "line": "資料只有9月、10月和11月到今天，看不到去年；最高的是10月，32103元。",
-        "show": [
-         "months"
-        ],
-        "mark": [
-         "10月"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1888,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 57,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00021730000000000002,
-       "ms": 876,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "candidate",
-      "current": 6,
-      "candidate": 9,
-      "issues": "A says 記錄中花最多的是10月, which presents October as the most of the whole book. The book starts in July, but the months table only covers Sep–Nov, and the prompt forbids calling a row the most of the whole book. B limits the claim to the months shown.",
-      "usd": 0.021052
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -1013,157 +250,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "answer": "Living costs took the most this month at NT$8000, all of it one rent payment on 11/8.",
-        "line": "Living costs took the most this month at NT$8000, all of it one rent payment on 11/8.",
-        "show": [
-         "cat0"
-        ],
-        "mark": [
-         "居住"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1872,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 578,
-        "output_tokens_details": {
-         "thinking_tokens": 522
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00047620000000000003,
-       "ms": 3948,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "answer": "Living took the most, NT$8000, all from one rent payment on 11/8.",
-        "line": "Living took the most, NT$8000, all from one rent payment on 11/8.",
-        "show": [
-         "cat0"
-        ],
-        "mark": [
-         "居住"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1872,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 433,
-        "output_tokens_details": {
-         "thinking_tokens": 382
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00040370000000000005,
-       "ms": 3180,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "answer": "Most of your money went to housing, NT$8000 of NT$15879 so far this month, paid by one Richart transfer on 11/8.",
-        "line": "Most of your money went to housing, NT$8000 of NT$15879 so far this month, paid by one Richart transfer on 11/8.",
-        "show": [
-         "cat0",
-         "pay0"
-        ],
-        "mark": [
-         "居住",
-         "台新 Richart"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1872,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 86,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0002302,
-       "ms": 1737,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "answer": "Living (居住) took the most: NT$8000, all from one rent entry on 11/8.",
-        "line": "Living (居住) took the most: NT$8000, all from one rent entry on 11/8.",
-        "show": [
-         "cat0",
-         "sub0.living"
-        ],
-        "mark": [
-         "居住"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1872,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 465,
-        "output_tokens_details": {
-         "thinking_tokens": 400
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00041970000000000006,
-       "ms": 2817,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 9,
-      "candidate": 5,
-      "issues": "B repeats the month total (NT$15879), which the prompt forbids because the tables already show it. It also adds more than the one allowed extra detail: the share of the total plus the payment method. Calling the Richart payment a 'transfer' is an inference the facts don't state. Adding pay0 to show is unnecessary for a where-did-it-go question.",
-      "usd": 0.01616
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -9147,144 +8251,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "本業連毛利都為負，營業利益也虧損，表示公司主要業務本身就在賠錢，並非靠業外因素造成。",
-        "show": [
-         3,
-         2,
-         5
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1278,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 527,
-        "output_tokens_details": {
-         "thinking_tokens": 462
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0003913,
-       "ms": 3919,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "前三季毛利與營業利益皆為負，主要業務本身就在虧損，並非靠業外收益造成虧損。",
-        "show": [
-         2,
-         3,
-         5
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1278,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 556,
-        "output_tokens_details": {
-         "thinking_tokens": 496
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004058,
-       "ms": 3940,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "line": "今年前三季毛利與營業利益都是負的，代表本業不僅賣得不賺錢，整體也在虧損，並非靠業外收益撐住。",
-        "show": [
-         3,
-         2
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1278,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 490,
-        "output_tokens_details": {
-         "thinking_tokens": 420
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0003728,
-       "ms": 3830,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "前三季連毛利都為負，代表賣產品連成本都收不回，本業虧損，淨損主要來自本業而非業外。",
-        "show": [
-         2,
-         3
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1278,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 510,
-        "output_tokens_details": {
-         "thinking_tokens": 449
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00038280000000000003,
-       "ms": 3928,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 7,
-      "candidate": 5,
-      "issues": "A's line is about 45 characters, over the 40-字 limit. Its closing clause '並非靠業外收益撐住' is awkward, since the company is losing money overall and nothing is being propped up. Its show list omits the 營業利益 row (4) even though the line relies on it. B also leaves out row 4.",
-      "usd": 0.018084
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -9301,145 +8285,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "需在除息交易日前持有股票才能領取本次股利，除息當天股價會因配息而下調。",
-        "show": [
-         3,
-         2
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1205,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 529,
-        "output_tokens_details": {
-         "thinking_tokens": 478
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000385,
-       "ms": 5260,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "需於除息交易日前持有才能領息，當天或之後買進者無股利，股價當天依股利調降。",
-        "show": [
-         3,
-         7,
-         8
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1205,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 950,
-        "output_tokens_details": {
-         "thinking_tokens": 895
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005955,
-       "ms": 4934,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "line": "須於除息交易日前持有股票才能領股利，當日或之後買進者拿不到；除息當天股價會因此調降。",
-        "show": [
-         3,
-         2,
-         8
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1205,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 508,
-        "output_tokens_details": {
-         "thinking_tokens": 447
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0003745,
-       "ms": 3242,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "除息交易日前持有股票才能領股利，當天或之後買進者無權領取，且當天股價會因配息而下調。",
-        "show": [
-         3,
-         2,
-         8
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1205,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 794,
-        "output_tokens_details": {
-         "thinking_tokens": 734
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005175,
-       "ms": 4554,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 5,
-      "candidate": 4,
-      "issues": "Neither answer shows row 4 (除權（息）交易日), which the prompt requires for a dividend. Both also show row 2, which only repeats the title. B is worse on three counts. First, it shows row 8 (基準日 116/03/24) instead of the trading-day row. With no 除息交易日 date visible, a student could take 3/24 as the date to buy before, but the real cutoff is 3/18. Second, B's line is about 41 characters with full-width punctuation, at or over the 40-character limit. Third, B's added clause makes the line crowded. Its one advantage is that it states outright that buying on or after that day gets nothing, which A only implies.",
-      "usd": 0.0244
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -9456,150 +8319,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "此子公司累積虧損，本次新增額含與現有額度重複的續約，實際新增風險比金額小。",
-        "show": [
-         8,
-         4,
-         11,
-         6
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1281,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 1412,
-        "output_tokens_details": {
-         "thinking_tokens": 1354
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0008341,
-       "ms": 7985,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "越南百宏累積虧損，這次多是續約與原有額度重複，實際新增風險比金額看起來小。",
-        "show": [
-         11,
-         8,
-         7,
-         4
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1281,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 881,
-        "output_tokens_details": {
-         "thinking_tokens": 822
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005686,
-       "ms": 4806,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "line": "百和替越南子公司背書保證，該子公司累計虧損，新增多屬續約重複額度，實際風險低於金額。",
-        "show": [
-         4,
-         7,
-         8,
-         11
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1281,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 1062,
-        "output_tokens_details": {
-         "thinking_tokens": 998
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0006591,
-       "ms": 5336,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "被保證的越南子公司累計虧損，此次背書保證多為既有額度續約重複，新增風險比金額小。",
-        "show": [
-         11,
-         8,
-         7,
-         4
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1281,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 675,
-        "output_tokens_details": {
-         "thinking_tokens": 614
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00046560000000000004,
-       "ms": 4310,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 7,
-      "candidate": 5,
-      "issues": "A's line runs about 42 characters, over the 40-character limit. A credits the guarantee to 百和 itself (「百和替越南子公司背書保證」), but the title says a subsidiary gave it. 「新增多屬續約重複額度」 overstates row 9, which says only that part of the renewal duplicates existing lines, not most of it. A's show picks row 11 (capital) over more useful rows such as 5 (new amount) or 12 (accumulated loss).",
-      "usd": 0.020324
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -9616,150 +8353,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "借款方永豐餘投資累積虧損，原無貸放餘額，此次是資金池到期後新開的貸與，並非舊額延續。",
-        "show": [
-         10,
-         4,
-         7,
-         3
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1276,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 1088,
-        "output_tokens_details": {
-         "thinking_tokens": 1019
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0006716000000000001,
-       "ms": 6060,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "子公司借給關係企業永豐餘投資，後者仍在虧損，先前無餘額，這是實際新增借出。",
-        "show": [
-         10,
-         4,
-         3,
-         7
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1276,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 1232,
-        "output_tokens_details": {
-         "thinking_tokens": 1170
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0007436000000000001,
-       "ms": 5770,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "line": "借款方永豐餘投資已累積虧損，此前貸與餘額為零，本次等於全新借出資金。",
-        "show": [
-         10,
-         4,
-         3,
-         7
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1276,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 954,
-        "output_tokens_details": {
-         "thinking_tokens": 895
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0006046000000000001,
-       "ms": 5321,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "借款方永豐餘投資已累積虧損，子公司借出的錢目前尚未歸還，且屬資金池到期後的額度重訂。",
-        "show": [
-         10,
-         6,
-         7,
-         1
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1276,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 924,
-        "output_tokens_details": {
-         "thinking_tokens": 854
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0005896,
-       "ms": 4809,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "candidate",
-      "current": 4,
-      "candidate": 5,
-      "issues": "A runs to about 42 characters including punctuation, over the 40-字 limit. It also says the loan is 並非舊額延續, though row 8 calls it a renewal after the 資金池 expired. That contradicts the prompt's renewal guidance. Both answers share several flaws: neither says the lender is the subsidiary 永豐餘家品(昆山); both restate the zero original balance that row 4 already shows; and both show row 10 (capital) instead of row 11 (累積盈虧) or row 8 (reason).",
-      "usd": 0.021288
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -9776,142 +8387,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "報導只是引述外界預期台達電營收再創高，並非公司說法，公告也未見公司回應。",
-        "show": [
-         2
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1065,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 921,
-        "output_tokens_details": {
-         "thinking_tokens": 871
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000567,
-       "ms": 6897,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "此澄清只是媒體引述外界預期，文件中公司並未確認營收，持股者不能視為公司的業績保證。",
-        "show": [
-         2
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1065,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 604,
-        "output_tokens_details": {
-         "thinking_tokens": 547
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0004085,
-       "ms": 4509,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "line": "這是澄清報導，公司並未在列出的資料中回應，但報導只說是外界預期，並非公司財務數字，持股者應以公司正式財報為準。",
-        "show": [
-         0,
-         1,
-         2
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1065,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 74,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0001435,
-       "ms": 1831,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "這是媒體對營收的預測，並非公司公告的財務數字，持股者不應把它當成已確定的業績。",
-        "show": [
-         0,
-         1,
-         2
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1065,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 58,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0001355,
-       "ms": 1380,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 8,
-      "candidate": 3,
-      "issues": "B's line is about 55 characters, well over the 40-字 limit. It opens by restating the title (這是澄清報導). It ends with advice-like filler (持股者應以公司正式財報為準). Its show list includes every row, including the redundant company-name row, instead of only what a holder most needs. The rows are numbered 1–3, so if the app reads show as 1-based, B's 0 is out of range. On that same reading, A's [2] would point to the media-name row rather than the report-content row; read as 0-based, it points to the report content.",
-      "usd": 0.016068
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -9928,147 +8421,24 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "Its core business loses money, selling below cost, so the loss does not come from one-off outside items.",
-        "show": [
-         3,
-         2,
-         5,
-         7
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1265,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 515,
-        "output_tokens_details": {
-         "thinking_tokens": 466
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000384,
-       "ms": 2796,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "Despite the Q2 title, rows cover Jan–Sep, and the core business lost money: sales sat below cost, so the loss is operational.",
-        "show": [
-         3,
-         2,
-         5
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1265,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 839,
-        "output_tokens_details": {
-         "thinking_tokens": 772
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000546,
-       "ms": 4108,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
     {
      "v": [
-      "haiku",
+      "sonnet",
       "low"
      ],
      "reps": [
       {
-       "model": "claude-haiku-5-5",
+       "model": "claude-sonnet-5-5",
        "effort": "low",
-       "out": {
-        "line": "Sales fail to cover production costs and core operations lose money; outside items barely narrow the loss.",
-        "show": [
-         2,
-         3,
-         4
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1265,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 775,
-        "output_tokens_details": {
-         "thinking_tokens": 723
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000514,
-       "ms": 3822,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "The company sells below cost and loses money on its main business, so holders own a loss-making company this period.",
-        "show": [
-         3,
-         2,
-         5
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 1265,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 453,
-        "output_tokens_details": {
-         "thinking_tokens": 406
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.000353,
-       "ms": 2760,
-       "stop": "end_turn"
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 7,
-      "candidate": 4,
-      "issues": "B's line misstates the input. Pre-tax loss (−193,085) is larger than the operating loss (−185,240), so items outside the main business made the loss worse; they did not narrow it. That invented claim misleads a student holder. B's row picks (2,3,4) are fine, but they cannot make up for the incorrect takeaway.",
-      "usd": 0.015964
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -15043,62 +13413,7 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "能放的就直接放，能在手機上算的就在手機上算，只有非做不可的才交給主機；一個守門員每 5 分鐘看一次帳單，主機費 0 元，只需每年付一次網址費。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 571,
-        "output_tokens_details": {
-         "thinking_tokens": 479
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00035939999999999995,
-       "ms": 4252,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "能放成靜態檔案的就放，能在手機上算的就在手機上算，伺服器只做非做不可的事；主機費0元，只有網址每年付一次。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 558,
-        "output_tokens_details": {
-         "thinking_tokens": 484
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00035289999999999996,
-       "ms": 3073,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
@@ -15111,70 +13426,27 @@
       {
        "model": "claude-haiku-5-5",
        "effort": "low",
-       "out": {
-        "line": "靠三個做法省錢：能放成靜態檔案的就不用伺服器，能在手機上算的就在手機上算，另有一個守門員每5分鐘檢查一次帳單。主機費0元，每年只付一次網址費。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 98,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0001229,
-       "ms": 1293,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "靠三個做法省錢：能放成靜態檔案的就不用伺服器，能在手機上算的就在手機上算，另有一個守門員每 5 分鐘看一次帳單。主機費 0 元，每年只付一次網址費。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 100,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0001239,
-       "ms": 1067,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 8,
-      "candidate": 5,
-      "issues": "B says 「三個做法」, a number that is not in the cards, which breaks the rule that every number must come from them. It also uses the technical terms 「靜態檔案」 and 「伺服器」, though readers know no tech and the prompt asks for plain words. And 「就不用伺服器」 slightly misstates the card, which says the server still does what must be done.",
-      "usd": 0.01634
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -15191,62 +13463,7 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "不寫程式。Jay 負責決定要做什麼、定標準、做取捨，每天在 iPhone 上試用；寫程式、測試、推上網的工作由 Claude 完成。",
-        "ids": [
-         "team"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 741,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 437,
-        "output_tokens_details": {
-         "thinking_tokens": 356
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0002926,
-       "ms": 2677,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "不寫。Jay 不寫程式：他決定要做什麼、定標準、做取捨，每天在 iPhone 上試用；寫程式、測試、上線的是 Claude。",
-        "ids": [
-         "team"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 741,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 402,
-        "output_tokens_details": {
-         "thinking_tokens": 324
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0002751,
-       "ms": 2444,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
@@ -15259,70 +13476,27 @@
       {
        "model": "claude-haiku-5-5",
        "effort": "low",
-       "out": {
-        "line": "不寫。Jay 不寫程式，他決定要做什麼、定標準、做取捨，每天在 iPhone 上試用；寫程式、測試和上線由 Claude 負責。",
-        "ids": [
-         "team"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 741,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 319,
-        "output_tokens_details": {
-         "thinking_tokens": 239
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0002336,
-       "ms": 1932,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "不會。Jay 不寫程式，他決定要做什麼、定標準、做取捨，每天在 iPhone 上試用；實際寫程式、測試與上線的是 Claude。",
-        "ids": [
-         "team"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 741,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 79,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00011360000000000001,
-       "ms": 945,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "same",
-      "current": 9,
-      "candidate": 9,
-      "issues": "",
-      "usd": 0.006972
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
@@ -15339,62 +13513,7 @@
       {
        "model": "claude-haiku-5-5",
        "effort": null,
-       "out": {
-        "line": "主機費是 0 元，用量不超過額度就不花錢；只有網址每年要付一次，金額這裡沒有寫。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 339,
-        "output_tokens_details": {
-         "thinking_tokens": 277
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0002434,
-       "ms": 2563,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": null,
-       "out": {
-        "line": "主機費是 0 元，只有網址每年要付一次費用，沒有每個月的月費。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 294,
-        "output_tokens_details": {
-         "thinking_tokens": 244
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0002209,
-       "ms": 2261,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ]
     },
@@ -15407,70 +13526,627 @@
       {
        "model": "claude-haiku-5-5",
        "effort": "low",
-       "out": {
-        "line": "目前沒有明確的售價說明；卡片提到主機費是 0 元，只有網址每年要付一次費用。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 58,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.00010290000000000001,
-       "ms": 1140,
-       "stop": "end_turn"
-      },
-      {
-       "model": "claude-haiku-5-5",
-       "effort": "low",
-       "out": {
-        "line": "主機費是 0 元，只有網址每年付一次費用；App 本身不另外收費。",
-        "ids": [
-         "cheap"
-        ]
-       },
-       "error": null,
-       "usage": {
-        "input_tokens": 739,
-        "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0,
-        "cache_creation": {
-         "ephemeral_5m_input_tokens": 0,
-         "ephemeral_1h_input_tokens": 0
-        },
-        "output_tokens": 49,
-        "output_tokens_details": {
-         "thinking_tokens": 0
-        },
-        "service_tier": "standard",
-        "inference_geo": "global",
-        "speed": "standard"
-       },
-       "usd": 0.0000984,
-       "ms": 1207,
-       "stop": "end_turn"
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
       }
      ],
      "judge": {
-      "better": "current",
-      "current": 8,
-      "candidate": 7,
-      "issues": "B opens with a vague hedge, 「目前沒有明確的售價說明」, and refers to 「卡片」, which is a meta reference odd for visitors. It also leaves out the 「不超過額度就不花錢」 point that A includes. The core facts are the same, so the gap is small.",
-      "usd": 0.01134
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "who made it",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "how to start",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "mistakes",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "bus",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "safe",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "android",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "spending",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "who made it en",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "ai",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "nba",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "on screen",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    }
+   ]
+  },
+  {
+   "example": "off topic",
+   "runs": [
+    {
+     "v": [
+      "haiku",
+      null
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": null,
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ]
+    },
+    {
+     "v": [
+      "haiku",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-haiku-5-5",
+       "effort": "low",
+       "error": "claude-haiku-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
+     }
+    },
+    {
+     "v": [
+      "sonnet",
+      "low"
+     ],
+     "reps": [
+      {
+       "model": "claude-sonnet-5-5",
+       "effort": "low",
+       "error": "claude-sonnet-5-5 401 x-api-key header is required"
+      }
+     ],
+     "judge": {
+      "error": "claude-opus-5-5 401 x-api-key header is required"
      }
     }
    ]
