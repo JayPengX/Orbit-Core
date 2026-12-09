@@ -175,7 +175,7 @@
   .compose-form label { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--q-muted); }
   .compose-form input, .compose-form textarea, .compose-form select { width: 100%; }
   .compose-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
-  .looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .looks button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 9px; border-radius: 14px; background: var(--q-fill-3); color: var(--q-text); font-size: 13px; font-weight: 600; border: 2px solid transparent; }
   .looks button[aria-pressed='true'] { border-color: var(--q-accent); background: color-mix(in srgb, var(--q-accent) 10%, var(--q-fill-3)); }
   .looks .look-pic { width: 100%; max-width: 54px; height: 38px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
@@ -185,9 +185,40 @@
   .looks .look-pic.thanks b { height: 8px; }
   .looks .look-pic u { display: block; margin: 5px 6px 0; height: 3px; border-radius: 2px; background: #cbd5e1; text-decoration: none; box-shadow: 0 6px 0 #e2e8f0, 0 12px 0 #e2e8f0; }
   .looks .look-pic.thanks u { margin-inline: 12px; }
+  .looks .look-pic.text { background: #f8fafc; }
+  .looks .look-pic.text b, .looks .look-pic.alert b { height: 0; }
+  .looks .look-pic.text u { height: 2px; background: #94a3b8; box-shadow: 0 6px 0 #94a3b8, 0 12px 0 #cbd5e1; }
+  .looks .look-pic.news b { height: 3px; }
+  .looks .look-pic.news u { margin-top: 7px; height: 5px; width: 60%; background: #475569; box-shadow: 0 8px 0 -1px #e2e8f0, 0 14px 0 -1px #e2e8f0; }
+  .looks .look-pic.event u { margin-top: 4px; height: 9px; border-radius: 3px; background: color-mix(in srgb, var(--c) 22%, #fff); box-shadow: 0 13px 0 -3px #e2e8f0; }
+  .looks .look-pic.alert u { margin: 6px 5px 0; height: 13px; border-radius: 3px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 16%, #fff); box-shadow: 0 17px 0 -5px #e2e8f0; }
+  /* The style knobs (mail-look.mjs MAIL_STYLE): a row of choices each. */
+  .cm-more { border-radius: 16px; background: var(--q-fill-3); padding: 0 14px; }
+  .cm-more > summary { display: flex; align-items: center; gap: 10px; padding: 13px 0; cursor: pointer; list-style: none; font-size: 15px; }
+  .cm-more > summary::-webkit-details-marker { display: none; }
+  .cm-more > summary span { flex: 1; min-width: 0; color: var(--q-muted); font-size: 13px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm-more > summary::after { content: '›'; font-size: 20px; line-height: 1; color: var(--q-muted); transition: transform .2s; }
+  .cm-more[open] > summary::after { transform: rotate(90deg); }
+  .cm-more-body { display: grid; gap: 12px; padding: 0 0 14px; }
+  .knobs { display: grid; gap: 9px; }
+  .knob { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: var(--q-muted); }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { padding: 6px 12px; font-size: 13px; font-weight: 500; background: var(--q-page); color: var(--q-text); box-shadow: 0 0 0 1px var(--q-divider) inset; }
+  .seg button[aria-pressed='true'] { background: var(--q-accent); color: #fff; box-shadow: none; font-weight: 600; }
+  .cm-hint { font-size: 12.5px; line-height: 1.55; }
+  .tpl-list { display: grid; gap: 8px; margin: 0 0 14px; }
+  .tpl { display: flex; align-items: center; gap: 6px; border-radius: 14px; background: var(--q-fill-3); padding: 4px 4px 4px 0; }
+  .tpl-use { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; text-align: left; background: none; color: var(--q-text); padding: 10px 14px; }
+  .tpl-use b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tpl-use span { font-size: 12.5px; font-weight: 400; color: var(--q-muted); }
+  .tpl-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-  .swatches button { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--q-page); box-shadow: 0 0 0 1px var(--q-divider); }
-  .swatches button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--c); }
+  .swatches button, .swatches .own { display: block; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--q-page); box-shadow: 0 0 0 1px var(--q-divider); }
+  .swatches button[aria-pressed='true'], .swatches .own[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--c); }
+  /* Jay's own colour: a rainbow dot over the phone's colour picker, his colour once picked. */
+  .swatches .own { position: relative; overflow: hidden; box-sizing: border-box; background: conic-gradient(#ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #d946ef, #ef4444); }
+  .swatches .own[aria-pressed='true'] { background: var(--c); }
+  .swatches .own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; margin: 0; }
   .langs { display: flex; gap: 6px; }
   .langs button { padding: 6px 12px; font-size: 13.5px; background: var(--q-fill-3); color: var(--q-text); }
   .langs button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
@@ -198,7 +229,7 @@
   .compose-view iframe { width: 100%; height: 620px; border: 0; border-radius: 16px; background: #eef0f7; }
   @media (max-width: 899px) { .compose-view iframe { height: 520px; } }
   .compose-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; position: sticky; bottom: 0; padding: 10px 0 2px; background: var(--q-page); }
-  @media (max-width: 560px) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 380px) { .looks { gap: 5px; } .looks button { font-size: 12px; padding-inline: 2px; } }
   @media (max-width: 420px) { .compose-two { grid-template-columns: 1fr; } }
   .cm-files { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 </style>
@@ -255,15 +286,19 @@
         <label>收件人<textarea id="cm-to" rows="2" placeholder="a@example.com, b@example.com" autocomplete="off" spellcheck="false"></textarea></label>
         <div class="compose-two"><label>寄件人<select id="cm-from"></select></label><label>名字<input id="cm-name" maxlength="60" placeholder="Orbit" /></label></div>
         <label>主旨<input id="cm-subject" maxlength="200" placeholder="信的主旨" /></label>
+        <label data-f="eyebrow">眉標（選填）<input id="cm-eyebrow" maxlength="60" placeholder="標題上面的小字，空著就用樣式的名字" /></label>
         <label data-f="headline">標題<input id="cm-headline" maxlength="120" /></label>
-        <label>內容<textarea id="cm-body" rows="8"></textarea><span class="muted" style="font-size:12.5px">空一行分段，「- 」開頭是一點，**粗體**，https 網址會變成連結。<span id="cm-digest-hint" hidden>更新：每一點「標題：說明」是一張卡片。</span></span></label>
+        <div class="compose-two" data-f="when"><label>時間<input id="cm-when" maxlength="80" placeholder="12 月 20 日（六）下午 2:00" /></label><label>地點<input id="cm-where" maxlength="120" placeholder="地址，或線上的 https 連結" /></label></div>
+        <label>內容<textarea id="cm-body" rows="8"></textarea><span class="muted cm-hint" id="cm-hint"></span></label>
+        <label data-f="pic">大圖（選填）<input id="cm-pic" type="url" inputmode="url" maxlength="500" placeholder="https://…（圖片的網址，放在內容上面）" /></label>
         <label data-f="code">Orbit Pass（選填）<input id="cm-code" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" /></label>
         <div class="compose-two" data-f="button"><label>按鈕<input id="cm-button" maxlength="40" /></label><label>連結<input id="cm-link" type="url" inputmode="url" placeholder="https://" /></label></div>
         <label data-f="sign">署名<input id="cm-sign" maxlength="60" /></label>
+        <details class="cm-more" id="cm-more"><summary><b>樣式設定</b><span id="cm-more-sum"></span></summary><div class="cm-more-body"><div class="knobs" id="cm-style"></div><label>收件匣預覽文字<input id="cm-pre" maxlength="150" placeholder="收件匣裡主旨下面那一行，空著就用第一段" /></label><label>頁尾文字<input id="cm-footer" maxlength="300" placeholder="空著就是「寄自 網域 · 你會收到這封信…」" /></label><div class="row"><button id="cm-style-reset" class="small" type="button">還原成這個樣式原本的樣子</button></div></div></details>
         <div class="cm-files"><button id="cm-attach" class="small" type="button">附加檔案</button><span class="pending" id="cm-files" hidden></span><input type="file" id="cm-file" multiple hidden /></div>
         <p id="cm-error" class="error"></p>
         <p id="cm-ok" class="ok"></p>
-        <div class="compose-acts"><button id="cm-sample" class="small">放範例</button><button id="cm-try" class="small">寄給我看看</button><button id="cm-send" class="primary">寄出</button></div>
+        <div class="compose-acts"><button id="cm-tpl" class="small">範本</button><span class="grow"></span><button id="cm-sample" class="small">放範例</button><button id="cm-try" class="small">寄給我看看</button><button id="cm-send" class="primary">寄出</button></div>
       </div>
       <div class="compose-view">
         <div class="inbox-head"><b id="cm-v-subject"></b><span id="cm-v-from"></span></div>
@@ -279,7 +314,7 @@ import { BRANDS, appIcon, familyMark } from '/Orbit-Core/kit/brand.mjs';
 import { icons, escHtml, toast, sheet, menu, picViewer } from '/Orbit-Core/kit/ui.mjs';
 import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
 import { deviceOf } from '/Orbit-Core/kit/format.mjs';
-import { MAIL_LOOKS, MAIL_ACCENTS, mailRender, replyMail, replyLook, bareFrom, splitQuote } from './mail-look.mjs';
+import { MAIL_LOOKS, MAIL_ACCENTS, MAIL_STYLE, mailRender, replyMail, replyLook, bareFrom, splitQuote, styleOf, styleKeys, textView, accentOf } from './mail-look.mjs';
 
 const $ = id => document.getElementById(id);
 const ic = name => icons[name] || '';
@@ -319,6 +354,8 @@ const WHY = {
   BOX_BAD_USER: '地址只能用英文小寫、數字和 . _ -，也不能是 privacy、pass、alerts。',
   BOX_TOO_MANY: '最多 30 個地址。',
   BOX_FILES_TOO_BIG: '檔案加起來最多 5 MB。',
+  TPL_NO_NAME: '幫範本取個名字。',
+  TPL_FULL: '最多存 30 個範本，先刪掉一個。',
   ECO_BUSY: '剛好有別的更新，再試一次。',
   ADMIN_FAILED: '伺服器出錯了，再試一次。'
 };
@@ -700,13 +737,39 @@ let rs = replyLook();
 function paintLook() {
   $('r-look').textContent = `樣式：${MAIL_LOOKS[rs.look]?.zh || '簡單'}`;
 }
+// ---- A look's colours and knobs (寫信 and a reply's look alike; mail-look.mjs) ----
+// The colour dots, and one of Jay's own from the colour picker (built once: a redraw would shut the picker).
+function buildSwatches(box, pick) {
+  const input = el('input', { type: 'color', value: '#4f46e5', 'aria-label': '自訂顏色' });
+  input.addEventListener('input', () => pick(input.value));
+  box.replaceChildren(...MAIL_ACCENTS.map(a => el('button', { type: 'button', style: `--c:${a.color}`, title: a.zh, 'aria-label': a.zh, 'data-accent': a.id, onclick: () => pick(a.id) })), el('label', { class: 'own', title: '自訂顏色' }, [input]));
+}
+function markSwatches(box, accent) {
+  const own = /^#/.test(accent || '');
+  for (const b of box.querySelectorAll('[data-accent]')) b.setAttribute('aria-pressed', String(b.dataset.accent === accent));
+  const o = box.querySelector('.own');
+  o.setAttribute('aria-pressed', String(own));
+  o.style.setProperty('--c', own ? accent : '');
+  if (own && document.activeElement !== o.firstChild) o.firstChild.value = accent;
+}
+// The style knobs: a row of choices each, the look's own shown chosen until one's picked.
+function knobs(box, look, style, pick) {
+  const S = styleOf(look, style);
+  box.replaceChildren(...styleKeys(look).map(k => el('div', { class: 'knob' }, [el('span', { text: MAIL_STYLE[k].zh }), el('div', { class: 'seg', role: 'group', 'aria-label': MAIL_STYLE[k].zh }, Object.entries(MAIL_STYLE[k].opts).map(([v, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String(S[k] === v), onclick: () => pick(k, v) })))])));
+}
+const styleSum = (look, style) => {
+  const ks = Object.keys(style || {}).filter(k => styleKeys(look).includes(k));
+  return ks.length ? ks.map(k => MAIL_STYLE[k].opts[style[k]]).join(' · ') : '字體、底色、按鈕…';
+};
+// What a preview shows: the HTML as sent, or the 純文字 words as a mail app shows them.
+const htmlOf = m => (m.html || textView(m.text)).replace('<head>', '<head><base target="_blank">');
 const grow = () => {
   const ta = $('r-text');
   ta.style.height = 'auto';
   ta.style.height = `${Math.min(ta.scrollHeight + 2, innerHeight * 0.4)}px`;
 };
 $('r-text').addEventListener('input', grow);
-const replyBody = () => ({ text: $('r-text').value.trim(), look: rs.look, accent: rs.accent, sign: rs.sign, lang: rs.lang || 'zh' });
+const replyBody = () => ({ text: $('r-text').value.trim(), look: rs.look, accent: rs.accent, sign: rs.sign, style: rs.style || {}, lang: rs.lang || 'zh' });
 function previewHtml() {
   const r = replyMail(thread, replyBody(), { reply: rs });
   return mailRender({ ...r, bare: bareFrom(r.look, boxOfUser($('r-from').value).cat) });
@@ -717,21 +780,30 @@ function showHtml(subject, html, head = '') {
 $('r-preview').onclick = () => {
   if (!thread) return;
   const m = previewHtml();
-  showHtml(m.subject, m.html, `${boxOfUser($('r-from').value).name || me.name || 'Orbit'} <${$('r-from').value}@${DOMAIN}> → ${thread.who.addr}${pending.reply.length ? ` · ${pending.reply.length} 個附件` : ''}`);
+  showHtml(m.subject, m.html || textView(m.text), `${boxOfUser($('r-from').value).name || me.name || 'Orbit'} <${$('r-from').value}@${DOMAIN}> → ${thread.who.addr}${pending.reply.length ? ` · ${pending.reply.length} 個附件` : ''}`);
 };
 $('r-look').onclick = () => {
   const frame = el('iframe', { class: 'preview-frame', sandbox: 'allow-popups allow-popups-to-escape-sandbox', title: '預覽', style: 'height:46vh' });
   const looks = el('div', { class: 'looks', role: 'group', 'aria-label': '樣式' });
   const colors = el('div', { class: 'swatches', role: 'group', 'aria-label': '顏色' });
+  buildSwatches(colors, id => ((rs = { ...rs, accent: id }), paint()));
   const langs = el('div', { class: 'langs' });
   const sign = el('input', { maxlength: '60', value: rs.sign, placeholder: 'Jay' });
   const saved = el('p', { class: 'ok' });
+  const box = el('div', { class: 'knobs' });
+  const sum = el('span');
+  const more = el('details', { class: 'cm-more', style: 'margin:0 0 12px' }, [el('summary', {}, [el('b', { text: '樣式設定' }), sum]), el('div', { class: 'cm-more-body' }, [box, el('div', { class: 'row' }, [el('button', { type: 'button', class: 'small', text: '還原成這個樣式原本的樣子', onclick: () => ((rs = { ...rs, style: {} }), paint()) })])])]);
   const paint = () => {
-    const color = (MAIL_ACCENTS.find(a => a.id === rs.accent) || MAIL_ACCENTS[0]).color;
+    const color = accentOf(rs.accent).color;
+    const text = rs.look === 'text';
     looks.replaceChildren(...Object.entries(MAIL_LOOKS).map(([k, l]) => el('button', { type: 'button', 'aria-pressed': String(k === rs.look), title: l.about.zh, onclick: () => ((rs = { ...rs, look: k }), paint()) }, [el('span', { class: `look-pic ${k}`, style: `--c:${color}` }, [el('b'), el('u')]), l.zh])));
-    colors.replaceChildren(...MAIL_ACCENTS.map(a => el('button', { type: 'button', style: `--c:${a.color}`, title: a.zh, 'aria-label': a.zh, 'aria-pressed': String(a.id === rs.accent), onclick: () => ((rs = { ...rs, accent: a.id }), paint()) })));
+    markSwatches(colors, rs.accent);
+    colors.style.visibility = text ? 'hidden' : '';
+    knobs(box, rs.look, rs.style, (k, v) => ((rs = { ...rs, style: { ...rs.style, [k]: v } }), paint()));
+    more.hidden = text;
+    sum.textContent = styleSum(rs.look, rs.style);
     langs.replaceChildren(...[['zh', '中文'], ['en', 'English']].map(([id, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String((rs.lang || 'zh') === id), onclick: () => ((rs = { ...rs, lang: id }), paint()) })));
-    if (thread) frame.srcdoc = previewHtml().html.replace('<head>', '<head><base target="_blank">');
+    if (thread) frame.srcdoc = htmlOf(previewHtml());
     paintLook();
   };
   sign.addEventListener('input', () => ((rs = { ...rs, sign: sign.value }), paint()));
@@ -747,7 +819,7 @@ $('r-look').onclick = () => {
       }
     }) });
   paint();
-  sheet({ title: '回信樣式', cls: 'mail-sheet', detent: 'large', body: [looks, el('div', { class: 'row', style: 'justify-content:space-between;margin:12px 0' }, [colors, langs]), el('label', { class: 'field' }, ['署名', sign]), frame, el('div', { class: 'sheet-acts' }, [saved, keep])] });
+  sheet({ title: '回信樣式', cls: 'mail-sheet', detent: 'large', body: [looks, el('div', { class: 'row', style: 'justify-content:space-between;margin:12px 0' }, [colors, langs]), el('label', { class: 'field' }, ['署名', sign]), more, frame, el('div', { class: 'sheet-acts' }, [saved, keep])] });
 };
 
 $('r-send').onclick = () =>
@@ -878,15 +950,18 @@ $('addrs').onclick = () => {
 
 // ---- 寫信 (moved from the admin panel): a look, the words, the preview beside it ----
 const compose = $('compose');
-const CM = ['to', 'name', 'subject', 'headline', 'body', 'code', 'button', 'link', 'sign'];
+const CM = ['to', 'name', 'subject', 'eyebrow', 'headline', 'when', 'where', 'body', 'pic', 'code', 'button', 'link', 'sign', 'pre', 'footer'];
+// (The words a look's sample fills, and what tells a sample from Jay's own words.)
+const SAMPLE = ['subject', 'eyebrow', 'headline', 'when', 'where', 'body', 'button', 'link', 'code', 'sign'];
 const DRAFT = 'orbit.mail.draft.v1';
-let cm = { look: 'announce', accent: 'orbit', lang: 'zh' };
+let cm = { look: 'announce', accent: 'orbit', lang: 'zh', style: {} };
 try {
   Object.assign(cm, JSON.parse(localStorage.getItem(DRAFT) || '{}'));
 } catch {}
-const cmFields = () => ({ ...cm, ...Object.fromEntries(CM.map(k => [k, $(`cm-${k}`).value])), from: $('cm-from').value || 'hello' });
+const cmFields = () => ({ ...cm, style: cm.style || {}, ...Object.fromEntries(CM.map(k => [k, $(`cm-${k}`).value])), from: $('cm-from').value || 'hello' });
 $('cm-looks').innerHTML = Object.entries(MAIL_LOOKS).map(([k, l]) => `<button type="button" data-look="${k}" title="${escHtml(l.about.zh)}"><span class="look-pic ${k}" style="--c:#4f46e5"><b></b><u></u></span>${escHtml(l.zh)}</button>`).join('');
-$('cm-colors').innerHTML = MAIL_ACCENTS.map(a => `<button type="button" data-accent="${a.id}" style="--c:${a.color}" title="${escHtml(a.zh)}" aria-label="${escHtml(a.zh)}"></button>`).join('');
+buildSwatches($('cm-colors'), id => ((cm = { ...cmFields(), accent: id }), cmDraw()));
+const HINT = '空一行分段 ·「- 」一點 ·「1. 」編號 ·「## 」小標 ·「> 」框起來 ·「---」分隔線 · **粗體** · [文字](網址) · 單獨一行的圖片網址會變成圖片。';
 // The addresses mail goes from: every one on the list, named.
 const fromOptions = pick => (me.boxes.length ? me.boxes : [{ user: 'hello', name: 'Orbit' }]).map(b => el('option', { value: b.user, text: `${b.user}@${DOMAIN}`, title: b.name || '', ...(b.user === pick ? { selected: '' } : {}) }));
 function fillFrom() {
@@ -904,16 +979,21 @@ let cmTimer = 0;
 function cmDraw() {
   const f = cmFields();
   const look = MAIL_LOOKS[f.look] || MAIL_LOOKS.announce;
-  const color = (MAIL_ACCENTS.find(a => a.id === f.accent) || MAIL_ACCENTS[0]).color;
+  const text = f.look === 'text';
+  const color = accentOf(f.accent).color;
   for (const b of $('cm-looks').children) (b.setAttribute('aria-pressed', String(b.dataset.look === f.look)), b.querySelector('.look-pic').style.setProperty('--c', color));
-  for (const b of $('cm-colors').children) b.setAttribute('aria-pressed', String(b.dataset.accent === f.accent));
+  markSwatches($('cm-colors'), f.accent);
+  $('cm-colors').style.visibility = text ? 'hidden' : '';
   for (const b of $('cm-lang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === f.lang));
   for (const n of compose.querySelectorAll('[data-f]')) n.hidden = !look.fields.includes(n.dataset.f);
-  $('cm-digest-hint').hidden = f.look !== 'digest';
+  $('cm-more').hidden = text;
+  knobs($('cm-style'), f.look, f.style, (k, v) => ((cm = { ...cmFields(), style: { ...cm.style, [k]: v } }), cmDraw()));
+  $('cm-more-sum').textContent = styleSum(f.look, f.style);
+  $('cm-hint').textContent = text ? '純文字：照你打的字寄出，沒有顏色、圖片或格式，像一般手機寫的信。' : HINT + (f.look === 'digest' ? ' 更新：每一點「標題：說明」是一張卡片。' : '');
   const m = mailRender({ ...f, bare: bareFrom(f.look, boxOfUser(f.from).cat) });
   $('cm-v-subject').textContent = m.subject || '（沒有主旨）';
-  $('cm-v-from').textContent = `${f.name || me.name || 'Orbit'} <${f.from}@${DOMAIN}> · 回信會回到這個信箱`;
-  $('cm-frame').srcdoc = m.html.replace('<head>', '<head><base target="_blank">');
+  $('cm-v-from').textContent = `${f.name || me.name || 'Orbit'} <${f.from}@${DOMAIN}> · ${text ? '純文字 · ' : ''}回信會回到這個信箱`;
+  $('cm-frame').srcdoc = htmlOf(m);
   try {
     localStorage.setItem(DRAFT, JSON.stringify(f));
   } catch {}
@@ -921,21 +1001,18 @@ function cmDraw() {
 const cmSoon = () => (clearTimeout(cmTimer), (cmTimer = setTimeout(cmDraw, 150)));
 function cmSample(force) {
   const s = MAIL_LOOKS[cm.look].sample[cm.lang];
-  for (const k of ['subject', 'headline', 'body', 'button', 'link', 'code', 'sign']) if (force || !$(`cm-${k}`).value.trim()) $(`cm-${k}`).value = s[k] || '';
+  for (const k of SAMPLE) if (force || !$(`cm-${k}`).value.trim()) $(`cm-${k}`).value = s[k] || '';
   cmDraw();
 }
 $('cm-looks').onclick = e => {
   const b = e.target.closest('[data-look]');
   if (!b) return;
   const was = MAIL_LOOKS[cm.look].sample[cm.lang];
-  const same = ['subject', 'headline', 'body', 'button', 'link', 'sign'].every(k => !$(`cm-${k}`).value.trim() || $(`cm-${k}`).value === (was[k] || ''));
+  const same = SAMPLE.filter(k => k !== 'code').every(k => !$(`cm-${k}`).value.trim() || $(`cm-${k}`).value === (was[k] || ''));
   cm = { ...cmFields(), look: b.dataset.look };
   cmSample(same);
 };
-$('cm-colors').onclick = e => {
-  const b = e.target.closest('[data-accent]');
-  if (b) ((cm = { ...cmFields(), accent: b.dataset.accent }), cmDraw());
-};
+$('cm-style-reset').onclick = () => ((cm = { ...cmFields(), style: {} }), cmDraw());
 $('cm-lang').onclick = e => {
   const b = e.target.closest('[data-lang]');
   if (b) ((cm = { ...cmFields(), lang: b.dataset.lang }), cmDraw());
@@ -970,6 +1047,60 @@ async function cmSend(test) {
   $('cm-error').textContent = r.failed.length ? `${r.failed.length} 封沒寄出：${r.failed.map(b => `${b.to}（${b.why}）`).join('、')}` : '';
   if (ok && !test) (pending.compose.splice(0), paintPending('compose'), loadList());
 }
+// ---- 範本: Jay's own mails kept by name on the Worker (inbox.js `box-tpl`), any device ----
+$('cm-tpl').onclick = () => {
+  const list = el('div', { class: 'tpl-list' });
+  const name = el('input', { maxlength: '40', placeholder: '範本名稱，例如：每月電子報', enterkeyhint: 'done' });
+  const err = el('p', { class: 'error' });
+  let tpl = null;
+  let sh = null;
+  const run = async body => {
+    err.textContent = '';
+    try {
+      tpl = (await admin('box-tpl', body)).tpl;
+      paint();
+      return true;
+    } catch (e) {
+      err.textContent = e.message;
+      return false;
+    }
+  };
+  const use = async t => {
+    const now = cmFields();
+    if (['subject', 'headline', 'body'].some(k => now[k].trim()) && !(await ask({ title: `套用「${t.name}」？`, body: '現在寫的內容會換成範本的，收件人不變。', ok: '套用' }))) return;
+    cm = { look: 'announce', accent: 'orbit', lang: 'zh', ...t.f, style: t.f.style || {}, to: now.to };
+    for (const k of CM) $(`cm-${k}`).value = cm[k] ?? '';
+    fillFrom();
+    $('cm-from').value = cm.from && me.boxes.some(b => b.user === cm.from) ? cm.from : 'hello';
+    if (!$('cm-name').value) $('cm-name').value = boxOfUser($('cm-from').value).name || me.name || 'Orbit';
+    cmDraw();
+    sh?.close();
+    toast(`已套用「${t.name}」`);
+  };
+  const drop = async t => {
+    if (await ask({ title: `刪除「${t.name}」？`, body: '刪掉就找不回來了。', ok: '刪除', danger: true })) await run({ do: 'drop', id: t.id });
+  };
+  const paint = () =>
+    list.replaceChildren(
+      ...(tpl === null
+        ? [el('p', { class: 'muted', text: '讀取中…' })]
+        : tpl.length
+          ? tpl.map(t => el('div', { class: 'tpl' }, [el('button', { type: 'button', class: 'tpl-use', onclick: () => use(t) }, [el('b', { text: t.name }), el('span', { text: `${MAIL_LOOKS[t.f.look]?.zh || '公告'} · ${t.f.subject || '沒有主旨'}` })]), el('button', { type: 'button', class: 'icon-btn', title: '刪除', 'aria-label': `刪除「${t.name}」`, html: ic('x'), onclick: () => drop(t) })]))
+          : [el('p', { class: 'muted', text: '還沒有範本。把寫好的信存起來，下次一鍵套用。' })])
+    );
+  const save = el('button', { type: 'button', class: 'primary small', text: '存起來' });
+  save.onclick = () =>
+    busy(save, async () => {
+      const n = name.value.trim();
+      if (!n) return void (err.textContent = WHY.TPL_NO_NAME);
+      if (tpl?.some(t => t.name === n) && !(await ask({ title: `取代「${n}」？`, body: '同名的範本會換成現在這封。', ok: '取代' }))) return;
+      const { to, ...f } = cmFields();
+      if (await run({ do: 'save', name: n, f })) ((name.value = ''), toast(`已存成「${n}」`));
+    });
+  paint();
+  sh = sheet({ title: '範本', cls: 'mail-sheet', detent: 'large', body: [el('p', { class: 'ask-body', text: '存下這封信的樣式、顏色和內容（不含收件人和附件），之後一鍵套用。存在伺服器上，手機和電腦都看得到。' }), el('label', { class: 'field' }, ['把現在這封存成範本', el('div', { class: 'tpl-save' }, [name, save])]), err, list] });
+  run({ do: 'list' });
+};
 $('cm-try').onclick = () => busy($('cm-try'), () => cmSend(true).catch(e => ($('cm-error').textContent = e.message)));
 $('cm-send').onclick = () => busy($('cm-send'), () => cmSend(false).catch(e => ($('cm-error').textContent = e.message)));
 
