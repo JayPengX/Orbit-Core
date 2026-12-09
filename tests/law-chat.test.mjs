@@ -622,3 +622,15 @@ test('問法律 follows an article to the regulation it leaves its matter to', a
   assert.deepEqual(delegArts(arts, bigrams('每月銷售額多少可以免用統一發票')).map(x => x[1]), ['4', '9']);
   assert.deepEqual(delegArts(arts, bigrams('火星')).map(x => x[1]), ['4'], 'nothing shared: its first article past the basis');
 });
+
+// 拍合約幫你看 is 問法律 with the contract attached (Jay 12-09: "merge law-contract feature into
+// general law ai"): the plan and the answer are both told to go through its clauses.
+test('a contract attached: the plan and the answer go through its clauses, each flag on an article', async () => {
+  const { planPrompt, answerPrompt } = await import('../law-chat.js');
+  const chat = { q: '幫我看這份合約', history: [], pin: [], mine: null, lang: 'zh', city: [], doc: { title: '房屋租賃契約書', text: '第三條 逾期一日加收滯納金500元。' } };
+  for (const p of [planPrompt(chat, () => ''), answerPrompt(chat, [], () => '')]) {
+    assert.match(p, /If it is a contract and they ask you to check it, go through its clauses/);
+    assert.match(p, /逾期一日加收滯納金500元/);
+  }
+  assert.doesNotMatch(answerPrompt({ ...chat, doc: null }, [], () => ''), /go through its clauses/, 'no paper, no contract check');
+});

@@ -44,7 +44,7 @@ test('a demo’s AI box: a showcase pass asks the quick features, within its add
   // (An empty question: through the door, turned down as an ask, no model called.)
   const ask = (feature, path = '/ai', pass = qt, ip = undefined) => send(`${path}?qt=${pass}`, { feature, input: {} }, ip);
   assert.equal((await ask('sports-ask')).data.error, 'input', 'a demo’s AI box: past the door');
-  assert.equal((await ask('law-contract')).data.error, 'signin', 'a paper read (Sonnet): a real Pass only');
+  assert.equal((await ask('law-doc-read')).data.error, 'signin', 'a paper read: a real Pass only');
   assert.equal((await send('/ai', { feature: 'sports-ask', input: {} })).data.error, 'signin', 'no pass: nothing');
   assert.equal((await ask('law-chat', '/law-chat')).data.error, 'q', '問法律: past the door, its ask read');
   // An address's points: past them, refused before anything is asked, as its own share used up.
