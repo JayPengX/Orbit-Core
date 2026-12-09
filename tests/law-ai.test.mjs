@@ -94,6 +94,11 @@ test('weekly lines: one an item asked, its numbers its own, never cut', () => {
     input
   );
   assert.deepEqual(out, { '11:02513': '食品業者發現問題要主動通報，查驗分工更清楚' });
+  // (Nothing concrete to say, said on purpose: an answer, never a reason to ask a weaker model to guess.)
+  const none = f.clean({ items: [{ id: '11:01191', line: '' }, { id: 'K0040075@20261030', line: ' ' }] }, input);
+  assert.deepEqual(none, { '11:01191': '', 'K0040075@20261030': '' });
+  // (A line that fails its check is still dropped: with nothing else, the next model is asked.)
+  assert.equal(f.clean({ items: [{ id: '11:01191', line: '本法案旨在放寬自主都更' }] }, input), null);
 });
 
 test('the build door: Law\'s key, a build feature, the day\'s cap', async () => {

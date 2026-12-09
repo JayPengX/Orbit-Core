@@ -330,8 +330,15 @@ export const LAW_FEATURES = {
       for (const it of list(raw?.items, 60)) {
         const src = given.get(String(it?.id || ''));
         const line = str(it?.line, 60);
+        // (An item answered "" on purpose (only a goal, nothing concrete) is an answer: kept as '', so the next
+        // model isn't asked to guess it and Law's build doesn't ask again each night. 12-09: nearly every batch
+        // went Haiku → Luna → Flash-Lite, three paid calls, the last one's guess shown.)
+        if (src && !line) {
+          if (!(it.id in out)) out[it.id] = '';
+          continue;
+        }
         // (Past its length it was cut mid-word: left out, never shown cut.)
-        if (!src || !line || String(it.line).trim().length > 48 || line.includes(names.get(String(it.id))) || /旨在|本法案|本案/.test(line) || !numbersFrom(line, src)) continue;
+        if (!src || String(it.line).trim().length > 48 || line.includes(names.get(String(it.id))) || /旨在|本法案|本案/.test(line) || !numbersFrom(line, src)) continue;
         out[it.id] = line;
       }
       return Object.keys(out).length ? out : null;
