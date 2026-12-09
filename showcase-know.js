@@ -40,13 +40,20 @@ const HEADS = {
   facts: 'ORBIT IN NUMBERS (counted from git)'
 };
 // One language's knowledge as one text, the same bytes every time (a cache reads only an
-// unchanged prefix): the cards in a fixed order, a line each.
+// unchanged prefix): the cards in a fixed order. A tree card keeps its id (an answer names it);
+// the rest are lines under their app, without the ids and titles nothing names (12-09: the
+// whole of it must stay under Haiku's 100k-token price step).
+const TITLED = new Set(['start', 'page', 'help']);
 export function corpusOf(cards, en) {
   const lang = en ? 'en' : 'zh';
   const mine = (cards || []).filter(c => c && c.id && c.text && (!c.lang || c.lang === lang));
+  const line = c => (c.kind === 'tree' ? `${c.id} | ${c.title} | ${c.text}` : `- ${TITLED.has(c.kind) && c.title ? `${c.title}: ` : ''}${c.text}`);
   return KINDS.map(kind => {
     const rows = mine.filter(c => c.kind === kind);
-    return rows.length ? `## ${HEADS[kind]}\n${rows.map(c => `${c.id} | ${c.title} | ${c.text}`).join('\n')}` : '';
+    if (!rows.length) return '';
+    if (kind === 'tree') return `## ${HEADS[kind]}\n${rows.map(line).join('\n')}`;
+    const apps = [...new Set(rows.map(c => c.app || ''))];
+    return `## ${HEADS[kind]}\n${apps.map(app => `${app ? `### ${app}\n` : ''}${rows.filter(c => (c.app || '') === app).map(line).join('\n')}`).join('\n')}`;
   })
     .filter(Boolean)
     .join('\n\n');
