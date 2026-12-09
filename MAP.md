@@ -96,7 +96,7 @@ first screen's modules for modulepreload.
 | `passkey.mjs`, `pass-mail.mjs` | Passkeys in the browser (`passkeyHere()`); the recovery email's screens |
 | `news-outlets.mjs` | News' outlets: owner, place (藍綠, 統獨, left–right), sources (`BASIS`); `TOPICS`; `sideOf`, `partiesIn`, `topicsOf`, `namesRe` |
 | `ai.mjs`, `family.mjs`, `act.mjs` | AI (mark `icons.ai`, `--q-ai`; `.q-ai-ref` a name chip): `aiCall`, `aiFlow` (asks back), `pickList`/`picker`, `aiBar`, `aiPicture`, `aiAnswer`, `aiAnswerWait` (answers drawn), `aiThread` (a chat's turns); the family notebook (`tell`/`heard`); `act.mjs` `readAct`: a command in an ask box (a focus, a countdown, a team to follow) read by code |
-| `testtools.mjs` | 測試工具 (seven taps on 除錯紀錄 in 4 s): a clock, a place, a trip played back (`playTrip`), the network off/slow (`orbit.tester`), test notices (`pushTest`), each app's switches (`ORBIT_TEST_TOOLS`); a pill while on |
+| `testtools.mjs` | 測試工具 (7 taps on 除錯紀錄 in 4 s): clock, place, a trip replayed (`playTrip`), network off/slow (`orbit.tester`), test notices (`pushTest`), app switches (`ORBIT_TEST_TOOLS`); a pill while on |
 | `suite.mjs` | Orbit (`site/app/`; `inSuite()`): each app a frame of `host`, kept running (`toClose`), tabs, the ⌄ switcher; behaviour: `docs/ORBIT.md` |
 | `notice-kinds.mjs`, `class-news.mjs` | Notice kinds; a school's posts that are a student's (`forMe`: Class, the 學校公告 notice) |
 | `orbit-mine.mjs` | An Orbit's setup (name, apps, look) as its icon's tag (`/app/?o=`), manifest, apps changed (Pass `orbits`) |
@@ -111,7 +111,7 @@ first screen's modules for modulepreload.
 | `stock-account.mjs`, `stock-access.mjs`, `stock-credit.mjs`, `stock-markets.mjs`, `stock-quotes.mjs`, `stock-bonds.mjs`, `stock-savings.mjs`, `stock-ipo.mjs`, `stock-holidays.mjs`, `stock-hk-lots.mjs`, `stock-jp-lists.mjs`, `stock-codec.mjs` | Securities' rules and records, as named; shared with the Worker |
 | `pay.mjs`, `gov.mjs` | The weekly pay and relief (rules only; the Worker alone writes them); what the government took and gave one account |
 | `flight.mjs`, `ebus.mjs`, `ebus-read.mjs` | A real plane on a sphere (`/flight`, 專注飛行); bus sites' ETAs as TDX's (臺中, 桃園, 臺南, 高雄) |
-| `domain.mjs`, `devconfig.mjs`, `mirror.mjs`, `data-pack.mjs`, `img/` | The family's domain (one place); `DEV` for the Workers; the nightly mirror's addresses; small data files in packs (`packReader`: the 20,000-file cap); the kit's pictures |
+| `domain.mjs`, `devconfig.mjs`, `mirror.mjs`, `data-pack.mjs`, `img/` | The domain (one place); `DEV` for the Workers; the nightly mirror's addresses; small files in packs (`packReader`: the 20,000-file cap); pictures |
 | `sw.js`, `sw-images.js` | The one service worker (page first, refreshed behind; `?v=` files cached by hash); other sites' pictures in one cache |
 | `apps.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, `frameFaults`, tests offline |
 
@@ -138,10 +138,10 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Putting in order | `reorder(box, { onChange })`, a `grip()` / `gripHtml()` per row; `.q-row-open` for a row that also opens |
 | A list's more | `moreToggle`/`moreHtml` (`.q-more`): 再看 7 則 / 收起, one quiet bar (`less: null` pages); a way on `goBar`/`goHtml`; `summaryHtml`. Never accent links |
 | Nothing here | `empty({ icon, title, body, action })` / `emptyHtml` |
-| Loading | `#loading` (boot.js) lifted once by `ready(firstScreen)` onto a finished screen (it waits for on-screen pictures); in place, `.q-skel` shimmers the size of what comes; a part read later holds its place as `waiting(shape)` |
+| Loading | `#loading` (boot.js) lifted once by `ready(firstScreen)` onto a finished screen (pictures included); `.q-skel` shimmers the size of what comes; a part read later holds its place, `waiting(shape)` |
 | Pictures | `logoTile` / `logoTileHtml` + `wireLogos`, `darkLogos`; `logos.mjs`, `photos.mjs`; never letter tiles |
 | Icons | `ICONS` (orbit.mjs) / `icons` (ui.mjs): one drawing per idea; new ones read as `kitUI.icons?.x` |
-| Live data | `everyDev(key, fn)` beats at the owner's speeds (waiting while a finger is down); `data-q-live` + `liveChanged` pop a changed number; patch in place, never rebuild what didn't change; `hold-place.mjs` keeps the reader's place by itself; `steady-pics.mjs` the pictures |
+| Live data | `everyDev(key, fn)` beats at the owner's speeds (not while a finger is down); `data-q-live` + `liveChanged` pop a changed number; patch in place, never rebuild; `hold-place.mjs` keeps the reader's place; `steady-pics.mjs` the pictures |
 | Fitting | `fitNames` (`.q-fit`, `.q-fit-wrap`), `fitNumbers` / `watchFit`, `balanceRows` (`.q-balance`), `fullRows` (`.q-rows-full`/`-keep`/`-snug`), `.q-even` / `.q-even3` |
 | Every screen | `screenFit()` / `onScreen(fn)` mark `html.q-tabrail`, `q-float`, `q-desk`, `q-wide`, `q-w3`; `--q-page-max`, `--q-vw`. By their own width, anywhere: `.q-cols`, `.q-flow` + `flowColumns(root)` (even; `-refit`), `.q-grid` (cards), `.q-split` (list beside detail) (DESIGN §10) |
 | Pull to refresh, taps, links | `pullToRefresh`; `haptic()` / `tick()`; `PRESS_DELAY` / `pressSelector`; links out: `openLink` (Pass 連結) |
@@ -182,7 +182,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/sports-proxy` | `sports.js`, `asia-baseball.js`, `f1-live.js`, `f1-people.js`, `fund-nav.js`, `taifex.js` | The data proxy (§4.1): sports, quotes, F1, Asian baseball, SITCA's fund NAVs, TAIFEX |
 | `/sports-today` | `sports-today.js`, `kit/sports-espn.mjs` | Orbit Sports' day of scoreboards in one answer, built on demand (§4.1) |
 | `/gemini`, `/nl-edit` | `worker.js` | Orbit Class's photo import and plain-language edits (fixed prompts) |
-| `/ai` | `ai.js`, `ai-features.js`, `law-ai.js`, `apply-ai.js`, `mail-ai.js`, `ai-util.js`, `ai-fixtures.js` | Every app's AI by name: fixed prompt, models in turn, lean input (`maxIn`), caps, asks back (`clarify`, `pick`), earlier turns (`chat`, `readHistory`); builders' `aiOnce`; `ai-try` (`site/ai-try/`). A retired model: its line's newest (`ai-models.js`, daily) |
+| `/ai` | `ai.js`, `ai-features.js`, `law-ai.js`, `apply-ai.js`, `mail-ai.js`, `ai-util.js`, `ai-fixtures.js`, `showcase-know.js` | Every app's AI by name: fixed prompt, models in turn, lean input (`maxIn`), caps, asks back (`clarify`, `pick`), earlier turns (`chat`, `readHistory`), a prefix kept an hour (`cache`); builders' `aiOnce`; `ai-try` (`site/ai-try/`). A retired model: its line's newest (`ai-models.js`, daily) |
 | `/ai/build` | `ai.js` | A build's `build:` features (Law's key: 法案週報) |
 | `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; 40 Gemini calls a day a Pass, 300 in all with `/law-chat`'s (D1 `law_day`) |
 | `/law-chat` | `law-chat.js`, `ai-other.js` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); 16 turns back; 30 a day a Pass |
@@ -381,15 +381,15 @@ A season is kept until the next one's first game.
 - **Passkeys** (`passkey.js`, `webauthn.js`; `kit/passkey.mjs`): any number
   per Pass, RP ID `jaypengx.com`. Sign-in, a new pass and the admin key are
   forms password managers fill. **Recovery email**: `pass-mail.js`.
-- **Devices never keep the pass** (a 60-day refresh and a short session
-  token, `orbit-token.js`) **nor the admin key** (a 14-day `adm` token, in its tab).
+- **Devices never keep the pass** (a 60-day refresh, a short session token:
+  `orbit-token.js`) **nor the admin key** (a 14-day `adm` token, its tab).
 - **Ops:** login, refresh, read/patch/delete, device codes (`eco-pairs`),
   `#qh=`, sign out everywhere, rotate (`moveRecords`, `moveKept`), merge (`eco-inbox`), share keys (`eco-shares`), `vault`, admin.
 
 ## 7. The economy
 
-The numbers live in `eco.js` and the kit's `orbit.mjs` (the same tables in
-both; amounts in RULEBOOK §4): the pay, 急難紓困
+The numbers live in `eco.js` and the kit's `orbit.mjs` (the same tables;
+amounts in RULEBOOK §4): the pay, 急難紓困
 (`kit/pay.mjs`), 財富等級 rewards, 1% a month overdraft, no personal loan.
 Money is shown and written only in Securities (資金), never on the Pass sheet; `eco:` ids are the Worker's alone.
 Broker rules (`stock-access.mjs`, `-credit`): Securities' MAP.md.
@@ -401,10 +401,9 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 9. Speeds, capacity and the bill
 
-- **Live speeds** are the owner's (`kit/brand.mjs DEV`, set in the admin
-  panel, served by `/config`): `sportsList`, `sportsGame`, `f1*`,
-  `playLive`, `tdx*`, `transit*`. `autoScale` slows them together as the
-  family grows (`capacity.js`).
+- **Live speeds** are the owner's (`kit/brand.mjs DEV`, set in admin, served
+  by `/config`): `sportsList`, `sportsGame`, `f1*`, `playLive`, `tdx*`,
+  `transit*`; `autoScale` slows them as the family grows (`capacity.js`).
 - **AI**: caps a day (`DEV ai*`, D1 `law_day`, 0 pauses); a row a call in `gemini_call` (tokens, ms); admin AI 錢包: balances typed less calls since (`moneyLeft`)
 - **Outside sources** (admin 外部來源): real calls, a D1 upsert an isolate per 5 min; beats, R2 ages, Law's `data/status.json`.
 - **Errors**: each route's 5xx (`err:<route>:<day>`), the guard's `/errors`;
@@ -430,9 +429,8 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   - `news-clips.yml`: the clips in Taiwan's articles, started by `newsClips`;
   - every app repo's deploy workflow: its site, to Cloudflare.
 - Every 3 hours: `free-watch.yml` (`startFreeWatch`): pages, routes, free amounts; never fails, findings to the alert mail.
-- GitHub turns a public repo's scheduled workflows off after 60 days with no
-  commit: `github-keep.js` (hourly, a repo in turn) turns them on again
-  with `GH_ACTIONS_TOKEN`; Jay is mailed 21 days before it ends.
+- GitHub stops a public repo's schedules after 60 days without a commit:
+  `github-keep.js` (hourly) restarts them (`GH_ACTIONS_TOKEN`); Jay is mailed 21 days before.
 - By hand: `build.yml` (a builder, a check), `tail.yml` (logs),
   `audit.yml` (secrets, store counts), `zone-speed.yml`, `credit.yml` (`tools/credit/`), `agent.yml` (a task).
 - Never a cancelling `concurrency:` (a cancel mails Jay): copy the `queue`
@@ -443,16 +441,15 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   and `deploy-guard.yml`, or typed on the proxy by hand): `HANDOFF.md` §3.2.
 - **The domain:** `kit/domain.mjs` `DOMAIN` (jaypengx.com), the one place
   it is set. Each repo publishes its built site with `deploy/cf-site.mjs`
-  (§4.2; `SITE_HEADERS`, `site/_headers`: no other site's frame): `orbit.<DOMAIN>/<slug>/` every app (`slug`,
-  `SHORT` in `kit/brand.mjs`; one origin, so one Pass sign-in), `orbit-pass`
+  (§4.2; `SITE_HEADERS`: no other site's frame): `orbit.<DOMAIN>/<slug>/` every app (`slug`,
+  `SHORT` in `kit/brand.mjs`; one origin, one sign-in), `orbit-pass`
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
   `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy (`deploy.yml`): privacy@ by code, Jay's addresses (`mail.js` `boxes`) kept, others refused. `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
-- **Moving Orbit** (another account, host, team or agent): `HANDOFF.md`
-  (every account, secret by place, the data and the schedules outside git).
+- **Moving Orbit** (another account, host or agent): `HANDOFF.md`.
 
 ## 11. Tools and tests
 
