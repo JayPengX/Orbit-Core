@@ -17,6 +17,7 @@ import { cleanBuys } from './money-read.js';
 import { str, list, S, N, B, obj, arr, text, nums, numbersFrom, numbersWorked, CALC, CALC_RULE, fileOf } from './ai-util.js';
 import { LAW_FEATURES } from './law-ai.js';
 import { APPLY_FEATURES } from './apply-ai.js';
+import { MAIL_FEATURES } from './mail-ai.js';
 
 export { numbersFrom };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -672,5 +673,6 @@ export const FEATURES = {
 
   // Orbit Law's: 拍合約幫你看, 法案週報 (law-ai.js).
   ...LAW_FEATURES,
-  ...APPLY_FEATURES
+  ...APPLY_FEATURES,
+  ...MAIL_FEATURES
 };
