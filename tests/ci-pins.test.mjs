@@ -13,9 +13,11 @@ const flows = readdirSync(dir)
   .filter(f => f.endsWith('.yml'))
   .map(f => ({ f, text: readFileSync(new URL(f, dir), 'utf8') }));
 
+// (Our own shared workflows, queue.yml and app-deploy.yml, come from main, as the kit does.)
 test('every action is pinned to a commit', () => {
   for (const { f, text } of flows)
-    for (const m of text.matchAll(/uses:\s*([^\s#]+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, `${f}: ${m[1]}`);
+    for (const m of text.matchAll(/uses:\s*([^\s#]+)/g))
+      if (!/^(\.|JayPengX\/Orbit-Core)\/\.github\/workflows\/[\w-]+\.yml(@main)?$/.test(m[1])) assert.match(m[1], /@[0-9a-f]{40}$/, `${f}: ${m[1]}`);
 });
 
 test('one exact wrangler everywhere, the one the sites deploy with', () => {

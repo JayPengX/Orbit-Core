@@ -428,14 +428,14 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   - `pages.yml`: the kit and `site/`, to Cloudflare (tests first);
   - `news-site.yml`: News's site (this repo's token), started by `newsSite`;
   - `news-clips.yml`: the clips in Taiwan's articles, started by `newsClips`;
-  - every app repo's deploy workflow: its site, to Cloudflare.
+  - every app's `deploy.yml`: calls `app-deploy.yml` (tests, build, its site to Cloudflare); Law and Showcase have their own.
 - Every 3 hours: `free-watch.yml` (`startFreeWatch`): pages, routes, free amounts; never fails, findings to the alert mail.
 - GitHub stops a public repo's schedules after 60 days without a commit:
   `github-keep.js` (hourly) restarts them (`GH_ACTIONS_TOKEN`); Jay is mailed 21 days before.
 - By hand: `build.yml` (a builder, a check), `tail.yml` (logs),
   `audit.yml` (secrets, store counts), `zone-speed.yml`, `credit.yml` (`tools/credit/`), `agent.yml` (a task).
-- Never a cancelling `concurrency:` (a cancel mails Jay): copy the `queue`
-  job; builds check out main's tip. Actions by commit, one exact wrangler
+- Never a cancelling `concurrency:` (a cancel mails Jay): a `queue` job that
+  `uses:` `queue.yml`; builds check out main's tip. Actions by commit, one exact wrangler
   (`WRANGLER`), `permissions:` in each (`tests/ci-pins.test.mjs`).
 - **Only what must stay secret is a secret** (the rest: code, tomls). Every
   secret by where it lives (GitHub, copied into the Workers by `deploy.yml`
