@@ -3434,7 +3434,7 @@ function drawAllow() {
       const back = el('button', { text: '恢復預設', disabled: live ? null : '' });
       const own = alw.own?.[lv] ? `另有 ${alw.own[lv]} 個帳戶有自己的額度。` : '';
       const t = alw.today;
-      const auto = lv === 'free' && t ? `自動：AI 餘額 US$${t.left.toFixed(2)} 的 1%（最多 US$0.20、剩 US$2 以下就停），今天 US$${t.usd.toFixed(2)}：基本帳戶共 ${t.free} 點、每人 ${t.mine} 點，Showcase 共 ${t.show} 點、每個網路 ${t.place} 點。快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點。` : '';
+      const auto = lv === 'free' && t ? `自動：AI 餘額 US$${t.left.toFixed(2)} 的十四分之一（一天最多 US$0.50，可以用到 0；剩不到 US$1 或一週會寄信給你），今天 US$${t.usd.toFixed(2)}：基本帳戶共 ${t.free} 點、每人 ${t.mine} 點，Showcase 共 ${t.show} 點、每個網路 ${t.place} 點。快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點。` : '';
       const note = [lv === 'free' ? '要有驗證過的信箱。' : '', auto, live ? `到期或恢復後是預設的${ruleText(alw.defaults[lv])}。` : '', own].join('');
       const box = action(`${LEVEL_NAME[lv]}：${ruleText(live || alw.defaults[lv])}${live ? '' : '（預設）'}`, note, [...ed.lines, [save, back]], async rule => {
         await admin('ai-allow-set', { level: lv, rule });
