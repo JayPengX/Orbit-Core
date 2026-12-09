@@ -95,7 +95,12 @@ test('the AI tab: spend by provider, money left from the balance typed, speed an
   assert.equal(s.features['money-say'].fail, 1);
   const m = moneyLeft({ anthropic: { usd: 5, at: now - 7_200_000 } }, calls, now);
   assert.equal(m.anthropic.left, 2);
-  assert.equal(m.anthropic.tone, '', '40% left');
+  // (Jay 12-09: the free AI may spend it all, so he hears by days and dollars, not only the share.)
+  assert.equal(m.anthropic.tone, 'warn', '40% left, but 4 days at this pace');
+  assert.equal(moneyLeft({ anthropic: { usd: 50, at: now - 7_200_000 } }, calls, now).anthropic.tone, '', 'plenty: quiet');
+  assert.equal(moneyLeft({ anthropic: { usd: 3.9, at: now - 7_200_000 } }, [], now).anthropic.tone, '', 'a few dollars, nothing spent: quiet');
+  assert.equal(moneyLeft({ anthropic: { usd: 0.9, at: now - 7_200_000 } }, [], now).anthropic.tone, 'warn', 'under US$1');
+  assert.equal(moneyLeft({ anthropic: { usd: 0.25, at: now - 7_200_000 } }, [], now).anthropic.tone, 'bad', 'under US$0.30');
   assert.equal(m.openai.left, null, 'never typed');
   assert.equal(m.anthropic.days, 4, 'US$3 in 7 days: 2 lasts 4 more');
   assert.equal(moneyLeft({ anthropic: { usd: 3.2, at: now - 7_200_000 } }, calls, now).anthropic.tone, 'bad');

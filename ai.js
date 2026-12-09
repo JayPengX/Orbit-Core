@@ -400,6 +400,8 @@ export async function aiMoneyDoc(env, deps, now = deps.now()) {
   }
   return saved;
 }
+// A balance this low (US$) is told: mailed to Jay (mail-alerts.js), shown in the admin panel.
+export const LOW_USD = { warn: 1, bad: 0.3 };
 export function moneyLeft(saved, calls, now = Date.now()) {
   const out = {};
   for (const prov of PROVIDERS) {
@@ -412,7 +414,11 @@ export function moneyLeft(saved, calls, now = Date.now()) {
     const left = s ? base - spent : null;
     const perDay = week / 7;
     const share = s && base > 0 ? left / base : null;
-    out[prov] = { typed: s || null, base, share, spent, left, perDay, days: left != null && perDay > 0 ? Math.max(0, Math.floor(left / perDay)) : null, tone: share == null ? '' : share <= 0.1 ? 'bad' : share <= 0.25 ? 'warn' : '' };
+    const days = left != null && perDay > 0 ? Math.max(0, Math.floor(left / perDay)) : null;
+    // (Low by its share of what was typed, or by dollars and days: with a few dollars in all and
+    // the free AI spending it to zero, Jay 12-09, a quarter left can be one busy day.)
+    const low = (most, usd, d) => share <= most || left <= usd || (days != null && days <= d);
+    out[prov] = { typed: s || null, base, share, spent, left, perDay, days, tone: share == null ? '' : low(0.1, LOW_USD.bad, 3) ? 'bad' : low(0.25, LOW_USD.warn, 7) ? 'warn' : '' };
   }
   return out;
 }
