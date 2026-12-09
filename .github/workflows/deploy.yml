@@ -11,7 +11,7 @@ on:
       - 'kit/**'
       - 'locales/**'
       - 'wrangler.toml'
-      - 'wrangler.gemini.toml'
+      - 'wrangler.relay.toml'
       - 'wrangler.site.toml'
       - '.github/workflows/deploy.yml'
   # On 6 December (the Firebase key off: sign-ins it signed ran out on
@@ -84,8 +84,8 @@ jobs:
       - name: What changed
         run: |
           npx --yes wrangler@4.164.0 deploy --dry-run --outdir /tmp/b-proxy >/dev/null
-          npx --yes wrangler@4.164.0 deploy --dry-run --outdir /tmp/b-gemini --config wrangler.gemini.toml >/dev/null
-          code=$( (cat wrangler.toml wrangler.gemini.toml; find /tmp/b-proxy /tmp/b-gemini -type f -not -name '*.map' -not -name 'README.md' | sort | xargs cat) | sha256sum | cut -c1-32)
+          npx --yes wrangler@4.164.0 deploy --dry-run --outdir /tmp/b-relay --config wrangler.relay.toml >/dev/null
+          code=$( (cat wrangler.toml wrangler.relay.toml; find /tmp/b-proxy /tmp/b-relay -type f -not -name '*.map' -not -name 'README.md' | sort | xargs cat) | sha256sum | cut -c1-32)
           sec=$(printf '%s|' "$ECO_TOKEN_SECRET" "$DATA_PUSH_SECRET" "$LAW_BUILD_KEY" "$ANTHROPIC_API_KEY" "$OPENAI_API_KEY" "$RESEND_API_KEY" "$ECO_ADMIN_TOKEN" | sha256sum | cut -c1-32)
           kv="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/8b24d75fbe0a4a69aef0f35cb7a8d847/values/deploy%3Ahashes"
           was=$(curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$kv" 2>/dev/null || true)
@@ -120,14 +120,14 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ECO_TOKEN_SECRET: ${{ secrets.ECO_TOKEN_SECRET }}
-      # Gemini's relay, pinned to Taiwan (gemini-relay.js): before the proxy that binds it.
-      - name: Deploy gemini-relay
+      # The Taiwan relay (relay.js): before the proxy that binds it.
+      - name: Deploy orbit-relay
         if: ${{ env.SAME_CODE != 'yes' }}
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.gemini.toml
+          command: deploy --config wrangler.relay.toml
           wranglerVersion: '4.164.0'
       - name: Deploy orbit-workers-proxy (the proxy, every route)
         if: ${{ env.SAME_CODE != 'yes' }}
@@ -141,6 +141,17 @@ jobs:
           # `mode = "smart"`: Wrangler 3.90 fails it ("placement.mode is a
           # required field"), so pinned to major version 4.
           wranglerVersion: '4.164.0'
+      # A Worker renamed (12-09, each named for what it does) goes once its new name serves and the
+      # proxy binds that: the old name's Worker deleted (none there: nothing to do).
+      - name: The Workers renamed away
+        if: ${{ env.SAME_CODE != 'yes' }}
+        continue-on-error: true
+        run: |
+          for w in gemini-relay; do
+            echo "$w: $(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$w")"
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # The proxy's secrets, those the repo has, all in one version (one at a time each made its
       # own), and only when one changed. ECO_TOKEN_SECRET (orbit-token.js: the Pass's tokens),
       # DATA_PUSH_SECRET (the builders' and /ops'), LAW_BUILD_KEY (law-hosts.js), ANTHROPIC_API_KEY

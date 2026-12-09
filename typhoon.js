@@ -7,7 +7,7 @@
 // without a warning.
 //
 // Sources: NCDR's open CAP feed (CWA's typhoon warning, no key) and the
-// DGPA page (served only in Taiwan: read through gemini-relay, pinned there).
+// DGPA page (served only in Taiwan: read through orbit-relay, pinned there).
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -408,7 +408,7 @@ export async function readTyphoon(fetchFn, now = Date.now(), trackUrl = null) {
 
 // 人事行政總處's page, from Taiwan (the relay) when it's bound.
 export async function readDgpa(env, fetchFn) {
-  const via = env?.GEMINI_RELAY ? (u, init) => env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, init) : fetchFn;
+  const via = env?.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetchFn;
   return parseDgpa(await text(via, DGPA_NDS));
 }
 

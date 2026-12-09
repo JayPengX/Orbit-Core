@@ -420,14 +420,14 @@ Regardless of documentKind:
 // allowed for Orbit Class's phones, which name it as their fallback.
 const GEMINI_ALLOWED_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.6-flash'];
 
-// Gemini from Taiwan: through the relay (gemini-relay.js, pinned there) when
+// Gemini from Taiwan: through the relay (relay.js, pinned there) when
 // bound; this Worker runs near each caller, which Gemini may refuse (Hong Kong).
 // (Past Google's day cap, gemini-use.js providerCapped: refused here, a 429 like Google's own.)
 // (A model Google has retired: the successor the cron found, ai-models.js.)
 const geminiFetch = async (env, url, init) => {
   if (await providerCapped(env, 'google')) return new Response(JSON.stringify({ error: { message: 'day cap' } }), { status: 429, headers: { 'Content-Type': 'application/json' } });
   url = await liveGeminiUrl(env, url);
-  return env.GEMINI_RELAY ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init);
+  return env.RELAY ? env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init);
 };
 function geminiUrl(model, env) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${env.GEMINI_API_KEY}`;
@@ -449,7 +449,7 @@ async function geminiCheck(env, model = GEMINI_ALLOWED_MODELS[0]) {
     // (A real call against Google's limits like any other: counted as the panel's check.)
     await logCall(env, { feature: 'check', model, status: res.status, usage: j?.usageMetadata });
     const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-    return { ok: res.ok && !!text, status: res.status, model, via: env.GEMINI_RELAY ? 'relay (Taiwan)' : 'direct', ms: Date.now() - t, reply: text.slice(0, 20), tokens: j?.usageMetadata?.totalTokenCount ?? null, error: res.ok ? undefined : String(j?.error?.message || '').slice(0, 160) };
+    return { ok: res.ok && !!text, status: res.status, model, via: env.RELAY ? 'relay (Taiwan)' : 'direct', ms: Date.now() - t, reply: text.slice(0, 20), tokens: j?.usageMetadata?.totalTokenCount ?? null, error: res.ok ? undefined : String(j?.error?.message || '').slice(0, 160) };
   } catch (e) {
     return { ok: false, model, ms: Date.now() - t, error: String(e?.message || e).slice(0, 160) };
   }

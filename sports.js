@@ -1736,7 +1736,7 @@ async function handleSportsProxyRequest(request, env, headers, ip, ctx) {
 export function handleSports(request, env, ctx, headers, ip) {
   refreshDev(env, ctx);
   f1Log ||= doLog(env.F1_LOG);
-  useCpblRelay(env.GEMINI_RELAY);
+  useCpblRelay(env.RELAY);
   dataBucket = env.DATA || null;
   return handleSportsProxyRequest(request, env, headers, ip, ctx).catch(error => json({ error: { message: String(error?.message || error).slice(0, 200) } }, 500, headers));
 }

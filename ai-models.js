@@ -66,7 +66,7 @@ export const makerOfId = id => (/^claude-/.test(id) ? 'anthropic' : /^gpt-/.test
 
 const ANTHROPIC_VERSION = '2026-10-21';
 // Claude's and OpenAI's refuse Hong Kong, where a Worker can run: through the Taiwan relay when bound (ai-other.js).
-const out = (env, url, init) => (env.GEMINI_RELAY ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init));
+const out = (env, url, init) => (env.RELAY ? env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init));
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 // Each maker's models now, or null (can't tell).

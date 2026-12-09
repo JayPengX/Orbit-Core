@@ -14,7 +14,7 @@ function envWith(answers, seen = []) {
   return {
     ANTHROPIC_API_KEY: 'a',
     OPENAI_API_KEY: 'o',
-    GEMINI_RELAY: {
+    RELAY: {
       fetch: async (u, init) => {
         const to = new URL(u).searchParams.get('to');
         const maker = to.includes('anthropic') ? 'anthropic' : 'openai';

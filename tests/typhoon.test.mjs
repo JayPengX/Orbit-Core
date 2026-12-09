@@ -201,9 +201,9 @@ test('reads: the CAP only from NCDR, the page through the relay', async () => {
   // Long past its end, unrenewed: over.
   assert.equal(await readTyphoon(fetchFn, Date.parse('2026-10-23T00:00:00Z')), null);
   const relayed = [];
-  const env = { GEMINI_RELAY: { fetch: async url => (relayed.push(url), res(raw('dgpa.html'))) } };
+  const env = { RELAY: { fetch: async url => (relayed.push(url), res(raw('dgpa.html'))) } };
   assert.equal((await readDgpa(env, fetchFn)).counties['臺北市'], '明天停止上班、停止上課。');
-  assert.equal(relayed[0], `https://gemini-relay/?to=${encodeURIComponent(DGPA_NDS)}`);
+  assert.equal(relayed[0], `https://relay/?to=${encodeURIComponent(DGPA_NDS)}`);
 });
 
 test('without Google: the sun worked out, and 體感 from the station', async () => {

@@ -166,7 +166,7 @@ test('every AI route refuses a pass with no AI (a former 完整 one too) before 
   await put('noneacct', { level: 'full' });
   await put('ownacct', { ai: { n: null, per: 'day' } });
   let asked = 0;
-  const env = { ECO_TOKEN_SECRET: 'lv-secret', STORE: db, GEMINI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', GEMINI_RELAY: { fetch: async () => (asked++, new Response('{}', { status: 500 })) } };
+  const env = { ECO_TOKEN_SECRET: 'lv-secret', STORE: db, GEMINI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', RELAY: { fetch: async () => (asked++, new Response('{}', { status: 500 })) } };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
   const qt = (d, a) => signToken('lv-secret', { k: 'ses', d, a, s: `s-${d}-${a}`, e: Date.now() + 600_000 });
   const post = async (path, d, a, body) =>

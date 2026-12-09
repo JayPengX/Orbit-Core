@@ -38,12 +38,12 @@ routes = [
 # for TDX and CWA; pinned whole, Yahoo turned most of its reads away
 # (2026-10-14: Taiwan's placement 11 of 16 refused, no placement 0 of 8), and
 # every Securities price and fill goes through Yahoo. So Gemini alone goes
-# through a relay pinned to Taiwan (gemini-relay.js, the service binding
-# GEMINI_RELAY below), as Cloudflare advises for one part that must run
+# through a relay pinned to Taiwan (relay.js, the service binding
+# RELAY below), as Cloudflare advises for one part that must run
 # somewhere.
 [[services]]
-binding = "GEMINI_RELAY"
-service = "gemini-relay"
+binding = "RELAY"
+service = "orbit-relay"
 
 # Orbit Law's site (the orbit-law Worker's files, deploy/cf-site.mjs): its
 # data, read by /law-* (law.js readData). Its route on our own zone can't be

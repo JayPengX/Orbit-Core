@@ -162,7 +162,7 @@ export function checkRuling(raw, rows) {
 // /law-ask's job for a ruling (law.js JOBS); fail(code, status) for a turn-away.
 export async function rulingJob(ask, { env, fail, askKey }) {
   // (司法院's judgment pages serve only Taiwan: read through the relay there.)
-  const fetcher = env?.GEMINI_RELAY ? (u, init) => (viaTaiwan(u) ? env.GEMINI_RELAY.fetch(`https://gemini-relay/?to=${encodeURIComponent(u)}`, { signal: init?.signal }) : fetch(u, init)) : fetch;
+  const fetcher = env?.RELAY ? (u, init) => (viaTaiwan(u) ? env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, { signal: init?.signal }) : fetch(u, init)) : fetch;
   const r = await readRuling(ask.id, fetcher);
   if (!r) return fail('ruling', 404);
   const { rows, cut } = numbered(r.paras);

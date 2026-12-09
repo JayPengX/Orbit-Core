@@ -1,8 +1,8 @@
-# The Gemini relay (gemini-relay.js): Gemini called from Taiwan, for the
-# proxy (its service binding GEMINI_RELAY). Deployed by deploy.yml before the
+# The Taiwan relay (relay.js): Gemini and the sites that answer only in
+# Taiwan, called from Taiwan for the (its service binding RELAY). Deployed by deploy.yml before the
 # proxy. No address of its own.
-name = "gemini-relay"
-main = "gemini-relay.js"
+name = "orbit-relay"
+main = "relay.js"
 compatibility_date = "2025-01-01"
 workers_dev = false
 preview_urls = false

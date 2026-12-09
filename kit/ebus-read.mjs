@@ -20,7 +20,7 @@
 // route's buses): left to TDX.
 // (高雄's, ibus.tbkc.gov.tw/ibus/graphql, is the same maker's but answers
 // only Taiwan's own networks: refused and timed out (522) even from
-// Cloudflare in Taiwan, through gemini-relay.js, 2026-11-10. Phones in
+// Cloudflare in Taiwan, through relay.js, 2026-11-10. Phones in
 // Taiwan read it themselves (Orbit Transit's khbus.mjs); the proxy's is TDX's.)
 //
 // Each side brings its own keeper (`keeper()`, below), its fetch, its clock

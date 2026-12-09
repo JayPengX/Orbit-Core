@@ -16,7 +16,7 @@ function envWith(answer, seen, kv = new Map()) {
     ANTHROPIC_API_KEY: 'a',
     OPENAI_API_KEY: 'o',
     RATE_LIMIT_KV: { get: async (k, t) => (kv.has(k) ? (t === 'json' || t?.type === 'json' ? JSON.parse(kv.get(k)) : kv.get(k)) : null), put: async (k, v) => void kv.set(k, v) },
-    GEMINI_RELAY: {
+    RELAY: {
       fetch: async (u, init) => {
         const maker = new URL(u).searchParams.get('to').includes('anthropic') ? 'anthropic' : 'openai';
         seen.push(maker);

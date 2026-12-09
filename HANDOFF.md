@@ -123,7 +123,7 @@ with a new key from its provider.
 ### 3.3 Cloudflare: the Workers
 
 `orbit-workers-proxy` (`wrangler.toml`: every route, the Pass, the crons),
-`gemini-relay` (pinned to Taiwan; Gemini and the Taiwan-only sites),
+`orbit-relay` (pinned to Taiwan; Gemini and the Taiwan-only sites),
 `quota-guard` (reads the bill, paces), `orbit-site` (the hostnames), and one
 assets Worker per site: `orbit-<slug>` for each app, `orbit-pass` (the kit,
 the home page, `/app/`), `orbit-admin` (the admin panel, `admin.jaypengx.com`), `orbit-home` (Showcase and the homepage). All on the
