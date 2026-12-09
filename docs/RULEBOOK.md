@@ -195,7 +195,7 @@ App rules: each app's `MAP.md` › Rules.
 
 ## 6. Replaced rules (kept so nobody brings them back)
 
-Gone for good, never revived: Longshot (shut down 10-31: Worker, data and secrets deleted; only a notice at `longshot.jaypengx.com`; its repo left for Jay) and with it Orbit Play, Slips, scratch cards, betting, VIP and free bets; Orbit Plus; StillFeed. Per-User-Display and Folder-Link were never Orbit (Jay 11-24: made in an Orbit thread, never meant to be Orbit): they are Jay's own Windows tools in their own repos, with their own notes (Folder-Link 10-18: same-drive check strict, merges overwrite after the warning), and the showcase lists them, with Apply-116, as tools he made beyond Orbit. Cut 11-17 to make Orbit stable before the subscription ended (Jay: stabilize by cutting, not adding): 問 Orbit's links between apps (`#ask=`), News' 預測市場 (code alone matched about 1 in 5 wrong) and 單邊, Orbit News inside Sports, Words inside News, Class's 拍聯絡簿, 讀書計畫 and 加到行事曆, Beats' 專注音樂, and every AI answer made ahead (above).
+Gone for good, never revived: betting in every form (shut down 10-31, its domain removed 12-09): Orbit Play, Slips, scratch cards, VIP and free bets; Orbit Plus; StillFeed. Per-User-Display and Folder-Link were never Orbit (Jay 11-24: made in an Orbit thread, never meant to be Orbit): they are Jay's own Windows tools in their own repos, with their own notes (Folder-Link 10-18: same-drive check strict, merges overwrite after the warning), and the showcase lists them, with Apply-116, as tools he made beyond Orbit. Cut 11-17 to make Orbit stable before the subscription ended (Jay: stabilize by cutting, not adding): 問 Orbit's links between apps (`#ask=`), News' 預測市場 (code alone matched about 1 in 5 wrong) and 單邊, Orbit News inside Sports, Words inside News, Class's 拍聯絡簿, 讀書計畫 and 加到行事曆, Beats' 專注音樂, and every AI answer made ahead (above).
 
 | Old rule | Replaced by | When |
 |---|---|---|
@@ -214,7 +214,7 @@ Gone for good, never revived: Longshot (shut down 10-31: Worker, data and secret
 | Push to a session branch and main; Apple UI on a branch for a Mac test | `main` only, own WebKit screenshots | 10-19, 11-01 |
 | Only the kit thread changes the kit | Any thread, in kit push order | 10-21 |
 | Phones only (320–440), wider screens a centred column (10-23) | Every screen, either way up | 10-31 |
-| Securities and Longshot on a docked bar (`q-dock`) | Every app on the floating capsule | 10-27 |
+| Securities on a docked bar (`q-dock`) | Every app on the floating capsule | 10-27 |
 | Help pill in the top bar | Help in the Pass sheet | 10-19 |
 | Apps on GitHub Pages, read through `orbit-site` | Each repo publishes to Cloudflare (`deploy/cf-site.mjs`) | 11-01 |
 | `jaypengx.github.io` paths, then `/<Repo>/` on the domain | `orbit.jaypengx.com/<short>`, no redirects | 10-27 |

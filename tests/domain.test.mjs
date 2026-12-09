@@ -23,7 +23,7 @@ test('domain: a page on it reaches the proxy at its own /api; anywhere else, wor
   assert.equal(homes('example.tw', 'mail.example.tw').api, 'https://mail.example.tw/api');
   assert.equal(homes('example.tw', 'admin.example.tw').api, 'https://admin.example.tw/api');
   assert.ok(homes('example.tw', 'example.tw').on, 'the bare domain (the showcase)');
-  assert.ok(!homes('example.tw', 'longshot.example.tw').on, 'another subdomain is not the family');
+  assert.ok(!homes('example.tw', 'other.example.tw').on, 'another subdomain is not the family');
   assert.ok(on.isApi('https://api.example.tw/law-chat'));
   assert.ok(on.isApi('https://orbit-workers-proxy.pengzjay.workers.dev/eco'));
   assert.ok(!on.isApi('https://example.tw/Orbit-Law/'));

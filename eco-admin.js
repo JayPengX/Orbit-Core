@@ -96,8 +96,8 @@ export async function capacityCron(env, deps) {
   return { scale: p.scale, week: p.users.week, expected: p.users.expected, changed: !same };
 }
 
-// (Play's saves, slips, tickets and Kambi watch, and Slips' saves, left with
-// them for Longshot, 2026-10-22.)
+// (Play's saves, slips, tickets and Kambi watch, and Slips' saves: retired
+// 2026-10-22.)
 export const RETIRED_COLLECTIONS = ['orbit-schedules', 'eco-links', 'stock-study-leagues', 'odds-open', 'odds-settled', 'odds-tickets', 'kambi-results', 'odds-study-accounts', 'orbit-slip'];
 // (A function: eco.js and this file import each other.)
 const keep = () => new Set([WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, CONFIG_COLLECTION, PASSKEY_COLLECTION, MAIL_COLLECTION, MAIL_CODES, NOW_COLLECTION, ...Object.values(ECO_APPS).map(a => a.collection)]);
@@ -107,7 +107,7 @@ const PER_CALL = 1500;
 
 // A wallet as the apps write it now:
 //   - entries only of Securities (the one app that moves money) and the
-//     Worker's own. Play (gone to Longshot), Orbit Words (once Rewards: word
+//     Worker's own. Play (retired), Orbit Words (once Rewards: word
 //     points, games, missions, its shop and points catalogue) and Orbit
 //     Sports write none any more: theirs go, and the NT$ they moved stays in the balance as one entry,
 //     `eco:rebase:hub`, so no account's money changes;
@@ -410,7 +410,7 @@ function summary(plan) {
 const DAY = 86_400_000;
 const MAX_GRANT = 1_000_000;
 // Only the apps there are now (ECO_APPS): an old wallet's apps.slip (Slips,
-// gone with Longshot) is never shown or counted; 資料整理 takes it out (tidyWallet).
+// retired) is never shown or counted; 資料整理 takes it out (tidyWallet).
 const appsOf = w => Object.entries(w?.apps || {}).filter(([app]) => ECO_APPS[app]).map(([app, a]) => ({ app, first: a.first || null, last: a.last || null }));
 const lastUsed = w => Math.max(0, ...appsOf(w).map(a => a.last || 0));
 async function findWallet(env, deps, ref) {
@@ -1199,7 +1199,7 @@ Object.assign(ADMIN_TOOLS, {
 // guard reads it with its analytics token, guard.js workerErrors).
 // GitHub: a workflow started on main, or a failed run's failed jobs again,
 // with GH_ACTIONS_TOKEN (a fine-grained token: Actions read and write on the
-// family's repos, never Longshot's). Its value is never shown or sent back.
+// family's repos). Its value is never shown or sent back.
 // (The repos: github-keep.js, which keeps their schedules on with it.)
 async function ghPost(env, path, body) {
   const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${path}`, {

@@ -3,7 +3,6 @@
 //                              (kit/brand.mjs; one origin, so the Pass's
 //                              sign-in is shared)
 //   https://<DOMAIN>/          Jay's own homepage, and /showcase/
-//   https://longshot.<DOMAIN>/ only a notice that Longshot has shut down (site.js)
 //   https://api.<DOMAIN>       the proxy (orbit-workers-proxy)
 //   https://mail.<DOMAIN>      Jay's mailbox (site/mail/: hello@ and jay@, and the apps' 聯絡 Orbit)
 //   hello@<DOMAIN>             the family's address for people (inbox.js); privacy@ is answered by code
