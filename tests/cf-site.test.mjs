@@ -53,38 +53,3 @@ test("Android's Orbits at their own paths: /app/o/<id>/ is /app/'s files, rewrit
   const core = siteFor('Orbit-Core', 'example.tw');
   assert.deepEqual(core.rewrites, ['/app/o/:id/ /app/index.html 200', '/app/o/:id/* /app/:splat 200']);
 });
-
-test('a renamed site Worker: the new one up first, each route handed over, then the old one deleted; gone already, nothing (12-09)', async () => {
-  const { takeOver, RENAMED } = await import('../deploy/cf-site.mjs');
-  assert.equal(RENAMED['orbit-core'], 'orbit-pass');
-  assert.equal(siteFor('Orbit-Core', 'example.tw').name, 'orbit-core');
-  const was = globalThis.fetch;
-  const env = { ...process.env };
-  process.env.CLOUDFLARE_API_TOKEN = 't';
-  process.env.CLOUDFLARE_ACCOUNT_ID = 'acc';
-  const run = async there => {
-    const log = [];
-    globalThis.fetch = async (url, init = {}) => {
-      const path = url.replace('https://api.cloudflare.com/client/v4', '');
-      log.push(`${init.method || 'GET'} ${path}${init.body ? ` ${init.body}` : ''}`);
-      const r = path.endsWith('/settings') ? { success: there } : path.startsWith('/zones?') ? { result: [{ id: 'z' }] } : path === '/zones/z/workers/routes' ? { result: [{ id: 'r1', pattern: 'orbit.example.tw/*', script: 'orbit-pass' }, { id: 'r2', pattern: 'orbit.example.tw/law*', script: 'orbit-law' }, { id: 'r3', pattern: 'example.tw/Orbit-Core*', script: 'orbit-pass' }] } : { success: true };
-      return { json: async () => r };
-    };
-    await takeOver('orbit-pass', 'orbit-core', 'example.tw', async () => void log.push('UP orbit-core'));
-    return log;
-  };
-  try {
-    const log = await run(true);
-    const at = s => log.findIndex(l => l.startsWith(s));
-    assert.ok(at('UP orbit-core') < at('PUT /zones/z/workers/routes/r1'), 'up before any route moves');
-    assert.ok(log.includes('PUT /zones/z/workers/routes/r1 {"pattern":"orbit.example.tw/*","script":"orbit-core"}'));
-    assert.ok(log.includes('PUT /zones/z/workers/routes/r3 {"pattern":"example.tw/Orbit-Core*","script":"orbit-core"}'));
-    assert.ok(!log.some(l => l.includes('/routes/r2')), 'another Worker’s route left alone');
-    assert.ok(at('DELETE /accounts/acc/workers/scripts/orbit-pass') > at('PUT /zones/z/workers/routes/r3'), 'deleted last');
-    const none = await run(false);
-    assert.ok(!none.includes('UP orbit-core') && !none.some(l => l.startsWith('DELETE') || l.startsWith('PUT')));
-  } finally {
-    globalThis.fetch = was;
-    process.env = env;
-  }
-});

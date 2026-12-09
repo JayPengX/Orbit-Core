@@ -141,17 +141,6 @@ jobs:
           # `mode = "smart"`: Wrangler 3.90 fails it ("placement.mode is a
           # required field"), so pinned to major version 4.
           wranglerVersion: '4.164.0'
-      # A Worker renamed (12-09, each named for what it does) goes once its new name serves and the
-      # proxy binds that: the old name's Worker deleted (none there: nothing to do).
-      - name: The Workers renamed away
-        if: ${{ env.SAME_CODE != 'yes' }}
-        continue-on-error: true
-        run: |
-          for w in gemini-relay quota-guard; do
-            echo "$w: $(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$w")"
-          done
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # The proxy's secrets, those the repo has, all in one version (one at a time each made its
       # own), and only when one changed. ECO_TOKEN_SECRET (orbit-token.js: the Pass's tokens),
       # DATA_PUSH_SECRET (the builders' and /ops'), LAW_BUILD_KEY (law-hosts.js), ANTHROPIC_API_KEY
