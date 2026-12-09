@@ -534,8 +534,11 @@ function filesOf(t, m) {
   return box;
 }
 // What went wrong on that phone (kit contactLog → inbox.js, scrubbed): the device and the errors, newest last.
+// (Kept 90 days, the privacy policy's word: rec-report.js pruneReports.)
+const DIAG_DAYS = 90;
 function diagOf(t, m) {
   if (!m.log) return null;
+  if (Date.now() - m.at > DIAG_DAYS * 86_400_000) return el('p', { class: 'muted small', text: `除錯資料已過 ${DIAG_DAYS} 天，已刪除。` });
   const d = el('details', { class: 'diag' }, [el('summary', { text: '除錯資料' })]);
   d.addEventListener('toggle', async () => {
     if (!d.open || d.dataset.done) return;

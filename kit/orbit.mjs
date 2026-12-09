@@ -7460,7 +7460,8 @@ function recRows(s, note) {
   const btn = (label, fn) => node('button', { class: 'q-chip', type: 'button', text: label, onclick: () => fn().catch(() => (note.textContent = T('沒辦法複製', 'Couldn’t copy'))) });
   acts.replaceChildren(
     ...[
-      // (傳給 Orbit: only what went wrong, on this tap, for the owner's weekly report; rec-weekly.js.)
+      // (傳給 Orbit: only what went wrong, on this tap, into Orbit's mailbox as a 問題回報 (inbox.js
+      // contactOp, Jay 12-09: the weekly AI review is gone); an answer comes back in 聯絡 Orbit.)
       s.op
         ? node('button', {
             class: 'q-chip',
@@ -7473,7 +7474,7 @@ function recRows(s, note) {
               if (!d.log.length && !Object.keys(d.last).length) return void (note.textContent = T('沒有錯誤可以傳', 'No errors to send'));
               note.textContent = T('傳送中…', 'Sending…');
               try {
-                await s.op('bug', { report: d });
+                await s.op('contact', { do: 'send', kind: 'bug', app: s.app, lang: s.lang, text: T('（從除錯紀錄傳來）', '(Sent from the debug log)'), log: d });
                 note.textContent = T('已傳給 Orbit，謝謝', 'Sent to Orbit, thanks');
               } catch {
                 note.textContent = T('沒傳出去，等一下再試', 'Not sent; try again soon');

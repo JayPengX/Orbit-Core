@@ -34,7 +34,7 @@
 // (First: the outside calls counted, sources.js, before anything keeps a fetch of its own.)
 import { watchRelay, flushSources, asSourceCall, pruneSources, takeBeacon, readSources } from './sources.js';
 import { takeUsage, flushUsage, pruneUsage, topErrors } from './usage.js';
-import { pruneReports } from './rec-weekly.js';
+import { pruneReports } from './rec-report.js';
 import { privacyMail } from './privacy-mail.js';
 import { mailIn, moveAccountThreads, dropAccountThreads } from './inbox.js';
 import { SOURCES, freshAt, sourceState } from './kit/sources.mjs';

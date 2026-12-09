@@ -174,7 +174,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 
 | Route | File | What |
 | --- | --- | --- |
-| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-weekly.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `bug`: 除錯紀錄 (`private/bugs/`); `privacy`: privacy@ mail's links (`email()`); `contact`: 聯絡 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors (admin App 錯誤) |
+| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links (`email()`); `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit (除錯紀錄 scrubbed by `rec-report.js`), into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors (admin App 錯誤) |
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
 | `/weather…` | `weather.js`, `weather-skill.js`, `weather-stations.js`, `weather-towns.js`, `weather-radar.js`, `typhoon.js` | A ~1 km cell's blend (Google, CWA, MOENV, stations), bias-corrected, scored (`/weather/skill`); `radar`: 2 hours' rain; in a typhoon, `dayOff`: each county's 停班停課 or a fitted chance |
@@ -362,7 +362,7 @@ writing a file only when it changed (`builders/store.js`):
 | `news.js`, `news-words.js` | `news/index.json` (3 days), `past.json`: stories by weight, topic, side, 快訊 (`live`: many outlets in 2 h); read here (6 feeds at once, never the stories), the desk laid by `news-desk.yml` | every 10 min |
 | `tools/flight-pool.mjs` (`flight.yml`, started by the cron: `flight.js keepPool`) | `flight/` | 10 min |
 | `tools/news-clips.mjs` (`news-clips.yml`) | `news/clips.json`: the clips in Taiwan's articles (those outlets refuse Cloudflare) for `news.js`; TPEx's 重大訊息 list too (`TPEX_COPY`) | started by `newsClips` (15 min) |
-| `filings.js`; `ai.js` | 重大訊息 as rows: `stock/filings/`; Mondays the admin's 除錯紀錄週報 (`rec-weekly`, the only AI made ahead). Words' cards (`words/cards/`) were made once and are kept as they are | :04 :34 |
+| `filings.js` | 重大訊息 as rows: `stock/filings/`. Nothing AI is made ahead (the weekly 除錯紀錄週報 went 12-09). Words' cards (`words/cards/`) were made once and are kept as they are | :04 :34 |
 
 A season is kept until the next one's first game.
 

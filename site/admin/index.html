@@ -581,9 +581,6 @@
       <div class="pane-head"><div><h2>App 錯誤</h2><p class="muted" id="aerr-sum">讀取中…</p></div><div class="chips" id="aerr-show"><button type="button" data-show="open" aria-pressed="true">待處理</button><button type="button" data-show="done" aria-pressed="false">處理好了</button></div></div>
       <p id="aerr-error" class="error"></p>
       <ul class="checks aerr" id="aerr"></ul>
-      <div class="pane-head"><div><h2><span class="ai-mark" id="bugs-mark"></span>除錯週報</h2><p class="muted" id="bugs-sum">讀取中…</p></div><button id="bugs-now" class="small">現在整理</button></div>
-      <p id="bugs-error" class="error"></p>
-      <ul class="checks" id="bugs"></ul>
       <div class="pane-head"><div><h2>部署</h2><p class="muted">失敗的可以重跑，其他的可以再跑一次（在 main 上）。</p></div></div>
       <p id="run-out" class="muted"></p>
       <ul class="runs" id="deploys"></ul>
@@ -956,7 +953,7 @@ const VIEWS = {
   overview: () => loadOverview(),
   accounts: () => Promise.all([loadWallets(), loadDoor()]),
   use: () => loadUse(),
-  health: () => Promise.all([loadSystem(), loadSources(), loadErrors(), loadAppErrors(), loadBugs()]),
+  health: () => Promise.all([loadSystem(), loadSources(), loadErrors(), loadAppErrors()]),
   usage: () => Promise.all([loadCapacity(), loadSystem(), loadUsage(), loadAiMoney(), loadAllow()]),
   dev: () => loadDev(),
   tools: () => Promise.all([loadMail(), loadPushes(), loadBackups()])
@@ -2907,44 +2904,6 @@ $('aerr-show').onclick = e => {
   const b = e.target.closest('[data-show]');
   if (b) ((aerrShow = b.dataset.show), drawAppErrors());
 };
-// ---- 除錯週報 (eco-admin.js bugs, rec-weekly.js): the phones' reports sent by 傳給 Orbit, grouped by
-// code each Monday and named by the AI; each group's app, devices, reports and times ----
-const BUG_DOT = { fix: 'bad', watch: 'slow', ok: '' };
-const BUG_KIND = { error: '程式錯誤', slow: '讀取太慢', 'proxy-fail': '讀取失敗' };
-async function loadBugs() {
-  $('bugs-error').textContent = '';
-  try {
-    const r = await admin('bugs');
-    if (r.off) return void ($('bugs-sum').textContent = '沒有 R2');
-    const w = r.week;
-    const fresh = r.fresh ? `，之後又收到 ${r.fresh} 份` : '';
-    $('bugs-sum').textContent = w
-      ? `${w.week} 那週：${w.reports} 份紀錄${w.devices?.length ? `（${w.devices.join('、')}）` : ''}${fresh}。${w.summary || (w.failed ? `AI 沒整理到：${w.failed}` : '')}`
-      : `還沒有週報（每週一 06:00 整理）${fresh}。手機在 Pass →除錯紀錄 按「傳給 Orbit」就會收到。`;
-    const rows = (w?.groups || []).map(g =>
-      checkRow(BUG_DOT[g.level] ?? 'slow', el('span', { class: 'bug-name' }, [Object.assign(el('span', { class: 'bug-app' }), { innerHTML: appIc(g.app) }), g.title || g.sample]), [g.why, `${BUG_KIND[g.kind] || g.kind} · ${g.devices.join('、')}`, g.title ? g.sample : '', g.where].filter(Boolean).join(' · '), `${g.reports} 份 · ${g.n} 次`)
-    );
-    const routes = Object.entries(w?.routes || {}).sort((a, b) => b[1] - a[1]);
-    if (routes.length) rows.push(checkRow(routes[0][1] >= 50 ? 'slow' : '', '代理的伺服器錯誤（7 天）', routes.map(([k, n]) => `${k} ${n}`).join(' · '), ''));
-    if (w && !rows.length) rows.push(checkRow('', '這週沒有問題', '沒有手機傳來錯誤，代理也沒有伺服器錯誤', ''));
-    $('bugs').replaceChildren(...rows);
-  } catch (e) {
-    $('bugs').replaceChildren();
-    $('bugs-sum').textContent = '';
-    $('bugs-error').textContent = `讀不到：${e.message}`;
-  }
-}
-$('bugs-mark').innerHTML = ic('ai');
-$('bugs-now').onclick = () =>
-  busy($('bugs-now'), async () => {
-    $('bugs-error').textContent = '';
-    try {
-      await admin('build', { job: 'ai-weekly' });
-      await loadBugs();
-    } catch (e) {
-      $('bugs-error').textContent = e.message;
-    }
-  });
 const SECRET_GROUPS = [
   ['登入與管理', ['ECO_TOKEN_SECRET', 'ECO_ADMIN_TOKEN', 'DATA_PUSH_SECRET']],
   ['AI（預付）', ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY']],

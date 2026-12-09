@@ -240,7 +240,7 @@ export async function spendDay(env, name, cap, day) {
 // A built-once job (a builder's recap, a title): the day's cap only.
 // → { out, model }; null when capped (the builder stops till tomorrow);
 // { error } when no model gave a usable answer (that one is tried again later).
-// A builder's own ask (rec-weekly.js), within the feature's day cap.
+// A builder's own ask (class-news.js), within the feature's day cap.
 export async function aiOnce(env, ctx, name, input, cap) {
   if (!FEATURES[name]) return null;
   if (!(await spendDay(env, name, cap, twDay()))) return null;
