@@ -4,7 +4,7 @@
 // each repo publishes its site to Cloudflare itself (deploy/cf-site.mjs), on
 // routes, which win over a custom domain on the same host:
 //   orbit.<DOMAIN>     every app at its short name (orbit-<slug>), the
-//                      family page, the kit and the rest (orbit-pass)
+//                      family page, the kit and the rest (orbit-core)
 //   <DOMAIN>           Jay's homepage and /showcase/ (orbit-home), the kit
 // Whatever reaches this Worker (no route claims it, which shouldn't happen)
 // is not found.

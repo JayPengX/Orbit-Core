@@ -115,7 +115,7 @@ orbit-workers-proxy (one Worker)
    /data          the family's data in R2, built by builders/ on the cron (News's stories too)
    /showcase/pass a short read-only pass for the showcase's live demos
 orbit-guard   reads the use every 5 minutes; paces the proxy through the Free plan's day
-orbit-<app>   each app's static files at orbit.jaypengx.com/<app>/ (orbit-pass: the kit and the root's pages, orbit-home: jaypengx.com)
+orbit-<app>   each app's static files at orbit.jaypengx.com/<app>/ (orbit-core: the kit and the root's pages, orbit-home: jaypengx.com)
 orbit-site    holds the hostnames
 ```
 
