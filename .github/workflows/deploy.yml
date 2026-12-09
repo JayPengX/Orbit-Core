@@ -103,6 +103,23 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           ECO_ADMIN_TOKEN: ${{ secrets.ECO_ADMIN_TOKEN }}
+      # ECO_TOKEN_SECRET never changes (HANDOFF.md §3.2: every pass is hashed with a pepper made from
+      # it, every recovery copy sealed by it). Jay 12-09 had no copy outside GitHub and Cloudflare: a
+      # different value saved in GitHub by mistake would have gone to the proxy on the next deploy and
+      # locked every account out. A fingerprint of the one the proxy runs on is kept (KV deploy:eco,
+      # taken while GitHub's secrets are the deployed ones); another value never goes, and the run fails.
+      - name: The Pass's key never changes
+        run: |
+          [ -n "$ECO_TOKEN_SECRET" ] || { echo "none in GitHub: the proxy keeps its own"; exit 0; }
+          fp=$(printf 'orbit-eco-pepper|%s' "$ECO_TOKEN_SECRET" | sha256sum | cut -c1-32)
+          kv="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/8b24d75fbe0a4a69aef0f35cb7a8d847/values/deploy%3Aeco"
+          was=$(curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$kv" 2>/dev/null || true)
+          if [ -n "$was" ] && [ "$was" != "$fp" ]; then echo "ECO_MISMATCH=yes" >> "$GITHUB_ENV"; echo "GitHub's ECO_TOKEN_SECRET is not the one the proxy runs on: not sent"; exit 0; fi
+          if [ -z "$was" ] && [ "$SAME_SECRETS" = yes ]; then curl -fsS --max-time 20 -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --data "$fp" "$kv" >/dev/null && echo "fingerprint kept"; fi
+          echo "the same key"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ECO_TOKEN_SECRET: ${{ secrets.ECO_TOKEN_SECRET }}
       # Gemini's relay, pinned to Taiwan (gemini-relay.js): before the proxy that binds it.
       - name: Deploy gemini-relay
         if: ${{ env.SAME_CODE != 'yes' }}
@@ -132,7 +149,7 @@ jobs:
       - name: The proxy's secrets
         if: ${{ env.SAME_SECRETS != 'yes' }}
         run: |
-          node -e 'const o={};for(const k of ["ECO_TOKEN_SECRET","DATA_PUSH_SECRET","LAW_BUILD_KEY","ANTHROPIC_API_KEY","OPENAI_API_KEY","RESEND_API_KEY","ECO_ADMIN_TOKEN"])if(process.env[k])o[k]=process.env[k];require("fs").writeFileSync("/tmp/secrets.json",JSON.stringify(o));console.log(Object.keys(o).length+" secrets")'
+          node -e 'const o={};for(const k of ["ECO_TOKEN_SECRET","DATA_PUSH_SECRET","LAW_BUILD_KEY","ANTHROPIC_API_KEY","OPENAI_API_KEY","RESEND_API_KEY","ECO_ADMIN_TOKEN"])if(process.env[k]&&!(k==="ECO_TOKEN_SECRET"&&process.env.ECO_MISMATCH==="yes"))o[k]=process.env[k];require("fs").writeFileSync("/tmp/secrets.json",JSON.stringify(o));console.log(Object.keys(o).length+" secrets")'
           npx --yes wrangler@4.164.0 secret bulk /tmp/secrets.json
           rm -f /tmp/secrets.json
         env:
@@ -231,3 +248,9 @@ jobs:
           exit $fail
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # (Last, so the code still went: a run Jay is told failed, for a key that must never change.)
+      - name: GitHub's ECO_TOKEN_SECRET differs from the proxy's
+        if: ${{ env.ECO_MISMATCH == 'yes' }}
+        run: |
+          echo "::error::GitHub's ECO_TOKEN_SECRET is not the one the proxy runs on, so it was not sent (it would lock every account out). Put the old value back in GitHub, or delete the GitHub secret: the proxy keeps its own."
+          exit 1

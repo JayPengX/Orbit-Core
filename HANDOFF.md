@@ -114,7 +114,9 @@ Values are never written anywhere else. The admin panel's system report and
 **Never change `ECO_TOKEN_SECRET`.** Every pass is stored hashed with a
 pepper made from it: a new value locks every account out, and the recovery
 copies of every account's data key are sealed by it (docs/PRIVACY.md). Keep a copy of it
-somewhere safe outside GitHub (GitHub never shows a secret again).
+somewhere safe outside GitHub (GitHub never shows a secret again). Without one it is still safe
+while GitHub and the proxy keep theirs: the deploy keeps a fingerprint of the proxy's (KV
+`deploy:eco`), never sends a different value and fails the run if GitHub's differs.
 `ECO_ADMIN_TOKEN` opens the admin panel (`admin.jaypengx.com`). Everything else can be replaced
 with a new key from its provider.
 
