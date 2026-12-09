@@ -1716,12 +1716,12 @@ async function route(request, env, ctx, headers, origin) {
       return json(await aiTry(env, ctx, q.get('feature') || '', { models: (q.get('models') || '').split(',').filter(Boolean), from: Number(q.get('from')) || 0, n: Number(q.get('n')) || 3, gemini: lawGemini('ai-try') }), 200, headers);
     }
     // Each AI provider's money left (the balances typed, less the calls since) and today's calls against
-    // its cap (the free-watch warns before one runs low). ?set=anthropic:5,openai:3,google:2.1 types balances (US$).
+    // its cap (the free-watch warns before one runs low). ?set=anthropic:5,openai:3,google:70 types balances (US$; Gemini's NT$).
     if (check === 'ai-money') {
       const deps = { fsGet: DOCS.get, fsWrite: DOCS.write, now: () => Date.now() };
       for (const pair of (new URL(request.url).searchParams.get('set') || '').split(',').filter(Boolean)) {
         const [provider, usd] = pair.split(':');
-        await ADMIN_TOOLS['ai-set']({ env, deps, body: { provider, usd: Number(usd) } });
+        await ADMIN_TOOLS['ai-set']({ env, deps, body: provider === 'google' ? { provider, twd: Number(usd) } : { provider, usd: Number(usd) } });
       }
       const a = await ADMIN_TOOLS.ai({ env, deps });
       return json({ rate: a.rate, money: a.money, today: await providerToday(env) }, 200, headers);

@@ -179,7 +179,7 @@ async function slow(env, deps, now) {
     ...keep,
     ...typed
       .filter(p => left[p].tone)
-      .map(p => ({ id: `ai-money:${p}`, tone: left[p].tone, mail: true, title: `${PROV[p]} 的預付餘額剩 ${pct(left[p].left / saved[p].usd)}`, detail: `約 US$${Math.max(0, left[p].left).toFixed(2)}${left[p].days != null ? `，照最近 7 天的速度約 ${left[p].days} 天用完` : ''}。`, go: 'usage' }))
+      .map(p => ({ id: `ai-money:${p}`, tone: left[p].tone, mail: true, title: `${PROV[p]} 的預付餘額剩 ${pct(left[p].share)}`, detail: `約 ${saved[p].twd != null ? `NT$${Math.round(Math.max(0, left[p].left) * (saved.rate || 32))}` : `US$${Math.max(0, left[p].left).toFixed(2)}`}${left[p].days != null ? `，照最近 7 天的速度約 ${left[p].days} 天用完` : ''}。`, go: 'usage' }))
   ];
 }
 // A model failing every call today, 6 or more (its maker's balance at zero,

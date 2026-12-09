@@ -374,10 +374,12 @@ export function moneyLeft(saved, calls, now = Date.now()) {
     const mine = calls.filter(c => (providerOf(c.model) || 'google') === prov);
     const spent = s ? spendOf(mine.filter(c => c.at >= s.at)).providers[prov] || 0 : 0;
     const week = spendOf(mine.filter(c => c.at >= now - 7 * 86_400_000)).providers[prov] || 0;
-    const left = s ? Number(s.usd) - spent : null;
+    // (A balance typed in NT$, Gemini's (Google bills it in NT$ only): in US$ at today's rate, so the NT$ shown is the page's.)
+    const base = !s ? null : s.twd != null ? Number(s.twd) / (saved.rate || 32) : Number(s.usd);
+    const left = s ? base - spent : null;
     const perDay = week / 7;
-    const share = s && s.usd > 0 ? left / s.usd : null;
-    out[prov] = { typed: s || null, spent, left, perDay, days: left != null && perDay > 0 ? Math.max(0, Math.floor(left / perDay)) : null, tone: share == null ? '' : share <= 0.1 ? 'bad' : share <= 0.25 ? 'warn' : '' };
+    const share = s && base > 0 ? left / base : null;
+    out[prov] = { typed: s || null, base, share, spent, left, perDay, days: left != null && perDay > 0 ? Math.max(0, Math.floor(left / perDay)) : null, tone: share == null ? '' : share <= 0.1 ? 'bad' : share <= 0.25 ? 'warn' : '' };
   }
   return out;
 }

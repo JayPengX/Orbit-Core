@@ -1598,7 +1598,7 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
   // (With --click, the profile is of the clicks alone.)
   if (cdp && clicks.length) await cdp.send('Profiler.stop').then(() => cdp.send('Profiler.start'));
   // (money: 證券的錢 is a sheet over 總覽, opened from its 這週的錢.)
-  for (const sel of [...(key === 'admin' && hash ? [hash === 'money' ? 'js:document.querySelector(\'[data-go="money"]\').click()' : `[data-view="${hash}"]`] : []), ...clicks]) {
+  for (const sel of [...(key === 'admin' && hash ? [hash === 'money' ? 'js:document.querySelector(\'[data-go="money"]\').click()' : `js:document.querySelector('[data-view="${hash}"]').click()`] : []), ...clicks]) {
     // ('js:<code>': run on the page instead, e.g. a click on something the tab bar covers.)
     if (sel.startsWith('js:')) await page.evaluate(sel.slice(3)).catch(e => errors.push(`click ${sel}: ${e.message.split('\n')[0]}`));
     // ('xy:<x>,<y>': a finger's tap at that point of the page, e.g. on a map.)

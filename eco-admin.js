@@ -971,21 +971,23 @@ export const ADMIN_TOOLS = {
     const caps = Object.fromEntries(Object.entries(DEV).filter(([, d]) => d.ai).map(([k]) => [k, dev[k]]));
     return { at: now, rate: saved.rate || 32, money: moneyLeft(saved, calls, now), month, health: healthOf(week, first, now), features: Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, { app: f.app || null, tap: !!f.tap, models: f.models.map(m => MODELS[m] || m) }])), caps };
   },
-  // A provider's balance as read off its own page (US$): from now, its calls' cost is taken off it.
-  // Or `rate` alone: how many NT$ a US$ is, for the panel's NT$ (the makers bill in US$).
+  // A provider's balance as read off its own page: from now, its calls' cost is taken off it.
+  // Claude and GPT in US$ (`usd`), Gemini in NT$ (`twd`: Google's page shows only NT$, Jay 12-09).
+  // Or `rate` alone: how many NT$ a US$ is, for the panel's NT$ (the calls are priced in US$).
   async 'ai-set'({ env, deps, body }) {
     const prov = String(body.provider || '');
-    const usd = Number(body.usd);
+    const twd = body.twd != null;
+    const amount = Number(twd ? body.twd : body.usd);
     const rate = Number(body.rate);
     const rateOnly = body.rate != null && !body.provider;
-    if (rateOnly ? !(rate >= 10 && rate <= 100) : !PROVIDERS.includes(prov) || !Number.isFinite(usd) || usd < 0 || usd > 1e6) return { error: 'ADMIN_BAD_AMOUNT' };
+    if (rateOnly ? !(rate >= 10 && rate <= 100) : !PROVIDERS.includes(prov) || !Number.isFinite(amount) || amount < 0 || amount > (twd ? 3e7 : 1e6)) return { error: 'ADMIN_BAD_AMOUNT' };
     const doc = await deps.fsGet(env, CONFIG_COLLECTION, 'ai-money').catch(() => ({ exists: false }));
     let saved = {};
     try {
       if (doc.exists) saved = JSON.parse(doc.payload);
     } catch {}
     if (rateOnly) saved.rate = rate;
-    else saved[prov] = { usd, at: deps.now() };
+    else saved[prov] = twd ? { twd: amount, at: deps.now() } : { usd: amount, at: deps.now() };
     await deps.fsWrite(env, CONFIG_COLLECTION, 'ai-money', JSON.stringify(saved));
     return saved;
   },
