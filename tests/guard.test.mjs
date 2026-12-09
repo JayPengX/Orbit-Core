@@ -362,7 +362,7 @@ test('the last 7 days hour by hour: every Worker summed per hour, people\'s part
   const { useByHour, HOURS_KEY, NEAR_TAIWAN } = await import('../guard.js');
   const rows = [
     { sum: { requests: 100, cpuTimeUs: 2_000_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', scriptName: 'orbit-workers-proxy' } },
-    { sum: { requests: 12, cpuTimeUs: 500_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', scriptName: 'quota-guard' } },
+    { sum: { requests: 12, cpuTimeUs: 500_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', scriptName: 'orbit-guard' } },
     { sum: { requests: 80, cpuTimeUs: 1_000_000 }, dimensions: { datetimeHour: '2026-11-03T04:00:00Z', scriptName: 'orbit-workers-proxy' } }
   ];
   // (Near Taiwan: part of 05:00, none at 04:00; its cron left out, requests of either name counted.)
@@ -429,7 +429,7 @@ test('who calls: with the Workers Logs, people are the proxy\'s hours × the sha
   assert.deepEqual(PAGE_HOSTS, ['orbit.jaypengx.com', 'jaypengx.com']);
   const all = [
     { sum: { requests: 100, cpuTimeUs: 2_000_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', scriptName: 'orbit-workers-proxy' } },
-    { sum: { requests: 12, cpuTimeUs: 500_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', scriptName: 'quota-guard' } }
+    { sum: { requests: 12, cpuTimeUs: 500_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', scriptName: 'orbit-guard' } }
   ];
   const proxy = [
     { sum: { requests: 90, cpuTimeUs: 1_600_000 }, dimensions: { datetimeHour: '2026-11-03T05:00:00Z', eventType: 'fetch' } },

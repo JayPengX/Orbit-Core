@@ -1798,7 +1798,7 @@ async function route(request, env, ctx, headers, origin) {
     // Today's D1 rows written by query and Durable Objects' time by namespace (guard.js useDetail).
     if (check === 'detail') {
       if (!env.GUARD) return json({ error: 'no guard' }, 200, headers);
-      const d = await (await env.GUARD.fetch('https://quota-guard/detail')).json().catch(e => ({ error: String(e?.message || e) }));
+      const d = await (await env.GUARD.fetch('https://guard/detail')).json().catch(e => ({ error: String(e?.message || e) }));
       if (Array.isArray(d.objects) && env.RUNNER) {
         const names = [...new Set([...CRON_PARTS.map(cronObject), ...Array.from({ length: SHARDS }, (_, i) => `route:${i}`), ...Array.from({ length: RELAYS }, (_, i) => `relay:${i}`)])];
         const byId = Object.fromEntries(names.map(n => [env.RUNNER.idFromName(n).toString(), n]));
@@ -1809,7 +1809,7 @@ async function route(request, env, ctx, headers, origin) {
     if (check === 'cpu') {
       if (!env.GUARD) return json({ error: 'no guard' }, 200, headers);
       const q = new URL(request.url).searchParams;
-      const u = new URL('https://quota-guard/cpu');
+      const u = new URL('https://guard/cpu');
       for (const k of ['group', 'keys', 'script', 'hours', 'where']) if (q.get(k)) u.searchParams.set(k, q.get(k));
       return new Response(await (await env.GUARD.fetch(u.toString())).text(), { status: 200, headers: { ...headers, 'Content-Type': 'application/json' } });
     }
@@ -2062,7 +2062,7 @@ async function cronTick(event, env, ctx, part) {
     // The bill's guard: its clock woken (started if it isn't); and what the
     // owner should hear of it (ops.js tellOwner: a higher alert, a stop, a new pace).
     if (event.cron !== ODD_CRON && min % 10 === 0) {
-      if (env.GUARD && part !== 'slow') ctx.waitUntil(env.GUARD.fetch('https://quota-guard/tick').catch(() => {}));
+      if (env.GUARD && part !== 'slow') ctx.waitUntil(env.GUARD.fetch('https://guard/tick').catch(() => {}));
       if (storeReady(env)) run('alerts', () => tellOwner(env, ECO_DEPS), r => (r.news ? r : null));
       // The owner's alert mails (mail-alerts.js): what the panel would show red, mailed once.
       if (storeReady(env)) run('mail-alerts', () => mailAlerts(env, ECO_DEPS, tick.getTime()), r => (r.mailed || r.failed ? r : null));

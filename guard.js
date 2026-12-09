@@ -2,7 +2,7 @@
 // more" than the $5 Workers Paid plan). Cloudflare has no spending cap of its
 // own: budget alerts only send an email, and past the plan's included amounts
 // every request, CPU millisecond and KV operation is billed. So this Worker
-// (`quota-guard`, its own cron, no public address) reads the account's real
+// (`orbit-guard`, its own cron, no public address) reads the account's real
 // use this billing period from Cloudflare's analytics every five minutes and,
 // once anything reaches STOP_AT of what the plan includes, takes both proxies
 // off the air until the next period:

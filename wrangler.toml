@@ -151,8 +151,8 @@ new_sqlite_classes = ["Runner"]
 [triggers]
 crons = ["*/2 * * * *", "1-59/2 * * * *"]
 
-# The bill's guard (quota-guard): woken every five minutes (its clock is a
+# The bill's guard (orbit-guard): woken every five minutes (its clock is a
 # Durable Object's alarm; this only starts it again should it stop).
 [[services]]
 binding = "GUARD"
-service = "quota-guard"
+service = "orbit-guard"

@@ -147,7 +147,7 @@ jobs:
         if: ${{ env.SAME_CODE != 'yes' }}
         continue-on-error: true
         run: |
-          for w in gemini-relay; do
+          for w in gemini-relay quota-guard; do
             echo "$w: $(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$w")"
           done
         env:
