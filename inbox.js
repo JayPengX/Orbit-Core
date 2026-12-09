@@ -36,7 +36,7 @@ import { mailSettings, setMailSettings, replyLook, sendMail, isAddress, addresse
 import { updateWallet } from './eco.js';
 import { sessionLimited } from './orbit-token.js';
 import { cleanReport } from './rec-weekly.js';
-import { mailRender, cardMailHtml, esc, replyMail, bareFrom } from './site/admin/mail-look.mjs';
+import { mailRender, cardMailHtml, esc, replyMail, bareFrom, TPL_MAX } from './site/admin/mail-look.mjs';
 
 export { replyMail };
 
@@ -375,6 +375,21 @@ export const boxOps = {
   async 'box-prefs'({ env, deps, body }) {
     const next = await setMailSettings(env, deps, { reply: body.reply || {} });
     return next.error ? next : { reply: next.reply };
+  },
+  // Jay's templates (範本, Jay 12-09): listed; one kept under its name (that name's replaced); one dropped.
+  async 'box-tpl'({ env, deps, body }) {
+    const { tpl } = await mailSettings(env, deps);
+    let next = tpl;
+    if (body.do === 'save') {
+      const name = str(body.name, 40).trim();
+      if (!name) return { error: 'TPL_NO_NAME', status: 400 };
+      const was = tpl.find(t => t.name === name);
+      if (!was && tpl.length >= TPL_MAX) return { error: 'TPL_FULL', status: 400 };
+      next = [{ id: was?.id || `t${deps.now().toString(36)}`, name, at: deps.now(), f: body.f && typeof body.f === 'object' ? body.f : {} }, ...tpl.filter(t => t.name !== name)];
+    } else if (body.do === 'drop') next = tpl.filter(t => t.id !== body.id);
+    else return { tpl };
+    const set = await setMailSettings(env, deps, { tpl: next });
+    return set.error ? set : { tpl: set.tpl };
   },
   // One thread, opened: seen from now.
   async 'box-thread'({ env, deps, body }) {

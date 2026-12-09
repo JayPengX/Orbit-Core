@@ -239,8 +239,32 @@ test('a mail answer looks as chosen, else as Jay’s default; the preview render
   assert.match(m.html, /Ann 寫道/);
 
   const t = setup();
-  assert.deepEqual((await t.admin('box-prefs', { reply: { look: 'thanks', accent: 'weather', sign: 'Orbit 團隊' } })).reply, { look: 'thanks', accent: 'weather', sign: 'Orbit 團隊' });
+  assert.deepEqual((await t.admin('box-prefs', { reply: { look: 'thanks', accent: 'weather', sign: 'Orbit 團隊', style: { font: 'serif', bogus: 1 } } })).reply, { look: 'thanks', accent: 'weather', sign: 'Orbit 團隊', style: { font: 'serif' } });
   assert.equal((await t.admin('box')).reply.look, 'thanks', 'kept for the next answer, on any device');
+});
+
+test('純文字 goes as plain words alone, in a reply too; templates are kept by name, replaced, dropped', async () => {
+  const t = setup();
+  const sent = [];
+  t.env.MAIL = { send: async m => (sent.push(m), { messageId: 'x' }) };
+  const r = await t.admin('box-new', { look: 'text', subject: '會議', body: '嗨\n\n**改到三點**', sign: 'Jay', to: 'a@example.com', accent: '#ff0000', style: { font: 'mono' } });
+  assert.equal(r.sent.length, 1);
+  assert.equal(sent[0].html, undefined, 'no HTML part at all');
+  assert.equal(sent[0].text, '嗨\n\n**改到三點**\n\nJay', 'the words exactly as typed, the name under them');
+  const id = (await t.admin('box')).threads[0].id;
+  await t.admin('box-reply', { id, text: '好', look: 'text' });
+  assert.equal(sent.at(-1).html, undefined);
+  assert.match(sent.at(-1).text, /^好\n\nJay$/m);
+
+  assert.deepEqual((await t.admin('box-tpl', {})).tpl, []);
+  const f = { look: 'news', accent: '#0a7d5a', subject: 'S', body: 'B', style: { ground: 'warm', nope: 'x' }, to: 'kept@nowhere.com' };
+  const one = (await t.admin('box-tpl', { do: 'save', name: '月報', f })).tpl;
+  assert.deepEqual([one.length, one[0].name, one[0].f.look, one[0].f.accent, one[0].f.style], [1, '月報', 'news', '#0a7d5a', { ground: 'warm' }]);
+  assert.equal(one[0].f.to, undefined, 'never the recipients');
+  const again = (await t.admin('box-tpl', { do: 'save', name: '月報', f: { ...f, subject: 'S2' } })).tpl;
+  assert.deepEqual([again.length, again[0].id, again[0].f.subject], [1, one[0].id, 'S2'], 'the same name replaced, not doubled');
+  assert.equal((await t.admin('box-tpl', { do: 'save', name: ' ', f })).error?.code, 'TPL_NO_NAME');
+  assert.deepEqual((await t.admin('box-tpl', { do: 'drop', id: one[0].id })).tpl, []);
 });
 
 test('where a case stands', () => {

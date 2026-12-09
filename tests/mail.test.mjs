@@ -147,8 +147,40 @@ test('looks: words are escaped, points and paragraphs kept, a link only for http
   assert.match(m.html, /<strong>now<\/strong>/);
   assert.match(m.html, /href="https:\/\/orbit\.jaypengx\.com\/app\/"/);
   assert.match(m.text, /^<b>H<\/b>\n/);
-  for (const k of Object.keys(MAIL_LOOKS)) for (const lang of ['zh', 'en']) assert.ok(mailRender({ look: k, lang, ...MAIL_LOOKS[k].sample[lang] }).html.includes('</html>'), `${k} ${lang}`);
+  for (const k of Object.keys(MAIL_LOOKS))
+    for (const lang of ['zh', 'en']) {
+      const m = mailRender({ look: k, lang, ...MAIL_LOOKS[k].sample[lang] });
+      assert.ok(k === 'text' ? m.text && !m.html : m.html.includes('</html>'), `${k} ${lang}`);
+    }
   assert.match(alertMail({ issues: [{ tone: 'bad', title: 'A' }, { tone: 'warn', title: 'B' }, { tone: 'warn', title: 'C' }] }).subject, /A、B 等 3 項/);
+});
+
+test('looks: every knob changes the mail, any colour works, the new marks draw, 純文字 has no HTML', async () => {
+  const { MAIL_STYLE, styleOf, onColor, textView } = await import('../site/admin/mail-look.mjs');
+  const base = { look: 'announce', subject: 'S', headline: 'H', body: 'x', button: 'Go', link: 'https://orbit.jaypengx.com/' };
+  const plain = mailRender(base).html;
+  for (const [k, { opts }] of Object.entries(MAIL_STYLE))
+    for (const v of Object.keys(opts)) if (v !== styleOf('announce')[k] && k !== 'mark') assert.notEqual(mailRender({ ...base, style: { [k]: v } }).html, plain, `${k}=${v} shows`);
+  assert.match(mailRender({ ...base, accent: 'match', style: { mark: 'app' } }).html, /\/sports\/icons\/apple-touch-icon\.png/, 'the colour’s app as the mark');
+  assert.doesNotMatch(mailRender({ ...base, style: { mark: 'none' } }).html, /apple-touch-icon/);
+  assert.doesNotMatch(mailRender({ ...base, style: { foot: 'off' } }).text, /寄自/);
+  assert.match(mailRender({ ...base, footer: '取消訂閱請回信' }).html, /取消訂閱請回信/);
+  assert.match(mailRender({ ...base, pre: '先看這行' }).html, /opacity:0">先看這行</);
+  // Any colour: its button dark enough for white words; a pale one wears dark words.
+  const own = mailRender({ ...base, accent: '#facc15', style: { head: 'solid' } }).html;
+  assert.match(own, /background:#facc15/);
+  assert.match(own, /color:#0f172a;">H<\/h1>|color:#0f172a;\s*">H/);
+  assert.equal(onColor('#4f46e5'), '#ffffff');
+  assert.deepEqual(blocksOf('## 小標\n> 框\n---\n1. 一\n2. 二\n3.5 公里\nhttps://x.com/a.png'), [{ h: ['小標'][0] }, { quote: ['框'] }, { hr: true }, { ol: ['一', '二'] }, { p: ['3.5 公里'] }, { img: 'https://x.com/a.png', alt: '' }]);
+  const md = mailRender({ ...base, body: '看 [這裡](https://orbit.jaypengx.com/app/) 就好' });
+  assert.match(md.html, /<a href="https:\/\/orbit\.jaypengx\.com\/app\/"[^>]*>這裡<\/a>/);
+  assert.match(md.text, /這裡 \(https:\/\/orbit\.jaypengx\.com\/app\/\)/);
+  const ev = mailRender({ look: 'event', headline: 'E', when: '12/20 14:00', where: '台北市松仁路 100 號', body: 'x' });
+  assert.match(ev.html, /google\.com\/maps\/search/);
+  assert.match(ev.text, /時間：12\/20 14:00\n地點：台北市/);
+  const tx = mailRender({ look: 'text', subject: 'S', headline: 'not shown', body: '一\n\n**二**', sign: 'J', quote: { who: 'Ann', at: 'x', text: 'hi' } });
+  assert.deepEqual([tx.html, tx.text], ['', '一\n\n**二**\n\nJ\n\nx，Ann 寫道：\n> hi']);
+  assert.doesNotMatch(textView('<b>'), /<b>/);
 });
 
 test('red means people feel it: a forecast is amber, a phone leaving early is no error, a job with no known rhythm is never late', async () => {
