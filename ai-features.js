@@ -572,40 +572,6 @@ export const FEATURES = {
     }
   },
 
-  // Orbit Securities: 這筆交易學到什麼. A sale that closed a holding, its rows
-  // worked out by the phone from the account (lib/lesson.mjs: cost, sale,
-  // days held, best and worst close while held, the market alongside, the
-  // costs); the AI says in one line what it teaches and lights the rows it
-  // rests on. A study app: never advice on what to buy or sell next.
-  'sec-lesson': {
-    app: 'stock',
-    tap: true,
-    models: ['haiku', 'luna', 'lite'],
-    maxIn: 3300,
-    perPass: 30,
-    perMinute: 6,
-    input(raw) {
-      const facts = str(raw?.facts, 1000);
-      return /\[pl\]/.test(facts) ? { facts, lang: raw?.lang === 'en' ? 'en' : 'zh' } : null;
-    },
-    parts: ({ facts, lang }) =>
-      text(
-        [
-          'A student practising investing with play money just closed this trade. The card already shows every row below and highlights the rows you mark. Result is the price gain or loss BEFORE the costs row; fees and tax come out on top of it.',
-          `line: ONE sentence in ${lang === 'en' ? 'English, ≤ 24 words' : 'Traditional Chinese as Taiwan writes it (台灣用語, 全形標點), ≤ 45 字'} giving the one lesson no single row shows: a relation between two rows. Use only rows present in Facts and take the FIRST that holds: (1) costs are larger than a gain in Result, so after fees the trade actually lost money; (2) both Best close and Worst close are present and, with Q = (Best close − Worst close) ÷ 4, Sold at − Worst close < Q (sold near the lowest close while held; a Sold at below Worst close counts too) or Best close − Sold at < Q (sold near the highest close; a Sold at above Best close counts too); (3) Result % and The market % differ by more than 1 percentage point (they beat or trailed the market) or by 1 point or less (they matched it); (4) Result is a gain and costs are more than a third of it, so fees ate a big part of the profit; (5) if none of these holds, return line "" and mark []. Do these checks silently; never put the arithmetic in the line. Say it in plain words a high-school student knows. Do NOT repeat any number already in a row and do NOT compute new numbers (no differences, ratios, net amounts, 一成, 三倍, 一半, twice, half, a tenth). State only the relation and what it means for this trade; never claim a cause the rows don't prove (no 主要來自, 都是因為, 原因是, mainly because, was caused by). No closing advice or moral (值得回顧, 不可忽視, 提醒, 要注意, worth reviewing, keep in mind, remember, lesson learned). Kind and honest. Never advise what to buy or sell next, never predict a price.`,
-          'mark: exactly the ids of the rule you used: (1) or (4) → pl, costs; (2) → sell, low when near the low or sell, high when near the high; (3) → pl, market; (5) → []. Copy ids from the [id] tags in Facts; never an id not in Facts.',
-          'Facts:',
-          facts
-        ].join('\n')
-      ),
-    schema: obj({ line: S, mark: arr(S) }),
-    clean: (raw, { facts }) => {
-      const line = str(raw?.line, 160);
-      if (!line || !filingNumbers(line, facts)) return null;
-      const ids = new Set([...facts.matchAll(/\[([a-z]+)\]/g)].map(m => m[1]));
-      return { line, mark: [...new Set(list(raw?.mark, 4).map(x => str(x, 10)).filter(x => ids.has(x)))].slice(0, 2) };
-    }
-  },
 
   // Showcase 問 Orbit (Orbit-Showcase views/ask.mjs): a visitor's question about Orbit, from
   // someone who may never have heard of it ("怎麼開始用", "要錢嗎", "這是誰做的", "Jay 犯過什麼錯").
