@@ -34,6 +34,7 @@ import { parseMail, textOfHtml } from './mime.js';
 import { changeDoc, parseDoc } from './doc-store.js';
 import { mailSettings, setMailSettings, replyLook, sendMail, isAddress, addressesOf, MAX_TO, boxesOf, userOk, BOXES_MAX } from './mail.js';
 import { updateWallet } from './eco.js';
+import { accountOfMail } from './pass-mail.js';
 import { sessionLimited } from './orbit-token.js';
 import { cleanReport, MAIL_FILES, LOG_END } from './rec-report.js';
 import { mailRender, cardMailHtml, esc, replyMail, bareFrom, TPL_MAX } from './site/admin/mail-look.mjs';
@@ -41,11 +42,12 @@ import { mailRender, cardMailHtml, esc, replyMail, bareFrom, TPL_MAX } from './s
 export { replyMail };
 
 export const BOX_COLL = 'orbit-mail';
-// The addresses with a mailbox are Jay's list (mail.js `boxes`, made in the mailbox; privacy@ is
-// answered by code: privacy-mail.js). Mail reaches the proxy by Email Routing's catch-all
+// The addresses with a mailbox are Jay's list (mail.js `boxes`, made in the mailbox), and
+// privacy@, always (the privacy policy's; Jay 12-09: his to answer, privacy-mail.js). Mail reaches the proxy by Email Routing's catch-all
 // (deploy.yml), so an address made here takes mail at once; one not on the list is refused.
 // Mail to these is a reply to something Orbit sent: kept with hello@'s.
 const SENDERS = ['pass', 'alerts'];
+export const PRIVACY_BOX = 'privacy';
 export const MIDS_ID = '_mids';
 const MIDS_MAX = 3000;
 export const FILE_PREFIX = MAIL_FILES;
@@ -199,11 +201,11 @@ async function alertJay(env, deps, t, m) {
 }
 
 // ---- Mail in (worker.js email()) ----
-// Which mailbox a mail to `to` is for: an address on the list (`users`), a reply to pass@ or alerts@ (hello@'s), else ''.
+// Which mailbox a mail to `to` is for: privacy@, an address on the list (`users`), a reply to pass@ or alerts@ (hello@'s), else ''.
 export function boxOf(to, users = ['hello', 'jay']) {
   const m = String(to || '').trim().toLowerCase().match(/^([^@+]+)(?:\+[^@]*)?@(.+)$/);
   if (!m || m[2] !== DOMAIN) return '';
-  if (users.includes(m[1])) return m[1];
+  if (m[1] === PRIVACY_BOX || users.includes(m[1])) return m[1];
   return SENDERS.includes(m[1]) ? 'hello' : '';
 }
 // The sender for a mail from Jay: an address on the list (else `fallback`) and its name.
@@ -396,7 +398,9 @@ export const boxOps = {
     const t = await readThread(env, deps, str(body.id, 24));
     if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
     if (!t.seen && body.peek !== true) await changeThread(env, deps, t.id, x => (x ? { ...x, seen: true } : x));
-    return { thread: { ...t, seen: true } };
+    // (A privacy@ request: the account its sender's address is the recovery email of, now, or '': what Jay's one tap would send.)
+    const account = t.box === PRIVACY_BOX && t.ch === 'mail' ? { account: (await accountOfMail(env, deps, t.who.addr).catch(() => '')).slice(0, 8) } : {};
+    return { thread: { ...t, seen: true, ...account } };
   },
   // A file of a thread, as base64 (a picture shown, a file saved).
   async 'box-file'({ env, deps, body }) {
@@ -454,7 +458,8 @@ export const boxOps = {
       return { thread: next, told };
     }
     const set = await mailSettings(env, deps);
-    const box = senderOf(set, body.from, t.box);
+    // (A privacy@ request is answered from privacy@ unless Jay picks another.)
+    const box = t.box === PRIVACY_BOX && (body.from || PRIVACY_BOX) === PRIVACY_BOX ? { user: PRIVACY_BOX, name: 'Orbit', cat: 'orbit' } : senderOf(set, body.from, t.box);
     const from = box.user;
     const r = replyMail(t, body, set);
     const look = mailRender({ ...r, bare: bareFrom(r.look, box.cat) });
@@ -539,6 +544,12 @@ export const boxOps = {
     return { sent, failed };
   }
 };
+
+// A message of Jay's sent another way (privacy-mail.js's links) noted in its thread: → the thread.
+export async function noteMine(env, deps, id, m, { done = false } = {}) {
+  const now = deps.now();
+  return changeThread(env, deps, id, x => (x ? { ...x, last: now, seen: true, ...(done ? { done: true } : {}), msgs: [...x.msgs, { id: msgId(now), by: 'me', at: now, files: [], ...m }].slice(-200) } : x));
+}
 
 // A thread and its files gone.
 async function dropThread(env, deps, t) {

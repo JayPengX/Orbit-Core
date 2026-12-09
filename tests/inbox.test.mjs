@@ -128,7 +128,7 @@ test('mail in: hello@, jay@ and replies to pass@/alerts@ are the mailbox’s; a 
   assert.equal(boxOf(`hello@${DOMAIN}`), 'hello');
   assert.equal(boxOf(`Jay+x@${DOMAIN}`), 'jay');
   assert.equal(boxOf(`pass@${DOMAIN}`), 'hello');
-  assert.equal(boxOf(`privacy@${DOMAIN}`), '', 'privacy@ stays with its own code');
+  assert.equal(boxOf(`privacy@${DOMAIN}`, []), 'privacy', 'privacy@ is the mailbox’s, on no list (Jay 12-09: his to answer)');
   assert.equal(boxOf('hello@example.com'), '');
 
   const t = setup();

@@ -1,10 +1,12 @@
-// privacy@: requests by mail, answered by code; a copy once in 30 days, deletion always.
+// privacy@: requests by mail, kept in Jay's mailbox; his one tap sends the links; a copy once in 30 days, deletion always.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleEcoRequest, WALLET_COLLECTION, newPasscode, updateWallet } from '../eco.js';
 import { accountOfMail } from '../pass-mail.js';
-import { privacyMail, mailLang, unpack, EXPORT_EVERY_MS, EXPORT_TRIES, REPLIES_A_DAY } from '../privacy-mail.js';
+import { privacyOps, mailLang, unpack, EXPORT_EVERY_MS, EXPORT_TRIES, KINDS } from '../privacy-mail.js';
+import { mailIn, boxOps, readThread, PRIVACY_BOX } from '../inbox.js';
+import { PRIVACY_USER } from '../privacy-mail.js';
 import { gzipSync, deflateRawSync } from 'node:zlib';
 import { DOMAIN } from '../kit/domain.mjs';
 
@@ -69,36 +71,81 @@ async function link(t, qt, addr) {
   const code = t.sent.at(-1).text.match(/\b(\d{6})\b/)[1];
   return t.post({ op: 'mail-confirm', qt, code });
 }
-// A mail to the domain, as Email Routing hands it over.
-const mail = (from, to = `privacy@${DOMAIN}`, headers = {}) => {
-  const m = { from, to, headers: new Map(Object.entries({ 'Message-ID': '<x@y>', ...headers })), rejected: '' };
-  m.setReject = why => (m.rejected = why);
-  return m;
-};
+// A mail to privacy@, as Email Routing hands it over: kept in Jay's mailbox (inbox.js mailIn).
+let mids = 0;
+const enc = v => `=?UTF-8?B?${Buffer.from(v).toString('base64')}?=`;
+async function deliver(t, from, { Subject = 'My data', to = `privacy@${DOMAIN}`, extra = '' } = {}) {
+  const raw = `From: <${from}>\r\nTo: ${to}\r\nSubject: ${enc(Subject)}\r\nMessage-ID: <m${++mids}@x>\r\n${extra}Content-Type: text/plain; charset=utf-8\r\n\r\nplease`;
+  return mailIn({ to, from }, t.env, t.deps, { raw: new TextEncoder().encode(raw) });
+}
+// …then Jay's one tap there (admin op box-privacy): → the mail it sent, its links (by kind) and the account it leads to.
+async function tap(t, id, body = {}) {
+  const out = [];
+  t.env.MAIL = { send: async m => (out.push(m), { messageId: 'x' }) };
+  const r = await privacyOps['box-privacy']({ env: t.env, deps: t.deps, body: { id, ...body } });
+  delete t.env.MAIL;
+  const urls = out[0]?.text.match(/https:\S+\/privacy\/request\/#\S+/g) || [];
+  const order = ['export', 'delete', 'stop'];
+  return { ...r, mail: out[0], sent: out.length, links: Object.fromEntries(order.map((k, n) => [k, urls[n]])), docId: r.account ?? null, lang: /&l=en$/.test(urls[0] || '') ? 'en' : 'zh' };
+}
 async function ask(t, from, headers = {}) {
-  let got = null;
-  await privacyMail(mail(from, undefined, headers), t.env, t.deps, { now: t.now(), reply: (raw, x) => (got = { raw, ...x }) });
-  return got;
+  return tap(t, await deliver(t, from, headers));
 }
 const tokenOf = (link, kind) => new URLSearchParams(link[kind].split('#')[1]).get('t');
 
-test('only privacy@ is answered; never a robot; a few replies a day an address', async () => {
+test('privacy@ is kept in Jay’s mailbox and answered by nobody else (Jay 12-09); his one tap sends the links from privacy@, as an answer; the thread says so, the links kept nowhere', async () => {
   const t = setup();
-  const other = mail('a@example.com', `money@${DOMAIN}`);
-  await privacyMail(other, t.env, t.deps, { reply: () => assert.fail('answered') });
-  assert.ok(other.rejected);
-  await privacyMail(mail('a@example.com', `privacy@${DOMAIN}`, { 'Auto-Submitted': 'auto-replied' }), t.env, t.deps, { reply: () => assert.fail('answered a robot') });
-  for (let i = 0; i < REPLIES_A_DAY; i++) assert.ok(await ask(t, 'a@example.com'));
-  assert.equal(await ask(t, 'A@Example.com '), null);
+  assert.equal(PRIVACY_USER, PRIVACY_BOX);
+  assert.deepEqual(KINDS, ['export', 'delete', 'stop']);
+  const out = [];
+  t.env.MAIL = { send: async m => (out.push(m), { messageId: 'x' }) };
+  const id = await deliver(t, 'a@example.com', { Subject: '刪除我的資料' });
+  delete t.env.MAIL;
+  assert.ok(id, 'kept');
+  assert.equal(out.length, 0, 'nothing answered by itself');
+  const kept = await readThread(t.env, t.deps, id);
+  assert.equal(kept.box, 'privacy');
+  assert.equal(kept.ch, 'mail');
+  // (Before the tap: whether the address is an account's recovery email.)
+  assert.equal((await boxOps['box-thread']({ env: t.env, deps: t.deps, body: { id } })).thread.account, '');
+  const r = await tap(t, id);
+  assert.equal(r.sent, 1);
+  assert.equal(r.mail.to, 'a@example.com');
+  assert.equal(r.mail.from.email, `privacy@${DOMAIN}`);
+  assert.equal(r.mail.subject, '你的 Orbit 資料請求');
+  assert.ok(r.links.export && r.links.delete && r.links.stop);
+  const after = await readThread(t.env, t.deps, id);
+  const note = after.msgs.at(-1);
+  assert.equal(note.by, 'me');
+  assert.equal(note.from, `privacy@${DOMAIN}`);
+  assert.match(note.text, /已寄出資料請求連結/);
+  assert.doesNotMatch(JSON.stringify(after), /privacy\/request/, 'no link kept');
+  assert.equal(after.done, true);
+  // (Only a privacy@ thread.)
+  const hello = await deliver(t, 'b@example.com', { to: `hello@${DOMAIN}` });
+  assert.equal((await privacyOps['box-privacy']({ env: t.env, deps: t.deps, body: { id: hello } })).error, 'BOX_NOT_FOUND');
+  // (A robot's mail is kept too, and nothing goes back by itself.)
+  const sent = [];
+  t.env.MAIL = { send: async m => (sent.push(m), { messageId: 'x' }) };
+  assert.ok(await deliver(t, 'mailer-daemon@example.com', { extra: 'Auto-Submitted: auto-replied\r\n' }));
+  assert.equal(sent.length, 0);
+  // (Jay's own answer to it goes from privacy@ too.)
+  const ans = await boxOps['box-reply']({ env: t.env, deps: t.deps, body: { id, text: '已經幫你刪除了' } });
+  assert.ok(ans.thread, JSON.stringify(ans));
+  assert.equal(sent.at(-1).from.email, `privacy@${DOMAIN}`);
+  delete t.env.MAIL;
 });
 
 test('from the recovery email the link alone does it; a copy once in 30 days', async () => {
   const t = setup();
   const a = await account(t);
   await link(t, a.token, 'me@example.com');
-  const r = await ask(t, 'Me@Example.com');
-  assert.ok(r.docId);
-  assert.match(r.raw, /^Subject: =\?UTF-8\?B\?/m);
+  const id = await deliver(t, 'Me@Example.com');
+  const shown = (await boxOps['box-thread']({ env: t.env, deps: t.deps, body: { id } })).thread.account;
+  assert.match(shown, /^[0-9a-f]{8}$/, 'the thread shows the account before the tap');
+  const r = await tap(t, id);
+  assert.equal(r.docId, shown);
+  assert.match((await readThread(t.env, t.deps, id)).msgs.at(-1).text, new RegExp(`帳戶 ${shown} 的救援信箱`));
   const exp = await t.post({ op: 'privacy', token: tokenOf(r.links, 'export') });
   assert.equal(exp.status, 200, JSON.stringify(exp.data));
   assert.equal(exp.data.file.account.recoveryEmail, 'me@example.com');
@@ -138,7 +185,7 @@ test('a link is good 24 hours, and only as a privacy link', async () => {
   assert.equal((await t.post({ op: 'privacy', token: 'abc.def' })).data.error.code, 'PRIVACY_LINK_OLD');
 });
 
-test('the reply is in one language, the mail’s own', async () => {
+test('the links’ mail is in one language, the request’s own unless Jay picks', async () => {
   const h = o => new Map(Object.entries(o));
   assert.equal(mailLang(h({ Subject: '刪除帳號' })), 'zh');
   assert.equal(mailLang(h({ Subject: '=?UTF-8?B?5Yiq6Zmk5biz6Jmf?=' })), 'zh');
@@ -149,11 +196,14 @@ test('the reply is in one language, the mail’s own', async () => {
   const en = await ask(t, 'a@example.com', { Subject: 'My data please' });
   assert.equal(en.lang, 'en');
   assert.match(en.links.export, /&l=en$/);
-  const html = Buffer.from(en.raw.split('Content-Type: text/html; charset=UTF-8')[1].split('\r\n\r\n')[1].split('--orbit')[0].replace(/\r\n/g, ''), 'base64').toString();
+  const html = en.mail.html;
   assert.match(html, /Download a copy of my data/);
   assert.doesNotMatch(html, /下載/);
   const zh = await ask(t, 'b@example.com', { Subject: '我的資料' });
   assert.match(zh.links.delete, /&l=zh$/);
+  // (Jay may pick the other.)
+  const picked = await tap(t, await deliver(t, 'c@example.com', { Subject: '我的資料' }), { lang: 'en' });
+  assert.match(picked.links.stop, /&l=en$/);
 });
 
 test('a copy holds each app unpacked, as it reads', async () => {
