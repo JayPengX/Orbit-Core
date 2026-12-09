@@ -3,31 +3,28 @@
 // How many times a day, a month or in all an account may have Orbit AI made
 // for it (a model call started for that person; an answer already kept for
 // everyone is free and never counted). The Worker decides at each ask, from
-// the account itself (eco.js levelOf, sec.ai), never from the phone.
+// the account itself (its own rule, sec.ai), never from the phone.
 //
 // A rule: { n, per, until, at }
 //   n      how many (null: no limit, 0: none)
 //   per    'day' | 'month' (Taiwan's) | 'total' (from `at`, when it was set)
 //   until  when it ends (ms; 0: never); ended, the next rule down applies
-// Which rule: the account's own (sec.ai, admin 帳戶 › AI 額度) while it runs,
-// else its level's (orbit-config/ai-allow, admin 設定 › Orbit AI 額度) while
-// that runs, else AI_DEFAULTS. A 基本 account has none without a verified
-// email (Jay 11-14: one account a person; a new account never gets it twice).
-// The built-in ones (Jay 12-08: "a dynamic quota for both showcase and
-// self-created passes, and full account get more quota or no limit"): a 完整
-// account (a Pass Jay handed out) has no count of its own, only each feature's
-// a day (perPass) and the family's day caps; a 基本 account's follows the AI
-// money left (`auto`, publicDay), as the showcase's visitors' do (showcase.js).
+// One kind of account (Jay 12-09: "remove account tier separation, no more full, but I can
+// still set separate AI quota for certain accounts"). Which rule: the account's own (sec.ai,
+// admin 帳戶 › AI 額度) while it runs, else every account's (orbit-config/ai-allow `all`,
+// admin 設定 › Orbit AI 額度) while that runs, else AI_DEFAULT: the AI money left's (`auto`,
+// publicDay), as the showcase's visitors' (showcase.js). Without its own, an account needs a
+// verified email (Jay 11-14: one account a person; a new account never gets it twice).
 //
 // Used: D1 `ai_use` (k: '<account>|<per>:<period>', n, e: when the row may go).
-import { WALLET_COLLECTION, parseWallet, levelOf, gen } from './eco.js';
+import { WALLET_COLLECTION, parseWallet, gen } from './eco.js';
 import { twDay } from './law.js';
 import { stamp } from './doc-store.js';
 import { moneyLeft, PROVIDERS } from './ai.js';
 import { callsSince } from './gemini-use.js';
 
 export const PERS = ['day', 'month', 'total'];
-export const AI_DEFAULTS = { full: { n: null, per: 'day', until: 0, at: 0 }, free: { n: null, per: 'day', until: 0, at: 0, auto: true } };
+export const AI_DEFAULT = { n: null, per: 'day', until: 0, at: 0, auto: true };
 export const ALLOW_DOC = ['orbit-config', 'ai-allow'];
 export const MAX_N = 100_000;
 const DAY_MS = 86_400_000;
@@ -53,7 +50,7 @@ const running = (r, now) => Boolean(r) && !(r.until && r.until <= now);
 // "allow AI credit to drain to 0, just make sure I get the alerts when it's low"; with a few
 // dollars in all, 1% a day and US$2 kept back left almost nothing). mail-alerts.js mails him
 // as it runs low; a top-up opens it up again.
-// In points (ai.js AI_COST: one a quick answer, POINT_USD): 60% for every 基本 account
+// In points (ai.js AI_COST: one a quick answer, POINT_USD): 60% for every account
 // together, each a quarter of that, 30 to 80 (a judgment, 25, always fits once); the rest for
 // the showcase's visitors (showcase.js showAi), each address a quarter, 25 to 50 (one 問法律 fits).
 export const POINT_USD = 0.0007;
@@ -87,10 +84,10 @@ export async function publicToday(env, deps, now = deps.now()) {
   return p;
 }
 
-// The level rules as set in admin (each may be missing), read once a minute an isolate.
+// Every account's rule as set in admin ({ all } or {}), read once a minute an isolate.
 let held = { at: 0, p: null };
 export const forgetAllow = () => (held = { at: 0, p: null });
-export async function levelRules(env, deps, now = Date.now()) {
+export async function allRules(env, deps, now = Date.now()) {
   if (held.p && now - held.at < 60_000) return held.p;
   const p = deps
     .fsGet(env, ...ALLOW_DOC)
@@ -99,29 +96,21 @@ export async function levelRules(env, deps, now = Date.now()) {
   held = { at: now, p };
   return p;
 }
-export async function setLevelRule(env, deps, level, rule) {
-  const now = deps.now();
-  const had = await deps.fsGet(env, ...ALLOW_DOC).catch(() => null);
-  let all = {};
-  try {
-    all = had?.exists ? JSON.parse(had.payload) || {} : {};
-  } catch {}
-  if (rule) all[level] = rule;
-  else delete all[level];
+// Every account's rule (`rule` null: back to the built-in one).
+export async function setAllRule(env, deps, rule) {
+  const all = rule ? { all: rule } : {};
   await deps.fsWrite(env, ...ALLOW_DOC, JSON.stringify(all));
-  held = { at: now, p: Promise.resolve(all) };
+  held = { at: deps.now(), p: Promise.resolve(all) };
   return all;
 }
 
-// The rule an account has now: { n, per, until, at, from: 'account' | 'level' | 'default' | 'mail' }.
-export function ruleOf(wallet, levels, now = Date.now()) {
-  const level = levelOf(wallet);
+// The rule an account has now: { n, per, until, at, from: 'account' | 'all' | 'default' | 'mail' }.
+export function ruleOf(wallet, rules, now = Date.now()) {
   const own = wallet?.sec?.ai;
   if (running(own, now)) return { ...own, from: 'account' };
-  if (level === 'free' && !wallet?.mail?.addr) return { n: 0, per: 'day', until: 0, at: 0, from: 'mail' };
-  const set = levels?.[level];
-  if (running(set, now)) return { ...set, from: 'level' };
-  return { ...AI_DEFAULTS[level], from: 'default' };
+  if (!wallet?.mail?.addr) return { n: 0, per: 'day', until: 0, at: 0, from: 'mail' };
+  if (running(rules?.all, now)) return { ...rules.all, from: 'all' };
+  return { ...AI_DEFAULT, from: 'default' };
 }
 
 // The rule's count this period: its key and when the row may go.
@@ -196,7 +185,7 @@ async function walletOf(env, deps, c) {
 
 // The rule with today's count in it (`auto`: the account's share of the free AI a day, `pool` all of theirs).
 async function ruleNow(env, deps, wallet, now) {
-  const rule = ruleOf(wallet, await levelRules(env, deps, now), now);
+  const rule = ruleOf(wallet, await allRules(env, deps, now), now);
   if (!rule.auto) return rule;
   const day = await publicToday(env, deps, now);
   return { ...rule, n: day.mine, pool: day.free };
@@ -222,7 +211,7 @@ export async function aiMay(env, deps, c) {
 }
 
 // …and counted as the call starts: one of the account's allowance (`auto`: the ask's points,
-// ai.js costOf, from its own share and then from every 基本 account's together).
+// ai.js costOf, from its own share and then from every account's together).
 // → true | 'level' | 'used' (the account's own, used up) | 'cap' (everyone's free AI, today's spent).
 export async function aiSpend(env, deps, c, cost = 1) {
   if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return true;
@@ -253,7 +242,7 @@ export async function aiBack(env, deps, c, cost = 1) {
   const wallet = await walletOf(env, deps, c);
   if (!wallet) return;
   const now = deps.now();
-  const rule = ruleOf(wallet, await levelRules(env, deps, now), now);
+  const rule = ruleOf(wallet, await allRules(env, deps, now), now);
   if (rule.n === 0) return;
   const { p } = periodOf(rule, now);
   await giveSome(env, `${c.d}|${p}`, rule.auto ? cost : 1);
@@ -267,13 +256,11 @@ export async function aiLeft(env, deps, id, wallet) {
   return { n: a.n, per: a.per, left: a.left, until: a.until || 0, ...(a.auto ? { auto: true } : {}) };
 }
 
-// Every account there is now (admin 套用到現有帳戶): its own rule set, or taken off (null).
-// who: 'all' | 'full' | 'free'. → { changed }.
-export async function grantAll(env, deps, who, rule) {
+// Every account there is now (admin 套用到現有帳戶): its own rule set, or taken off (null). → { changed }.
+export async function grantAll(env, deps, rule) {
   if (!env.STORE?.prepare) return { error: 'no store' };
-  const which = who === 'full' ? " AND json_extract(payload, '$.sec.level') = 'full'" : who === 'free' ? " AND COALESCE(json_extract(payload, '$.sec.level'), 'free') <> 'full'" : '';
   const set = rule ? "json_set(COALESCE(json_extract(payload, '$.sec'), '{}'), '$.ai', json(?3))" : "json_remove(COALESCE(json_extract(payload, '$.sec'), '{}'), '$.ai')";
-  const res = await env.STORE.prepare(`UPDATE docs SET payload = json_set(payload, '$.sec', json(${set})), updated = ?2 WHERE coll = ?1${which}`)
+  const res = await env.STORE.prepare(`UPDATE docs SET payload = json_set(payload, '$.sec', json(${set})), updated = ?2 WHERE coll = ?1`)
     .bind(WALLET_COLLECTION, stamp(deps.now()), ...(rule ? [JSON.stringify(rule)] : []))
     .run();
   return { changed: res?.meta?.changes ?? 0 };

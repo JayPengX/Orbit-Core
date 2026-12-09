@@ -402,7 +402,7 @@ test('a new pass needs a verified email: one account to an address, 基本, foun
   assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: code === '000000' ? '111111' : '000000' })).status, 401);
   const made = await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code });
   assert.equal(made.status, 200);
-  assert.equal(made.data.level, 'free');
+  assert.equal('level' in made.data, false, 'one kind of account');
   assert.equal(made.data.wallet.mail.shown, 'm•••@example.com');
   assert.ok(await accountOfMail(t.env, t.deps, 'me@example.com'), 'the address finds it');
   assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code })).status, 401, 'a code works once');

@@ -353,7 +353,7 @@ const edge = () => (typeof caches !== 'undefined' && caches.default) || null;
 // phone asking again a few seconds on. One wording at a time a school.
 const NEWS_V = 4; // the class-news prompt's version: a new one words every school again (4: English beside, Jay 11-13)
 const unworded = x => (x?.items || []).some(it => it.line == null);
-// (`ai`: false for a pass that may not spend (eco.js levelOf 'free'): the
+// (`ai`: false for a pass that may not spend (ai-allow.js): the
 // school's list read by code, its titles alone, the AI never asked.)
 export async function schoolNews(env, ctx, site, { cap = 0, fetchFn = fetch, now = Date.now(), build = true, force = false, ai = true } = {}) {
   const key = keyOf(site);
