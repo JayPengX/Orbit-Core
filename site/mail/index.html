@@ -193,6 +193,32 @@
   .looks .look-pic.event u { margin-top: 4px; height: 9px; border-radius: 3px; background: color-mix(in srgb, var(--c) 22%, #fff); box-shadow: 0 13px 0 -3px #e2e8f0; }
   .looks .look-pic.alert u { margin: 6px 5px 0; height: 13px; border-radius: 3px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 16%, #fff); box-shadow: 0 17px 0 -5px #e2e8f0; }
   /* The style knobs (mail-look.mjs MAIL_STYLE): a row of choices each. */
+  /* The mail agent (mail-ai.js): a chat at the top of the draft; each answer says what it changed, with 復原. */
+  .agent { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--q-accent) 12%, var(--q-surface)), color-mix(in srgb, #a855f7 10%, var(--q-surface))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--q-accent) 22%, transparent); }
+  .ag-head { display: flex; gap: 10px; align-items: center; }
+  .ag-head b { display: block; font-size: 15px; color: var(--q-text); }
+  .ag-head span:not(.ag-ic) { display: block; font-size: 12.5px; color: var(--q-muted); line-height: 1.4; }
+  .ag-ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--q-accent), #a855f7); }
+  .ag-ic svg { width: 19px; height: 19px; }
+  .ag-log { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+  .ag-msg { max-width: 88%; padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ag-msg.me { justify-self: end; background: var(--q-accent); color: #fff; border-bottom-right-radius: 6px; }
+  .ag-msg.ai { justify-self: start; background: var(--q-surface); color: var(--q-text); border-bottom-left-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+  .ag-msg.ai.err { color: var(--q-red); }
+  .ag-msg.wait { width: 62%; }
+  .ag-did { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; }
+  .ag-did i { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--q-accent) 12%, transparent); color: var(--q-accent); font-weight: 600; }
+  .ag-did button { margin-left: auto; font-size: 12.5px; padding: 3px 10px; border-radius: 99px; background: var(--q-fill-3); color: var(--q-text); }
+  .ag-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .ag-chips::-webkit-scrollbar { display: none; }
+  .ag-chips button { flex: none; font-size: 13px; padding: 6px 11px; border-radius: 99px; background: var(--q-surface); color: var(--q-text); box-shadow: inset 0 0 0 1px var(--q-sep); }
+  .ag-row { display: flex; gap: 8px; align-items: flex-end; }
+  .ag-row textarea { flex: 1; min-height: 42px; max-height: 160px; resize: none; border-radius: 14px; }
+  .ag-row .primary { flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  .ag-row .primary svg { width: 19px; height: 19px; }
+  .r-ai-tip { font-size: 13px; color: var(--q-muted); }
+  .quick button.r-ai { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--q-accent), #a855f7); }
+  .quick button.r-ai svg { width: 15px; height: 15px; }
   .cm-more { border-radius: 16px; background: var(--q-fill-3); padding: 0 14px; }
   .cm-more > summary { display: flex; align-items: center; gap: 10px; padding: 13px 0; cursor: pointer; list-style: none; font-size: 15px; }
   .cm-more > summary::-webkit-details-marker { display: none; }
@@ -281,6 +307,12 @@
   <div class="sheet-body">
     <div class="compose">
       <div class="compose-form">
+        <section class="agent" id="ag" aria-label="AI 幫你寫">
+          <div class="ag-head"><span class="ag-ic" id="ag-ic" aria-hidden="true"></span><div><b>AI 幫你寫</b><span>說要寫什麼或改哪裡：內容、樣式、顏色、範本都可以。寄出前你都看得到。</span></div></div>
+          <div class="ag-log" id="ag-log" aria-live="polite" hidden></div>
+          <div class="ag-chips" id="ag-chips"></div>
+          <div class="ag-row"><textarea id="ag-text" rows="1" maxlength="1200" placeholder="例如：寫一封 12/20 見面會的邀請，用活動的樣式、綠色" enterkeyhint="send"></textarea><button id="ag-send" class="primary" type="button" aria-label="送出"></button></div>
+        </section>
         <div class="looks" id="cm-looks" role="group" aria-label="樣式"></div>
         <div class="row" style="justify-content:space-between"><div class="swatches" id="cm-colors" role="group" aria-label="顏色"></div><div class="langs" id="cm-lang"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div></div>
         <label>收件人<textarea id="cm-to" rows="2" placeholder="a@example.com, b@example.com" autocomplete="off" spellcheck="false"></textarea></label>
@@ -357,7 +389,10 @@ const WHY = {
   TPL_NO_NAME: '幫範本取個名字。',
   TPL_FULL: '最多存 30 個範本，先刪掉一個。',
   ECO_BUSY: '剛好有別的更新，再試一次。',
-  ADMIN_FAILED: '伺服器出錯了，再試一次。'
+  ADMIN_FAILED: '伺服器出錯了，再試一次。',
+  AI_NO_ASK: '先說你要寫什麼。',
+  AI_DAY_CAP: '今天的信箱 AI 次數用完了，明天再來（管理面板的「AI 每天上限 › 信箱 AI」可以調）。',
+  AI_NOTHING: 'AI 這次沒寫出能用的內容，換個說法再試一次。'
 };
 async function admin(action, extra = {}) {
   const res = await fetch(`${API}/eco`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'admin', token, action, ...extra }) });
@@ -654,6 +689,8 @@ function drawThread(t) {
   $('r-text').placeholder = app ? '回覆到對方的 App…' : '回覆…';
   paintLook();
   $('quick').replaceChildren(
+    // (First: the AI's draft from the whole thread, then the ready-made lines.)
+    el('button', { type: 'button', class: 'r-ai', html: `${ic('ai')}AI 擬稿`, onclick: rAi }),
     ...(app
       ? [
           ['謝謝回報', '謝謝你的回報！我找到原因了，下一版會修好。'],
@@ -1086,7 +1123,7 @@ $('cm-tpl').onclick = () => {
   const paint = () =>
     list.replaceChildren(
       ...(tpl === null
-        ? [el('p', { class: 'muted', text: '讀取中…' })]
+        ? [el('div', { class: 'q-skel-lines', 'aria-hidden': 'true' }, [el('div', { class: 'q-skel' }), el('div', { class: 'q-skel' }), el('div', { class: 'q-skel' })])]
         : tpl.length
           ? tpl.map(t => el('div', { class: 'tpl' }, [el('button', { type: 'button', class: 'tpl-use', onclick: () => use(t) }, [el('b', { text: t.name }), el('span', { text: `${MAIL_LOOKS[t.f.look]?.zh || '公告'} · ${t.f.subject || '沒有主旨'}` })]), el('button', { type: 'button', class: 'icon-btn', title: '刪除', 'aria-label': `刪除「${t.name}」`, html: ic('x'), onclick: () => drop(t) })]))
           : [el('p', { class: 'muted', text: '還沒有範本。把寫好的信存起來，下次一鍵套用。' })])
@@ -1106,6 +1143,114 @@ $('cm-tpl').onclick = () => {
 };
 $('cm-try').onclick = () => busy($('cm-try'), () => cmSend(true).catch(e => ($('cm-error').textContent = e.message)));
 $('cm-send').onclick = () => busy($('cm-send'), () => cmSend(false).catch(e => ($('cm-error').textContent = e.message)));
+
+// ---- The mail agent (mail-ai.js, Jay 12-09: "let AI write it … choose and modify preset … my mail agent") ----
+// Jay says what he wants; the answer changes the draft here (fields, look, colour, knobs, a 範本), never sends.
+// Each answer says what it changed, with 復原 back to the draft before it.
+const FIELD_ZH = { look: '樣式', accent: '顏色', lang: '語言', from: '寄件人', to: '收件人', name: '名字', subject: '主旨', eyebrow: '眉標', headline: '標題', when: '時間', where: '地點', body: '內容', pic: '大圖', button: '按鈕', link: '連結', sign: '署名', pre: '預覽文字', footer: '頁尾' };
+const AG_CHIPS = ['幫我潤飾', '短一點', '更親切一點', '改成英文', '挑一個適合的樣式', '把現在這封存成範本'];
+let agHist = [];
+let agTpls = null;
+const agTplList = async () => agTpls || (agTpls = (await admin('box-tpl', { do: 'list' })).tpl);
+// The draft written into the form (a 範本's or an answer's), and the preview drawn again.
+function cmWrite(next) {
+  cm = { look: 'announce', accent: 'orbit', lang: 'zh', ...next, style: next.style || {} };
+  for (const k of CM) $(`cm-${k}`).value = cm[k] ?? '';
+  fillFrom();
+  $('cm-from').value = cm.from && me.boxes.some(b => b.user === cm.from) ? cm.from : 'hello';
+  if (next.name) $('cm-name').dataset.typed = '1';
+  else $('cm-name').value = boxOfUser($('cm-from').value).name || me.name || 'Orbit';
+  cmDraw();
+}
+const agLog = $('ag-log');
+function agSay(cls, kids) {
+  const m = el('div', { class: `ag-msg ${cls}` }, kids);
+  agLog.hidden = false;
+  agLog.append(m);
+  agLog.scrollTop = agLog.scrollHeight;
+  return m;
+}
+async function agAsk(q) {
+  q = String(q || '').trim();
+  if (!q) return;
+  $('ag-text').value = '';
+  agGrow();
+  agSay('me', [q]);
+  const wait = agSay('ai wait', [el('div', { class: 'q-skel-lines', style: 'padding:4px 0', 'aria-label': 'AI 正在寫' }, [el('div', { class: 'q-skel' }), el('div', { class: 'q-skel' })])]);
+  const before = { ...cmFields(), name: $('cm-name').value };
+  try {
+    const r = await admin('box-ai', { mode: 'compose', ask: q, form: before, history: agHist });
+    let next = cmFields();
+    const did = [];
+    if (r.use) {
+      const t = (await agTplList()).find(x => x.id === r.use);
+      if (t) ((next = { ...t.f, style: t.f.style || {}, to: next.to }), did.push(`套用「${t.name}」`));
+    }
+    for (const [k, v] of Object.entries(r.set || {})) ((next[k] = v), did.push(FIELD_ZH[k] || k));
+    if (Object.keys(r.style || {}).length) ((next.style = { ...(next.style || {}), ...r.style }), did.push('樣式設定'));
+    cmWrite(next);
+    let saved = '';
+    if (r.save) {
+      const { to, ...f } = cmFields();
+      try {
+        agTpls = (await admin('box-tpl', { do: 'save', name: r.save, f })).tpl;
+        saved = r.save;
+        did.push(`存成範本「${r.save}」`);
+      } catch (e) {
+        did.push(`範本沒存成：${e.message}`);
+      }
+    }
+    const say = r.say || (did.length ? '改好了，看看右邊的預覽。' : '這次沒有要改的地方。');
+    agHist = [...agHist, { role: 'user', text: q }, { role: 'model', text: `${say}${did.length ? `（改了：${did.join('、')}）` : ''}` }].slice(-8);
+    const undo = el('button', { type: 'button', text: '復原' });
+    undo.onclick = () => (cmWrite(before), undo.remove(), toast('已復原成上一版'));
+    wait.replaceWith(agSay('ai', [say, did.length ? el('div', { class: 'ag-did' }, [...[...new Set(did)].map(d => el('i', { text: d })), undo]) : null].filter(Boolean)));
+    if (saved) toast(`已存成範本「${saved}」`);
+  } catch (e) {
+    wait.replaceWith(agSay('ai err', [e.message]));
+  }
+}
+const agGrow = () => {
+  const t = $('ag-text');
+  t.style.height = 'auto';
+  t.style.height = `${Math.min(160, t.scrollHeight)}px`;
+};
+$('ag-ic').innerHTML = ic('ai');
+$('ag-send').innerHTML = ic('send');
+$('ag-chips').replaceChildren(...AG_CHIPS.map(c => el('button', { type: 'button', text: c, onclick: e => busy(e.currentTarget, () => agAsk(c)) })));
+$('ag-text').addEventListener('input', agGrow);
+$('ag-text').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) (e.preventDefault(), $('ag-send').click());
+});
+$('ag-send').onclick = () => busy($('ag-send'), () => agAsk($('ag-text').value));
+// (The agent's own typing isn't the draft's: no preview redrawn for it.)
+for (const t of ['input', 'change']) $('ag').addEventListener(t, e => e.stopPropagation());
+
+// A reply drafted from the thread: how to answer, in a few words or none; the words land in the box to read first.
+function rAi() {
+  const how = el('textarea', { rows: '3', maxlength: '600', placeholder: '例如：謝謝他回報，說這週會修好（可以空白，AI 會照信的內容回）' });
+  const err = el('p', { class: 'error' });
+  const tip = el('p', { class: 'r-ai-tip', text: 'AI 讀這個對話，寫好放進回覆框，你看過再送出。不會編日期、數字或答應你沒說的事。' });
+  const go = el('button', { type: 'button', class: 'primary', text: $('r-text').value.trim() ? '照我的草稿改寫' : '擬稿' });
+  let sh = null;
+  go.onclick = () =>
+    busy(go, async () => {
+      err.textContent = '';
+      const was = $('r-text').value;
+      try {
+        const r = await admin('box-ai', { mode: 'reply', thread: openId, ask: how.value, form: { body: was } });
+        $('r-text').value = r.set?.body || was;
+        grow();
+        sh?.close();
+        $('r-text').focus();
+        toast(r.say || 'AI 擬好了，看過再送出。', { ms: 5000, action: was ? { label: '復原', onTap: () => (($('r-text').value = was), grow()) } : null });
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    });
+  sh = sheet({ title: 'AI 擬稿', cls: 'mail-sheet', body: [el('div', { style: 'display:grid;gap:12px;padding:4px 16px 16px' }, [tip, el('label', { class: 'field' }, ['要怎麼回', how]), err, go])] });
+  how.focus();
+}
 
 // ---- Start ----
 $('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;

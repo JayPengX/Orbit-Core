@@ -77,7 +77,7 @@ const appName = (app, lang = 'zh') => BRANDS[app]?.short || (lang === 'en' ? 'Or
 export const bareSubject = s => String(s || '').replace(/^(\s*(re|fwd?|aw|sv|回覆|回复|轉寄|转发)\s*[:：]\s*)+/i, '').trim().toLowerCase();
 
 // ---- The store ----
-const readThread = async (env, deps, id) => (/^t[0-9a-z]{4,20}$/.test(id) ? parseDoc(await deps.fsGet(env, BOX_COLL, id)) : null);
+export const readThread = async (env, deps, id) => (/^t[0-9a-z]{4,20}$/.test(id) ? parseDoc(await deps.fsGet(env, BOX_COLL, id)) : null);
 // (A listing's rows carry no `exists`.)
 const listed = d => parseDoc({ exists: true, payload: d.payload });
 // A thread kept under D1's row size: the oldest messages' HTML goes first (their words stay), then the oldest messages.

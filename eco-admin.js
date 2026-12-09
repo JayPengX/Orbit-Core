@@ -20,7 +20,7 @@ import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_CO
 import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
 import { usage as transitUsage, CAPS as TRANSIT_CAPS, TDX_POINTS, TDX_BOOK, tdxPoints, tdxGuard, tdxUse, tdxPlan } from './transit.js';
 import { aiUse, callsSince } from './gemini-use.js';
-import { moneyLeft, spendOf, healthOf, PROVIDERS, MODELS } from './ai.js';
+import { moneyLeft, spendOf, healthOf, PROVIDERS, MODELS, runFeature, spendDay, readHistory, twDay } from './ai.js';
 import { FEATURES } from './ai-features.js';
 import { twDate, googleToday, GOOGLE_MONTH_CALLS } from './weather.js';
 import { cleanDev, DEV } from './kit/devconfig.mjs';
@@ -43,7 +43,7 @@ import { lawFetch, DATA as LAW_DATA } from './law.js';
 import { mailSettings, setMailSettings, sendMail, sentCounts, mailLog, isAddress, MAX_TO, RESEND_DAY, RESEND_MONTH } from './mail.js';
 import { alertState, gather } from './mail-alerts.js';
 import { alertMail } from './site/admin/mail-look.mjs';
-import { boxOps } from './inbox.js';
+import { boxOps, readThread } from './inbox.js';
 import { errorOps } from './app-errors.js';
 
 // The developer settings (kit/devconfig.mjs), one document; GET /config
@@ -495,6 +495,32 @@ export const ADMIN_TOOLS = {
   // Jay's mailbox (inbox.js; read at mail.<domain>, site/mail/) and the apps' own errors (app-errors.js).
   ...boxOps,
   ...errorOps,
+  // The mailbox's AI (mail-ai.js, Jay 12-09: "my mail agent"): Jay's words in, changes to his draft out,
+  // or a reply's words from the thread. Never sends; within the day's `aiMail`.
+  async 'box-ai'({ env, deps, body }) {
+    const f = FEATURES['mail-write'];
+    const set = await mailSettings(env, deps);
+    let thread = null;
+    if (body.mode === 'reply') {
+      const t = await readThread(env, deps, String(body.thread || '').slice(0, 24));
+      if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
+      const at = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
+      thread = { subject: t.subject, who: t.who?.name || t.who?.addr || '', msgs: t.msgs.filter(m => m.text).slice(-8).map(m => ({ by: m.by === 'me' ? 'me' : 'them', at: at(m.at), text: m.text })) };
+    }
+    const history = readHistory(body.history);
+    const input = f.input({ ask: body.ask, mode: body.mode, form: body.form, boxes: set.boxes, tpls: set.tpl, thread, today: twDay(deps.now()) });
+    if (!input) return { error: 'AI_NO_ASK', status: 400 };
+    const cap = (await readDev(env, deps).catch(() => cleanDev())).aiMail;
+    if (!(await spendDay(env, 'mail-write', cap, twDay(deps.now())))) return { error: 'AI_DAY_CAP', status: 429 };
+    // (Earlier turns count as Jay's words too: 「日期是 12/20」 said one turn back.)
+    input.history = history.filter(h => h.role === 'user').map(h => h.text).join('\n');
+    try {
+      const { out, model } = await runFeature(env, null, 'mail-write', input, { history });
+      return out ? { ...out, model } : { error: 'AI_NOTHING', status: 502 };
+    } catch {
+      return { error: 'AI_NOTHING', status: 502 };
+    }
+  },
   // The whole pass at a glance: accounts, who’s active, the money, each
   // app's users, the last 14 days' sign-ups and last uses.
   // The family at a glance, by Pass and use (Jay 12-09: "stop using virtual money as base for pass";

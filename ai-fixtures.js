@@ -74,6 +74,12 @@ export const EXAMPLES = {
     {"name": "math, b only", "input": {"exam": "114 學年度學測數學B", "n": 19, "pts": 6, "question": "已知某日某地的日照時數（日出到日落）恰為12小時，且該地當天日出後x小時(0≤x≤12)的UVI數值，可用函數f(x)=asin(bx)來表示，其中a,b>0。假設日照時UVI數值為正，非日照時UVI數值為0（即f(0)=f(12)=0），且當天日出後2小時的UVI數值為4。試求a、b之值。（非選擇題，6分）", "rubric": RUBRIC_MB, "answer": "12b=π，所以b=π/12。a不會算。"}},
     {"name": "history, half", "input": {"exam": "112 學年度分科歷史", "n": 36, "pts": 4, "question": "根據資料甲，1960年代有作家被扣上「紅帽子」。「紅帽子」指的是什麼？（2分）作家陳永善何以會被扣上「紅帽子」？（2分）", "rubric": RUBRIC_HIS, "answer": "紅帽子是指被說成共產黨或匪諜。"}}
   ],
+  // The mailbox's agent (mail-ai.js): inputs as the op builds them (no tap: the admin op prepares them).
+  'mail-write': [
+    { name: 'new event mail', input: { mode: 'compose', ask: '寫一封邀請大家來 Orbit 見面會的信，12/20 星期六下午兩點，在台北，地點報名後通知，用活動的樣式、綠色', form: { look: 'announce', accent: 'orbit', lang: 'zh', from: 'hello', subject: 'Orbit 有新功能了', body: '從今天起，所有 Orbit App 都在同一個 App 裡。' }, style: {}, boxes: [{ user: 'hello', name: 'Orbit', cat: 'orbit' }, { user: 'jay', name: 'Jay', cat: 'personal' }], tpls: [{ id: 'tm1', name: '每月電子報', f: { look: 'news', subject: 'Orbit 電子報 · 11 月' } }], thread: null, today: '2026-12-09', history: '' } },
+    { name: 'edit: shorter, personal', input: { mode: 'compose', ask: '短一點，改從 jay@ 寄，像一般的信', form: { look: 'news', accent: 'orbit', lang: 'zh', from: 'hello', subject: 'Orbit 電子報 · 12 月', headline: '這個月的 Orbit', body: '這個月 Orbit 多了不少東西，挑三件最常用的說。\n\n## 公車更準了\nTransit 的到站時間改用公車的即時位置算，誤點會直接標出來。\n\n## 下雨前先知道\nWeather 會說接下來兩小時的雨幾點開始、幾點停。', sign: 'Jay' }, style: { font: 'serif' }, boxes: [{ user: 'hello', name: 'Orbit', cat: 'orbit' }, { user: 'jay', name: 'Jay', cat: 'personal' }], tpls: [], thread: null, today: '2026-12-09', history: '' } },
+    { name: 'reply to a bug report', input: { mode: 'reply', ask: '謝謝他，說我找到原因了', form: {}, style: {}, boxes: [], tpls: [], thread: { subject: 'Transit 公車到站時間不對', who: '小明', msgs: [{ by: 'them', at: '2026-12-08 21:10', text: '你好，我在 Transit 查 307 公車，顯示 3 分鐘到站，可是等了 15 分鐘才來。是不是哪裡怪怪的？' }] }, today: '2026-12-09', history: '' } }
+  ],
   'apply-ask': [
     { name: 'check six', input: { question: '幫我檢查 6 個志願', facts: APPLY_FACTS, today: '2026-12-08' } },
     { name: 'which path', input: { question: '我該走申請還是分發？', facts: APPLY_FACTS, today: '2026-12-08' } },

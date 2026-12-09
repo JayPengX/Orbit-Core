@@ -121,6 +121,8 @@ holds no key that opens it.
   `orbit-mail` and R2 `private/mail/`, for Jay to read and answer at `mail.`;
   the person sees only their own threads; deleting the account deletes them,
   a new pass moves them, and the data copy (`exportOf`) holds them.
+  Only when Jay taps AI 擬稿 on a thread (12-09, `mail-ai.js`) are its last 8 messages' words
+  (no pictures, files or diagnostics) sent to the AI model to draft his answer; nothing is kept.
 - **App errors** (12-07, `app-errors.js`): an error's words, place, page (no
   query), kit and browser, never an account or an address; grouped, 21 days.
 - **Not yet:** a passkey unlocking it (WebAuthn PRF), and a merge of two
