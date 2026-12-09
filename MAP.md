@@ -24,7 +24,7 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
  ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
  ├─ orbit-law (Orbit Law's site), service LAW_SITE: its data read by the proxy (packed)
- └─ quota-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
+ └─ orbit-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
      paces (Free plan: a day's amounts, no stop)
 orbit-site (site.js): the domain's hosts as custom domains
 ```
@@ -257,7 +257,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 
 | Worker | File, toml | What |
 | --- | --- | --- |
-| `quota-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
+| `orbit-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
 | `orbit-relay` | `relay.js`, `wrangler.relay.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
 | `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |
 | `orbit-<slug>`, `orbit-pass`, `orbit-home` | `deploy/cf-site.mjs` | Each repo's static site, an assets-only Worker on routes of its paths (§10) |
@@ -411,7 +411,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   部署 runs workflows (`GH_ACTIONS_TOKEN`).
 - **Mail** (`mail.js`, `MAIL`): admin's red, `mail-alerts.js`; 寫信, `site/admin/mail-look.mjs`.
 - **容量** (`capacity.js` `quotas`): people each quota holds (this week's × room ÷ people's use; under `FEW`: `TYPICAL_DAY`); people's share: what pages called (`pageShare`).
-- **`quota-guard`** (`guard.js`, every 5 minutes) reads the use against
+- **`orbit-guard`** (`guard.js`, every 5 minutes) reads the use against
   `PLAN`, paces on real use only (`paceFor`: past 60/75/85% at a rate
   reaching the stop; 85% `newcomers: false`; `pace.js`), a forecast only
   warns (`forecastOf`), a push notice to the owner at 50/75/90% (`ops.js` `tellOwner`); 90%: the proxy off. Google: Maps stops at 90% of each SKU's free
