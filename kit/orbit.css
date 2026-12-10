@@ -7865,6 +7865,12 @@ html[data-look='native'] .q-section-head h2 {
   font: 600 21px/26px var(--q-font);
   letter-spacing: -0.015em;
 }
+/* (A list's own label stays quiet: the line above outweighed .q-list-head's and drew every group's
+   label, 智慧帶入's 用你記過的 77 筆重猜 and the like, as a page's section head: Jay 12-11 "legacy".) */
+html[data-look='native'] .q-section-head.q-list-head h2 {
+  font: 600 15px/20px var(--q-font);
+  letter-spacing: 0;
+}
 html[data-look='native'] .q-ritem-title {
   font-weight: 500;
 }
