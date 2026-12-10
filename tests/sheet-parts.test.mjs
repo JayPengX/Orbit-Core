@@ -62,3 +62,35 @@ test('a list’s label stays quiet in the native look', { skip: !chromium && 'no
     await browser.close();
   }
 });
+
+// A sheet that opens with a small label sits it just under the head, not a section's gap below
+// (Jay 12-11: 學校公告's picker had a hole between its subtitle and 學校). Later labels keep theirs.
+test('a sheet’s first label sits close under the head', { skip: !chromium && 'no browser here' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: PAGE });
+      const file = new URL(url.pathname.replace(/^\/Orbit-Core\//, ''), root);
+      if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
+      route.fulfill({ contentType: TYPES[url.pathname.split('.').pop()] || 'text/plain', body: readFileSync(file) });
+    });
+    await page.goto('http://kit.test/');
+    const gaps = await page.evaluate(async () => {
+      const { sheet } = await import('/Orbit-Core/kit/ui.mjs');
+      const label = t => Object.assign(document.createElement('h3'), { className: 'q-sheet-h', textContent: t });
+      const box = () => Object.assign(document.createElement('div'), { style: 'height:40px' });
+      sheet({ title: '學校公告', subtitle: '只列跟你年級有關的公告', body: [label('學校'), box(), label('年級'), box()] });
+      await new Promise(r => setTimeout(r, 400));
+      const s = document.querySelector('dialog.q-sheet[open]');
+      const [head, first, , second] = [s.querySelector('.q-sheet-head'), ...s.querySelectorAll('.q-sheet-head ~ *')];
+      const top = n => n.getBoundingClientRect().top;
+      return { first: Math.round(top(first) - head.getBoundingClientRect().bottom), second: Math.round(top(second) - top(second.previousElementSibling) - 40) };
+    });
+    assert.ok(gaps.first <= 16, `first label ${gaps.first}px under the head`);
+    assert.equal(gaps.second, 24);
+  } finally {
+    await browser.close();
+  }
+});
