@@ -1959,7 +1959,7 @@ dialog.q-sheet.q-full {
   min-width: 0;
   margin: 0;
   color: var(--q-label);
-  font: 600 var(--q-t-body, 17px) / 1.35 var(--q-font);
+  font: 600 17px/1.35 var(--q-font);
 }
 .q-aia-sec {
   display: grid;
@@ -1971,7 +1971,7 @@ dialog.q-sheet.q-full {
 .q-aia-sec h4 {
   margin: 4px 8px 4px;
   color: var(--q-label-2);
-  font: 600 var(--q-t-footnote, 13px) / 1.3 var(--q-font);
+  font: 600 13px/1.3 var(--q-font);
 }
 .q-aia-row {
   display: grid;
@@ -1995,14 +1995,14 @@ dialog.q-sheet.q-full {
 .q-aia-label {
   overflow: hidden;
   color: var(--q-label);
-  font: 400 var(--q-t-subhead, 15px) / 1.3 var(--q-font);
+  font: 400 15px/1.3 var(--q-font);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .q-aia-text small,
 .q-aia-end small {
   color: var(--q-label-3, var(--q-muted));
-  font: 400 var(--q-t-caption, 12px) / 1.3 var(--q-font);
+  font: 400 12px/1.3 var(--q-font);
 }
 .q-aia-end {
   display: grid;
@@ -2011,7 +2011,7 @@ dialog.q-sheet.q-full {
 }
 .q-aia-end b {
   color: var(--q-label);
-  font: 600 var(--q-t-subhead, 15px) / 1.3 var(--q-font);
+  font: 600 15px/1.3 var(--q-font);
   font-variant-numeric: tabular-nums;
 }
 .q-aia-end b.up {
@@ -2211,7 +2211,7 @@ dialog.q-sheet.q-full {
   gap: 8px;
   padding: 10px 2px;
   color: var(--q-label-2, var(--q-muted));
-  font: 400 var(--q-t-subhead, 15px) / 1.3 var(--q-font);
+  font: 400 15px/1.3 var(--q-font);
 }
 .q-ai-think .q-ai-mark {
   animation: q-ai-breathe 1.4s ease-in-out infinite;
@@ -2242,7 +2242,7 @@ dialog.q-sheet.q-full {
   gap: 8px;
   margin: 0;
   color: var(--q-label);
-  font: 600 var(--q-t-subhead, 15px) / 1.35 var(--q-font);
+  font: 600 15px/1.35 var(--q-font);
 }
 .q-ai-chips {
   flex-wrap: wrap;
@@ -2265,7 +2265,7 @@ dialog.q-sheet.q-full {
   gap: 6px;
   margin: 6px 2px 0;
   color: var(--q-label-2, var(--q-muted));
-  font: 400 var(--q-t-footnote, 13px) / 1.3 var(--q-font);
+  font: 400 13px/1.3 var(--q-font);
 }
 .q-ai-note .q-ai-mark {
   width: 14px;
@@ -2282,7 +2282,7 @@ dialog.q-sheet.q-full {
   border-radius: 999px;
   background: var(--q-fill-3);
   color: var(--q-label);
-  font: 500 var(--q-t-subhead, 15px) / 1 var(--q-font);
+  font: 500 15px/1 var(--q-font);
   cursor: pointer;
 }
 .q-picker > span:first-child {
@@ -8186,7 +8186,7 @@ html[data-look='native'] :is(.q-reorder-lift, .q-reorder-land) {
   border-radius: var(--q-r-cell);
   background: color-mix(in srgb, var(--q-orange) 18%, transparent);
   color: var(--q-label);
-  font: 600 var(--q-t-subhead, 15px) / 1.35 var(--q-font);
+  font: 600 15px/1.35 var(--q-font);
 }
 .q-tester .q-test-when {
   display: flex;
@@ -8228,7 +8228,7 @@ html[data-look='native'] :is(.q-reorder-lift, .q-reorder-land) {
 }
 .q-tester .q-test-row-text small {
   color: var(--q-label-2);
-  font-size: var(--q-t-footnote, 13px);
+  font-size: 13px;
 }
 .q-tester .q-test-val {
   color: var(--q-label-2);
