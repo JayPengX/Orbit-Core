@@ -576,3 +576,39 @@ test("a notice due in the person's quiet hours waits till they end", async () =>
   assert.deepEqual(item.quiet, q);
   assert.equal(cleanItems([{ at: at3 + 60_000, title: 'x', quiet: { from: 0, to: 99, tz: 480 } }], at3)[0].quiet, undefined);
 });
+
+// Jay's alert mails, 12-06 to 12-10: 巡檢 mailed Weather's rain notices late almost every day, each
+// sent at the first 15-minute look that saw rain (a check without an answer is looked at again 15
+// minutes on). Late counts from when the look that sent it was due; a look that came late still is.
+test('a checked notice sent at its next look is on time; one whose look came 14 minutes behind is late', async () => {
+  const { pushLate } = await import('../push.js');
+  const realFetch = globalThis.fetch;
+  let price = 90;
+  globalThis.fetch = async url => (String(url).includes('yahoo.com') ? new Response(JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: price } }] } }), { status: 200 }) : new Response(null, { status: 201 }));
+  const now = Date.now();
+  const alert = { at: now, title: '2330 到價', body: '漲到 100', tag: 'price:2330.TW', kind: 'price', check: { yahoo: '2330.TW', op: 'above', price: 100 } };
+  const setUp = async () => {
+    const env = { RATE_LIMIT_KV: memoryKv() };
+    const post = (path, body) => handlePush(new Request(`https://w/${path}`, { method: 'POST', body: JSON.stringify(body) }), env, {}, { d: 'acct', a: 'stock' }, path);
+    await post('/push/subscribe', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/t', keys: { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' } } });
+    await post('/push/schedule', { items: [alert] });
+    return env;
+  };
+  try {
+    // Every 2 minutes from its time: looked at its time and 15 minutes on, then the price is there.
+    const onTime = await setUp();
+    let sent = 0;
+    for (let m = 0; m <= 32; m += 2) {
+      if (m === 20) price = 101;
+      sent += (await sendDue(onTime, now + m * 60_000 + 1000)).sent;
+    }
+    assert.equal(sent, 1);
+    assert.deepEqual(await pushLate(onTime, { since: now - 3_600_000 }), []);
+    // No run till 14 minutes past its time: late.
+    const behind = await setUp();
+    assert.equal((await sendDue(behind, now + 14 * 60_000)).sent, 1);
+    assert.deepEqual((await pushLate(behind, { since: now - 3_600_000 })).map(x => x.tag), ['price:2330.TW']);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

@@ -138,7 +138,7 @@ async function notices() {
   if (!r?.body?.late) return notes.push(`notices: not checked (${r?.status})`);
   const tw = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(5, 16).replace('T', ' ');
   for (const x of r.body.late)
-    bad(x.dropped ? `notice dropped: ${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)} TW, left out by a newer list from the phone` : `notice late: ${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)} TW, sent ${tw(x.at)} (${Math.round((x.at - x.due) / 60_000)} min${x.runs != null ? `, ${x.runs} runs looked since ${tw(x.since)}` : ', no run of this Runner looked at it before'})`);
+    bad(x.dropped ? `notice dropped: ${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)} TW, left out by a newer list from the phone` : `notice late: ${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)} TW, sent ${tw(x.at)} (${Math.round((x.by ?? x.at - x.due) / 60_000)} min late${x.runs != null ? `, ${x.runs} runs looked since ${tw(x.since)}` : ', no run of this Runner looked at it before'})`);
   notes.push(`notices: ${r.body.late.length} late or dropped in the last day`);
 }
 // (TRACE=1, a run by hand: each account's documents and kept versions, no content: ops trace.)

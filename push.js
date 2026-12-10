@@ -578,12 +578,15 @@ const LOG_MAX = 20;
 export function noticeLog(record, entry) {
   record.log = [...(record.log || []), entry].slice(-LOG_MAX);
 }
-// Every list's notices more than `late` past due, or dropped, since `since`: [{ app, tag, kind, due, at|dropped, runs }].
+// Every list's notices more than `late` past due, or dropped, since `since`: [{ app, tag, kind, due, look, at|dropped, runs }].
 export const LATE_MS = 5 * 60_000;
 // (A notice waiting on what really happens (a game's end) is late from the last run that looked
 // and found it not yet so, not from its guessed time: an MLS game that kicked off 45 minutes
 // behind ended at 13:24, its final went at 13:26, and the watch mailed it '42 min late', 11-25.)
-const lateBy = x => x.at - (x.last ?? x.due);
+// A checked one looked at again 15 minutes on is late from when that look was due (`look`), not the
+// look before: Weather's rain notices, each sent at the first look that saw rain, were mailed late
+// nearly every day, 12-06 to 12-10; and `last` is only what this Worker copy saw.
+const lateBy = x => x.at - Math.max(x.look ?? x.due, x.last ?? 0);
 export async function pushLate(env, { since = Date.now() - 24 * 3_600_000, late = LATE_MS } = {}) {
   const kv = pushStore(env);
   if (!kv?.list) return [];
@@ -591,7 +594,7 @@ export async function pushLate(env, { since = Date.now() - 24 * 3_600_000, late 
   for (const k of (await kv.list({ prefix: 'push:', all: true })).keys || []) {
     if (k.name.startsWith('push:prefs:') || k.name.split(':').length !== 3) continue;
     const rec = await kv.get(k.name, 'json').catch(() => null);
-    for (const x of rec?.log || []) if ((x.dropped || x.at) >= since && (x.dropped || lateBy(x) > late)) out.push({ app: k.name.slice(k.name.lastIndexOf(':') + 1), ...x });
+    for (const x of rec?.log || []) if ((x.dropped || x.at) >= since && (x.dropped || lateBy(x) > late)) out.push({ app: k.name.slice(k.name.lastIndexOf(':') + 1), ...x, ...(x.dropped ? {} : { by: lateBy(x) }) });
   }
   return out.sort((a, b) => (a.dropped || a.at) - (b.dropped || b.at));
 }
@@ -778,7 +781,7 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
       // (When it was due, when it went, and how many of this Runner's runs looked at it meanwhile: noticeLog.)
       const seen = looked.get(`${key}|${item.tag}`);
       looked.delete(`${key}|${item.tag}`);
-      noticeLog(record, { tag: item.tag || '', kind: item.kind || '', due: item.firstAt || item.at, at: now, r, ...(seen ? { runs: seen.n, since: seen.first, last: seen.last } : {}) });
+      noticeLog(record, { tag: item.tag || '', kind: item.kind || '', due: item.firstAt || item.at, look: item.at, at: now, r, ...(seen ? { runs: seen.n, since: seen.first, last: seen.last } : {}) });
       if (r === 'sent' && item.tag) record.told = { ...Object.fromEntries(Object.entries(record.told || {}).filter(([, at]) => at > now - TOLD_MS)), [toldKey(item)]: now };
       if (answers.includes('gone')) {
         subs = subs.filter((_, i) => answers[i] !== 'gone');
