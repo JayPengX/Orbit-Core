@@ -409,6 +409,8 @@
   .q-ritem .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
   .q-ritem .apps { display: flex; gap: 3px; margin-top: 3px; }
   .app-ic { display: block; flex: none; width: 16px; height: 16px; overflow: hidden; border-radius: 22%; }
+  /* (An app's own icon as a 紀錄 row's picture: the size of the rows' other tiles.) */
+  .q-ritem > .app-ic { width: 32px; height: 32px; }
   .q-ritem-value.neg { color: var(--q-bad); }
   .q-ritem b { font-weight: 700; }
   .q-ritem-value.big { color: var(--q-text); font-weight: 700; }
@@ -487,6 +489,13 @@
   .recs .undo svg { width: 17px; height: 17px; }
   details.note { margin-top: 10px; }
   details.note summary { color: var(--q-muted); font-size: 14px; cursor: pointer; }
+  /* (Securities' play money on an account: folded at its foot, Jay 12-10.) */
+  details.acct-money { margin-top: 28px; }
+  details.acct-money > summary { list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 14px 16px; border-radius: var(--q-r-card); background: var(--q-surface); cursor: pointer; }
+  details.acct-money > summary::-webkit-details-marker { display: none; }
+  details.acct-money > summary b { font-size: 17px; }
+  details.acct-money > summary::after { content: '›'; margin-left: auto; color: var(--q-label-3); transition: transform .2s; }
+  details.acct-money[open] > summary::after { transform: rotate(90deg); }
   /* 工具: a card a tool; two columns when wide. */
   .tool { margin-top: 12px; break-inside: avoid; }
   .tool-cols > .tool:first-child { margin-top: 12px; }
@@ -876,6 +885,7 @@ import { DEV, DEV_GROUPS, cleanDev, BRANDS, SIDE_APPS, appIcon, familyMark, path
 import { icons, tileHtml, heroCardHtml, escHtml, toast } from '/Orbit-Core/kit/ui.mjs';
 import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
 import { passkeyName } from '/Orbit-Core/kit/passkey.mjs';
+import { accountLog, LOG_GROUPS } from './acct-log.mjs';
 import { NOTICE_KINDS } from '/Orbit-Core/kit/notice-kinds.mjs';
 import { SOURCES, SOURCE_BY_ID, GROUPS as SOURCE_GROUPS, freshAt, sourceState } from '/Orbit-Core/kit/sources.mjs';
 import { JOBS, restsToday, isLate, errTone, aiTone, realErrors, routeTone, paceTone, usedTop } from './ops-watch.mjs';
@@ -1971,7 +1981,32 @@ function drawAccount(a) {
     item.append(btn);
     keyBox.append(item);
   }
-  // 證券的錢: the balance, 政府, the records and 調整金額, together and last.
+  // 紀錄: what happened to the account (acct-log.mjs), newest first, eight at a time (Jay 12-10:
+  // "record should really be record"); the play money's own records stay in 證券的錢.
+  const LOG_IC = { made: ['ticket', '#5e5ce6'], mail: ['mail', '#0a84ff'], key: ['key', '#0a84ff'], signin: ['user', '#30b0c7'], app: ['grid', '#34c759'], case: ['chat', '#ff9f0a'] };
+  const log = accountLog(a, { appName: x => BRANDS[x]?.short || appName(x), keyName: k => passkeyName(k, 'zh') });
+  let logGroup = 'all';
+  let logAll = false;
+  const logChips = el('div', { class: 'chips rec-filters' });
+  const logList = el('div', { class: 'recs' });
+  const drawLog = () => {
+    logChips.replaceChildren(...Object.entries(LOG_GROUPS).map(([k, name]) => {
+      const n = log.filter(x => k === 'all' || x.group === k).length;
+      return k !== 'all' && !n ? null : el('button', { 'aria-pressed': String(logGroup === k), onclick: () => ((logGroup = k), (logAll = false), drawLog()) }, [name, el('b', { text: String(n) })]);
+    }).filter(Boolean));
+    const rows = log.filter(x => logGroup === 'all' || x.group === logGroup);
+    const shown = logAll ? rows : rows.slice(0, 8);
+    const card = el('div', { class: 'q-rowcard' });
+    card.replaceChildren(...(shown.length ? shown.map(x => {
+      const [icon, color] = LOG_IC[x.kind] || ['list', '#94a3b8'];
+      const item = el('div', { class: 'q-ritem' });
+      item.innerHTML = `${x.app && appIc(x.app) ? appIc(x.app) : tileHtml(ic(icon) || ic('list'), color, 'sm')}<span class="q-ritem-text"><span class="q-ritem-title">${escHtml(x.title)}</span><small>${escHtml([fmtShort(x.t), x.sub].filter(Boolean).join(' · '))}</small></span>`;
+      return item;
+    }) : [el('div', { class: 'q-ritem' }, [el('span', { class: 'muted', text: '沒有紀錄。' })])]));
+    logList.replaceChildren(card, ...(rows.length > shown.length ? [el('button', { type: 'button', class: 'more', text: `顯示全部 ${rows.length} 筆`, onclick: () => ((logAll = true), drawLog()) })] : []));
+  };
+  drawLog();
+  // 證券的錢: the balance, 政府, the records and 調整金額, folded at the foot (one app's play money, Jay 12-10).
   const grantOpen = el('button', { type: 'button', class: 'more', text: '調整金額', 'aria-expanded': 'false' });
   const grantPane = el('div', { class: 'act-pane' });
   grantOpen.onclick = () => {
@@ -1984,6 +2019,9 @@ function drawAccount(a) {
   $('acct-body').replaceChildren(
     hero,
     facts,
+    el('div', { class: 'sec-head' }, [el('h2', { text: '紀錄' }), el('span', { class: 'count', text: String(log.length) })]),
+    logChips,
+    logList,
     ...(a.apps.length ? [el('div', { class: 'sec-head' }, [el('h2', { text: 'App' })]), apps] : []),
     ...(keyBox ? [el('div', { class: 'sec-head' }, [el('h2', { text: '通行密鑰' })]), keyBox] : []),
     el('div', { class: 'sec-head' }, [el('h2', { text: '操作' })]),
@@ -1991,13 +2029,16 @@ function drawAccount(a) {
     pane,
     ...(stock
       ? [
-          el('div', { class: 'sec-head' }, [el('h2', { text: '證券的錢' }), grantOpen]),
-          el('div', { class: 'card' }, [moneyTop]),
-          grantPane,
-          ...(govBox ? [govBox] : []),
-          el('div', { class: 'sec-head sub' }, [el('h3', { text: '紀錄' }), el('span', { class: 'count', text: a.recent.length < a.entries ? `${a.recent.length} / ${a.entries}` : String(a.entries) })]),
-          recChips,
-          recList
+          el('details', { class: 'acct-money' }, [
+            el('summary', {}, [el('b', { text: '證券的錢' }), el('span', { class: 'muted', text: `練習資金 · ${a.entries} 筆` })]),
+            el('div', { class: 'sec-head' }, [el('span'), grantOpen]),
+            el('div', { class: 'card' }, [moneyTop]),
+            grantPane,
+            ...(govBox ? [govBox] : []),
+            el('div', { class: 'sec-head sub' }, [el('h3', { text: '金額紀錄' }), el('span', { class: 'count', text: a.recent.length < a.entries ? `${a.recent.length} / ${a.entries}` : String(a.entries) })]),
+            recChips,
+            recList
+          ])
         ]
       : [])
   );
