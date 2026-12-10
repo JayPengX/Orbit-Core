@@ -36,7 +36,7 @@ import { STATE_KEY as GUARD_STATE } from './guard.js';
 import { paceOf } from './pace.js';
 import { beats, SECRETS, BINDINGS } from './ops.js';
 import { GH_KEEP, keepIssues } from './github-keep.js';
-import { ADMIN_TOOLS, readDev } from './eco-admin.js';
+import { ADMIN_TOOLS, readDev, TIDY_LAST } from './eco-admin.js';
 import { callsSince } from './gemini-use.js';
 import { aiMoneyDoc, moneyLeft, PROVIDERS } from './ai.js';
 import { makerOf } from './ai-other.js';
@@ -89,6 +89,9 @@ async function fast(env, deps, now) {
     if (!b.ok && b.fails >= 3) out.push({ id: `job:${b.job}`, tone: 'bad', title: `排程「${name}」一直失敗`, detail: `連續 ${b.fails} 次。錯誤內容在管理面板的「健康」；一天後還在，請 Claude 看看。`, go: 'health' });
     else if (!pace && isLate(b, now, 3)) out.push({ id: `late:${b.job}`, tone: 'bad', title: `排程「${name}」停了`, detail: `上次跑是 ${Math.round((now - b.at) / 60_000)} 分鐘前。`, go: 'health' });
   }
+  // 資料整理 that waited for Jay last night (eco-admin.js tidyStop): what it saw, mailed once.
+  const tidy = await keptRead(env, TIDY_LAST).catch(() => null);
+  if (tidy?.stopped && now - tidy.at < 2 * 86_400_000) out.push({ id: `tidy:${tidy.stopped}`, tone: 'warn', mail: true, title: '資料整理昨晚沒有自動跑', detail: `${tidy.stopped}，所以什麼都沒刪。到管理面板的「資料整理」看一下；沒問題就按「現在整理」。`, go: 'clean' });
   const gone = [...SECRETS.filter(k => k !== 'FIREBASE_PRIVATE_KEY' && !env[k]), ...BINDINGS.filter(k => !env[k])];
   if (gone.length) out.push({ id: `secrets:${gone.sort().join(',')}`, tone: 'bad', title: `${gone.length} 個金鑰或綁定沒設定`, detail: `代理少了它要用的設定，有些功能會壞。請 Claude 看看（名稱在管理面板的「健康」）。`, go: 'health' });
   return out;
