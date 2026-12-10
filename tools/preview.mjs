@@ -36,7 +36,7 @@
 //                          hanging or answering garbage; a data-proxy batch's item alone)
 //
 //   app   sports | securities | words | orbit | weather | transit | beats | law | money | news (or the repo's folder name)
-//         | admin [overview accounts use money health usage dev tools]  (the admin panel, made-up accounts, --people n of them; money: the 證券的錢 sheet)
+//         | admin [overview accounts use money sys set src jobs errs runs data cap cf ai tdx dev mail invite recover notify backup clean]  (the admin panel, made-up accounts, --people n of them; money: the 證券的錢 sheet)
 //
 // Orbit Transit: /transit is answered by transit.js itself on made-up TDX
 // answers around 新竹車站 (tests/fixtures/transit; until the TDX key is set no

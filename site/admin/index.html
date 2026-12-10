@@ -14,7 +14,6 @@
   :root { --q-accent: #2563eb; --q-page-max: 100000px; }
   body { margin: 0; background: var(--q-page); color: var(--q-text); font-family: var(--q-font); }
   main { width: min(980px, 100%); margin: 0 auto; box-sizing: border-box; }
- color: var(--q-muted); margin: 4px 2px 16px; line-height: 1.5; }
   h2 { font-size: 20px; margin: 24px 2px 10px; }
   h3 { font-size: 16px; margin: 18px 0 8px; }
   .card { border: 0; border-radius: var(--q-r-card); background: var(--q-surface); padding: 16px 18px; }
@@ -69,11 +68,6 @@
   .tag.on { background: color-mix(in srgb, var(--q-good) 16%, transparent); color: var(--q-good); }
   .tag.bad { background: color-mix(in srgb, var(--q-bad) 14%, transparent); color: var(--q-bad); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  /* 健康's problems, at its top (what the tab's badge counts), each a tap to its part. */
-  .attn { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 2px 0; }
-  .attn button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: var(--q-fill-3); color: var(--q-text); }
-  .attn button i { width: 8px; height: 8px; border-radius: 50%; background: #d97706; flex: none; }
-  .attn button.bad i { background: var(--q-bad); }
   .chips button { padding: 7px 12px; font-size: 13.5px; border-radius: 999px; }
   /* On a phone the filters slide, one row. */
   @media (max-width: 520px) { .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding-inline: 4px; } .chips::-webkit-scrollbar { display: none; } .chips button { flex: none; } }
@@ -157,7 +151,6 @@
   .src-group h3 { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-size: 15px; color: var(--q-text-2); }
   .src-group h3 .tag { font-size: 12px; }
   .src-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
-  @media (min-width: 700px) { .src-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   details.src { border-radius: 12px; background: var(--q-surface-2); }
   details.src > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
   details.src > summary::-webkit-details-marker { display: none; }
@@ -216,7 +209,6 @@
   .pane-head > .row { flex: none; }
   .pane-head h2 { margin: 0; }
   /* Rows: one column on a phone, two side by side when wide; the check and build buttons a grid. */
-  @media (min-width: 700px) { ul.checks { grid-template-columns: repeat(2, minmax(0, 1fr)); } ul.checks > li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
   #sys-actions { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
   #sys-actions button { padding-inline: 10px; }
   .pane-head .muted { margin: 2px 0 0; }
@@ -308,56 +300,61 @@
   .hit em { flex: none; font-style: normal; color: var(--q-muted); font-variant-numeric: tabular-nums; }
   .hit:hover, .hit.on { background: var(--q-fill-3); }
   .omni-out .empty { padding: 14px 10px; color: var(--q-muted); }
-  /* A phone: the views in a tab bar at the bottom, icon over name. */
+  /* A phone: the five places in a tab bar at the bottom, icon over name (系統's count of problems on it). */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); background: color-mix(in srgb, var(--q-page) 88%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-top: 0.5px solid var(--q-divider); }
-  .tabs button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 4px 0; border-radius: 10px; background: none; color: var(--q-muted); font-size: 10.5px; font-weight: 600; }
-  .tabs button i { display: block; width: 24px; height: 24px; }
-  .tabs button i svg { width: 24px; height: 24px; }
+  .tabs button, .tabs .nav-link { position: relative; display: grid; justify-items: center; gap: 3px; padding: 4px 0; border-radius: 10px; background: none; color: var(--q-muted); font-size: 10.5px; font-weight: 600; text-decoration: none; }
+  .tabs button i, .tabs .nav-link i { display: block; width: 24px; height: 24px; }
+  .tabs i svg { width: 24px; height: 24px; }
   .tabs button[aria-pressed='true'] { color: var(--q-accent); }
   .badge { position: absolute; top: 0; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--q-bad); color: #fff; font: 700 10.5px/16px var(--q-font); box-sizing: border-box; }
-  .badge.dot { min-width: 9px; width: 9px; height: 9px; padding: 0; top: 3px; left: calc(50% + 8px); }
+  .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; }
   .badge.dot.warn { background: #d97706; }
-  .tabs .nav-label, .tabs .nav-link, .tabs .nav-wide { display: none; }
-  /* Each view's name, big, at its top (a phone: 更多's three with the way back). */
-  .view-head { margin: 16px 2px 6px; }
-  .view-head h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
-  .view-head p { margin: 4px 0 0; color: var(--q-muted); font-size: 14px; line-height: 1.5; }
-  .view-back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 2px -6px; padding: 4px 6px; background: none; color: var(--q-accent); font-size: 15px; font-weight: 500; }
+  .tabs .nav-label, .tabs .nav-wide { display: none; }
+  /* Each page's name, big, at its top; a page under 系統 or 設定 with its way back (a phone). */
+  .view-head { margin: 14px 2px 10px; }
+  .view-head h1 { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .view-head p { margin: 2px 0 0; color: var(--q-muted); font-size: 15px; }
+  .view-back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 4px -6px; padding: 4px 6px; background: none; color: var(--q-accent); font-size: 16px; font-weight: 500; }
   .view-back svg { width: 16px; height: 16px; transform: scaleX(-1); }
-  /* 更多: rows as Settings' (an icon tile, the name, what's in it, a chevron). */
-  .menu { display: grid; margin-top: 12px; border-radius: 16px; background: var(--q-surface); overflow: hidden; }
-  .menu > * { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 14px; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 0; background: none; color: var(--q-text); text-decoration: none; font-weight: 600; font-size: 16px; text-align: left; white-space: normal; }
-  .menu > * + * { border-top: 0.5px solid var(--q-sep); }
-  .menu > *:active { background: var(--q-fill-4); }
-  .menu i { --t: var(--q-accent); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--t) 82%, #fff), var(--t) 60%); color: #fff; }
-  .menu i svg { width: 19px; height: 19px; }
-  .menu span { min-width: 0; }
-  .menu small { display: block; margin-top: 1px; color: var(--q-muted); font-size: 13px; font-weight: 400; }
-  .menu em { color: var(--q-muted); opacity: 0.6; }
-  .menu em svg { width: 13px; height: 13px; display: block; }
-  .menu .badge.dot { position: static; }
-  .menu-head { margin: 22px 4px 0; font-size: 13px; color: var(--q-muted); font-weight: 600; }
-  .menu-head + .menu { margin-top: 6px; }
-  /* A computer, or a phone on its side: the views in a sidebar. */
+  /* A page's own words under its name (the pane's first note) sit close. */
+  .sub > .pane-head:first-child, .sub > .tool-head:first-child { margin-top: 0; }
+  /* 系統 and 設定 (a phone): Settings' rows, one colour; a problem a dot at the row's end, its words red or amber. */
+  .hub-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: color-mix(in srgb, var(--q-accent) 14%, transparent); color: var(--q-accent); }
+  .hub-ic svg { width: 18px; height: 18px; }
+  .hub-head { margin: 22px 16px 6px; color: var(--q-muted); font-size: 13px; font-weight: 600; }
+  .hub-head:first-child { margin-top: 4px; }
+  .hub-out { margin-top: 24px; }
+  .bad-t { color: var(--q-bad); }
+  .st-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--q-bad); }
+  .st-dot.warn { background: #d97706; }
+  .st-dot.big { width: 10px; height: 10px; margin: 0 4px; }
+  .q-ritem small.t-bad { color: var(--q-bad); }
+  .q-ritem small.t-warn { color: #c77700; }
+  .ok-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--q-good) 16%, transparent); color: var(--q-good); }
+  .ok-ic.wait { background: var(--q-fill-3); color: var(--q-muted); }
+  .ok-ic svg { width: 18px; height: 18px; }
+  .status-card .q-ritem-title { white-space: normal; }
+  /* A computer, or a phone on its side: every page in a sidebar, in its group. */
   @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px) {
-    main { width: min(1200px, 100%); padding-bottom: 60px; }
-    #panel { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+    main { width: min(1240px, 100%); padding-bottom: 60px; }
+    #panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 32px; align-items: start; }
     .topbar { grid-column: 1 / -1; }
-    .tabs { position: sticky; top: 76px; display: grid; grid-template-columns: 1fr; gap: 2px; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .tabs .nav-label { display: block; margin: 18px 12px 4px; color: var(--q-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+    .tabs { position: sticky; top: 76px; display: grid; grid-template-columns: 1fr; gap: 1px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 0 0 20px; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; scrollbar-width: none; }
+    .tabs .nav-label { display: block; margin: 16px 12px 4px; color: var(--q-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
     .tabs .nav-label:first-child { margin-top: 4px; }
     .tabs .nav-wide { display: flex; }
     .tabs .nav-phone { display: none; }
-    .tabs button, .tabs .nav-link { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--q-text); text-decoration: none; }
-    .tabs .nav-link { margin-top: 18px; color: var(--q-muted); }
-    .tabs .nav-link::after { content: '↗'; margin-left: auto; font-weight: 400; }
-    .tabs button i, .tabs button i svg, .tabs .nav-link i, .tabs .nav-link i svg { width: 20px; height: 20px; }
+    .tabs button, .tabs .nav-link { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; font-size: 14.5px; font-weight: 500; color: var(--q-text); }
+    .tabs .nav-link { margin-top: 16px; }
+    .tabs .nav-link::after { content: '↗'; margin-left: auto; color: var(--q-muted); font-weight: 400; }
+    .tabs button i, .tabs .nav-link i, .tabs i svg { width: 18px; height: 18px; color: var(--q-muted); }
     .tabs button:hover:not([aria-pressed='true']), .tabs .nav-link:hover { background: var(--q-fill-4); }
-    .tabs button[aria-pressed='true'] { background: color-mix(in srgb, var(--q-accent) 12%, transparent); color: var(--q-accent); }
+    .tabs button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
+    .tabs button[aria-pressed='true'] i svg { color: #fff; }
     .badge { position: static; margin-left: auto; }
-    .badge.dot { margin-right: 4px; }
-    .view-back { display: none; }
-    .view-head { margin-top: 10px; }
+    .tabs button[aria-pressed='true'] .badge { background: #fff; }
+    .view-back { display: none !important; }
+    .view-head { margin-top: 6px; }
     .view-head h1 { font-size: 28px; }
   }
   /* Section heads: a title, a count, a link to the view. */
@@ -379,14 +376,6 @@
   :root[data-theme='dark'] .lvl.own { color: #c4b5fd; }
   .kpi.skel, .app-card.skel { pointer-events: none; }
   .kpi.skel small, .kpi.skel strong, .kpi.skel em { display: block; padding: 3px 0; }
-  /* A long view's parts: a bar of tabs, a dot on one that has a problem. */
-  .subtabs { display: flex; gap: 2px; margin: 14px 0 2px; overflow-x: auto; scrollbar-width: none; }
-  .subtabs::-webkit-scrollbar { display: none; }
-  .subtabs button { position: relative; flex: 1 0 auto; }
-  .subtabs .dot { display: none; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; }
-  .subtabs [data-tone='warn'] .dot { display: block; background: #d97706; }
-  .subtabs [data-tone='bad'] .dot { display: block; background: var(--q-bad); }
-  .sub > .pane-head:first-child { margin-top: 14px; }
   .sec-head.sub { margin-top: 16px; }
   button.app-card { text-align: left; font-weight: 400; color: var(--q-text); }
   .app-card .more-ic svg { width: 12px; height: 12px; vertical-align: -1px; opacity: .5; }
@@ -416,17 +405,6 @@
   .q-ritem-value.big { color: var(--q-text); font-weight: 700; }
   .q-ritem-value.big.neg { color: var(--q-bad); }
   .q-ritem .q-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-  .health-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  @media (min-width: 700px) { .health-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .hcell { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border-radius: 16px; background: var(--q-surface); color: var(--q-text); font-weight: 400; text-align: left; white-space: normal; }
-  .hcell > span:last-child { flex: 1 1 0; min-width: 0; }
-  .hcell b { display: block; overflow: hidden; font-size: 14px; font-weight: 650; white-space: nowrap; text-overflow: ellipsis; }
-  .hcell small { display: block; overflow: hidden; color: var(--q-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-  .hcell .st { position: relative; }
-  .hcell .st::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border: 2px solid var(--q-surface); border-radius: 50%; background: var(--q-good); }
-  .hcell .st.warn::after { background: #d4a017; }
-  .hcell .st.bad::after { background: var(--q-bad); }
-  .hcell .st.wait::after { background: var(--q-fill-2); }
   .econ-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .econ-top div { min-width: 0; }
   .econ-top small { display: block; color: var(--q-muted); font-size: 12.5px; }
@@ -496,10 +474,8 @@
   details.acct-money > summary b { font-size: 17px; }
   details.acct-money > summary::after { content: '›'; margin-left: auto; color: var(--q-label-3); transition: transform .2s; }
   details.acct-money[open] > summary::after { transform: rotate(90deg); }
-  /* 工具: a card a tool; two columns when wide. */
-  .tool { margin-top: 12px; break-inside: avoid; }
-  .tool-cols > .tool:first-child { margin-top: 12px; }
-  @media (min-width: 1100px) { .tool-cols { columns: 2; column-gap: 12px; } .tool-cols > .tool, .tool-cols > .tool:first-child { margin: 0 0 12px; display: inline-block; width: 100%; box-sizing: border-box; } .tool-cols { margin-top: 12px; } .tool-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  /* 設定's tools: a card each, a page of its own. */
+  .tool { margin-top: 0; }
   /* 郵件 (mail.js): the alert mails' switches (寫信 and the inbox are the mailbox's, site/mail/). */
   .mail-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--q-divider); }
   .mail-sw > div { min-width: 0; }
@@ -542,6 +518,13 @@
   .use-err code { font: 13px/18px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
   .use-err small, .use-line b small { font-size: 12px; font-weight: 400; }
   .use-sub { display: block; }
+  /* (12-10) A page's list is one grouped card, its rows split by a hairline: never a pile of separate cards. */
+  .src-list, ul.checks, ul.runs { gap: 0; border-radius: var(--q-r-card); background: var(--q-surface); overflow: hidden; }
+  details.src, ul.checks > li, ul.runs > li { border-radius: 0; background: none; }
+  details.src + details.src, ul.checks > li + li, ul.runs > li + li { box-shadow: inset 0 0.5px 0 var(--q-sep); }
+  details.src > summary, ul.checks > li, ul.runs > li { padding: 12px 16px; }
+  .card ul.checks { background: none; border-radius: 0; }
+  .card ul.checks > li { padding-inline: 0; }
   [hidden] { display: none !important; }
   /* A part a link scrolls to (data-to, 工具's shortcuts, 健康's chips) lands under the sticky top bar, not behind it. */
   main [id] { scroll-margin-top: calc(env(safe-area-inset-top) + 76px); }
@@ -574,53 +557,38 @@
       <button id="refresh" class="icon-btn" aria-label="重新整理" title="重新整理"></button>
       <div class="omni-out" id="omni-out" hidden></div>
     </header>
-    <nav class="tabs" id="tabs">
-      <span class="nav-label">概況</span>
-      <button data-view="overview" aria-pressed="true"><i data-ic="grid"></i><span>總覽</span></button>
-      <button data-view="accounts" aria-pressed="false"><i data-ic="user"></i><span>帳戶</span></button>
-      <button data-view="use" aria-pressed="false"><i data-ic="bars"></i><span>使用</span></button>
-      <span class="nav-label">系統</span>
-      <button data-view="health" aria-pressed="false"><i data-ic="live"></i><span>健康</span><b class="badge" id="health-badge" hidden></b></button>
-      <button data-view="usage" class="nav-wide" aria-pressed="false"><i data-ic="chart"></i><span>額度</span><b class="badge dot" id="usage-badge" hidden></b></button>
-      <span class="nav-label">管理</span>
-      <button data-view="dev" class="nav-wide" aria-pressed="false"><i data-ic="target"></i><span>設定</span></button>
-      <button data-view="tools" class="nav-wide" aria-pressed="false"><i data-ic="key"></i><span>工具</span></button>
-      <a class="nav-link" id="nav-mail" href="#" target="_blank" rel="noopener"><i data-ic="mail"></i><span>信箱</span></a>
-      <button data-view="more" class="nav-phone" aria-pressed="false"><i data-ic="list"></i><span>更多</span><b class="badge dot" id="more-badge" hidden></b></button>
-    </nav>
+    <!-- The places: a phone's tab bar (今天, 帳戶, 系統, 設定, 信箱), a computer's sidebar with every page (drawn from ROUTES). -->
+    <nav class="tabs" id="tabs" aria-label="管理"></nav>
     <div class="content">
+    <div class="view-head" id="view-head"><button class="view-back" id="view-back" type="button" hidden></button><h1 id="view-title">今天</h1><p id="view-sub" hidden></p></div>
 
-    <!-- 更多 (a phone: what the five tabs leave out) -->
-    <section data-pane="more" hidden>
-      <nav class="menu" aria-label="更多">
-        <button type="button" data-go="usage"><i data-ic="chart" style="--t:#7c3aed"></i><span>額度<small>容量、Cloudflare、AI、TDX</small></span><b class="badge dot" id="more-usage-dot" hidden></b><em data-ic="chevron"></em></button>
-        <button type="button" data-go="dev"><i data-ic="target" style="--t:#64748b"></i><span>設定<small>即時資料的速度、AI 上限、Pass</small></span><em data-ic="chevron"></em></button>
-        <button type="button" data-go="tools"><i data-ic="key" style="--t:#2563eb"></i><span>工具<small>郵件、邀請、發 Pass、找回帳戶、廣播、備份</small></span><em data-ic="chevron"></em></button>
-      </nav>
-      <h3 class="menu-head">常用</h3>
-      <nav class="menu" id="more-tools" aria-label="常用工具"></nav>
-      <nav class="menu" aria-label="信箱">
-        <a id="more-mail" href="#" target="_blank" rel="noopener"><i data-ic="mail" style="--t:#db2777"></i><span>信箱<small>讀信、回信、寫信</small></span><em data-ic="chevron"></em></a>
-      </nav>
+    <!-- 系統 (a phone): every part of the system as a row, its state at its end -->
+    <section data-pane="sys" hidden>
+      <div id="sys-hub"></div>
     </section>
 
-    <!-- 總覽 -->
+    <!-- 設定 (a phone): the settings and the tools as rows -->
+    <section data-pane="set" hidden>
+      <div id="set-hub"></div>
+      <div class="q-rowcard hub-out"><button id="forget" type="button" class="q-ritem"><span class="q-ritem-text"><span class="q-ritem-title bad-t">在這台裝置登出管理</span></span></button></div>
+    </section>
+
+    <!-- 今天 -->
     <section data-pane="overview">
       <p id="ov-error" class="error"></p>
       <!-- (Every part has its place from the first frame: the figures fill in, nothing moves.) -->
       <div id="ov" class="ov">
-        <div id="ov-hero"></div>
+        <div id="ov-status"></div>
         <div class="kpis" id="ov-kpis"></div>
-        <div class="sec-head"><h2>系統</h2><button class="more" data-go="health">全部</button></div>
-        <div class="health-grid" id="ov-health"></div>
         <div class="sec-head"><h2>各 App</h2><span class="legend"><span>人數 · 這週用過</span></span></div>
         <div class="app-grid" id="ov-apps"></div>
-        <div class="sec-head"><h2>最近 14 天</h2><span class="legend"><span><i style="background:var(--q-accent)"></i>新帳戶</span><span><i style="background:var(--q-good)"></i>最後使用</span></span></div>
+        <div class="sec-head"><h2>最近 14 天</h2><span class="legend"><span><i style="background:var(--q-accent)"></i>新帳戶</span><span><i style="background:var(--q-label-3)"></i>最後使用</span></span></div>
         <div class="card"><svg id="ov-chart" class="chart" viewBox="0 0 700 170" role="img" aria-label="最近 14 天的新帳戶和最後使用"></svg></div>
         <div class="twocol">
           <div><div class="sec-head"><h2>剛用過</h2><button class="more" data-go="accounts">全部</button></div><div id="ov-recent"></div></div>
           <div><div class="sec-head"><h2>最新帳戶</h2><button class="more" data-go="accounts">全部</button></div><div id="ov-new"></div></div>
         </div>
+        <div class="q-rowcard hub-out"><button type="button" class="q-ritem chevron" data-go="use"><span class="hub-ic" data-ic="bars"></span><span class="q-ritem-text"><span class="q-ritem-title">使用統計</span><small>匿名的裝置數、怎麼打開、回來的比例</small></span></button></div>
       </div>
     </section>
 
@@ -661,25 +629,21 @@
 
     <!-- 健康 -->
     <section data-pane="health" hidden>
-      <div class="attn" id="health-attn" hidden></div>
-      <div class="seg subtabs" role="tablist" aria-label="健康">
-        <button type="button" data-sub="src" aria-pressed="true">來源<i class="dot"></i></button><button type="button" data-sub="jobs" aria-pressed="false">排程<i class="dot"></i></button><button type="button" data-sub="errs" aria-pressed="false">錯誤<i class="dot"></i></button><button type="button" data-sub="runs" aria-pressed="false">部署<i class="dot"></i></button><button type="button" data-sub="data" aria-pressed="false">資料<i class="dot"></i></button>
-      </div>
       <div class="sub" data-sub="src">
-      <div class="pane-head"><div><h2>外部來源</h2><p class="muted" id="src-sum"><span class="q-skel q-skel-line" style="width:45%"></span></p></div><button id="health-load" class="small">現在問一次</button></div>
+      <div class="pane-head"><div><p class="muted" id="src-sum"><span class="q-skel q-skel-line" style="width:45%"></span></p></div><button id="health-load" class="small">現在問一次</button></div>
       <p id="health-error" class="error"></p>
       <ul id="health" class="checks" hidden></ul>
       <div id="sources" class="src-groups"></div>
       </div>
       <div class="sub" data-sub="jobs" hidden>
-      <div class="pane-head"><div><h2>排程工作</h2><p class="muted">黃色是比平常晚，紅色是失敗。</p></div></div>
+      <div class="pane-head"><div><p class="muted">黃色是比平常晚，紅色是失敗。</p></div></div>
       <ul class="checks" id="beats"></ul>
       <div class="pane-head"><div><h2>檢查與建置</h2><p class="muted">不管節流，現在跑一次。</p></div></div>
       <div class="checks" id="sys-actions"></div>
       <p class="muted" id="sys-out" style="overflow-wrap:anywhere"></p>
       </div>
       <div class="sub" data-sub="errs" hidden>
-      <div class="pane-head"><div><h2>錯誤</h2><p class="muted">Cloudflare 數的是 24 小時，代理的路徑是今天和昨天。</p></div></div>
+      <div class="pane-head"><div><h2>代理</h2><p class="muted">Cloudflare 數的是 24 小時，代理的路徑是今天和昨天。</p></div></div>
       <p id="err-error" class="error"></p>
       <ul class="checks" id="errs" data-skel="rows:4"></ul>
       <div class="pane-head"><div><h2>App 錯誤</h2><p class="muted" id="aerr-sum"><span class="q-skel q-skel-line" style="width:45%"></span></p></div><div class="chips" id="aerr-show"><button type="button" data-show="open" aria-pressed="true">待處理</button><button type="button" data-show="done" aria-pressed="false">處理好了</button></div></div>
@@ -687,7 +651,7 @@
       <ul class="checks aerr" id="aerr" data-skel="rows:3"></ul>
       </div>
       <div class="sub" data-sub="runs" hidden>
-      <div class="pane-head"><div><h2>部署</h2><p class="muted">失敗的可以重跑，其他的可以再跑一次（在 main 上）。</p></div></div>
+      <div class="pane-head"><div><p class="muted">失敗的可以重跑，其他的可以再跑一次（在 main 上）。</p></div></div>
       <p id="run-out" class="muted"></p>
       <ul class="runs" id="deploys" data-skel="rows:6"></ul>
       </div>
@@ -705,11 +669,8 @@
 
     <!-- 用量 -->
     <section data-pane="usage" hidden>
-      <div class="seg subtabs" role="tablist" aria-label="額度">
-        <button type="button" data-sub="cap" aria-pressed="true">容量<i class="dot"></i></button><button type="button" data-sub="cf" aria-pressed="false">Cloudflare<i class="dot"></i></button><button type="button" data-sub="ai" aria-pressed="false">AI<i class="dot"></i></button><button type="button" data-sub="tdx" aria-pressed="false">TDX<i class="dot"></i></button>
-      </div>
       <div class="sub" data-sub="cap">
-      <div class="pane-head"><div><h2>撐得住多少人</h2><p class="muted">每一項額度照現在的用法能撐的人數，最少的那項就是上限。</p></div></div>
+      <div class="pane-head"><div><p class="muted">每一項額度照現在的用法能撐的人數，最少的那項就是上限。</p></div></div>
       <div class="card" id="cap">
         <div class="row spread"><strong>容量</strong><button id="cap-load" class="small">重新估算</button></div>
         <p id="cap-error" class="error"></p>
@@ -728,7 +689,7 @@
       </div>
       </div>
       <div class="sub" data-sub="cf" hidden>
-      <div class="pane-head" id="bill-guard"><div><h2>Cloudflare</h2><p class="muted">免費方案：每天的免費額度，台灣早上 8 點重算。真的用到 60%、75%、85% 而且照這速度會超過，才慢慢放慢；永遠不收費。</p></div></div>
+      <div class="pane-head" id="bill-guard"><div><p class="muted">免費方案：每天的免費額度，台灣早上 8 點重算。真的用到 60%、75%、85% 而且照這速度會超過，才慢慢放慢；永遠不收費。</p></div></div>
       <p id="sys-error" class="error"></p>
       <div class="tiles" id="sys-tiles" data-skel="tiles:6"></div>
       <p class="muted" id="sys-pace" style="margin:10px 0 0"></p>
@@ -740,7 +701,7 @@
       </div>
       </div>
       <div class="sub" data-sub="ai" hidden>
-      <div class="pane-head" id="ai-use"><div><h2>AI</h2><p class="muted">預付餘額（Claude、GPT 用美元，Gemini 用新台幣，照各家頁面；匯率自動），和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">上限</button><button class="small" id="aim-load">重新整理</button></div></div>
+      <div class="pane-head" id="ai-use"><div><p class="muted">預付餘額（Claude、GPT 用美元，Gemini 用新台幣，照各家頁面；匯率自動），和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">每天上限</button><button class="small" id="aim-load">重新整理</button></div></div>
       <p id="aim-error" class="error"></p>
       <div class="card">
         <div class="tiles" id="aim-tiles" data-skel="tiles:3"></div>
@@ -759,7 +720,6 @@
       <div class="card" id="alw-all" style="margin-top:12px" data-skel="box:160"></div>
       </div>
       <div class="sub" data-sub="tdx" hidden>
-      <div class="pane-head"><div><h2>TDX</h2></div></div>
       <p id="use-error" class="error"></p>
       <div class="card">
         <div><strong id="tdx-head">點數</strong><p class="muted" style="margin:2px 0 0">呼叫：基本 1,500 次 1 點 · 進階 200 次 1 點；資料量另計：基本 150 MB 1 點 · 進階 20 MB 1 點</p></div>
@@ -790,10 +750,8 @@
 
     <!-- 工具 -->
     <section data-pane="tools" hidden>
-      <div class="tool-grid" id="tool-grid"></div>
-      <div class="tool-cols">
-      <div class="card tool" id="tool-mail">
-        <div class="tool-head"><i data-ic="mail" style="--t:#db2777"></i><div><h3>郵件</h3><p class="muted">警示信和新來信的通知寄到這個信箱。讀信、回信、寫信在信箱。</p></div><a id="mail-box" class="button small primary" href="#" target="_blank" rel="noopener" style="padding:7px 14px">打開信箱</a></div>
+      <div class="card tool sub" data-sub="mail" id="tool-mail">
+        <div class="tool-head"><div><p class="muted">警示信和新來信的通知寄到這個信箱。讀信、回信、寫信在信箱。</p></div><a id="mail-box" class="button small primary" href="#" target="_blank" rel="noopener" style="padding:7px 14px">打開信箱</a></div>
         <div class="row"><input id="mail-to" class="grow" type="email" inputmode="email" autocomplete="email" placeholder="警示寄到哪個信箱" /><button id="mail-save" class="small">儲存</button><button id="mail-test" class="small">寄測試信</button></div>
         <p id="mail-error" class="error"></p>
         <p id="mail-ok" class="ok"></p>
@@ -802,20 +760,20 @@
         <div class="mail-sw"><div style="flex:1 1 0"><strong>現在的狀況</strong><p class="muted" id="mail-state"><span class="q-skel q-skel-line" style="width:60%"></span></p><ul class="mail-open" id="mail-open"></ul></div><button id="mail-check" class="small" style="flex:none">現在檢查</button></div>
         <details class="note"><summary id="mail-log-sum">最近寄出</summary><div class="tablewrap"><table id="mail-log"><thead><tr><th>時間</th><th>主旨</th><th class="wide">寄給</th><th class="right">經由</th></tr></thead><tbody></tbody></table></div><p class="muted" id="mail-room" style="margin:8px 0 0"></p></details>
       </div>
-      <div class="card tool" id="tool-invite">
-        <div class="tool-head"><i data-ic="send" style="--t:#4f46e5"></i><div><h3>邀請 QR code</h3><p class="muted">掃了就到 Orbit 的建立帳戶：用信箱建立帳戶。已經登入的裝置不會再建立。</p></div></div>
+      <div class="card tool sub" data-sub="invite" id="tool-invite" hidden>
+        <div class="tool-head"><div><p class="muted">掃了就到 Orbit 的建立帳戶：用信箱建立帳戶。已經登入的裝置不會再建立。</p></div></div>
         <div class="invite-link" id="invite-url"></div>
         <div class="invite-acts"><button id="invite-copy" class="small">複製連結</button><button id="invite-qr" class="small">QR code</button></div>
         <p id="invite-error" class="error"></p>
       </div>
-      <div class="card tool" id="tool-recover">
-        <div class="tool-head"><i data-ic="lock" style="--t:#0d9488"></i><div><h3>找回帳戶</h3><p class="muted">產生 10 分鐘有效的裝置代碼給他登入，再請他設定新的 Pass。</p></div></div>
+      <div class="card tool sub" data-sub="recover" id="tool-recover" hidden>
+        <div class="tool-head"><div><p class="muted">產生 10 分鐘有效的裝置代碼給他登入，再請他設定新的 Pass。</p></div></div>
         <div class="row"><input id="ref" class="grow" autocomplete="off" placeholder="帳戶代號" /><button id="recover" class="primary">產生代碼</button></div>
         <p id="recover-error" class="error"></p>
         <div id="recovered" hidden><div id="device-code" class="code"></div><p id="device-exp" class="muted"></p></div>
       </div>
-      <div class="card tool" id="tool-notify">
-        <div class="tool-head"><i data-ic="bell" style="--t:#ea580c"></i><div><h3>廣播通知</h3><p class="muted">送給某個 App（或全部）訂閱通知的每個人，一次最多 500 台。</p></div></div>
+      <div class="card tool sub" data-sub="notify" id="tool-notify" hidden>
+        <div class="tool-head"><div><p class="muted">送給某個 App（或全部）訂閱通知的每個人，一次最多 500 台。</p></div></div>
         <p id="push-error" class="error"></p>
         <div class="tiles" id="push-tiles" data-skel="tiles:3"></div>
         <div class="row" style="margin-top:12px"><select id="bc-app"></select><input id="bc-title" class="grow" maxlength="60" placeholder="標題" /></div>
@@ -828,23 +786,21 @@
           <p id="push-note" class="muted"></p>
         </details>
       </div>
-      <div class="card tool" id="tool-backup">
-        <div class="tool-head"><i data-ic="history" style="--t:#0891b2"></i><div><h3>備份與復原</h3><p class="muted">每份資料被覆蓋或刪除前的版本留 30 天（2 天內每小時，之後每天一份），每晚整份另存 R2。復原後他的裝置全部登出。</p></div></div>
+      <div class="card tool sub" data-sub="backup" id="tool-backup" hidden>
+        <div class="tool-head"><div><p class="muted">每份資料被覆蓋或刪除前的版本留 30 天（2 天內每小時，之後每天一份），每晚整份另存 R2。復原後他的裝置全部登出。</p></div></div>
         <div class="row"><input id="bk-ref" class="grow" autocomplete="off" placeholder="帳戶代號（空白：列出已刪除的帳戶）" /><button id="bk-versions" class="primary">版本</button></div>
         <div class="row" style="margin-top:10px"><select id="bk-day"><option value="">每晚備份…</option></select><button id="bk-day-go">查看</button></div>
         <p id="bk-error" class="error"></p>
         <p id="bk-ok" class="ok"></p>
         <div id="bk-out" class="tablewrap" style="margin-top:12px" hidden><table><thead><tr><th>資料</th><th>時間</th><th class="right">大小</th><th></th></tr></thead><tbody></tbody></table></div>
       </div>
-      <div class="card tool" id="tool-clean">
-        <div class="tool-head"><i data-ic="trash" style="--t:#64748b"></i><div><h3>資料整理</h3><p class="muted">只留 Orbit 的資料：舊集合、沒有帳戶的資料、過期的代碼、已刪帳戶的訂閱。先掃描再整理。</p></div></div>
+      <div class="card tool sub" data-sub="clean" id="tool-clean" hidden>
+        <div class="tool-head"><div><p class="muted">只留 Orbit 的資料：舊集合、沒有帳戶的資料、過期的代碼、已刪帳戶的訂閱。先掃描再整理。</p></div></div>
         <div class="row"><button id="scan">掃描</button><button id="clean" class="danger" disabled>整理</button></div>
         <p id="clean-error" class="error"></p>
         <p id="clean-ok" class="ok"></p>
         <div id="scan-out" hidden class="tablewrap" style="margin-top:12px"><table><thead><tr><th>集合</th><th class="right">文件</th><th class="right">會刪除</th></tr></thead><tbody></tbody></table><p id="scan-more" class="muted"></p></div>
       </div>
-      </div>
-      <p style="margin-top:22px"><button id="forget" class="danger">在這台裝置登出管理</button></p>
     </section>
     </div>
   </div>
@@ -1038,7 +994,7 @@ const appIc = id => (BRANDS[id] || SIDE_ICONS[id] ? `<img class="app-ic" src="${
 const refColor = ref => `hsl(${parseInt(String(ref).slice(0, 4), 16) % 360} 52% 46%)`;
 // (An account's mark: its name's first letter, or its code's first two.)
 const avText = w => (w.name ? [...w.name][0] : w.ref.slice(0, 2)).toUpperCase();
-for (const i of document.querySelectorAll('i[data-ic], em[data-ic]')) i.innerHTML = ic(i.dataset.ic);
+for (const i of document.querySelectorAll('[data-ic]')) i.innerHTML = ic(i.dataset.ic);
 $('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;
 $('omni-ic').innerHTML = $('search-ic').innerHTML = $('dev-find-ic').innerHTML = ic('search');
 $('refresh').innerHTML = ic('history');
@@ -1057,7 +1013,7 @@ function open() {
   $('gate').hidden = true;
   $('panel').hidden = false;
   const want = location.hash.slice(1);
-  show(VIEWS[want] ? want : 'overview');
+  show(want);
   if (want === 'money') openMoney();
 }
 $('gate-form').onsubmit = async event => {
@@ -1077,12 +1033,42 @@ $('forget').onclick = () => {
   location.reload();
 };
 
-// ---- Views (the address keeps the one open: #health opens on it) ----
+// ---- Places (Jay 12-10: "ugly, messy and bad"): every page a route, kept in the address (#src opens 外部來源).
+// A phone: a tab bar of five (今天, 帳戶, 系統, 設定, 信箱), 系統 and 設定 lists of their pages, each page with
+// its way back. A computer (or a phone on its side): a sidebar with every page in its group.
+// A route: its pane, the part of the pane it shows (sub), its name, its icon, the list it's under (up), a line on what it is.
+const ROUTES = {
+  overview: { pane: 'overview', name: '今天', icon: 'grid' },
+  accounts: { pane: 'accounts', name: '帳戶', icon: 'user' },
+  use: { pane: 'use', name: '使用統計', icon: 'bars', up: 'overview', note: '匿名的裝置數、怎麼打開、回來的比例' },
+  sys: { pane: 'sys', name: '系統', icon: 'live', hub: true },
+  src: { pane: 'health', sub: 'src', name: '外部來源', icon: 'live', up: 'sys', group: '健康', cells: ['sources'] },
+  jobs: { pane: 'health', sub: 'jobs', name: '排程', icon: 'clock', up: 'sys', group: '健康', cells: ['jobs'] },
+  errs: { pane: 'health', sub: 'errs', name: '錯誤', icon: 'flame', up: 'sys', group: '健康', cells: ['errors'] },
+  runs: { pane: 'health', sub: 'runs', name: '部署', icon: 'send', up: 'sys', group: '健康', cells: ['deploys'] },
+  data: { pane: 'health', sub: 'data', name: '資料與金鑰', icon: 'key', up: 'sys', group: '健康', cells: ['secrets'], note: 'R2、D1、金鑰、連結' },
+  cap: { pane: 'usage', sub: 'cap', name: '容量', icon: 'user', up: 'sys', group: '額度', note: '撐得住多少人、現在在用' },
+  cf: { pane: 'usage', sub: 'cf', name: 'Cloudflare', icon: 'chart', up: 'sys', group: '額度', cells: ['guard', 'pace'] },
+  ai: { pane: 'usage', sub: 'ai', name: 'AI', icon: 'spark', up: 'sys', group: '額度', cells: ['ai'], note: '預付餘額、各 App 的用量、Orbit AI 額度' },
+  tdx: { pane: 'usage', sub: 'tdx', name: 'TDX', icon: 'bus', up: 'sys', group: '額度', note: '每天的點數' },
+  set: { pane: 'set', name: '設定', icon: 'target', hub: true },
+  dev: { pane: 'dev', name: '調整', icon: 'target', up: 'set', group: '管理', note: '即時資料的速度、AI 上限、Pass' },
+  mail: { pane: 'tools', sub: 'mail', name: '警示信', icon: 'mail', up: 'set', group: '管理', note: '寄到哪裡、半夜不寄、最近寄出' },
+  invite: { pane: 'tools', sub: 'invite', name: '邀請 QR code', icon: 'send', up: 'set', group: '管理' },
+  recover: { pane: 'tools', sub: 'recover', name: '找回帳戶', icon: 'lock', up: 'set', group: '管理' },
+  notify: { pane: 'tools', sub: 'notify', name: '廣播通知', icon: 'bell', up: 'set', group: '管理' },
+  backup: { pane: 'tools', sub: 'backup', name: '備份與復原', icon: 'history', up: 'set', group: '管理' },
+  clean: { pane: 'tools', sub: 'clean', name: '資料整理', icon: 'trash', up: 'set', group: '管理' }
+};
+// (Old addresses and links, as the panel had them before 12-10: each the page it became.)
+const ROUTE_WAS = { health: 'src', usage: 'cap', tools: 'mail', more: 'set' };
+// What each pane asks the proxy for, once a visit (the panes 系統 and 設定 list ask for nothing of their own).
 const VIEWS = {
-  more: () => {},
   overview: () => loadOverview(),
   accounts: () => loadWallets(),
   use: () => loadUse(),
+  sys: () => Object.keys(health.cells).length || healthSummary(),
+  set: () => {},
   health: () => Promise.all([loadSystem(), loadSources(), loadErrors(), loadAppErrors()]),
   usage: () => Promise.all([loadCapacity(), loadDoor(), loadSystem(), loadUsage(), loadAiMoney(), loadAllow()]),
   dev: () => loadDev(),
@@ -1090,21 +1076,67 @@ const VIEWS = {
 };
 const loaded = new Set();
 let view = 'overview';
-// (A phone's 更多 holds these: its tab lights while one is open, and each has a way back.)
-const UNDER_MORE = ['usage', 'dev', 'tools'];
-const wide = () => matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px)').matches;
+const WIDE = '(min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px)';
+const wide = () => matchMedia(WIDE).matches;
+// The route a part of the page is on (a link's data-to inside a pane's part).
+const routeAt = node => {
+  const pane = node?.closest('[data-pane]')?.dataset.pane;
+  const sub = node?.closest('.sub')?.dataset.sub;
+  return Object.keys(ROUTES).find(k => ROUTES[k].pane === pane && (ROUTES[k].sub || null) === (sub || null));
+};
+// The nav: a phone's five, a computer's every page in its group.
+const TAB_OF = r => (ROUTES[r]?.up === 'overview' ? 'overview' : ROUTES[r]?.up || r);
+function drawNav() {
+  const btn = (k, cls) => `<button type="button" data-view="${k}" class="${cls}" aria-pressed="false"><i>${ic(ROUTES[k].icon)}</i><span>${escHtml(ROUTES[k].name)}</span><b class="badge${k === 'sys' ? '' : ' dot'}" data-badge="${k}" hidden></b></button>`;
+  const groups = [...new Set(Object.values(ROUTES).map(r => r.group).filter(Boolean))];
+  $('tabs').innerHTML = [
+    '<span class="nav-label">概況</span>',
+    btn('overview', 'nav-both'),
+    btn('accounts', 'nav-both'),
+    btn('use', 'nav-wide'),
+    btn('sys', 'nav-phone'),
+    btn('set', 'nav-phone'),
+    ...groups.flatMap(g => [`<span class="nav-label">${escHtml(g)}</span>`, ...Object.keys(ROUTES).filter(k => ROUTES[k].group === g).map(k => btn(k, 'nav-wide'))]),
+    `<a class="nav-link" id="nav-mail" href="#" target="_blank" rel="noopener"><i>${ic('mail')}</i><span>信箱</span></a>`
+  ].join('');
+}
+drawNav();
+// 系統 and 設定 on a phone: their pages as rows, each with its state (系統's from the health checks).
+const hubRow = k => {
+  const r = ROUTES[k];
+  return `<button type="button" class="q-ritem chevron" data-go="${k}"><span class="hub-ic">${ic(r.icon)}</span><span class="q-ritem-text"><span class="q-ritem-title">${escHtml(r.name)}</span><small data-state="${k}">${escHtml(r.note || '')}</small></span><i class="st-dot" data-dot="${k}" hidden></i></button>`;
+};
+const hubOf = up => {
+  const keys = Object.keys(ROUTES).filter(k => ROUTES[k].up === up);
+  const groups = [...new Set(keys.map(k => ROUTES[k].group))];
+  return groups.map(g => `${groups.length > 1 ? `<h3 class="hub-head">${escHtml(g)}</h3>` : ''}<div class="q-rowcard">${keys.filter(k => ROUTES[k].group === g).map(hubRow).join('')}</div>`).join('');
+};
+$('sys-hub').innerHTML = hubOf('sys');
+$('set-hub').innerHTML = hubOf('set');
 function show(next, { reload = false } = {}) {
-  view = VIEWS[next] ? next : 'overview';
-  if (view === 'more' && wide()) view = 'overview';
-  for (const b of $('tabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view || (b.dataset.view === 'more' && UNDER_MORE.includes(view))));
-  for (const s of document.querySelectorAll('[data-pane]')) s.hidden = s.dataset.pane !== view;
+  view = ROUTES[next] ? next : ROUTE_WAS[next] || 'overview';
+  // (A computer has every page in its sidebar: 系統 and 設定's lists are a phone's; their first page instead.)
+  if (ROUTES[view].hub && wide()) view = Object.keys(ROUTES).find(k => ROUTES[k].up === view);
+  const r = ROUTES[view];
+  for (const b of $('tabs').querySelectorAll('button[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view || (b.classList.contains('nav-phone') && b.dataset.view === TAB_OF(view)) || (b.dataset.view === 'overview' && TAB_OF(view) === 'overview' && !wide())));
+  for (const s of document.querySelectorAll('[data-pane]')) s.hidden = s.dataset.pane !== r.pane;
+  if (r.sub) showSub(document.querySelector(`[data-pane="${r.pane}"]`), r.sub);
+  $('view-title').textContent = r.name;
+  const up = r.up && ROUTES[r.up];
+  $('view-back').hidden = !up;
+  if (up) $('view-back').innerHTML = `${ic('chevron')}${escHtml(up.name)}`;
+  $('view-back').dataset.go = r.up || '';
+  // (今天 says which day it is.)
+  $('view-sub').hidden = view !== 'overview';
+  $('view-sub').textContent = new Date().toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+  document.title = `${r.name} · Orbit 管理`;
   history.replaceState(null, '', `#${view}`);
-  if (reload) loaded.delete(view);
-  if (loaded.has(view)) return Promise.resolve();
-  loaded.add(view);
-  const pane = document.querySelector(`[data-pane="${view}"]`);
+  if (reload) loaded.delete(r.pane);
+  if (loaded.has(r.pane)) return Promise.resolve();
+  loaded.add(r.pane);
+  const pane = document.querySelector(`[data-pane="${r.pane}"]`);
   fillSkel(pane);
-  return Promise.resolve(VIEWS[view]())
+  return Promise.resolve(VIEWS[r.pane]())
     .catch(() => {})
     .finally(() => clearSkel(pane));
 }
@@ -1112,15 +1144,8 @@ $('tabs').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (b) show(b.dataset.view), scrollTo({ top: 0 });
 };
-// Each view's name at its top; 更多's three with the way back to it (a phone).
-const VIEW_TITLE = { more: '更多', accounts: '帳戶', use: '使用', health: '健康', usage: '額度', dev: '設定', tools: '工具' };
-for (const [k, t] of Object.entries(VIEW_TITLE)) {
-  const back = UNDER_MORE.includes(k) ? el('button', { class: 'view-back', type: 'button', onclick: () => (show('more'), scrollTo({ top: 0 })) }) : null;
-  if (back) back.innerHTML = `${ic('chevron')}更多`;
-  document.querySelector(`[data-pane="${k}"]`).prepend(el('div', { class: 'view-head' }, [back, el('h1', { text: t })]));
-}
-// (Turned wide with 更多 open — an iPad on its side — the sidebar has no 更多: 總覽 instead.)
-matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px)').addEventListener?.('change', () => view === 'more' && wide() && show('overview'));
+// (Turned wide on 系統 or 設定's list — an iPad on its side — the sidebar shows its first page.)
+matchMedia(WIDE).addEventListener?.('change', () => ROUTES[view]?.hub && wide() && show(view));
 $('refresh').onclick = async () => {
   const b = $('refresh');
   if (b.classList.contains('spin')) return;
@@ -1129,23 +1154,19 @@ $('refresh').onclick = async () => {
   await show(view, { reload: true });
   b.classList.remove('spin');
 };
-// Taps anywhere: an account opens its sheet, a link to a view opens the view.
+// Taps anywhere: an account opens its sheet, a link to a page opens the page (and the part it names).
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-acct]');
   if (a) return openAccount(a.dataset.acct);
   const g = e.target.closest('[data-go]');
   if (g?.dataset.go === 'money') return openMoney(g.dataset.to);
-  if (g) {
-    // (A part drawn once the view has loaded is scrolled to then.)
-    const shown = show(g.dataset.go);
+  if (g?.dataset.go) {
+    const t = g.dataset.to && $(g.dataset.to);
+    // (A part drawn once the page has loaded is scrolled to then.)
+    const shown = show((t && routeAt(t)) || g.dataset.go);
     if (!g.dataset.to) return scrollTo({ top: 0 });
-    const go = () => {
-      const t = $(g.dataset.to);
-      const sub = t?.closest('.sub');
-      if (sub) showSub(sub.closest('[data-pane]'), sub.dataset.sub);
-      t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-    $(g.dataset.to) ? setTimeout(go, 50) : shown.then(() => setTimeout(go, 50));
+    const go = () => $(g.dataset.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    t ? setTimeout(go, 50) : shown.then(() => setTimeout(go, 50));
   }
 });
 
@@ -1166,41 +1187,26 @@ function fillSkel(pane) {
 }
 const clearSkel = pane => pane.querySelectorAll('.skel-fill').forEach(n => n.remove());
 
-// ---- Parts of a long view (健康, 額度): one at a time, the one last opened kept for the visit ----
+// ---- A pane's parts (系統's pages, 設定's tools): one at a time ----
 function showSub(pane, key) {
   if (!pane?.querySelector(`.sub[data-sub="${key}"]`)) return;
-  for (const b of pane.querySelectorAll('.subtabs [data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === key));
   for (const d of pane.querySelectorAll('.sub[data-sub]')) d.hidden = d.dataset.sub !== key;
-  try {
-    sessionStorage.setItem(`orbit.admin.sub:${pane.dataset.pane}`, key);
-  } catch {}
 }
-for (const t of document.querySelectorAll('.subtabs')) {
-  const pane = t.closest('[data-pane]');
-  t.onclick = e => {
-    const b = e.target.closest('[data-sub]');
-    if (b) showSub(pane, b.dataset.sub);
-  };
-  try {
-    showSub(pane, sessionStorage.getItem(`orbit.admin.sub:${pane.dataset.pane}`));
-  } catch {}
-}
-// Each health cell's part, so its tab carries the cell's colour.
-const CELL_SUB = { sources: ['health', 'src'], jobs: ['health', 'jobs'], errors: ['health', 'errs'], deploys: ['health', 'runs'], secrets: ['health', 'data'], guard: ['usage', 'cf'], pace: ['usage', 'cf'], ai: ['usage', 'ai'] };
-function drawSubDots() {
-  const worst = {};
+// Each page's worst state, from the health checks: a dot in the sidebar and on 系統's rows, its words under
+// the row's name, and the count of problems on a phone's 系統 tab.
+function drawDots() {
   const rank = { bad: 2, warn: 1 };
-  for (const [k, c] of Object.entries(health.cells)) {
-    const at = CELL_SUB[k];
-    if (!at || !rank[c.tone]) continue;
-    const id = at.join(':');
-    if ((rank[c.tone] || 0) > (rank[worst[id]] || 0)) worst[id] = c.tone;
+  for (const [k, r] of Object.entries(ROUTES)) {
+    const cells = (r.cells || []).map(c => health.cells[c]).filter(Boolean);
+    const worst = cells.reduce((w, c) => ((rank[c.tone] || 0) > (rank[w] || 0) ? c.tone : w), '');
+    for (const d of document.querySelectorAll(`[data-dot="${k}"], [data-badge="${k}"]`)) (d.hidden = !worst), d.classList.toggle('warn', worst === 'warn');
+    const said = document.querySelector(`[data-state="${k}"]`);
+    if (said && cells.length) (said.textContent = cells.map(c => c.value).join(' · ')), (said.className = worst ? `t-${worst}` : '');
   }
-  for (const b of document.querySelectorAll('.subtabs [data-sub]')) b.dataset.tone = worst[`${b.closest('[data-pane]').dataset.pane}:${b.dataset.sub}`] || '';
-  // 額度's worst on its tab (wide) and on 更多 (a phone): a dot, red or amber.
-  const use = Object.entries(worst).filter(([k]) => k.startsWith('usage:')).map(([, t]) => t);
-  const tone = use.includes('bad') ? 'bad' : use.length ? 'warn' : '';
-  for (const id of ['usage-badge', 'more-badge', 'more-usage-dot']) ($(id).hidden = !tone), $(id).classList.toggle('warn', tone === 'warn');
+  const n = healthIssues().length;
+  const b = document.querySelector('[data-badge="sys"]');
+  b.hidden = !n;
+  b.textContent = n;
 }
 
 // ---- 總覽 ----
@@ -1217,9 +1223,9 @@ const tile = (label, value, sub = '') => {
   requestAnimationFrame(() => fitFigure(figure));
   return el('div', { class: 'tile' }, [el('small', { text: label }), figure, sub ? el('em', { text: sub }) : null]);
 };
-// A figure as a card: its icon, name, number, a note and its trend.
+// A figure as a card: its name, number, a note and its trend (one colour, the panel's: Jay 12-10).
 const kpi = ({ icon, color, label, value, sub = '', up = false, trend = null, go = '' }) =>
-  `<${go ? `button type="button" data-go="${go}"` : 'div'} class="kpi">${tileHtml(ic(icon), color, 'sm')}${trend ? spark(trend, color) : ''}<small>${escHtml(label)}</small><strong>${escHtml(value)}</strong>${sub ? `<em class="${up ? 'up' : ''}">${escHtml(sub)}</em>` : ''}</${go ? 'button' : 'div'}>`;
+  `<${go ? `button type="button" data-go="${go}"` : 'div'} class="kpi">${trend ? spark(trend) : ''}<small>${escHtml(label)}</small><strong>${escHtml(value)}</strong>${sub ? `<em class="${up ? 'up' : ''}">${escHtml(sub)}</em>` : ''}</${go ? 'button' : 'div'}>`;
 // An account as a row: its colour, its reference, when it was last used, its apps and whether it
 // has its own Orbit AI quota (a money sheet passes its own `shown` figure).
 function acctItem(w, { sub, compact = false } = {}) {
@@ -1259,42 +1265,32 @@ function setHealth(k, tone, value, issue = '') {
   drawHealth();
 }
 function drawHealth() {
-  $('ov-health').innerHTML = HEALTH_CELLS.map(([k, name, icon]) => {
-    const c = health.cells[k] || { tone: 'wait', value: '檢查中…' };
-    return `<button type="button" class="hcell" data-go="${['guard', 'pace', 'ai'].includes(k) ? 'usage' : 'health'}"><span class="st ${c.tone}">${tileHtml(ic(icon), TONE[c.tone], 'sm')}</span><span><b>${escHtml(name)}</b><small>${escHtml(c.value)}</small></span></button>`;
-  }).join('');
-  // The badge counts exactly the chips at 健康's top, so every number has its line.
-  const bad = healthIssues();
-  $('health-badge').hidden = !bad.length;
-  $('health-badge').textContent = bad.length;
-  $('health-attn').hidden = !bad.length;
-  drawSubDots();
-  $('health-attn').innerHTML = bad.map(c => `<button type="button" class="${c.tone}" data-go="${c.go}" data-to="${c.to}"><i></i>${escHtml(c.text)}</button>`).join('');
-  drawHero();
+  drawDots();
+  drawStatus();
 }
 let ovData = null;
-// The status card: drawn at once, its chip row always there (checking, all well, or each problem),
-// so the page below never moves when the checks answer.
-function drawHero() {
-  const o = ovData;
-  const chips = healthIssues()
-    // (The rest of 健康's amber, a late job, a flaky source with its cache, a few more errors,
-    // stays in 健康: amber on every sign-in taught Jay to look past it, 11-14.)
-    .filter(c => c.tone === 'bad' || ['pace', 'ai', 'guard'].includes(c.key))
-    .map(c => [c.text, c.go, c.tone, c.to]);
+// 今天's first card: what needs Jay, a row each, a tap to its page; nothing, one row that says so.
+// (Drawn at once, so the page below never moves when the checks answer.)
+function drawStatus() {
+  const items = healthIssues()
+    // (The rest of 系統's amber, a late job, a flaky source with its cache, a few more errors, stays
+    // in 系統: amber on every sign-in taught Jay to look past it, 11-14.)
+    .filter(c => c.tone === 'bad' || ['pace', 'ai', 'guard'].includes(c.key));
   const done = Object.keys(health.cells).length;
   const waiting = done < HEALTH_CELLS.length;
-  const tone = chips.some(c => c[2] === 'bad') ? 'bad' : chips.length ? 'warn' : waiting ? 'wait' : 'ok';
-  const row = chips.length ? chips : [[waiting ? `檢查中 ${done} / ${HEALTH_CELLS.length}` : `${HEALTH_CELLS.length} 項都正常`, 'health', 'ok', '']];
-  const sub = o ? `${o.accounts.toLocaleString()} 個帳戶 · 今天 ${o.active.day} 人用過` : '\u00a0';
-  $('ov-hero').innerHTML = heroCardHtml({ eyebrow: tone === 'ok' ? '一切正常' : tone === 'wait' ? '檢查中' : '要注意', icon: ic(tone === 'ok' || tone === 'wait' ? 'check' : 'bell'), title: tone === 'ok' ? '一切正常' : tone === 'wait' ? '正在檢查…' : `${chips.length} 件事要注意`, sub }, `<div class="hero-chips">${row.map(([t, go, , to]) => `<button type="button" data-go="${go}"${to ? ` data-to="${to}"` : ''}>${escHtml(t)}</button>`).join('')}</div>`);
-  $('ov-hero').firstElementChild.classList.add(tone);
+  const minor = healthIssues().length - items.length;
+  const where = c => ROUTES[routeAt($(c.to)) || c.go]?.name || '';
+  const row = (dot, title, sub, go, to = '') => `<button type="button" class="q-ritem chevron" data-go="${go}"${to ? ` data-to="${to}"` : ''}>${dot}<span class="q-ritem-text"><span class="q-ritem-title">${escHtml(title)}</span><small>${escHtml(sub)}</small></span></button>`;
+  $('ov-status').innerHTML = `<div class="sec-head"><h2>${items.length ? '要你處理' : '狀態'}</h2>${items.length ? `<span class="count">${items.length}</span>` : ''}</div><div class="q-rowcard status-card">${
+    items.length
+      ? items.map(c => row(`<i class="st-dot big ${c.tone === 'bad' ? '' : 'warn'}"></i>`, c.text, where(c), c.go, c.to)).join('')
+      : row(`<span class="ok-ic${waiting ? ' wait' : ''}">${ic(waiting ? 'history' : 'check')}</span>`, waiting ? '正在檢查…' : '一切正常', waiting ? `${done} / ${HEALTH_CELLS.length} 項` : minor ? `${HEALTH_CELLS.length} 項檢查 · ${minor} 個小提醒在系統裡` : `${HEALTH_CELLS.length} 項檢查都正常`, 'sys')
+  }</div>`;
 }
 // The overview's shape before its figures: the same cards, shimmering.
-const skelKpi = () => `<div class="kpi skel"><span class="q-skel" style="width:36px;height:36px;border-radius:10px"></span><small><span class="q-skel q-skel-line" style="width:40%"></span></small><strong><span class="q-skel q-skel-line" style="width:55%;height:22px"></span></strong><em><span class="q-skel q-skel-line" style="width:70%"></span></em></div>`;
+const skelKpi = () => `<div class="kpi skel"><small><span class="q-skel q-skel-line" style="width:40%"></span></small><strong><span class="q-skel q-skel-line" style="width:55%;height:22px"></span></strong><em><span class="q-skel q-skel-line" style="width:70%"></span></em></div>`;
 const skelRows = n => `<div class="q-rowcard">${Array.from({ length: n }, () => `<div class="q-ritem"><span class="q-skel" style="width:36px;height:36px;border-radius:50%;flex:none"></span><span class="q-ritem-text"><span class="q-skel q-skel-line" style="width:45%"></span><span class="q-skel q-skel-line" style="width:30%;margin-top:6px"></span></span></div>`).join('')}</div>`;
 function ovSkeleton() {
-  drawHero();
   drawHealth();
   $('ov-kpis').innerHTML = skelKpi().repeat(4);
   $('ov-apps').innerHTML = Object.keys(BRANDS).filter(k => APPS[k]).slice(0, 6).map(() => `<div class="app-card skel"><span class="q-skel" style="width:32px;height:32px;border-radius:9px"></span><b><span class="q-skel q-skel-line" style="width:60%"></span></b><small><span class="q-skel q-skel-line" style="width:80%"></span></small><span class="meter"></span></div>`).join('');
@@ -1325,7 +1321,7 @@ async function loadOverview() {
     $('ov-recent').innerHTML = o.recent.length ? acctCard(o.recent, { compact: true }) : emptyCard('user', '還沒有人用過');
     $('ov-new').innerHTML = acctCard(o.newest.map(w => ({ ...w, shown: fmtDay(w.created) })), { compact: true, sub: null });
     fitAll($('ov'));
-    drawHero();
+    drawStatus();
   } catch (e) {
     $('ov-error').textContent = e.message;
   }
@@ -1387,7 +1383,7 @@ function drawChart(o) {
     const x = pad + i * bw;
     const a = o.signups[i], b = o.lastSeen[i];
     out += `<rect x="${x + bw * 0.14}" y="${y(a)}" width="${bw * 0.34}" height="${H - 30 - y(a)}" rx="3" fill="var(--q-accent)"><title>${d} 新帳戶 ${a}</title></rect>`;
-    out += `<rect x="${x + bw * 0.52}" y="${y(b)}" width="${bw * 0.34}" height="${H - 30 - y(b)}" rx="3" fill="var(--q-good)"><title>${d} 最後使用 ${b}</title></rect>`;
+    out += `<rect x="${x + bw * 0.52}" y="${y(b)}" width="${bw * 0.34}" height="${H - 30 - y(b)}" rx="3" fill="var(--q-label-3)"><title>${d} 最後使用 ${b}</title></rect>`;
     if ((n - 1 - i) % 2 === 0) out += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".6">${Number(d.slice(5, 7))}/${Number(d.slice(8))}</text>`;
   });
   out += `<text x="${pad}" y="14" font-size="12" fill="currentColor" fill-opacity=".6">最多 ${max}</text>`;
@@ -1484,22 +1480,14 @@ $('csv').onclick = () => {
 };
 
 // ---- One search for everything: accounts, a pass, an app, a view or a tool ----
+// (Words each page is also found by.)
+const PLACE_WORDS = { overview: '總覽 首頁 狀態 overview', accounts: '使用者 accounts users', use: '使用 統計 裝置 打開 分頁 回訪 留存 analytics usage stats', src: '資料來源 api 健康 health', jobs: '排程 cron', errs: '錯誤 error app', runs: '部署 deploy github', data: 'r2 d1 金鑰 綁定 secrets 連結', cap: '容量 人數 capacity', cf: '帳單 cloudflare 節流 billing quota', ai: 'ai gemini claude gpt 餘額 額度', tdx: 'tdx 交通 點數', dev: '設定 速度 開發 ai 上限 dev config', mail: '郵件 email 警示信 alerts', invite: '邀請 建立 註冊 學校 qr invite join', recover: '裝置代碼 遺失 recover', notify: '通知 推播 broadcast push', backup: '備份 復原 版本 還原 backup restore', clean: '清理 掃描 clean' };
 const PLACES = [
-  ['總覽', 'overview', 'grid', '#2563eb', '首頁 狀態 overview'],
-  ['帳戶', 'accounts', 'user', '#2563eb', '使用者 accounts users'],
-  ['證券的錢', 'money', 'coin', '#d97706', '金流 錢 經濟 對帳 稅 money economy'],
-  ['健康', 'health', 'live', '#16a34a', '系統 排程 資料來源 部署 金鑰 r2 d1 錯誤 health cron'],
-  ['使用', 'use', 'bars', '#0ea5e9', '使用 統計 裝置 打開 分頁 錯誤 回訪 留存 analytics usage stats'],
-  ['額度', 'usage', 'chart', '#7c3aed', '容量 人數 帳單 cloudflare google gemini ai tdx 節流 quota usage billing'],
-  ['現在在用', 'accounts', 'user', '#16a34a', '入場 排隊 同時 優先 door', 'door'],
-  ['設定', 'dev', 'target', '#64748b', '速度 開發 ai 上限 dev config'],
-  // (郵件 is 工具's first card, right under the shortcuts: no tile of its own, the six stay two even rows.)
-  ['郵件', 'tools', 'mail', '#db2777', '寄信 寫信 email mail 警示信 信箱 公告 resend hello'],
-  ['邀請 QR code', 'tools', 'send', '#4f46e5', '邀請 建立 註冊 學校 qr invite join', 'tool-invite'],
-  ['找回帳戶', 'tools', 'lock', '#0d9488', '裝置代碼 遺失 recover', 'tool-recover'],
-  ['廣播通知', 'tools', 'bell', '#ea580c', '通知 推播 broadcast push', 'tool-notify'],
-  ['備份與復原', 'tools', 'history', '#0891b2', '備份 復原 版本 還原 backup restore', 'tool-backup'],
-  ['資料整理', 'tools', 'trash', '#64748b', '清理 掃描 clean', 'tool-clean']
+  ...Object.entries(ROUTES).filter(([, r]) => !r.hub).map(([k, r]) => [r.name, k, r.icon, PLACE_WORDS[k] || '']),
+  ['證券的錢', 'money', 'coin', '金流 錢 經濟 對帳 稅 money economy'],
+  ['現在在用', 'cap', 'user', '入場 排隊 同時 優先 door', 'door'],
+  ['AI 上限', 'dev', 'spark', 'ai 每天 上限 limit', 'set-ai'],
+  ['信箱', 'mailbox', 'mail', '讀信 回信 寫信 inbox mail']
 ];
 let omniHits = [];
 let omniOn = 0;
@@ -1517,7 +1505,7 @@ async function omniDraw() {
   if (accts.length > 6) hits.push({ group: '帳戶', html: `${tileHtml(ic('list'), '#64748b', 'sm')}<span>全部 ${accts.length} 個符合的帳戶</span>`, run: () => (show('accounts'), ($('search').value = raw), drawWallets()) });
   if (/^[0-9a-f]{6,8}$/.test(q) && !accts.length) hits.push({ group: '帳戶', html: `${tileHtml(ic('user'), '#64748b', 'sm')}<span>打開帳戶 ${escHtml(q)}</span>`, run: () => openAccount(q) });
   for (const [k, n] of Object.entries(APPS)) if (n.toLowerCase().includes(q) || k.includes(q)) hits.push({ group: 'App', html: `${appIc(k).replace('app-ic', 'app-ic" style="width:32px;height:32px')}<span>${escHtml(n)} 的帳戶<small>${wallets.filter(w => w.apps.includes(k)).length} 個用過</small></span>`, run: () => (show('accounts'), ($('search').value = n), drawWallets()) });
-  for (const [name, go, icon, color, words, to] of [...PLACES].sort((a, b) => b[0].toLowerCase().includes(q) - a[0].toLowerCase().includes(q))) if (name.toLowerCase().includes(q) || words.includes(q)) hits.push({ group: '功能', html: `${tileHtml(ic(icon), color, 'sm')}<span>${escHtml(name)}</span>`, run: () => { if (go === 'money') return openMoney(to); show(go); const t = to && $(to); t ? setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) : scrollTo({ top: 0 }); } });
+  for (const [name, go, icon, words, to] of [...PLACES].sort((a, b) => b[0].toLowerCase().includes(q) - a[0].toLowerCase().includes(q))) if (name.toLowerCase().includes(q) || words.includes(q)) hits.push({ group: '功能', html: `<span class="hub-ic">${ic(icon)}</span><span>${escHtml(name)}${ROUTES[go]?.up ? `<small>${escHtml(ROUTES[ROUTES[go].up].name)}</small>` : ''}</span>`, run: () => { if (go === 'money') return openMoney(to); if (go === 'mailbox') return window.open($('nav-mail').href, '_blank'); show(go); const t = to && $(to); t ? setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) : scrollTo({ top: 0 }); } });
   omniHits = hits;
   omniOn = 0;
   let group = '';
@@ -1556,11 +1544,6 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   $('omni').focus();
 });
-
-// ---- 工具: a row of shortcuts to each tool ----
-// (工具's own cards only: 現在在用 lives on 帳戶, and its tile here opened 工具 and scrolled to nothing.)
-$('more-tools').innerHTML = PLACES.filter(p => p[1] === 'tools' && p[5]).map(([name, , icon, color, , to]) => `<button type="button" data-go="tools" data-to="${to}"><i style="--t:${color}">${ic(icon)}</i><span>${escHtml(name)}</span><span></span><em>${ic('chevron')}</em></button>`).join('');
-$('tool-grid').innerHTML = PLACES.filter(p => p[1] === 'tools' && p[5]).map(([name, , icon, color, , to]) => `<button type="button" class="act" data-go="tools" data-to="${to}">${tileHtml(ic(icon), color, 'sm')}<span>${escHtml(name.replace('Orbit ', ''))}</span></button>`).join('');
 
 // ---- 一個帳戶 ----
 const dialog = $('acct');
@@ -2203,7 +2186,7 @@ async function loadMoney() {
 let mailNow = null;
 const VIA = { cloudflare: 'Cloudflare', resend: 'Resend' };
 const KIND = { alert: '警示', test: '測試', try: '試寄', compose: '寫信', reply: '回信', forward: '轉寄', inbox: '來信通知' };
-$('mail-box').href = $('nav-mail').href = $('more-mail').href = `https://mail.${DOMAIN}/`;
+$('mail-box').href = $('nav-mail').href = `https://mail.${DOMAIN}/`;
 function drawMail(m) {
   mailNow = m;
   const s = m.settings;

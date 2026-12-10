@@ -505,5 +505,5 @@ export const PAGES = {
     'video-intl': { hash: 'intl', args: click(wait(2500), tap('影音|Video'), wait(1500)) },
     'video-play': { hash: 'tw', args: click(wait(2500), tap('影音|Video'), wait(1500), "js:document.querySelectorAll('.nw-v-clip')[1]?.click()", wait(1200)) }
   },
-  admin: { default: ['overview', 'accounts', 'money', 'health'], overview: { hash: 'overview' }, accounts: { hash: 'accounts' }, money: { hash: 'money' }, health: { hash: 'health' }, dev: { hash: 'dev' }, account: { hash: 'accounts', args: click(wait(1500), card('beedc1a9'), wait(1500), "js:[...document.querySelectorAll('[data-act]')].find(b=>/優先/.test(b.textContent))?.click()", wait(800)) } }
+  admin: { default: ['overview', 'accounts', 'money', 'sys', 'src'], overview: { hash: 'overview' }, accounts: { hash: 'accounts' }, money: { hash: 'money' }, sys: { hash: 'sys' }, src: { hash: 'src' }, set: { hash: 'set' }, dev: { hash: 'dev' }, account: { hash: 'accounts', args: click(wait(1500), card('beedc1a9'), wait(1500), "js:[...document.querySelectorAll('[data-act]')].find(b=>/優先/.test(b.textContent))?.click()", wait(800)) } }
 };
