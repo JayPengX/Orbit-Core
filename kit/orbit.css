@@ -4122,8 +4122,9 @@ dialog.q-moved::backdrop {
   color: var(--q-label-2);
 }
 /* The conversations: each one's glyph, app and topic, when, the last words and where it stands. */
-.q-contact-cases .q-rows {
-  margin-bottom: var(--q-s-4);
+/* (Under the hero its head sits close; 新的訊息's head gives the gap after: one gap, never two, Jay 12-11.) */
+.q-contact-cases > .q-sheet-h:first-child {
+  margin-top: 0;
 }
 .q-contact-case {
   width: 100%;
@@ -4185,7 +4186,7 @@ dialog.q-moved::backdrop {
   font-variant-numeric: tabular-nums;
 }
 .q-contact-done {
-  margin-bottom: var(--q-s-4);
+  margin-top: var(--q-s-2);
 }
 .q-contact-done > summary {
   display: flex;
@@ -5923,6 +5924,12 @@ div.q-ritem {
 .q-sheet.q-has-foot > .q-sheet-foot {
   margin-top: auto;
   margin-bottom: 0;
+}
+/* (Its parts keep their height and the sheet scrolls: as a column they shrank to fit a short
+   sheet, and a card that clips its corners went to nothing, its words a sliver under the next
+   (聯絡 Orbit's 附上除錯資料 stacked over the Pass, Jay 12-11). A part that sets its own flex keeps it.) */
+:where(.q-sheet.q-has-foot[open]) > * {
+  flex-shrink: 0;
 }
 .q-sheet.q-has-foot > :nth-last-child(2) {
   margin-bottom: 16px;
