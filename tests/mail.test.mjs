@@ -249,10 +249,33 @@ test("the free plans' watch never fails on GitHub: its findings reach the alert 
 test("a showcase demo whose recording has failed a whole day reaches the alert mail through the watch", async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../tools/free-watch.mjs', import.meta.url), 'utf8');
-  const demoIssues = new Function(`${src.match(/function demoIssues[\s\S]*?\n}\n/)[0]}; return demoIssues`)();
+  const demoIssues = new Function(`const APP = { sports: 'Sports' }; ${src.match(/function demoIssues[\s\S]*?\n}\n/)[0]}; return demoIssues`)();
   const now = Date.parse('2026-11-30T23:00:00Z');
   const said = demoIssues({ weather: 'abc', failing: { sports: '2026-11-26T08:30:00Z', securities: '2026-11-30T13:33:00Z' } }, now);
   assert.equal(said.length, 1, 'a few hours failing is a blip');
-  assert.match(said[0], /^showcase demo sports: .*2026-11-26 08:30/);
+  // (In Chinese words Jay reads, 12-10: Taiwan's clock, no codes.)
+  assert.equal(said[0][0], '展示網站的 Sports 示範沒更新');
+  assert.match(said[0][1], /^從 11\/26 16:30 起每小時重錄都失敗/);
+  assert.doesNotMatch(said[0][1].replace(/App|Claude/g, ''), /[A-Za-z]{3,}/);
   assert.deepEqual(demoIssues({ weather: 'abc' }, now), []);
+});
+
+// Jay 12-10: "those alerts is always a bunch english text more like code I can't read". The watch's
+// findings come as "title：what happened" in Chinese; the mail's item is the title, one per kind.
+test("the alert mail says the watch's findings in plain words, one item per kind, no codes", async () => {
+  const { watchMerge, watchIssues, routeWords, workerWords } = await import('../mail-alerts.js');
+  const t = Date.parse('2026-12-10T04:00:00Z');
+  const late = [
+    '通知晚送：Weather 的降雨通知晚了 14 分鐘（12-10 07:52 才送）。偶爾一次沒關係；天天都有，請 Claude 看看。',
+    '通知晚送：Weather 的降雨通知晚了 30 分鐘（12-10 08:32 才送）。偶爾一次沒關係；天天都有，請 Claude 看看。',
+    '通知晚送：Sports 的終場通知晚了 9 分鐘（12-10 09:02 才送）。偶爾一次沒關係；天天都有，請 Claude 看看。'
+  ];
+  const two = watchMerge(watchMerge(null, late, t), late, t + 3 * 3_600_000);
+  const issues = watchIssues(two, t + 3 * 3_600_000);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].title, '通知晚送');
+  assert.match(issues[0].detail, /^Weather 的降雨通知晚了 14 分鐘.*另外還有 1 則。$/);
+  assert.equal(routeWords('/transit'), 'Transit 讀資料');
+  assert.equal(routeWords('/sports-proxy'), 'Sports 讀資料');
+  assert.equal(workerWords('orbit-workers-proxy'), '資料代理（所有 App 讀資料的地方）');
 });

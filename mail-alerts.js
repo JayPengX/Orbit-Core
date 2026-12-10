@@ -86,11 +86,11 @@ async function fast(env, deps, now) {
   for (const b of await beats(env).catch(() => [])) {
     if (!JOBS[b.job]) continue;
     const name = JOBS[b.job][0];
-    if (!b.ok && b.fails >= 3) out.push({ id: `job:${b.job}`, tone: 'bad', title: `排程「${name}」一直失敗`, detail: `連續 ${b.fails} 次${b.note ? `：${String(b.note).slice(0, 120)}` : ''}`, go: 'health' });
+    if (!b.ok && b.fails >= 3) out.push({ id: `job:${b.job}`, tone: 'bad', title: `排程「${name}」一直失敗`, detail: `連續 ${b.fails} 次。錯誤內容在管理面板的「健康」；一天後還在，請 Claude 看看。`, go: 'health' });
     else if (!pace && isLate(b, now, 3)) out.push({ id: `late:${b.job}`, tone: 'bad', title: `排程「${name}」停了`, detail: `上次跑是 ${Math.round((now - b.at) / 60_000)} 分鐘前。`, go: 'health' });
   }
   const gone = [...SECRETS.filter(k => k !== 'FIREBASE_PRIVATE_KEY' && !env[k]), ...BINDINGS.filter(k => !env[k])];
-  if (gone.length) out.push({ id: `secrets:${gone.sort().join(',')}`, tone: 'bad', title: `${gone.length} 個金鑰或綁定沒設定`, detail: gone.join('、'), go: 'health' });
+  if (gone.length) out.push({ id: `secrets:${gone.sort().join(',')}`, tone: 'bad', title: `${gone.length} 個金鑰或綁定沒設定`, detail: `代理少了它要用的設定，有些功能會壞。請 Claude 看看（名稱在管理面板的「健康」）。`, go: 'health' });
   return out;
 }
 async function mid(env, deps, now) {
@@ -110,11 +110,12 @@ async function mid(env, deps, now) {
       // (An outside source mends itself, nothing for Jay to do: mailed only
       // when broken 6 hours straight, its mending never, Jay 11-16: "boomed
       // by these emails every day".)
-      out.push({ id: `src:${s.id}`, tone: 'bad', confirm: 12, quiet: true, title: `${s.zh.replace(/（.*）/, '')} 壞了`, detail: [s.feeds, r?.err ? `最後的錯誤：${String(r.err).slice(0, 100)}` : ''].filter(Boolean).join(' · '), go: 'health' });
+      // (Its error as it came, a host and a path, is the panel's to show: the mail says it in words, 12-10.)
+      out.push({ id: `src:${s.id}`, tone: 'bad', confirm: 12, quiet: true, title: `${s.zh.replace(/（.*）/, '')} 壞了`, detail: `用到它的「${s.feeds}」暫時讀不到。外部的網站通常會自己恢復，不用做什麼。`, go: 'health' });
     }
   for (const [name, w] of Object.entries(errs?.workers?.workers || {}))
-    if (errTone(w) === 'bad') out.push({ id: `err:${name}`, tone: 'bad', title: `${name} 的錯誤變多`, detail: `24 小時 ${realErrors(w).toLocaleString()} / ${w.requests.toLocaleString()} 次失敗（${pct(errRate(w))}）`, go: 'health' });
-  for (const [route, n] of Object.entries(errs?.routes || {})) if (routeTone(n) === 'bad') out.push({ id: `route:${route}`, tone: 'bad', title: `代理 ${route} 今天 ${n.today} 次伺服器錯誤`, detail: `昨天 ${n.yesterday} 次。`, go: 'health' });
+    if (errTone(w) === 'bad') out.push({ id: `err:${name}`, tone: 'bad', title: `${workerWords(name)}的錯誤變多`, detail: `24 小時內 ${realErrors(w).toLocaleString()} / ${w.requests.toLocaleString()} 次失敗（${pct(errRate(w))}）。一天後還在，請 Claude 看看。`, go: 'health' });
+  for (const [route, n] of Object.entries(errs?.routes || {})) if (routeTone(n) === 'bad') out.push({ id: `route:${route}`, tone: 'bad', title: `${routeWords(route)}今天出錯 ${n.today} 次`, detail: `昨天 ${n.yesterday} 次。用的人可能看到「讀不到」；常是對方網站暫時出問題。`, go: 'health' });
   if (calls && dev) {
     const today = {};
     for (const c of calls) today[c.feature] = (today[c.feature] || 0) + 1;
@@ -136,7 +137,9 @@ async function mid(env, deps, now) {
 // it: once seen in two runs in a row (a blip isn't mailed), gone once a run
 // doesn't see it, a report older than 7 hours ignored.
 export const WATCH = 'mail:watch';
-const watchKey = p => String(p).split(':')[0].trim().slice(0, 60);
+// (Each finding is "title：what happened", in Chinese, 12-10; the title is its key.)
+const watchKey = p => String(p).split(/[:：]/)[0].trim().slice(0, 60);
+const watchSaid = p => String(p).replace(/^[^:：]*[:：]\s*/, '');
 export function watchMerge(prev, problems, now) {
   const before = Object.fromEntries((prev?.problems || []).map(p => [p.key, p.runs]));
   const list = (Array.isArray(problems) ? problems : []).slice(0, 40).map(p => String(p).slice(0, 300));
@@ -147,9 +150,12 @@ export async function keepWatchReport(env, body, now = Date.now()) {
   await keptPut(env, WATCH, next, 2 * 86_400);
   return { kept: next.problems.length };
 }
+// Findings with one title are one item (three late notices were three of one id, 12-10).
 export function watchIssues(report, now = Date.now()) {
   if (!report?.at || now - report.at > 7 * HOUR) return [];
-  return report.problems.filter(p => p.runs >= 2).map(p => ({ id: `watch:${p.key}`, tone: 'bad', title: `巡檢：${p.key}`, detail: p.text, go: 'health' }));
+  const by = new Map();
+  for (const p of report.problems.filter(p => p.runs >= 2)) by.set(p.key, [...(by.get(p.key) || []), watchSaid(p.text)]);
+  return [...by].map(([key, said]) => ({ id: `watch:${key}`, tone: 'bad', title: key, detail: said.length > 2 ? `${said.slice(0, 2).join(' ')} 另外還有 ${said.length - 2} 則。` : said.join(' '), go: 'health' }));
 }
 // TDX's month (transit.js tdxPlan). On 銅級 a month near its 200 points is news, mailed. On the free tier
 // (from 2026-12-01: 3 points) the guard spends the month to 95% by design, keeping answers longer as it
@@ -192,6 +198,18 @@ export function modelIssues(calls) {
   return Object.entries(by)
     .filter(([, m]) => !m.ok && m.bad >= 6)
     .map(([model, m]) => ({ id: `ai-model:${model}`, tone: 'warn', mail: true, title: `${PROV[makerOf(model) || 'google']} 的 ${model} 今天每次都失敗`, detail: `${m.bad} 次，最後是 HTTP ${m.status}。另外兩家在接手，功能沒停。402/400 多半是預付餘額用完（要用就儲值）；404 是這個模型下架了（ai.js 的 MODELS 換成新的名字）；401 是金鑰失效。`, go: 'usage' }));
+}
+// A Worker and a route by what they do, never their names in code (Jay 12-10).
+export function workerWords(name) {
+  if (/guard/.test(name)) return '帳單保護';
+  if (/relay/.test(name)) return 'AI 中繼';
+  if (/proxy/.test(name)) return '資料代理（所有 App 讀資料的地方）';
+  return '一個背景服務';
+}
+const ROUTE_APPS = [['sports', 'Sports'], ['f1', 'Sports'], ['transit', 'Transit'], ['bus', 'Transit'], ['weather', 'Weather'], ['law', 'Law'], ['news', 'News'], ['stock', 'Securities'], ['money', 'Money'], ['class', 'Class'], ['ai', 'AI']];
+export function routeWords(route) {
+  const app = ROUTE_APPS.find(([k]) => String(route).toLowerCase().includes(k))?.[1];
+  return app ? `${app} 讀資料` : '代理讀資料';
 }
 const CHECKS = { fast, mid, slow };
 const CONFIRM = { fast: 2, mid: 1, slow: 1 };
