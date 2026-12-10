@@ -51,9 +51,9 @@ test('admin: the sign-in is kept in the tab, never in localStorage; one kept the
 
 test('admin: every app the Pass keeps data for has its name and icon, side tools too (Jay 12-09: "admin panel doesn\'t support Apply"); only Orbit\'s apps get notices', async () => {
   const { ECO_APPS } = await import('../eco.js');
-  const { BRANDS } = await import('../kit/brand.mjs');
+  const { BRANDS, SIDE_APPS } = await import('../kit/brand.mjs');
   const from = page.indexOf('const APPS = ');
-  const { APPS, SIDE_ICONS, NOTICE_APPS } = new Function(`${page.slice(from, page.indexOf('\n', page.indexOf('const NOTICE_APPS')))}; return { APPS, SIDE_ICONS, NOTICE_APPS };`)();
+  const { APPS, SIDE_ICONS, NOTICE_APPS } = new Function('SIDE_APPS', `${page.slice(from, page.indexOf('\n', page.indexOf('const NOTICE_APPS')))}; return { APPS, SIDE_ICONS, NOTICE_APPS };`)(SIDE_APPS);
   for (const app of Object.keys(ECO_APPS)) {
     assert.ok(APPS[app], `${app} named`);
     assert.ok(BRANDS[app] || SIDE_ICONS[app], `${app} has an icon`);
