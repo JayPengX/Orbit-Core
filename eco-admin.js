@@ -43,7 +43,7 @@ import { lawFetch, DATA as LAW_DATA } from './law.js';
 import { mailSettings, setMailSettings, sendMail, sentCounts, mailLog, isAddress, MAX_TO, RESEND_DAY, RESEND_MONTH } from './mail.js';
 import { alertState, gather } from './mail-alerts.js';
 import { alertMail } from './site/admin/mail-look.mjs';
-import { boxOps, readThread } from './inbox.js';
+import { boxOps, readThread, accountThreads } from './inbox.js';
 import { privacyOps } from './privacy-mail.js';
 import { errorOps } from './app-errors.js';
 
@@ -574,6 +574,8 @@ export const ADMIN_TOOLS = {
       pushes,
       passkeys: passkeySummary(wallet),
       mail: mailSummary(wallet),
+      // (Its 聯絡 Orbit conversations, for the account's 紀錄: when, what about, where each stands; never their words.)
+      cases: (await accountThreads(env, deps, id).catch(() => [])).map(t => ({ id: t.id, at: t.at, subject: t.subject, kind: t.kind, state: t.state })),
       priority: Boolean(wallet.sec?.priority),
       gift: Boolean(wallet.gift),
       // (Orbit AI 額度, ai-allow.js: the rule in force and what's used of it; `own`, the account's own rule.)
