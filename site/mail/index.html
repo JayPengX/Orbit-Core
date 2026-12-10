@@ -11,7 +11,7 @@
 <style>
   /* Jay's mailbox (Jay 2026-12-07; Orbit-Core inbox.js): hello@ and jay@ and the apps' 聯絡 Orbit,
      on its own host (mail.<domain>, deploy/cf-site.mjs), signed in with the admin key as the panel is. */
-  :root { --q-accent: #4f46e5; --q-page-max: 100000px; }
+  :root { --q-accent: #2563eb; --q-page-max: 100000px; }
   body { margin: 0; background: var(--q-page); color: var(--q-text); font-family: var(--q-font); }
   [hidden] { display: none !important; }
   button { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 0; background: var(--q-fill-2); color: var(--q-accent); cursor: pointer; white-space: nowrap; }
@@ -39,27 +39,34 @@
   .mark img { display: block; width: 100%; height: 100%; }
   .gate .mark { width: 64px; height: 64px; margin: 0 auto; }
 
-  /* The box: the list beside the open thread on a wide screen; one at a time on a phone. */
-  .box { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); height: 100dvh; }
-  .side { display: flex; flex-direction: column; min-height: 0; border-right: 0.5px solid var(--q-sep); background: var(--q-page); }
-  .side-head { display: grid; gap: 10px; padding: calc(env(safe-area-inset-top) + 12px) 14px 10px; border-bottom: 0.5px solid var(--q-sep); }
-  .side-top { display: flex; align-items: center; gap: 10px; }
-  .side-top h1 { flex: 1 1 0; margin: 0; font-size: 22px; }
-  .find { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; background: var(--q-fill-3); }
-  .find input { flex: 1 1 0; padding: 9px 0; background: none; border-radius: 0; }
+  /* The box (Jay 12-10: like Mail): the mailboxes, the list, the open mail, side by side on a computer;
+     narrower, the mailboxes give way to the list (‹ 信箱 back); a phone, one at a time. */
+  .box { display: grid; grid-template-columns: 230px minmax(320px, 400px) minmax(0, 1fr); height: 100dvh; }
+  .boxes { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; padding: calc(env(safe-area-inset-top) + 14px) 10px 24px; background: var(--q-surface); border-right: 0.5px solid var(--q-sep); }
+  .boxes-head { display: flex; align-items: center; gap: 10px; margin: 0 6px 12px; }
+  .boxes-head h1 { flex: 1 1 0; margin: 0; font-size: 24px; }
+  .box-group { display: grid; gap: 1px; }
+  .box-head { margin: 16px 10px 4px; color: var(--q-muted); font-size: 12.5px; font-weight: 600; }
+  .box-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 9px; background: none; color: var(--q-text); font-weight: 500; text-align: left; }
+  .box-row:hover { background: var(--q-fill-4); }
+  .box-row[aria-current='true'] { background: color-mix(in srgb, var(--q-accent) 16%, transparent); font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .box-row[aria-current='true'] { background: color-mix(in srgb, var(--q-accent) 34%, transparent); } }
+  .box-ic { display: grid; place-items: center; color: var(--q-accent); }
+  .box-ic svg { width: 19px; height: 19px; }
+  .box-row em { font-style: normal; color: var(--q-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .side { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; border-right: 0.5px solid var(--q-sep); background: var(--q-page); }
+  .main { grid-column: 3; grid-row: 1; }
+  .side-head { display: grid; gap: 10px; padding: calc(env(safe-area-inset-top) + 12px) 14px 10px; }
+  .side-top { display: flex; align-items: center; gap: 8px; }
+  .side-top h2 { flex: 1 1 0; margin: 0; font-size: 24px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-top .icon-btn { background: none; }
+  .to-boxes, #write-2 { display: none !important; }
+  .to-boxes { align-items: center; gap: 2px; padding: 4px 6px 4px 0; background: none; color: var(--q-accent); font-size: 16px; font-weight: 500; }
+  .to-boxes svg { width: 17px; height: 17px; }
+  .find { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px; background: var(--q-fill-3); }
+  .find input { flex: 1 1 0; padding: 8px 0; background: none; border-radius: 0; }
   .find input:focus { outline: none; }
   .find svg { width: 17px; height: 17px; color: var(--q-muted); display: block; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chips button { flex: none; padding: 6px 12px; font-size: 13.5px; background: var(--q-fill-3); color: var(--q-text); }
-  .chips button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
-  .chips button b { margin-left: 4px; font-weight: 500; opacity: 0.8; }
-  /* The groups (Orbit, 個人, ones Jay names): by the address a mail came to; under them, where it stands. */
-  /* (A segmented switch, not a second row of chips: Jay 12-09, the list's head was two rows of pills.) */
-  .cats { display: flex; gap: 0; padding: 2px; border-radius: 10px; background: var(--q-fill-3); }
-  .cats button { flex: 1 1 0; padding: 6px 8px; border-radius: 8px; background: none; color: var(--q-text); font-weight: 500; }
-  .cats button[aria-pressed='true'] { background: var(--q-elevated); color: var(--q-text); font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
-  .cats:has(> :only-child) { display: none; }
   .addr-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; align-items: center; margin-bottom: 8px; }
   .addr-row input, .addr-row select { width: 100%; padding: 8px 10px; font-size: 15px; }
   .addr-user { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -67,39 +74,45 @@
   .addr-row .icon-btn { width: 36px; height: 36px; color: var(--q-red); background: none; }
   .addr-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; font-size: 12.5px; color: var(--q-muted); margin: 0 0 4px; }
   @media (max-width: 520px) { .addr-row, .addr-head { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px; } .addr-row .addr-name, .addr-head .addr-name, .addr-user span { display: none; } }
-  .list { flex: 1 1 0; overflow: auto; margin: 0; padding: 4px 0 24px; list-style: none; }
-  @media (min-width: 800px) { .list { padding: 6px 8px 24px; } .item { border-radius: 12px; border-bottom: 0; margin-bottom: 2px; } }
-  .item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 14px 12px 18px; cursor: pointer; border-bottom: 0.5px solid var(--q-sep); position: relative; }
-  .item:last-child { border-bottom: 0; }
+  .list { flex: 1 1 0; overflow: auto; margin: 0; padding: 0 0 24px; list-style: none; }
+  /* A mail in the list: who and when, the subject (聯絡 Orbit's tag), two lines of it; unread a dot. */
+  .item { position: relative; display: grid; gap: 2px; padding: 11px 16px 12px 30px; cursor: pointer; box-shadow: inset 30px -0.5px 0 -30px var(--q-sep); }
   .item:hover { background: var(--q-fill-4); }
-  .item[aria-current='true'] { background: color-mix(in srgb, var(--q-accent) 12%, transparent); }
-  .item.unseen::before { content: ''; position: absolute; left: 6px; top: 27px; width: 8px; height: 8px; border-radius: 50%; background: var(--q-accent); }
+  .item[aria-current='true'] { background: var(--q-accent); color: #fff; box-shadow: none; }
+  .item[aria-current='true'] .item-at, .item[aria-current='true'] .item-snip, .item[aria-current='true'] .badge { color: rgb(255 255 255 / 0.82); background: rgb(255 255 255 / 0.16); }
+  .item[aria-current='true'] .item-snip, .item[aria-current='true'] .item-at { background: none; }
+  .item.unseen::before { content: ''; position: absolute; left: 11px; top: 17px; width: 9px; height: 9px; border-radius: 50%; background: var(--q-accent); }
+  .item[aria-current='true'].unseen::before { background: #fff; }
   .item.done { opacity: 0.62; }
-  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; overflow: hidden; }
-  .face img { width: 100%; height: 100%; display: block; }
-  .item-top { display: flex; gap: 8px; align-items: baseline; }
-  .item-who { flex: 1 1 0; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .item.unseen .item-who, .item.unseen .item-sub { font-weight: 700; }
-  .item-at { flex: none; color: var(--q-muted); font-size: 12.5px; }
-  .item-sub { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-top { display: flex; gap: 6px; align-items: center; }
+  .item-app { flex: none; width: 18px; height: 18px; border-radius: 5px; }
+  .item-who { flex: 1 1 0; min-width: 0; font-weight: 600; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-at { flex: none; color: var(--q-muted); font-size: 13px; }
+  .item-sub { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.unseen .item-sub { font-weight: 600; }
   .item-snip { color: var(--q-muted); font-size: 13.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, var(--q-orange) 18%, transparent); color: var(--q-orange); font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
+  .item[aria-current='true'] .tag { background: rgb(255 255 255 / 0.22); color: #fff; }
   .badges { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+  .badges:empty { display: none; }
   .badge { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--q-fill-3); color: var(--q-muted); }
-  .badge.app { background: color-mix(in srgb, var(--q-accent) 14%, transparent); color: var(--q-accent); }
   .badge.warn { background: color-mix(in srgb, var(--q-orange) 16%, transparent); color: var(--q-orange); }
   .empty { padding: 40px 20px; text-align: center; color: var(--q-muted); }
+  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; overflow: hidden; flex: none; }
+  .face img { width: 100%; height: 100%; display: block; }
 
   .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--q-page); }
-  .main-head { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 0.5px solid var(--q-sep); }
+  .main-head { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; border-bottom: 0.5px solid var(--q-sep); }
+  .main-head .icon-btn { background: var(--q-fill-3); }
   .head-text { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
-  .main-head h2 { margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main-head h2 { margin: 0; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .state { justify-self: start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--q-fill-3); color: var(--q-muted); }
   .state[hidden] { display: none; }
   .state.open { background: color-mix(in srgb, var(--q-orange) 16%, transparent); color: var(--q-orange); }
   .state.answered { background: color-mix(in srgb, var(--q-accent) 14%, transparent); color: var(--q-accent); }
   .state.closed { background: color-mix(in srgb, var(--q-green) 16%, transparent); color: var(--q-green); }
   .back { display: none; }
-  .thread { flex: 1 1 0; overflow: auto; padding: 16px 16px 8px; }
+  .thread { flex: 1 1 0; overflow: auto; padding: 18px 24px 8px; }
   .who-card { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
   .who-card .face { width: 44px; height: 44px; }
   .who-card b { display: block; }
@@ -138,12 +151,17 @@
   .diag-log { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .diag-log li { padding: 6px 8px; border-radius: 8px; background: var(--q-fill-3); }
   .diag-log code { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; display: block; }
-  /* The answer: one line that grows as it's written, files above it, the choices under it. */
-  .reply { padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); border-top: 0.5px solid var(--q-sep); display: grid; gap: 8px; background: var(--q-page); }
-  .r-row { display: flex; align-items: flex-end; gap: 8px; }
-  .r-row textarea { flex: 1 1 0; min-height: 42px; max-height: 40vh; resize: none; border-radius: 21px; padding: 10px 16px; line-height: 1.4; }
-  .r-row .icon-btn { width: 42px; height: 42px; background: var(--q-fill-3); color: var(--q-text); }
-  .r-row .primary { height: 42px; }
+  /* The answer: a card under the mail (Jay 12-10: like Mail): files, the words, then attach · AI and the ready lines · 送出; the choices under it. */
+  .reply { padding: 8px 20px calc(env(safe-area-inset-bottom) + 12px); display: grid; gap: 8px; background: var(--q-page); }
+  .r-card { display: grid; gap: 6px; padding: 10px 12px; border-radius: 18px; background: var(--q-surface); box-shadow: 0 0 0 0.5px var(--q-sep); }
+  .r-card:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--q-accent) 55%, transparent); }
+  .r-card textarea { min-height: 52px; max-height: 40vh; resize: none; padding: 4px 4px; border-radius: 0; background: none; line-height: 1.45; }
+  .r-card textarea:focus { outline: none; }
+  .r-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .r-bar .quick { flex: 1 1 0; min-width: 0; }
+  .r-bar .icon-btn { width: 34px; height: 34px; background: var(--q-fill-3); color: var(--q-text); }
+  .r-bar .primary { flex: none; padding: 8px 20px; }
+  @media (max-height: 500px) { .r-card textarea { min-height: 26px; } .reply { gap: 4px; padding-top: 4px; } }
   .quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .quick::-webkit-scrollbar { display: none; }
   .quick button, .chip { flex: none; padding: 5px 11px; font-size: 13px; font-weight: 500; background: var(--q-fill-3); color: var(--q-text); }
@@ -165,12 +183,25 @@
   .sheet-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
   .preview-frame { display: block; width: 100%; height: 62vh; border: 0; border-radius: 16px; background: #eef0f7; }
   .ask-body { margin: 0 0 16px; color: var(--q-muted); line-height: 1.5; }
+  @media (max-width: 1099px) {
+    .box { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); }
+    .boxes, .side { grid-column: 1; }
+    .main { grid-column: 2; }
+    .box:not(.nav) .boxes, .box.nav .side { display: none; }
+    .to-boxes { display: inline-flex !important; }
+    #write-2 { display: grid !important; }
+    .boxes { background: var(--q-page); border-right: 0.5px solid var(--q-sep); }
+  }
   @media (max-width: 799px) {
     .box { grid-template-columns: 1fr; }
-    .box.open .side { display: none; }
+    .main { grid-column: 1; }
+    .box.open .side, .box.open .boxes { display: none; }
     .box:not(.open) .main { display: none; }
     .back { display: grid; }
-    .side { border-right: 0; }
+    .side, .boxes { border-right: 0; }
+    .thread { padding-inline: 16px; }
+    .reply { padding-inline: 12px; }
+    .main-head { padding-inline: 12px; }
   }
 
   /* 寫信: moved from the admin panel (Jay 12-07: the panel keeps only the settings); mail-look.mjs draws the preview as sent. */
@@ -252,7 +283,7 @@
   .ag-row .primary { flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
   .ag-row .primary svg { width: 19px; height: 19px; }
   .r-ai-tip { font-size: 13px; color: var(--q-muted); }
-  .quick button.r-ai { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--q-accent), #a855f7); }
+  .quick button.r-ai { display: inline-flex; align-items: center; gap: 4px; color: #a855f7; font-weight: 600; background: color-mix(in srgb, #a855f7 16%, transparent); }
   .quick button.r-ai svg { width: 15px; height: 15px; }
   .cm-more { border-radius: 12px; background: var(--q-fill-4, var(--q-fill-3)); padding: 0 12px; }
   .cm-more > summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; cursor: pointer; list-style: none; font-size: 14.5px; }
@@ -309,12 +340,16 @@
 </section>
 
 <div id="box" class="box" hidden>
+  <!-- The mailboxes (Jay 12-10: like Mail): where a mail stands, then the groups of addresses; a phone's first screen back. -->
+  <nav class="boxes" aria-label="信箱">
+    <div class="boxes-head"><span class="mark" id="mark"></span><h1>信箱</h1><button id="write" class="primary small">寫信</button></div>
+    <div id="boxes"></div>
+    <div class="box-group"><button id="addrs" type="button" class="box-row"><i class="box-ic" data-ic="mail"></i><span>管理地址</span><em></em></button></div>
+  </nav>
   <aside class="side">
     <div class="side-head">
-      <div class="side-top"><span class="mark" id="mark"></span><h1>信箱</h1><button id="refresh" class="icon-btn" aria-label="重新整理" title="重新整理"></button><button id="addrs" class="icon-btn" aria-label="信箱地址" title="信箱地址"></button><button id="write" class="primary small">寫信</button></div>
-      <div class="chips cats" id="cats" role="group" aria-label="分類"></div>
+      <div class="side-top"><button class="to-boxes" id="to-boxes" type="button" aria-label="信箱"></button><h2 id="box-title">收件匣</h2><button id="refresh" class="icon-btn" aria-label="重新整理" title="重新整理"></button><button id="write-2" class="icon-btn" aria-label="寫信" title="寫信"></button></div>
       <label class="find"><span id="find-ic"></span><input id="q" type="search" placeholder="搜尋寄件人、主旨、內容" autocomplete="off" enterkeyhint="search" aria-label="搜尋" /></label>
-      <div class="chips" id="filters" role="group" aria-label="篩選"></div>
     </div>
     <ul class="list" id="list" aria-label="信件"></ul>
   </aside>
@@ -324,9 +359,12 @@
       <header class="main-head"><button class="icon-btn back" id="back" aria-label="回信箱"></button><div class="head-text"><h2 id="t-subject"></h2><span class="state" id="t-state" hidden></span></div><button id="t-done" class="small"></button><button id="t-more" class="icon-btn" aria-label="更多"></button></header>
       <div class="thread" id="thread"></div>
       <div class="reply" id="reply">
-        <div class="quick" id="quick"></div>
-        <div class="pending" id="r-files" hidden></div>
-        <div class="r-row"><button id="r-attach" class="icon-btn" aria-label="附加檔案" title="附加檔案"></button><textarea id="r-text" rows="1" placeholder="回覆…"></textarea><button id="r-send" class="primary">送出</button></div>
+        <!-- The answer, a card under the mail: files, the words, then attach · AI and the ready lines · 送出. -->
+        <div class="r-card">
+          <div class="pending" id="r-files" hidden></div>
+          <textarea id="r-text" rows="2" placeholder="回覆…"></textarea>
+          <div class="r-bar"><button id="r-attach" class="icon-btn" aria-label="附加檔案" title="附加檔案"></button><div class="quick" id="quick"></div><button id="r-send" class="primary">送出</button></div>
+        </div>
         <div class="r-opts">
           <label id="r-from-wrap">寄件人 <select id="r-from"></select></label>
           <button id="r-look" class="chip" type="button"></button>
@@ -510,23 +548,39 @@ const catOf = t => (me.boxes || []).find(b => b.user === t.box)?.cat || (t.box =
 const cats = () => [...new Set(['orbit', 'personal', ...(me.boxes || []).map(b => b.cat)])].filter(c => c === 'orbit' || (me.boxes || []).some(b => b.cat === c) || all.some(t => catOf(t) === c));
 const inCat = t => cat === 'all' || catOf(t) === cat;
 let openId = '';
+// The mailboxes: where a mail stands (its name, its picture, what it holds), then the groups of addresses.
 const FILTERS = [
-  ['open', '待處理', t => !t.done],
-  ['unseen', '未讀', t => !t.seen && !t.done],
-  ['app', 'App 內', t => t.ch === 'app'],
-  ['mail', '信件', t => t.ch === 'mail'],
-  ['done', '已處理', t => t.done],
-  ['all', '全部', () => true]
+  ['open', '收件匣', t => !t.done, 'mail'],
+  ['unseen', '未讀', t => !t.seen && !t.done, 'bell'],
+  ['app', '聯絡 Orbit', t => t.ch === 'app', 'chat'],
+  ['mail', '信件', t => t.ch === 'mail', 'send'],
+  ['done', '已處理', t => t.done, 'check'],
+  ['all', '全部', () => true, 'list']
 ];
+const narrow = () => matchMedia('(max-width: 1099px)').matches;
+// A mailbox picked: its list (a narrower screen leaves the mailboxes for it).
+const pick = (f, c) => {
+  filter = f;
+  cat = c;
+  $('box').classList.remove('nav');
+  drawFilters();
+  drawList();
+  $('list').scrollTop = 0;
+};
 function drawFilters() {
-  const unseenIn = c => all.filter(t => !t.seen && !t.done && (c === 'all' || catOf(t) === c)).length;
-  $('cats').replaceChildren(...[['all', '全部'], ...cats().map(c => [c, catName(c)])].map(([id, name]) => el('button', { type: 'button', 'aria-pressed': String(id === cat), onclick: () => ((cat = id), drawFilters(), drawList()) }, [name, unseenIn(id) ? el('b', { text: String(unseenIn(id)) }) : null])));
-  $('filters').replaceChildren(
-    ...FILTERS.map(([id, name, f]) => {
-      const n = all.filter(t => inCat(t) && f(t)).length;
-      return el('button', { type: 'button', 'aria-pressed': String(id === filter), onclick: () => ((filter = id), drawFilters(), drawList()) }, [name, n && id !== 'all' && id !== 'done' ? el('b', { text: String(n) }) : null]);
-    })
+  const row = (on, name, icon, n, onclick) => el('button', { type: 'button', class: 'box-row', 'aria-current': String(on), onclick }, [el('i', { class: 'box-ic', html: ic(icon) }), el('span', { text: name }), el('em', { text: n ? String(n) : '' })]);
+  const groups = cats();
+  $('boxes').replaceChildren(
+    el('div', { class: 'box-group' }, FILTERS.map(([id, name, f, icon]) => {
+      // (A box's number: what's unread in it, or for 已處理 and 全部 none.)
+      const n = id === 'done' || id === 'all' ? 0 : all.filter(t => f(t) && !t.seen && !t.done).length;
+      return row(cat === 'all' && filter === id, name, icon, n, () => pick(id, 'all'));
+    })),
+    ...(groups.length > 1
+      ? [el('h3', { class: 'box-head', text: '分類' }), el('div', { class: 'box-group' }, groups.map(c => row(cat === c, catName(c), 'user', all.filter(t => catOf(t) === c && !t.seen && !t.done).length, () => pick('open', c))))]
+      : [])
   );
+  $('box-title').textContent = cat === 'all' ? FILTERS.find(x => x[0] === filter)[1] : catName(cat);
 }
 function drawList() {
   const f = FILTERS.find(x => x[0] === filter)[2];
@@ -535,18 +589,19 @@ function drawList() {
     ...(shown.length
       ? shown.map(t =>
           el('li', { class: `item${t.seen ? '' : ' unseen'}${t.done ? ' done' : ''}`, 'aria-current': String(t.id === openId), onclick: () => openThread(t.id) }, [
-            face(t),
-            el('div', {}, [
-              el('div', { class: 'item-top' }, [el('span', { class: 'item-who', text: whoName(t) }), el('span', { class: 'item-at', text: day(t.last) })]),
-              el('div', { class: 'item-sub', text: t.subject || '（沒有主旨）' }),
-              el('div', { class: 'item-snip', text: `${t.by === 'me' ? '你：' : ''}${t.snippet}` }),
-              el('div', { class: 'badges' }, [
-                t.ch === 'app' ? el('span', { class: 'badge app', text: 'App 內' }) : el('span', { class: 'badge', text: `${t.box}@${cat === 'all' ? ` · ${catName(catOf(t))}` : ''}` }),
-                t.ch === 'app' && t.closed ? el('span', { class: 'badge', text: t.closed === 'them' ? '對方結束了' : '已結案' }) : null,
-                t.files ? el('span', { class: 'badge', text: `${t.files} 個附件` }) : null,
-                t.log ? el('span', { class: 'badge warn', text: '除錯資料' }) : null,
-                t.n > 1 ? el('span', { class: 'badge', text: `${t.n} 則` }) : null
-              ])
+            el('div', { class: 'item-top' }, [
+              t.ch === 'app' && APP_PIC[t.who.app] ? el('img', { class: 'item-app', src: APP_PIC[t.who.app], alt: '' }) : null,
+              el('span', { class: 'item-who', text: whoName(t) }),
+              el('span', { class: 'item-at', text: day(t.last) })
+            ]),
+            el('div', { class: 'item-sub' }, [t.subject || '（沒有主旨）', t.ch === 'app' ? el('span', { class: 'tag', text: '聯絡 Orbit' }) : null]),
+            el('div', { class: 'item-snip', text: `${t.by === 'me' ? '你：' : ''}${t.snippet}` }),
+            el('div', { class: 'badges' }, [
+              t.ch === 'app' ? null : el('span', { class: 'badge', text: `${t.box}@${cat === 'all' && cats().length > 1 ? ` · ${catName(catOf(t))}` : ''}` }),
+              t.ch === 'app' && t.closed ? el('span', { class: 'badge', text: t.closed === 'them' ? '對方結束了' : '已結案' }) : null,
+              t.files ? el('span', { class: 'badge', text: `${t.files} 個附件` }) : null,
+              t.log ? el('span', { class: 'badge warn', text: '除錯資料' }) : null,
+              t.n > 1 ? el('span', { class: 'badge', text: `${t.n} 則` }) : null
             ])
           ])
         )
@@ -1346,7 +1401,12 @@ function rAi() {
 // ---- Start ----
 $('mark').innerHTML = $('gate-mark').innerHTML = `<img src="${svgUrl(familyMark())}" alt="">`;
 $('refresh').innerHTML = ic('history');
-$('addrs').innerHTML = ic('mail');
+for (const i of document.querySelectorAll('[data-ic]')) i.innerHTML = ic(i.dataset.ic);
+$('write-2').innerHTML = ic('pencil');
+$('to-boxes').innerHTML = `<span style="display:block;transform:scaleX(-1)">${ic('chevron')}</span><span>信箱</span>`;
+// (A narrower screen: the list's way back to the mailboxes; compose from the list too.)
+$('to-boxes').onclick = () => $('box').classList.add('nav');
+$('write-2').onclick = () => $('write').click();
 $('find-ic').innerHTML = ic('search');
 $('back').innerHTML = `<span style="display:block;transform:scaleX(-1)">${ic('chevron')}</span>`;
 $('t-more').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
