@@ -1,0 +1,49 @@
+// A sheet with a foot keeps each of its parts whole and scrolls (Jay 2026-12-11: 聯絡 Orbit over
+// the Pass sheet showed 附上除錯資料 as a sliver under the next line: the sheet's column shrank a
+// card that clips its corners to nothing). Checked in a real page (Chromium) on a short screen.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+let chromium = null;
+try {
+  ({ chromium } = createRequire(import.meta.url)('playwright'));
+} catch {}
+const root = new URL('../', import.meta.url);
+const TYPES = { mjs: 'text/javascript', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
+const PAGE = '<!doctype html><html lang="zh-Hant" data-app="sports" data-look="native"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/Orbit-Core/kit/orbit.css"><script type="importmap">{"imports":{"#kit/":"/Orbit-Core/kit/"}}</script></head><body></body></html>';
+
+test('a sheet with a foot: no part squeezed on a short screen, the sheet scrolls instead', { skip: !chromium && 'no browser here' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 600 }, isMobile: true, hasTouch: true });
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: PAGE });
+      const file = new URL(url.pathname.replace(/^\/Orbit-Core\//, ''), root);
+      if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
+      route.fulfill({ contentType: TYPES[url.pathname.split('.').pop()] || 'text/plain', body: readFileSync(file) });
+    });
+    await page.goto('http://kit.test/');
+    // 聯絡 Orbit with one closed conversation, 建議 picked: taller than the screen.
+    await page.evaluate(async () => {
+      const { openContact } = await import('/Orbit-Core/kit/contact.mjs');
+      const at = Date.now() - 86_400_000;
+      const threads = [{ id: 't1', kind: 'idea', subject: 'Sports：建議', state: 'closed', last: at, msgs: [{ by: 'them', at, text: 'Ok' }] }];
+      openContact({ lang: 'zh', app: 'sports', op: async (op, b) => (b.do === 'list' ? { threads } : {}) });
+    });
+    await page.waitForSelector('.q-contact-case');
+    await page.click('.q-contact-kind:nth-child(2)');
+    const parts = await page.evaluate(() => {
+      const sheet = document.querySelector('dialog.q-sheet[open]');
+      return {
+        scrolls: sheet.scrollHeight > sheet.clientHeight,
+        squeezed: [...sheet.children].filter(n => n.getBoundingClientRect().height + 1 < n.scrollHeight).map(n => n.className)
+      };
+    });
+    assert.deepEqual(parts, { scrolls: true, squeezed: [] });
+  } finally {
+    await browser.close();
+  }
+});
