@@ -172,7 +172,9 @@
   .door-sign p { margin: 0 0 10px; color: var(--q-label-2); font: 400 15px/1.4 var(--q-font); }
   .door-sign .q-btn { justify-self: stretch; }
   .door.over { position: fixed; inset: 0; z-index: 5; max-width: none; overflow-y: auto; background: var(--q-page, #f2f2f7); }
-  .door.over > * { max-width: 528px; margin-left: auto; margin-right: auto; }
+  .door.over > * { box-sizing: border-box; max-width: 528px; margin-left: auto; margin-right: auto; }
+  /* (The button's own margin: 0 sat it at the left edge on an iPad, Jay 12-10.) */
+  .door.over > .door-edit { margin-inline: auto; }
   /* Orbit's window: each app's frame the whole screen, as the app on its own
      (the phone's safe area written into its styles: kit suite.mjs tellInsets). */
   /* (The window itself never scrolls: an app's scroll that runs past its end
