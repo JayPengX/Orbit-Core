@@ -18,7 +18,13 @@ const SLUGS = ['sports', 'transit', 'weather', 'class', 'money', 'news', 'words'
 
 const problems = [];
 const notes = [];
-const bad = s => problems.push(s);
+// A finding as the alert mail says it (Jay 12-10: "always a bunch english text more like code I
+// can't read"): a short Chinese title, then what happened and what to do, in plain words; the
+// technical detail goes to the run's log only. Findings with the same title are one item in the mail.
+const bad = (title, said, log = '') => (problems.push(`${title}：${said}`), log && notes.push(`${title}: ${log}`));
+// Each app by the name Jay knows it (kit/brand.mjs's keys: match is Sports, stock is Securities).
+const APP = { match: 'Sports', sports: 'Sports', transit: 'Transit', weather: 'Weather', orbit: 'Class', class: 'Class', money: 'Money', news: 'News', vocab: 'Words', words: 'Words', beats: 'Beats', law: 'Law', stock: 'Securities', securities: 'Securities', app: 'Orbit' };
+const KIND = { rain: '降雨', brief: '每日天氣', start: '開賽', end: '終場', price: '到價', bus: '公車到站', news: '學校公告', class: '上課', exam: '考試' };
 
 async function get(url, { origin = false, json = false, secret = '' } = {}) {
   const headers = { 'User-Agent': 'Orbit free-watch (GitHub Actions)' };
@@ -42,24 +48,24 @@ async function get(url, { origin = false, json = false, secret = '' } = {}) {
 // Pages and routes, as a phone asks them.
 async function smoke() {
   const checks = [
-    [`${SITE}/`, 'home page'],
-    ...SLUGS.map(s => [`${SITE}/${s}/`, `${s} page`]),
-    [`https://${DOMAIN}/showcase/`, 'showcase page'],
-    [`${SITE}/Orbit-Core/kit/version.json`, 'kit', { json: true }],
-    [`${API}/config`, '/config', { json: true }],
-    [`${API}/data/sports/bounds.json`, '/data (sports)', { json: true }],
-    [`${API}/data/news/index.json`, '/data (news)', { json: true }],
-    [`${API}/data/where.json`, '/data (transit)', { json: true }],
-    [`${API}/sports-today?day=${new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)}`, '/sports-today', { origin: true, json: true }],
-    [`${API}/law-live`, '/law-live', { origin: true, json: true }],
-    [`${API}/transit/status?google=1`, '/transit/status', { json: true }],
-    [`${SITE}/law/data/index.json`, 'Law data', { json: true }],
-    [`${SITE}/law/data/_packs.json`, 'Law data packs', { json: true }]
+    [`${SITE}/`, 'Orbit 首頁'],
+    ...SLUGS.map(s => [`${SITE}/${s}/`, `${APP[s]} 的網頁`]),
+    [`https://${DOMAIN}/showcase/`, '展示網站'],
+    [`${SITE}/Orbit-Core/kit/version.json`, '所有 App 共用的程式', { json: true }],
+    [`${API}/config`, '所有 App 的設定', { json: true }],
+    [`${API}/data/sports/bounds.json`, 'Sports 的資料', { json: true }],
+    [`${API}/data/news/index.json`, 'News 的資料', { json: true }],
+    [`${API}/data/where.json`, 'Transit 的資料', { json: true }],
+    [`${API}/sports-today?day=${new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)}`, 'Sports 今天的賽程', { origin: true, json: true }],
+    [`${API}/law-live`, 'Law 的即時資料', { origin: true, json: true }],
+    [`${API}/transit/status?google=1`, 'Transit 的狀態', { json: true }],
+    [`${SITE}/law/data/index.json`, 'Law 的法規資料', { json: true }],
+    [`${SITE}/law/data/_packs.json`, 'Law 的法規資料包', { json: true }]
   ];
   const got = await Promise.all(checks.map(([url, , o]) => get(url, o).catch(e => ({ status: 0, text: e.message }))));
   checks.forEach(([url, name], i) => {
     const r = got[i];
-    if (!r || r.status < 200 || r.status >= 300) bad(`${name}: ${r?.status || 'no answer'} ${String(r?.text || '').slice(0, 160)} (${url})`);
+    if (!r || r.status < 200 || r.status >= 300) bad(`${name}打不開`, `用的人會看到空白或「讀不到」。常常是暫時的；連續幾次都這樣，請 Claude 看看。`, `${r?.status || 'no answer'} ${String(r?.text || '').slice(0, 160)} (${url})`);
   });
   return got;
 }
@@ -67,12 +73,12 @@ async function smoke() {
 // The guard's shares of today's free amounts (guard.js FREE_PLAN), as it last read the bill.
 async function allowances(transitStatus) {
   const g = await get(`${API}/guard`, { json: true });
-  if (!g?.body) return bad(`guard: no answer (${g?.status})`);
+  if (!g?.body) return bad('帳單保護沒回應', '看不到 Cloudflare 今天用了多少。它沒在看，免費額度用完前就沒人把代理停下來。', `no answer (${g?.status})`);
   const s = g.body;
-  if (s.error) bad(`guard: ${s.error}`);
-  if (s.stopped) bad(`guard: the proxy is stopped (${JSON.stringify(s.stopped).slice(0, 120)})`);
+  if (s.error) bad('帳單保護讀不到用量', 'Cloudflare 沒把今天的用量給它，通常幾小時內會自己恢復。', s.error);
+  if (s.stopped) bad('代理已停（帳單保護）', '免費額度快用完，所有 App 暫時讀不到資料，到下個週期（台灣早上 8 點）自動恢復。', JSON.stringify(s.stopped).slice(0, 120));
   // (The guard reads the bill each 5 minutes and keeps it hourly when nothing changed: KV's 1,000 writes a day.)
-  if (Date.now() - (s.at || 0) > 75 * 60_000) bad(`guard: last read the bill ${Math.round((Date.now() - (s.at || 0)) / 60_000)} min ago`);
+  if (Date.now() - (s.at || 0) > 75 * 60_000) bad('帳單保護停了', `已經 ${Math.round((Date.now() - (s.at || 0)) / 60_000)} 分鐘沒看 Cloudflare 的用量。`);
   const shares = Object.entries(s.share || {}).sort((a, b) => b[1] - a[1]);
   // (A share of the day so far: projected to the day's end from how much of it has passed.)
   const day = s.period ? Math.min(1, Math.max(0.05, ((s.at || Date.now()) - s.period.start) / (s.period.end - s.period.start))) : 1;
@@ -88,7 +94,7 @@ async function allowances(transitStatus) {
     const rows = Object.entries(t.caps).map(([k, cap]) => [k, (t.used[k] || 0) / cap]).sort((a, b) => b[1] - a[1]);
     // (Translation's characters and Weather's calls, each against its own cap under the free month.)
     for (const [k, g] of Object.entries(t.google || {})) if (g?.cap) rows.push([k, (g.used || 0) / g.cap]);
-    if (t.google?.error) bad(`Google counts: ${t.google.error}`);
+    if (t.google?.error) bad('Google 用量讀不到', '看不到翻譯和天氣用了多少 Google 的免費額度（快用完時會自己停，不會多收錢）。', t.google.error);
     rows.sort((a, b) => b[1] - a[1]);
     for (const [k, v] of rows) if (v >= WARN) notes.push(`high: Google ${k}: ${Math.round(v * 100)}% of this month's cap`);
     notes.push(`Google (this month, of each cap under the free amount): ${rows.slice(0, 6).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join(', ')}`);
@@ -100,7 +106,7 @@ async function beats() {
   const secret = process.env.DATA_PUSH_SECRET;
   if (!secret) return notes.push('cron jobs: not checked (no DATA_PUSH_SECRET)');
   const r = await get(`https://orbit-workers-proxy.pengzjay.workers.dev/ops?check=system`, { json: true, secret });
-  if (!r?.body) return bad(`ops system: ${r?.status} ${String(r?.text || '').slice(0, 120)}`);
+  if (!r?.body) return bad('排程狀態讀不到', '代理沒回答排程跑得怎樣，這次沒檢查到。', `${r?.status} ${String(r?.text || '').slice(0, 120)}`);
   const failing = (r.body.beats || []).filter(b => !b.ok && (b.fails || 0) >= 3);
   for (const b of failing) notes.push(`failing: cron ${b.job}: failed ${b.fails} times in a row; last good ${b.okAt ? new Date(b.okAt).toISOString() : 'never'}: ${String(b.note || '').slice(0, 200)}`);
   notes.push(`cron jobs: ${(r.body.beats || []).length} watched, ${failing.length} failing`);
@@ -123,10 +129,10 @@ async function vault() {
   const secret = process.env.DATA_PUSH_SECRET;
   if (!secret) return notes.push('vault: not checked (no DATA_PUSH_SECRET)');
   const r = await get(`https://orbit-workers-proxy.pengzjay.workers.dev/ops?check=vault&now=1`, { json: true, secret });
-  if (r?.body?.accounts == null) return bad(`ops vault: ${r?.status} ${String(r?.text || '').slice(0, 120)}`);
+  if (r?.body?.accounts == null) return bad('加密檢查讀不到', '這次沒檢查到每個帳號的資料是不是都鎖著。', `${r?.status} ${String(r?.text || '').slice(0, 120)}`);
   const { accounts, sealed, escrow, swept } = r.body;
   notes.push(`vault: ${sealed} of ${accounts} accounts sealed, ${escrow} openable by their devices${swept?.accounts ? ` (${swept.accounts} just now)` : ''}`);
-  if (sealed < accounts) bad(`vault: ${accounts - sealed} account(s) still plain`);
+  if (sealed < accounts) bad('有帳號的資料沒加密', `${accounts - sealed} 個帳號的資料還沒鎖起來。請 Claude 看看。`);
   if (escrow < accounts) notes.push(`vault: ${accounts - escrow} account(s) waiting for a device that holds the key (op vault-escrow)`);
 }
 // Notices over 5 minutes late, or due and dropped unsent, in the last day (push.js noticeLog):
@@ -137,8 +143,10 @@ async function notices() {
   const r = await get(`https://orbit-workers-proxy.pengzjay.workers.dev/ops?check=notices`, { json: true, secret });
   if (!r?.body?.late) return notes.push(`notices: not checked (${r?.status})`);
   const tw = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(5, 16).replace('T', ' ');
+  const what = x => `${APP[x.app] || x.app} 的${KIND[x.kind] || ''}通知`;
   for (const x of r.body.late)
-    bad(x.dropped ? `notice dropped: ${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)} TW, left out by a newer list from the phone` : `notice late: ${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)} TW, sent ${tw(x.at)} (${Math.round((x.by ?? x.at - x.due) / 60_000)} min late${x.runs != null ? `, ${x.runs} runs looked since ${tw(x.since)}` : ', no run of this Runner looked at it before'})`);
+    if (x.dropped) bad('通知沒送出', `${what(x)}（${tw(x.due)} 該送）沒送：手機後來給的通知清單裡沒有它了。`, `${x.app} ${x.kind} ${x.tag}`);
+    else bad('通知晚送', `${what(x)}晚了 ${Math.round((x.by ?? x.at - x.due) / 60_000)} 分鐘（${tw(x.at)} 才送）。偶爾一次沒關係；天天都有，請 Claude 看看。`, `${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)}${x.runs != null ? `, ${x.runs} runs looked since ${tw(x.since)}` : ''}`);
   notes.push(`notices: ${r.body.late.length} late or dropped in the last day`);
 }
 // (TRACE=1, a run by hand: each account's documents and kept versions, no content: ops trace.)
@@ -189,12 +197,14 @@ async function aiMoney() {
 // token with no end date is fine for good. A new one: Cloudflare › My Profile ›
 // API Tokens, the same rights, typed into GitHub (Orbit-Core › Settings › Secrets).
 const TOKEN_DAYS = 21;
+const TOKEN_USE = { CLOUDFLARE_API_TOKEN: '發布 App 和網站', CF_GUARD_TOKEN: '帳單保護讀用量' };
 function tokenSay(name, verify, now = Date.now()) {
   const r = verify?.result;
-  if (!verify?.success || r?.status !== 'active') return { bad: `${name}: Cloudflare refuses it (${verify?.errors?.[0]?.message || r?.status || 'no answer'}): make a new one` };
+  const use = TOKEN_USE[name] || name;
+  if (!verify?.success || r?.status !== 'active') return { bad: ['Cloudflare 金鑰失效', `${use}用的金鑰被 Cloudflare 拒絕了，之後的更新會發布失敗。到 Cloudflare › My Profile › API Tokens 做一把一樣權限的新金鑰，貼到 GitHub 的 Orbit-Core › Settings › Secrets（${name}）。`, verify?.errors?.[0]?.message || r?.status || 'no answer'] };
   if (!r.expires_on) return { note: `${name}: no end date` };
   const days = Math.floor((Date.parse(r.expires_on) - now) / 86_400_000);
-  return days < TOKEN_DAYS ? { bad: `${name} ends in ${days} days (${r.expires_on.slice(0, 10)}): make a new one before then` } : { note: `${name}: ends ${r.expires_on.slice(0, 10)}` };
+  return days < TOKEN_DAYS ? { bad: ['Cloudflare 金鑰快到期', `${use}用的金鑰 ${days} 天後（${r.expires_on.slice(0, 10)}）到期。到期前到 Cloudflare 做一把新的，貼到 GitHub 的 Orbit-Core › Settings › Secrets（${name}）。`] } : { note: `${name}: ends ${r.expires_on.slice(0, 10)}` };
 }
 async function cfTokens() {
   const api = 'https://api.cloudflare.com/client/v4';
@@ -215,7 +225,7 @@ async function cfTokens() {
       v = w;
     }
     const said = tokenSay(name, v);
-    if (said.bad) bad(said.bad);
+    if (said.bad) bad(...said.bad);
     else notes.push(said.note);
   }
 }
@@ -224,13 +234,14 @@ async function cfTokens() {
 // one whose recording has failed a whole day plays an older copy (Sports, 11-26 to 11-30: its
 // first screen changed under the tour's taps). The deploy keeps since when, in heads.json.
 function demoIssues(heads, now = Date.now()) {
+  const twTime = at => new Date(Date.parse(at) + 8 * 3_600_000).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ');
   return Object.entries(heads?.failing || {})
     .filter(([, at]) => now - Date.parse(at) > 24 * 3_600_000)
-    .map(([id, at]) => `showcase demo ${id}: its recording has failed since ${String(at).slice(0, 16).replace('T', ' ')} UTC, so the site plays an older copy (a tour step that no longer matches the app? the deploy's log says which step)`);
+    .map(([id, at]) => [`展示網站的 ${APP[id] || id} 示範沒更新`, `從 ${twTime(at)} 起每小時重錄都失敗，網站放的是那之前的舊版本。多半是 App 改了，導覽的某一步對不上：請 Claude 修。`]);
 }
 async function demos() {
   const r = await get(`https://${DOMAIN}/showcase/demo/_demo/heads.json`, { json: true });
-  if (r?.body) demoIssues(r.body).forEach(bad);
+  if (r?.body) demoIssues(r.body).forEach(([title, said]) => bad(title, said));
 }
 
 const got = await smoke();
