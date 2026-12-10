@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleEcoRequest, mergeWallet, poolBalance, cleanPatch, emptyWallet, paydayEntries, worthOf, PAY, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, ECO_APPS, rankEntries, RANKS } from '../eco.js';
-import { planClean, tidyWallet } from '../eco-admin.js';
+import { planClean, tidyWallet, tidyNightly, TIDY_LAST } from '../eco-admin.js';
 import { passKey } from '../eco.js';
 import { newPass as viaMail, handedOut } from './new-pass.mjs';
 
@@ -382,6 +382,49 @@ test('clean-up: only Orbit data stays, and wallets lose retired settings', async
   const again = tidyWallet(plan.tidy[0].wallet, t.deps.now());
   assert.deepEqual(again.wallet, plan.tidy[0].wallet);
   assert.deepEqual(again.gone, { entries: 0, money: 0, settings: 0, looks: 0, apps: 0 });
+});
+
+// 資料整理 by itself (Jay 12-10: "confused… make it automatic or stronger manually"): each night it takes
+// what no account owns, and keeps what it did for the panel; when the night looks wrong it takes nothing.
+const kv = () => {
+  const m = new Map();
+  return { m, get: async k => m.get(k) ?? null, put: async (k, v) => void m.set(k, v), delete: async k => void m.delete(k) };
+};
+test('資料整理 at night: what no account owns goes, what it did is kept for the panel, the next night finds nothing', async () => {
+  const t = setup();
+  await newPass(t, 'vocab');
+  const env = { RATE_LIMIT_KV: kv() };
+  await t.deps.fsWrite(env, ECO_APPS.vocab.collection, 'goneaccount', 'gz1:old');
+  await t.deps.fsWrite(env, 'orbit-schedules', 'ABCD2345', 'x');
+  const night = await tidyNightly(env, t.deps);
+  assert.equal(night.stopped, undefined);
+  assert.equal(night.kinds.gone, 1);
+  assert.equal(night.kinds.retired, 1);
+  assert.equal(night.done, true);
+  assert.equal((await t.deps.fsGet(env, ECO_APPS.vocab.collection, 'goneaccount')).exists, false);
+  assert.equal(JSON.parse(await env.RATE_LIMIT_KV.get(TIDY_LAST)).by, 'night');
+  const next = await tidyNightly(env, t.deps);
+  assert.equal(next.deleted, 0);
+});
+test("資料整理 at night stops and takes nothing when an account can't be read or too much of an app's data would go", async () => {
+  const t = setup();
+  const acct = await newPass(t, 'vocab');
+  await t.call('PATCH', `${t.qt(acct.token)}&app=vocab`, { payload: 'gz1:mine' });
+  const env = { RATE_LIMIT_KV: kv() };
+  // (An account the store can't read: its app data would be taken for a gone account's.)
+  await t.deps.fsWrite(env, WALLET_COLLECTION, 'unreadable', '{not json');
+  await t.deps.fsWrite(env, ECO_APPS.vocab.collection, 'unreadable', 'gz1:theirs');
+  const before = t.store.size;
+  const night = await tidyNightly(env, t.deps);
+  assert.match(night.stopped, /1 個帳戶讀不出來/);
+  assert.equal(t.store.size, before);
+  assert.match(JSON.parse(await env.RATE_LIMIT_KV.get(TIDY_LAST)).stopped, /讀不出來/);
+  // More of an app's data than a night's gone accounts leave (here 25 of 26).
+  await t.deps.fsDelete(env, WALLET_COLLECTION, 'unreadable');
+  for (let i = 0; i < 24; i++) await t.deps.fsWrite(env, ECO_APPS.vocab.collection, `gone${i}`, 'gz1:x');
+  const many = await tidyNightly(env, t.deps);
+  assert.match(many.stopped, /比平常多（25 份）/);
+  assert.equal(t.store.size, before + 23);
 });
 
 test('the clean retires what no app writes any more: Hub entries (their money kept), voucher markers, settings (looks stay: they’re free)', () => {

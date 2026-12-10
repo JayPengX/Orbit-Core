@@ -56,7 +56,7 @@ import { handleWeather } from './weather.js';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
 import { handleTransit, tally, warmBikes, mirrorMeter, MIRROR_EVERY } from './transit.js';
-import { readDev, capacityCron, CONFIG_COLLECTION, ADMIN_TOOLS } from './eco-admin.js';
+import { readDev, capacityCron, CONFIG_COLLECTION, ADMIN_TOOLS, tidyNightly } from './eco-admin.js';
 import { PASSKEY_COLLECTION } from './passkey.js';
 import { MAIL_COLLECTION, mailReady, mailPage } from './pass-mail.js';
 import { backupStore } from './store-backup.js';
@@ -2088,6 +2088,9 @@ async function cronTick(event, env, ctx, part) {
     // The Pass's store kept safe each night, 04:30 Taiwan: old versions
     // thinned (doc-store.js), then the whole store copied to R2 (store-backup.js).
     if (min === 30 && tick.getUTCHours() === 20) run('store-backup', async () => ({ pruned: await DOCS.prune(env), sources: await pruneSources(env, tick.getTime()).catch(e => ({ failed: String(e?.message || e).slice(0, 80) })), usage: await pruneUsage(env, tick.getTime()).catch(e => ({ failed: String(e?.message || e).slice(0, 80) })), bugs: await pruneReports(env, tick.getTime()).catch(e => ({ failed: String(e?.message || e).slice(0, 80) })), ...(await backupStore(env, DOCS, tick.getTime())) }));
+    // 資料整理 by itself each night, 04:52 Taiwan, after the backup (eco-admin.js tidyNightly): what no
+    // account owns any more, gone; or, when that looks wrong, nothing, and why (the panel's 資料整理, an alert).
+    if (min === 52 && tick.getUTCHours() === 20) run('tidy', () => tidyNightly(env, ECO_DEPS, tick.getTime()), r => r);
     // The live refreshes by how many people there are (capacity.js), every 6 hours.
     if (min === 20 && tick.getUTCHours() % 6 === 0) run('capacity', () => capacityCron(env, ECO_DEPS));
     // R2's folders for the panel's 健康 (ops.js countFolders), every 6 hours (and on the first run after a deploy).

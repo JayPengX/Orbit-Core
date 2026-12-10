@@ -475,6 +475,10 @@
   details.acct-money > summary::after { content: '›'; margin-left: auto; color: var(--q-label-3); transition: transform .2s; }
   details.acct-money[open] > summary::after { transform: rotate(90deg); }
   /* 設定's tools: a card each, a page of its own. */
+  .tool-note { margin: 0 2px 4px; line-height: 1.5; }
+  .sub-head { margin-top: 18px; }
+  .tidy-acts { margin-top: 16px; }
+  #scan-out { margin-top: 18px; }
   .tool { margin-top: 0; }
   /* 郵件 (mail.js): the alert mails' switches (寫信 and the inbox are the mailbox's, site/mail/). */
   .mail-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--q-divider); }
@@ -794,12 +798,17 @@
         <p id="bk-ok" class="ok"></p>
         <div id="bk-out" class="tablewrap" style="margin-top:12px" hidden><table><thead><tr><th>資料</th><th>時間</th><th class="right">大小</th><th></th></tr></thead><tbody></tbody></table></div>
       </div>
-      <div class="card tool sub" data-sub="clean" id="tool-clean" hidden>
-        <div class="tool-head"><div><p class="muted">只留 Orbit 的資料：舊集合、沒有帳戶的資料、過期的代碼、已刪帳戶的訂閱。先掃描再整理。</p></div></div>
-        <div class="row"><button id="scan">掃描</button><button id="clean" class="danger" disabled>整理</button></div>
+      <div class="sub" data-sub="clean" id="tool-clean" hidden>
+        <!-- (Jay 12-10: "confused… make it automatic or stronger manually": it runs itself each night, and says what it did in words.) -->
+        <p class="muted tool-note">每晚 04:52（備份之後）自動整理：已經沒有帳戶的資料、過期的代碼和分享、已移除的通行密鑰和信箱的索引、舊功能留下的資料。刪掉的 30 天內都能在「備份與復原」找回。看起來不對勁時（有帳戶讀不出來、要刪的比平常多）它會停下來，寄信告訴你。</p>
+        <div class="sec-head sub-head"><h2>上次整理</h2></div>
+        <div class="q-rowcard" id="tidy-last" data-skel="rows:1"></div>
+        <div class="sec-head sub-head"><h2>現在</h2></div>
+        <div class="q-rowcard" id="tidy-now" data-skel="rows:3"></div>
+        <div class="row tidy-acts"><button id="clean" class="primary" disabled>現在整理</button></div>
         <p id="clean-error" class="error"></p>
         <p id="clean-ok" class="ok"></p>
-        <div id="scan-out" hidden class="tablewrap" style="margin-top:12px"><table><thead><tr><th>集合</th><th class="right">文件</th><th class="right">會刪除</th></tr></thead><tbody></tbody></table><p id="scan-more" class="muted"></p></div>
+        <details class="note" id="scan-out" hidden><summary>各集合的明細</summary><div class="tablewrap"><table><thead><tr><th>集合</th><th class="right">文件</th><th class="right">會刪除</th></tr></thead><tbody></tbody></table></div><p id="scan-more" class="muted"></p></details>
       </div>
     </section>
     </div>
@@ -1058,7 +1067,7 @@ const ROUTES = {
   recover: { pane: 'tools', sub: 'recover', name: '找回帳戶', icon: 'lock', up: 'set', group: '管理' },
   notify: { pane: 'tools', sub: 'notify', name: '廣播通知', icon: 'bell', up: 'set', group: '管理' },
   backup: { pane: 'tools', sub: 'backup', name: '備份與復原', icon: 'history', up: 'set', group: '管理' },
-  clean: { pane: 'tools', sub: 'clean', name: '資料整理', icon: 'trash', up: 'set', group: '管理' }
+  clean: { pane: 'tools', sub: 'clean', name: '資料整理', icon: 'trash', up: 'set', group: '管理', note: '每晚 04:52 自動整理' }
 };
 // (Old addresses and links, as the panel had them before 12-10: each the page it became.)
 const ROUTE_WAS = { health: 'src', usage: 'cap', tools: 'mail', more: 'set' };
@@ -1130,6 +1139,8 @@ function show(next, { reload = false } = {}) {
   $('view-sub').hidden = view !== 'overview';
   $('view-sub').textContent = new Date().toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
   document.title = `${r.name} · Orbit 管理`;
+  // (資料整理 asks what a clean would take each time it's opened: it changes as people use Orbit.)
+  if (view === 'clean') loadTidy();
   history.replaceState(null, '', `#${view}`);
   if (reload) loaded.delete(r.pane);
   if (loaded.has(r.pane)) return Promise.resolve();
@@ -2686,24 +2697,50 @@ async function loadSources() {
 
 
 // ---- 資料整理 ----
-$('scan').onclick = () =>
-  busy($('scan'), async () => {
-    $('clean-error').textContent = $('clean-ok').textContent = '';
-    try {
-      const s = await admin('scan');
-      const names = [...new Set([...Object.keys(s.counts), ...Object.keys(s.wouldDelete)])].sort();
-      $('scan-out').hidden = false;
-      $('scan-out').querySelector('tbody').replaceChildren(...names.map(n => el('tr', {}, [el('td', { text: n }), el('td', { class: 'right', text: s.counts[n] ?? '—' }), el('td', { class: `right ${s.wouldDelete[n] ? 'neg' : ''}`, text: s.wouldDelete[n] || 0 })])));
-      const del = Object.values(s.wouldDelete).reduce((a, b) => a + b, 0);
-      $('scan-more').textContent = `會刪除 ${del} 份文件、整理 ${s.wouldTidyWallets} 個帳戶（移除 ${s.wouldRetire.entries} 筆舊紀錄、${s.wouldRetire.settings} 個舊設定${s.wouldRetire.apps ? `、${s.wouldRetire.apps} 個舊 App` : ''}）。${s.unknown.length ? `不認得的集合（不會動）：${s.unknown.join('、')}` : ''}`;
-      $('clean').disabled = !(del || s.wouldTidyWallets);
-    } catch (e) {
-      $('clean-error').textContent = e.message;
-    }
-  });
+// ---- 資料整理: what the night's run did, what a run would take now, one button (eco-admin.js tidyNightly) ----
+const TIDY_KINDS = [
+  ['gone', '已經沒有帳戶的 App 資料', '份', 'user'],
+  ['ended', '過期的代碼、分享和索引', '份', 'clock'],
+  ['retired', '舊功能留下的資料', '份', 'history'],
+  ['pushes', '已刪帳戶的通知訂閱', '個', 'bell'],
+  ['wallets', '帳戶裡的舊紀錄和舊設定', '個帳戶', 'key'],
+  ['broken', '讀不出來的帳戶', '個', 'flame']
+];
+const tidyCount = k => Object.values(k || {}).reduce((n, v) => n + (v || 0), 0);
+const tidyWords = k => TIDY_KINDS.filter(([key]) => k?.[key]).map(([key, name, unit]) => `${name} ${k[key]} ${unit}`).join('、');
+let tidyScan = null;
+function drawTidy(s) {
+  tidyScan = s;
+  const L = s.last;
+  const when = L ? `${fmt(L.at)}${L.by === 'hand' ? ' · 手動' : ' · 自動'}` : '';
+  $('tidy-last').innerHTML = !L
+    ? `<div class="q-ritem"><span class="ok-ic wait">${ic('history')}</span><span class="q-ritem-text"><span class="q-ritem-title">還沒整理過</span><small>今晚 04:52 會第一次自動整理</small></span></div>`
+    : L.stopped
+      ? `<div class="q-ritem"><i class="st-dot big warn"></i><span class="q-ritem-text"><span class="q-ritem-title">停下來了：${escHtml(L.stopped)}</span><small>${escHtml(when)} · 什麼都沒刪</small></span></div>`
+      : `<div class="q-ritem"><span class="ok-ic">${ic('check')}</span><span class="q-ritem-text"><span class="q-ritem-title">${tidyCount(L.kinds) ? escHtml(tidyWords(L.kinds)) : '沒有要整理的'}</span><small>${escHtml(when)}</small></span></div>`;
+  const rows = TIDY_KINDS.filter(([k]) => s.kinds?.[k]);
+  $('tidy-now').innerHTML = rows.length
+    ? rows.map(([k, name, unit, icon]) => `<div class="q-ritem"><span class="hub-ic">${ic(icon)}</span><span class="q-ritem-text"><span class="q-ritem-title">${escHtml(name)}</span></span><span class="q-ritem-value">${s.kinds[k]} ${unit}</span></div>`).join('') + (s.stop ? `<div class="q-ritem"><i class="st-dot big warn"></i><span class="q-ritem-text"><span class="q-ritem-title">自動整理會停在這裡</span><small>${escHtml(s.stop)}。先看看明細；確定沒問題再按「現在整理」。</small></span></div>` : '')
+    : `<div class="q-ritem"><span class="ok-ic">${ic('check')}</span><span class="q-ritem-text"><span class="q-ritem-title">很乾淨，沒有要整理的</span></span></div>`;
+  $('clean').disabled = !rows.length;
+  const names = Object.keys(s.counts).sort((a, b) => (s.wouldDelete[b] || 0) - (s.wouldDelete[a] || 0) || a.localeCompare(b));
+  $('scan-out').hidden = false;
+  $('scan-out').querySelector('tbody').replaceChildren(...names.map(n => el('tr', {}, [el('td', { text: n }), el('td', { class: 'right', text: s.counts[n] ?? '—' }), el('td', { class: `right ${s.wouldDelete[n] ? 'neg' : ''}`, text: s.wouldDelete[n] || 0 })])));
+  $('scan-more').textContent = `${s.wouldTidyWallets ? `整理 ${s.wouldTidyWallets} 個帳戶（移除 ${s.wouldRetire.entries} 筆舊紀錄、${s.wouldRetire.settings} 個舊設定${s.wouldRetire.apps ? `、${s.wouldRetire.apps} 個舊 App` : ''}）。` : ''}${s.unknown.length ? `不認得的集合（不會動）：${s.unknown.join('、')}` : ''}`;
+}
+async function loadTidy() {
+  $('clean-error').textContent = '';
+  try {
+    drawTidy(await admin('scan'));
+  } catch (e) {
+    $('clean-error').textContent = e.message;
+  }
+}
 $('clean').onclick = () =>
   busy($('clean'), async () => {
-    if (!(await sure('照掃描的結果整理？', { body: '刪除的文件無法復原。', ok: '整理', danger: true }))) return;
+    const s = tidyScan;
+    if (!s) return;
+    if (!(await sure(s.stop ? `自動整理停下來的原因：${s.stop}。還是要整理？` : '現在整理？', { body: `${tidyWords(s.kinds)}。刪掉的 30 天內能在「備份與復原」找回。`, ok: '整理', danger: Boolean(s.stop) }))) return;
     $('clean-error').textContent = $('clean-ok').textContent = '';
     let deleted = 0, tidied = 0, pushes = 0;
     try {
@@ -2715,8 +2752,8 @@ $('clean').onclick = () =>
         $('clean-ok').textContent = `整理中… 刪除 ${deleted}、整理 ${tidied}，還剩 ${r.left}`;
         if (r.done) break;
       }
-      $('clean-ok').textContent = `完成：刪除 ${deleted} 份文件${pushes ? `、${pushes} 個通知訂閱` : ''}、整理 ${tidied} 個帳戶。`;
-      $('clean').disabled = true;
+      $('clean-ok').textContent = `完成：刪除 ${deleted} 份${pushes ? `、${pushes} 個通知訂閱` : ''}${tidied ? `、整理 ${tidied} 個帳戶` : ''}。`;
+      await loadTidy();
     } catch (e) {
       $('clean-error').textContent = e.message;
     }

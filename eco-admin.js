@@ -15,6 +15,7 @@
 // SHA-256; the token itself is never in the repo). Without the secret, no one gets in.
 
 import { doorReport, doorSet } from './door.js';
+import { keptPut, keptRead } from './kept-store.js';
 import { systemReport, alertAccount, tell, OPS_DOC, beats } from './ops.js';
 import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet } from './eco.js';
 import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
@@ -250,8 +251,17 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
     return deps.json({ reset: true, gone, kept: [...keep], settings: Object.keys(fresh.settings) }, 200, headers);
   }
   const plan = await planClean(env, deps);
-  if (body.action === 'scan') return deps.json(summary(plan), 200, headers);
+  // (The panel's 資料整理: what a clean would take, in kinds, and what the last one did.)
+  if (body.action === 'scan') return deps.json({ ...summary(plan), kinds: tidyKinds(plan), stop: tidyStop(plan), last: await keptRead(env, TIDY_LAST) }, 200, headers);
   if (body.action !== 'clean') return deps.errorJson('ECO_UNKNOWN_OP', 400, headers, request);
+  const done = await runClean(env, deps, plan);
+  // (One by hand, the whole of it, is the last clean too; a clean in parts once its last part is done.)
+  if (done.done) await keptPut(env, TIDY_LAST, { at: deps.now(), by: 'hand', kinds: tidyKinds(plan) }, TIDY_KEEP_S);
+  return deps.json(done, 200, headers);
+}
+
+// A clean, up to PER_CALL writes: what it took ({ deleted, tidied, pushes, left, done }).
+export async function runClean(env, deps, plan) {
   let budget = PER_CALL;
   const done = { deleted: 0, tidied: 0 };
   await dropPushes(env, plan.kvDeletes);
@@ -263,7 +273,55 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
   for (let i = 0; i < tidy.length; i += 200) await deps.fsBatch(env, tidy.slice(i, i + 200).map(t => ({ update: [WALLET_COLLECTION, t.id, JSON.stringify(t.wallet)], updateTime: t.updateTime })));
   done.tidied = tidy.length;
   done.pushes = plan.kvDeletes.length;
-  return deps.json({ ...done, left: plan.deletes.length - done.deleted + plan.tidy.length - done.tidied, done: plan.deletes.length === done.deleted && plan.tidy.length === done.tidied }, 200, headers);
+  return { ...done, left: plan.deletes.length - done.deleted + plan.tidy.length - done.tidied, done: plan.deletes.length === done.deleted && plan.tidy.length === done.tidied };
+}
+
+// ---- 資料整理 by itself (Jay 12-10: "confused… make it automatic or stronger manually") ----
+// Every night at 04:52 Taiwan, after the backup (worker.js), the clean the panel's button made: data no
+// account owns any more, codes and shares that ended, finders of a passkey or an email an account no longer
+// has, notices for gone accounts, collections of retired features, old fields in a wallet. All of it is kept
+// 30 days in the store's versions (備份與復原) like any write.
+// It stops instead, and says why (the panel's 資料整理 and its alert), when what it would do is not what a
+// night leaves: an account it can't read (its app data would be taken for an owner's that's gone), no
+// account read at all, or more of an app's data than a few gone accounts would leave.
+export const TIDY_LAST = 'tidy:last';
+const TIDY_KEEP_S = 40 * 86_400;
+// (The most of an app's data taken as left behind in one night: a fifth of it, at least 20.)
+const TIDY_MOST = (n) => Math.max(20, Math.ceil(n * 0.2));
+// What a clean takes, in kinds a person reads: app data of gone accounts, codes and finders that ended,
+// retired collections, unreadable accounts, notices; wallets tidied.
+export function tidyKinds(plan) {
+  const k = { gone: 0, ended: 0, retired: 0, broken: 0, pushes: plan.kvDeletes?.length || 0, wallets: plan.tidy.length };
+  const appColls = new Set([...Object.values(ECO_APPS).map(a => a.collection), NOW_COLLECTION, INBOX_COLLECTION]);
+  for (const [c] of plan.deletes) {
+    if (c === WALLET_COLLECTION) k.broken++;
+    else if (RETIRED_COLLECTIONS.includes(c)) k.retired++;
+    else if (appColls.has(c)) k.gone++;
+    else k.ended++;
+  }
+  return k;
+}
+// Why a night's clean should wait for Jay ('' when it shouldn't).
+export function tidyStop(plan) {
+  const broken = plan.deletes.filter(([c]) => c === WALLET_COLLECTION).length;
+  if (broken) return `${broken} 個帳戶讀不出來`;
+  const apps = Object.values(ECO_APPS).map(a => a.collection);
+  if (!plan.counts[WALLET_COLLECTION] && apps.some(c => plan.counts[c])) return '沒有讀到任何帳戶';
+  for (const c of [...apps, NOW_COLLECTION, INBOX_COLLECTION]) {
+    const n = plan.deletes.filter(([x]) => x === c).length;
+    if (n > TIDY_MOST(plan.counts[c] || 0)) return `要刪的 App 資料比平常多（${n} 份）`;
+  }
+  return '';
+}
+// The night's run (worker.js cron): its plan, then the clean or the reason it waits; kept for the panel.
+export async function tidyNightly(env, deps, now = deps.now()) {
+  const plan = await planClean(env, deps);
+  const kinds = tidyKinds(plan);
+  const stop = tidyStop(plan);
+  const did = stop ? { stopped: stop } : await runClean(env, deps, plan);
+  const out = { at: now, by: 'night', kinds, ...did };
+  await keptPut(env, TIDY_LAST, out, TIDY_KEEP_S, { now });
+  return out;
 }
 
 async function walletList(env, deps) {
