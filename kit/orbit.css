@@ -1492,6 +1492,9 @@ dialog.q-sheet.q-full {
 .q-rows,
 .q-list {
   display: grid;
+  /* (One column the card wide: a row's long line never widens every row, cutting their right
+     padding at the card's edge (the Pass sheet's first card, Jay 12-10).) */
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -4645,6 +4648,8 @@ dialog {
 /* The head: the avatar worn, Orbit Pass with its level, the number and milestones. */
 .q-pass-head { gap: 14px; min-height: 76px; padding-block: 10px; }
 .q-pass-head .q-pc-face { width: 56px; height: 56px; }
+/* (Its line wraps between its parts, each kept whole by accountCard.) */
+.q-pass-head small { white-space: normal; }
 .q-ph-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .q-ph-name strong { font: 600 19px/24px var(--q-font); letter-spacing: -0.02em; white-space: nowrap; }
 .q-ph-name .q-tag { flex: none; }

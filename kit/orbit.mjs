@@ -3637,7 +3637,8 @@ function accountCard(s, onLooks) {
     node('span', { class: `q-pc-face ${frameClass(f)}` }, [node('img', { alt: '', src: avatarSrc(a?.id || DEFAULT_AVATAR) })]),
     node('span', { class: 'q-cell-text' }, [
       node('span', { class: 'q-ph-name' }, [node('strong', { text: w.name || BRAND.pass })]),
-      node('small', { class: 'num', text: [...(w.name ? [BRAND.pass] : []), en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].join(' · ') })
+      // (Each part kept whole, the line wrapping only between them: a no-break space inside each.)
+      node('small', { class: 'num', text: [...(w.name ? [BRAND.pass] : []), en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].map(x => x.replace(/ /g, '\u00a0')).join(' · ') })
     ])
   ]);
 }
