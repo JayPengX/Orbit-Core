@@ -1369,6 +1369,10 @@ dialog.q-sheet.q-full {
   letter-spacing: 0;
   text-transform: none;
 }
+/* A sheet that opens with a label: just under the head, which already leaves its own space. */
+.q-sheet-head + .q-sheet-h {
+  margin-top: 8px;
+}
 .q-sheet-sub,
 .q-sheet-note {
   margin: 8px 16px 0;
