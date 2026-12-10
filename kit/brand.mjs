@@ -7,7 +7,12 @@
 // `id` stays what the apps and the pass store under (stock, match,
 // vocab…); only the names and looks are the brand's.
 
-import { SITE, onDomain } from './domain.mjs';
+import { SITE, HOME, onDomain } from './domain.mjs';
+
+// Jay's tools beside the family, on his homepage (not Orbit apps: no notices, no Pass sheet of
+// their own), by the address their icon is at. Absolute: the admin panel is on a host of its own
+// (admin.<domain>), where /apply/… is nothing (大學選系's icon was a broken picture, 12-10).
+export const SIDE_APPS = { apply: { zh: '大學選系', icon: `${HOME}/apply/favicon.svg` } };
 
 export const GOLD = '#f5c451';
 export const FAMILY = { name: 'Orbit', from: '#312e81', to: '#020617', ink: '#1e1b4b', accent: '#a5b4fc', tag: { zh: '每天用得到的 App，一個 Orbit Pass', en: 'Everyday apps, one Orbit Pass' } };

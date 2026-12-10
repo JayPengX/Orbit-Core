@@ -872,7 +872,7 @@
 <!-- The built kit's modules import each other as #kit/… (kit/stamp.mjs). -->
 <script type="importmap">{"imports":{"#kit/":"/Orbit-Core/kit/"}}</script>
 <script type="module">
-import { DEV, DEV_GROUPS, cleanDev, BRANDS, appIcon, familyMark, pathOf } from '/Orbit-Core/kit/brand.mjs';
+import { DEV, DEV_GROUPS, cleanDev, BRANDS, SIDE_APPS, appIcon, familyMark, pathOf } from '/Orbit-Core/kit/brand.mjs';
 import { icons, tileHtml, heroCardHtml, escHtml, toast } from '/Orbit-Core/kit/ui.mjs';
 import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
 import { passkeyName } from '/Orbit-Core/kit/passkey.mjs';
@@ -924,7 +924,7 @@ async function keep(key) {
 // (Every app the Pass keeps data for, eco.js ECO_APPS; 大學選系 a side tool off Orbit, Jay 12-09: "admin panel doesn't support Apply".)
 const APPS = { stock: 'Orbit Securities', match: 'Orbit Sports', vocab: 'Orbit Words', orbit: 'Orbit Class', weather: 'Orbit Weather', transit: 'Orbit Transit', beats: 'Orbit Beats', law: 'Orbit Law', money: 'Orbit Money', news: 'Orbit News', apply: '大學選系' };
 // A side tool's icon is its own site's (not the kit's family).
-const SIDE_ICONS = { apply: '/apply/favicon.svg' };
+const SIDE_ICONS = Object.fromEntries(Object.entries(SIDE_APPS).map(([k, a]) => [k, a.icon]));
 // Apps that show the kit's notices (a side tool shows none).
 const NOTICE_APPS = Object.keys(APPS).filter(k => !SIDE_ICONS[k]);
 const appName = a => APPS[a] || a;
