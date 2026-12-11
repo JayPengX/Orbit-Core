@@ -94,3 +94,42 @@ test('a sheet’s first label sits close under the head', { skip: !chromium && '
     await browser.close();
   }
 });
+
+// A sheet let go of slides down from where it is, at the size it was: never up first (Jay 12-11:
+// Transit's 公車站牌, sized to its rows while open, grew to its own 70vh as it left, so it jumped
+// up, slid a little and vanished, the slide seen twice).
+test('a closing sheet keeps its size and only goes down', { skip: !chromium && 'no browser here' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: PAGE.replace('</head>', '<style>.tall{min-height:70vh}</style></head>') });
+      const file = new URL(url.pathname.replace(/^\/Orbit-Core\//, ''), root);
+      if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
+      route.fulfill({ contentType: TYPES[url.pathname.split('.').pop()] || 'text/plain', body: readFileSync(file) });
+    });
+    await page.goto('http://kit.test/');
+    const tops = await page.evaluate(async () => {
+      const { closeSheet } = await import('/Orbit-Core/kit/orbit.mjs');
+      const { sheet } = await import('/Orbit-Core/kit/ui.mjs');
+      const body = Object.assign(document.createElement('div'), { style: 'height:160px' });
+      const { el } = sheet({ title: '公車站牌', body: [body], cls: 'tall' });
+      await new Promise(r => setTimeout(r, 900));
+      const rest = el.getBoundingClientRect();
+      const seen = [];
+      closeSheet(el, 1);
+      while (el.open) {
+        const r = el.getBoundingClientRect();
+        seen.push([Math.round(r.top), Math.round(r.height)]);
+        await new Promise(r => requestAnimationFrame(r));
+      }
+      return { rest: [Math.round(rest.top), Math.round(rest.height)], seen };
+    });
+    assert.ok(tops.seen.length > 5, 'it slid');
+    assert.deepEqual(tops.seen.filter(([top, height]) => top < tops.rest[0] || height !== tops.rest[1]), [], `rest ${tops.rest}`);
+    assert.ok(tops.seen.at(-1)[0] > 700, `ends near the foot: ${tops.seen.at(-1)}`);
+  } finally {
+    await browser.close();
+  }
+});
