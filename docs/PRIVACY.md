@@ -16,9 +16,9 @@ signed-in device of the account takes it with `vault-key` (`fetchKey` in the
 session) and opens its data with nothing to type. So: the database, its
 backups and the admin page see only locked data; the Worker's code, holding
 its secret, can open it, and gives it only to the account's own devices.
-Older copies kept before 11-15 (D1 `history`, the nightly R2 copies) are
-plain until they age out (history 30 days, nightly copies 14 nights and the
-monthly ones a year).
+Older copies kept before 11-15 were plain: D1 `history` aged out after 30
+days; the nightly R2 copies from before 11-16 are dropped by the next night's
+backup, monthly ones too (`backupsToDrop`, Jay 12-11).
 
 ## Locked on the phone
 

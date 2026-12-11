@@ -4,18 +4,22 @@
 // broken). One gzipped JSON line a document, { coll, id, payload, updated }
 // (the shape of Firestore's last copy), at private/store/<TW day>.jsonl.gz
 // (`private/` is never served). Kept: the last 14 nights and the first of
-// each month for a year. A document is put back from one with `fromBackup`.
+// each month for a year, never one from before every account was locked
+// (LOCKED_FROM: older copies held readable data; Jay 12-11). A document is put
+// back from one with `fromBackup`.
 
 export const BACKUP_PREFIX = 'private/store/';
 const twDay = t => new Date(t + 8 * 3_600_000).toISOString().slice(0, 10);
 export const backupKey = day => `${BACKUP_PREFIX}${day}.jsonl.gz`;
 
-// Which nights stay: the newest 14, and the first of each month for 12 months.
+// Which nights stay: the newest 14, and the first of each month for 12 months,
+// none from before LOCKED_FROM.
+const LOCKED_FROM = '2026-11-16';
 export function backupsToDrop(days, now) {
   const keep = new Set([...days].sort().reverse().slice(0, 14));
   const month = twDay(now).slice(0, 7);
   for (const d of days) if (d.endsWith('-01') && monthsBetween(d.slice(0, 7), month) < 12) keep.add(d);
-  return days.filter(d => !keep.has(d));
+  return days.filter(d => !keep.has(d) || d < LOCKED_FROM);
 }
 const monthsBetween = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
 
