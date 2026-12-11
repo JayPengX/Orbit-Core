@@ -1335,6 +1335,11 @@ export function closeSheet(d, speed = 0) {
   const slope = speed > 0 ? (speed * ms) / rest : 0;
   const ease = speed > 0 ? `cubic-bezier(0.25, ${Math.min(1, Math.max(0.05, slope * 0.25)).toFixed(3)}, 0.3, 1)` : 'cubic-bezier(0.3, 0.3, 0.2, 1)';
   d.classList.remove('q-settle', 'q-dragging');
+  // The size it has now, held while it goes: a rule for an open sheet (sized to
+  // its rows) let go of, an app's own taller one took over and the sheet jumped up
+  // before it slid (Transit's 公車站牌, Jay 12-11).
+  const held = `${d.getBoundingClientRect().height}px`;
+  d.style.minHeight = d.style.maxHeight = held;
   d.style.setProperty('--q-leave', `${ms}ms`);
   d.style.setProperty('--q-leave-ease', ease);
   d.classList.add('q-leaving');
@@ -1346,7 +1351,7 @@ export function closeSheet(d, speed = 0) {
     done = true;
     d.close();
     d.classList.remove('q-leaving');
-    d.style.transform = '';
+    d.style.transform = d.style.minHeight = d.style.maxHeight = '';
     d.style.removeProperty('--q-leave-ease');
   };
   d.addEventListener('transitionend', e => e.target === d && e.propertyName === 'transform' && shut());
