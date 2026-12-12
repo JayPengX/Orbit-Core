@@ -6,7 +6,7 @@
 //
 //   POST /money-read (the app, signed with its session)
 //     { image: { mime_type, data },  base64, one picture
-//       cats: [{ id, name, k }],     the person's categories and subs ('餐飲 › 午餐'), k out | in
+//       cats: [{ id, name, k, hint }], the person's categories and subs ('餐飲 › 午餐'), k out | in, what goes in it
 //       pays: [{ id, name }] }       their ways to pay ('台新 · Richart •1234'), id 'acct|card'
 //     → { buys: [{ k, day, store, total, items: [{ name, amt }], cat, pay, invoice }], left }
 //       cat / pay: one of the ids sent, '' when the picture doesn't say
@@ -31,7 +31,7 @@ const twDay = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISOString().
 export function cleanList(list, max) {
   return (Array.isArray(list) ? list : [])
     .slice(0, max)
-    .map(x => ({ id: String(x?.id || '').slice(0, 64), name: String(x?.name || '').replace(/\s+/g, ' ').trim().slice(0, 48), k: x?.k === 'in' ? 'in' : 'out' }))
+    .map(x => ({ id: String(x?.id || '').slice(0, 64), name: String(x?.name || '').replace(/\s+/g, ' ').trim().slice(0, 48), k: x?.k === 'in' ? 'in' : 'out', hint: String(x?.hint || '').replace(/\s+/g, ' ').trim().slice(0, 40) }))
     .filter(x => x.id && x.name);
 }
 
@@ -42,7 +42,7 @@ export function readPrompt(today, cats = [], pays = []) {
     `Today is ${today} (Asia/Taipei).`,
     'Return each separate payment you can see in `buys`, in the order shown. One receipt or one bill is one entry; a list of orders or invoices is one entry per row.',
     'For each: k "out" for money paid, "in" for money received (a salary, a transfer to the person, a refund paid out to them); day as YYYY-MM-DD (民國 year + 1911 = the year; a day with no year is the latest such day not after today; "" when no date shows); store (who was paid or who paid, short as people say it: 全家, 7-ELEVEN, Uber Eats, 台電; no 股份有限公司 or 分公司); total (the whole amount paid, after discounts, a whole number of NT$); items (each line bought with its amount in NT$ as printed; [] when none show); invoice (a 發票號碼 if one is printed: two capital letters and eight digits, no dash; "" otherwise).',
-    cats.length ? `cat: the id of the one category below that fits best, or "" when unsure. Categories (id: name):\n${cats.map(c => `${c.id}: ${c.name}${c.k === 'in' ? ' (income)' : ''}`).join('\n')}` : 'cat: "".',
+    cats.length ? `cat: the id of the one category below that fits best, or "" when unsure. Categories (id: name（what goes in it）):\n${cats.map(c => `${c.id}: ${c.name}${c.hint ? `（${c.hint}）` : ''}${c.k === 'in' ? ' (income)' : ''}`).join('\n')}` : 'cat: "".',
     pays.length ? `pay: the id of the way it was paid, from the list below, only when the picture shows it (a card's last four digits, a wallet's name or logo, 現金); "" otherwise. Ways to pay (id: name):\n${pays.map(p => `${p.id}: ${p.name}`).join('\n')}` : 'pay: "".',
     'A price tag or menu shows a price, not a purchase: return it only when one item, or the items marked as ordered, can be told apart; total is their sum.',
     'Read only what the picture shows. Never guess a store, a day, a number or an item that isn’t there. Leave out an entry whose total can’t be read, and anything cancelled, voided (作廢) or failed.',

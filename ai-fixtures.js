@@ -3,16 +3,68 @@
 // ships and again when it changes (Jay 11-10: prompts are crucial).
 // `answers`: what the person tapped when it asked back.
 
-const MONEY_CATS = 'food:餐飲|food:breakfast:餐飲 › 早餐|food:lunch:餐飲 › 午餐|food:dinner:餐飲 › 晚餐|food:drink:餐飲 › 飲料點心|transport:交通|transport:tpass:交通 › TPASS|transport:ride:交通 › 搭車|transport:long:交通 › 長途|transport:car:交通 › 汽機車|shop:購物|shop:style:購物 › 服飾美妝|shop:tech:購物 › 3C 家電|shop:daily:購物 › 日用品|home:居住|fun:娛樂|fun:leisure:娛樂 › 休閒|fun:travel:娛樂 › 旅遊|digital:數位|digital:subs:數位 › 影音串流|health:醫療|learn:學習|learn:books:學習 › 書|social:人情|social:treat:人情 › 請客|social:gift:人情 › 禮物|other:其他'
-  .split('|')
+// (Orbit Money's fifteen, 12-12: a phone sends each with what goes in it.)
+const MONEY_CATS = `food|餐飲|
+food:breakfast|餐飲 › 早餐|早餐店、早午餐
+food:lunch|餐飲 › 午餐|便當、自助餐、午間外送
+food:dinner|餐飲 › 晚餐|晚餐、宵夜、聚餐
+food:drink|餐飲 › 飲料|咖啡、手搖飲、瓶裝飲料、酒
+food:snack|餐飲 › 點心零食|甜點、蛋糕、麵包、零食、冰品
+food:grocery|餐飲 › 食材|買菜、生鮮、蔬果、肉、自己煮的
+transport|交通|
+transport:tpass|交通 › TPASS|TPASS、定期票、月票
+transport:ride|交通 › 捷運公車|捷運、公車、輕軌、渡輪
+transport:taxi|交通 › 計程車|計程車、Uber、yoxi、大車隊
+transport:youbike|交通 › YouBike|YouBike、WeMo、GoShare
+transport:long|交通 › 長途|高鐵、台鐵、客運
+transport:car|交通 › 汽機車|加油、充電、停車、ETC、保養
+home|居住|
+home:rent|居住 › 房租房貸|房租、房貸、押金
+home:bills|居住 › 水電瓦斯|電費、水費、瓦斯費
+home:daily|居住 › 日用品|衛生紙、清潔用品、洗髮精、牙膏、雨傘
+home:goods|居住 › 家具家電|家具、寢具、廚具、收納、冰箱、吹風機
+look|服飾美容|
+look:clothes|服飾美容 › 服飾鞋包|衣服、鞋子、包包、飾品
+look:beauty|服飾美容 › 美妝保養|化妝品、保養品、香水
+look:hair|服飾美容 › 美髮美容|剪髮、染髮、美甲、美睫、按摩
+tech|科技|
+tech:device|科技 › 3C 設備|手機、電腦、平板、耳機、配件、維修
+tech:telecom|科技 › 電信網路|手機月租、家裡網路、預付卡
+tech:software|科技 › 軟體訂閱|iCloud、AI 方案、App、雲端空間
+fun|娛樂|
+fun:media|娛樂 › 影音|Netflix、Spotify、YouTube、單場轉播、線上看
+fun:games|娛樂 › 遊戲|Steam、Switch、手遊儲值、點數卡
+fun:leisure|娛樂 › 休閒|電影院、演唱會、球賽門票、KTV、展覽、酒吧
+fun:sport|娛樂 › 運動|健身房、球場、球、球鞋、運動用品、報名費
+travel|旅遊|
+travel:stay|旅遊 › 住宿|飯店、民宿、Airbnb
+travel:go|旅遊 › 交通|機票、旅途車票、租車
+health|健康|
+health:clinic|健康 › 看診|掛號、看醫生、牙醫、住院
+health:care|健康 › 保健|保健食品、眼鏡、隱形眼鏡、健康檢查
+learn|學習|
+learn:class|學習 › 課程考試|補習、課程、線上課、考試報名、證照
+learn:books|學習 › 書籍|書、電子書、雜誌、漫畫
+learn:supplies|學習 › 文具|文具、筆記本、影印
+work|工作|
+work:project|工作 › 專案費用|網域、主機、API、外包、上架費
+social|人情|
+social:gift|人情 › 禮物|送人的禮物、生日禮
+social:treat|人情 › 請客|請朋友吃喝
+family|家人|
+family:pet|家人 › 寵物|飼料、寵物用品、動物醫院
+other|其他|`
+  .split('\n')
   .map(x => {
-    const i = x.lastIndexOf(':');
-    return { id: x.slice(0, i), name: x.slice(i + 1), k: 'out' };
+    const [id, name, hint] = x.split('|');
+    return { id, name, k: 'out', hint };
   })
   .concat([
-    { id: 'allowance', name: '零用錢', k: 'in' },
-    { id: 'side', name: '兼職', k: 'in' },
-    { id: 'redenv', name: '紅包', k: 'in' }
+    { id: 'allowance', name: '零用錢', k: 'in', hint: '' },
+    { id: 'side', name: '兼職接案', k: 'in', hint: '' },
+    { id: 'redenv', name: '紅包', k: 'in', hint: '' },
+    { id: 'resell', name: '二手轉賣', k: 'in', hint: '二手拍賣、轉賣' },
+    { id: 'otherin', name: '其他', k: 'in', hint: '' }
   ]);
 const MONEY_PAYS = [
   { id: 'cash|', name: '現金' },
@@ -160,6 +212,24 @@ export const EXAMPLES = {
     money('income and spend', '媽給我零用錢兩千，買了一本英文單字書 420'),
     money('yesterday, card', '昨天 uniqlo 外套 1290 刷台新'),
     money('not money', '明天要考數學')
+  ],
+  // (What only said 購物 or 數位 before the fifteen: some say what it was for, some never can.)
+  'money-sort': [
+    {
+      name: 'old shopping and digital',
+      input: {
+        cats: MONEY_CATS,
+        items: [
+          { id: 'a', text: 'NBA League Pass 單場', amt: 120, k: 'out' },
+          { id: 'b', text: '迪卡儂 籃球', amt: 590, k: 'out' },
+          { id: 'c', text: '蝦皮', amt: 349, k: 'out' },
+          { id: 'd', text: 'Cloudflare 網域', amt: 330, k: 'out' },
+          { id: 'e', text: '屈臣氏 洗面乳', amt: 199, k: 'out' },
+          { id: 'f', text: '舊耳機 賣掉', amt: 800, k: 'in' }
+        ]
+      }
+    },
+    { name: 'nothing to tell', input: { cats: MONEY_CATS, items: [{ id: 'x', text: '全家', amt: 85, k: 'out' }, { id: 'y', text: 'momo', amt: 1290, k: 'out' }] } }
   ],
   'words-check': [
     { name: 'right', input: { word: 'abandon', meaning: '放棄；拋棄', sentence: 'The sailors had to abandon the sinking ship.' } },

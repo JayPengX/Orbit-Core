@@ -22,6 +22,11 @@ import { knowCards, corpusOf, treeOf } from './showcase-know.js';
 
 export { numbersFrom };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// Orbit Money's categories as a phone sends them: id, name ('餐飲 › 午餐'), k, and what goes in it.
+const moneyCats = raw =>
+  list(raw, 160)
+    .map(c => ({ id: str(c?.id, 64), name: str(c?.name, 48), k: c?.k === 'in' ? 'in' : 'out', hint: str(c?.hint, 40) }))
+    .filter(c => c.id && c.name);
 
 // Orbit Beats' grooves (its lib/names.mjs STYLE_NAMES), for beats-say.
 const BEATS_STYLES = "four (4-on-floor, 四拍), hiphop (Hip-hop, 嘻哈), trap (Trap), half (Half-time, 半速), broken (Breakbeat, 碎拍), house (House), dembow (Dembow), afro (Afro), drill (Drill), boombap (Boom Bap), jersey (Jersey), amapiano (Amapiano), lofi (Lo-fi), funk (Funk, 放克), garage (Garage, UK 車庫), dnb (D&B), reggae (Reggae, 雷鬼), phonk (Phonk), baile (Baile), techno (Techno), jazz (Jazz swing, 爵士搖擺), bossa (Bossa nova, 巴薩諾瓦), samba (Samba, 森巴), salsa (Salsa, 騷莎), rock (Rock, 搖滾), punk (Pop-punk, 流行龐克), metal (Metal, 金屬), citypop (City pop, City Pop), kpop (K-pop), synthwave (Synthwave, 合成器浪潮), disco (Disco, 迪斯可), gospel (Gospel, 福音), neosoul (Neo-soul, 新靈魂), ballad (Ballad, 抒情), ambient (Ambient, 氛圍), cinematic (Cinematic, 電影配樂), chiptune (Chiptune, 8-bit), kizomba (Kizomba), highlife (Highlife), cumbia (Cumbia, 昆比亞), bhangra (Bhangra, 班格拉), dubstep (Dubstep), footwork (Footwork), jungle (Jungle, 叢林), trance (Trance), hardstyle (Hardstyle), chinese (Chinese, 中國風), blues (Blues, 藍調), country (Country, 鄉村)";
@@ -52,9 +57,7 @@ export const FEATURES = {
       const t = str(raw?.text, 400);
       const today = DAY.test(raw?.today) ? raw.today : '';
       if (!t || !today) return null;
-      const cats = list(raw?.cats, 160)
-        .map(c => ({ id: str(c?.id, 64), name: str(c?.name, 48), k: c?.k === 'in' ? 'in' : 'out' }))
-        .filter(c => c.id && c.name);
+      const cats = moneyCats(raw?.cats);
       const pays = list(raw?.pays, 60)
         .map(c => ({ id: str(c?.id, 64), name: str(c?.name, 48) }))
         .filter(c => c.id && c.name);
@@ -66,7 +69,7 @@ export const FEATURES = {
           'You turn what a person in Taiwan typed or said into entries for their own money book.',
           `Today is ${today}, a ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(today + 'T12:00:00Z').getUTCDay()]} (Asia/Taipei). 昨天 = today − 1 day, 前天 = today − 2 days, 大前天 = today − 3 days. 週X/禮拜X/星期X alone and dates without a year (11/3, 3號) are the latest such day not after today. 上週X/上禮拜X is that weekday in the week before this one (weeks run Monday to Sunday). No date said: today.`,
           'Each separate purchase or income is one entry: k "out" for money spent, "in" for money received; day YYYY-MM-DD; store: what or where, short, in their words (火鍋, 全家, 捷運); total: a whole number of NT$ (三百五 = 350, 一千二 = 1200, 1萬2 = 12000, 1.2k = 1200, 兩千 = 2000); items []. Parts of one purchase with a total said (飯糰 35 茶 25 共 60) are ONE entry with that total; N of a thing at a price each (兩杯各 60) is one entry of N × price. A shared bill (總共 1200 四個人平分, AA) is their share only: total ÷ people, rounded to a whole number; 我請客 or paying for others is the whole amount.',
-          cats.length ? `cat: the id of the one category below that fits best, "" when unsure. An "in" entry takes only an (income) category; an "out" entry never does. 早餐, 午餐 or 晚餐 only when the meal or the hour is said (早上, 中午, 晚上, 12點); food with neither (便當 110, 火鍋) gets the plain 餐飲 id, never a guessed meal. Categories ("id" = name; copy the id exactly as inside the quotes):\n${cats.map(c => `"${c.id}" = ${c.name}${c.k === 'in' ? ' (income)' : ''}`).join('\n')}` : 'cat: "".',
+          cats.length ? `cat: the id of the one category below that fits best, "" when unsure. An "in" entry takes only an (income) category; an "out" entry never does. 早餐, 午餐 or 晚餐 only when the meal or the hour is said (早上, 中午, 晚上, 12點); food with neither (便當 110, 火鍋) gets the plain 餐飲 id, never a guessed meal. Categories ("id" = name; copy the id exactly as inside the quotes):\n${cats.map(c => `"${c.id}" = ${c.name}${c.hint ? `（${c.hint}）` : ''}${c.k === 'in' ? ' (income)' : ''}`).join('\n')}` : 'cat: "".',
           pays.length ? `pay: the id of the way they paid, only when they said it (a card, 現金, LINE Pay, 悠遊卡); "" otherwise. It belongs to the entry it was said with, or to all entries when they say 都/全部. Plain 刷卡 with exactly one card listed means that card. Ways to pay ("id" = name; copy the id exactly as inside the quotes, including any | at the end):\n${pays.map(p => `"${p.id}" = ${p.name}`).join('\n')}` : 'pay: "".',
           'invoice "" always.',
           'Only what was said. Never guess an amount. Money not yet paid or received (明天要繳 3000) is not an entry. Nothing about money: an empty `buys`.',
@@ -78,6 +81,44 @@ export const FEATURES = {
     clean(raw, input) {
       const buys = cleanBuys(raw, input.today, { cats: input.cats || [], pays: input.pays || [] }).map(b => ({ ...b, day: b.day || input.today }));
       return { buys };
+    }
+  },
+
+  // Orbit Money: 幫我分 (Jay 12-12), on the sheet after the categories were
+  // redone: the entries whose old category said nothing of what they were for
+  // (only 購物 or 數位), each with its words and amount, and the person's
+  // categories with what goes in each. A pick per entry, or "" (it stays 其他);
+  // the app shows the picks and the person applies them.
+  'money-sort': {
+    app: 'money',
+    tap: true,
+    models: ['luna', 'haiku', 'lite'],
+    effort: { luna: 'low' },
+    perPass: 10,
+    perMinute: 4,
+    input(raw) {
+      const items = list(raw?.items, 40)
+        .map(x => ({ id: str(x?.id, 64), text: str(x?.text, 80), amt: Math.max(0, Math.round(Number(x?.amt) || 0)), k: x?.k === 'in' ? 'in' : 'out' }))
+        .filter(x => x.id && x.text);
+      const cats = moneyCats(raw?.cats);
+      if (!items.length || !cats.length) return null;
+      return { items, cats, en: raw?.lang === 'en' };
+    },
+    parts: ({ items, cats }) =>
+      text(
+        [
+          'You sort entries of a personal money book in Taiwan (NT$) into the person’s own categories. Each entry is what they wrote (a store, a thing, a note) and its amount.',
+          'For each entry give cat: the id of the one category below whose purpose fits what the money was for (what goes in each is in brackets); a sub (an id with a colon) when one clearly fits, else its category. An "in" entry takes only an (income) category; an "out" entry never does. "" when the words don’t say what it was for (a bare store name that sells everything, like 蝦皮, momo, 全家 with no item): never guess.',
+          `Categories ("id" = name（what goes in it）; copy the id exactly):\n${cats.map(c => `"${c.id}" = ${c.name}${c.hint ? `（${c.hint}）` : ''}${c.k === 'in' ? ' (income)' : ''}`).join('\n')}`,
+          `Entries (id · in/out · NT$ · words):\n${items.map(x => `${x.id} · ${x.k} · ${x.amt} · ${x.text}`).join('\n')}`
+        ].join('\n')
+      ),
+    schema: obj({ picks: arr(obj({ id: S, cat: S })) }),
+    clean(raw, input) {
+      const k = new Map(input.cats.map(c => [c.id, c.k]));
+      const items = new Map(input.items.map(x => [x.id, x.k]));
+      const picks = (Array.isArray(raw?.picks) ? raw.picks : []).filter(p => items.has(p?.id) && k.get(p?.cat) === items.get(p.id)).map(p => ({ id: p.id, cat: p.cat }));
+      return { picks: [...new Map(picks.map(p => [p.id, p])).values()] };
     }
   },
 

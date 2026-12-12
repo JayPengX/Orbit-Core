@@ -175,3 +175,14 @@ test('the US$ → NT$ rate is the day’s, fetched at most once in 20 hours, the
   assert.equal(await freshRate({ rate: 31 }, now, async () => Response.json({ rates: { TWD: 3.2 } })), null, 'a wrong number is not taken');
   assert.equal(await freshRate({ rate: 31 }, now, async () => { throw new Error('down'); }), null);
 });
+
+// 幫我分 (Orbit Money 12-12): only the entries sent, each to one of the person's
+// categories of its own kind; anything else dropped.
+test('money-sort keeps only picks for sent entries, into a category of the same kind', () => {
+  const f = FEATURES['money-sort'];
+  const input = f.input({ items: [{ id: 'a', text: 'NBA 單場', amt: 120 }, { id: 'f', text: '舊耳機 賣掉', amt: 800, k: 'in' }], cats: [{ id: 'fun:media', name: '娛樂 › 影音', hint: '單場轉播' }, { id: 'resell', name: '二手轉賣', k: 'in' }] });
+  assert.match(f.parts(input)[0].text, /娛樂 › 影音（單場轉播）/);
+  const out = f.clean({ picks: [{ id: 'a', cat: 'fun:media' }, { id: 'a', cat: 'fun:media' }, { id: 'f', cat: 'fun:media' }, { id: 'zz', cat: 'resell' }, { id: 'f', cat: 'made:up' }] }, input);
+  assert.deepEqual(out.picks, [{ id: 'a', cat: 'fun:media' }]);
+  assert.equal(f.input({ items: [], cats: [{ id: 'x', name: 'x' }] }), null);
+});
