@@ -60,9 +60,10 @@ other|其他|`
     return { id, name, k: 'out', hint };
   })
   .concat([
-    { id: 'allowance', name: '零用錢', k: 'in', hint: '' },
-    { id: 'side', name: '兼職接案', k: 'in', hint: '' },
-    { id: 'redenv', name: '紅包', k: 'in', hint: '' },
+    { id: 'salary:bonus', name: '薪水 › 獎金', k: 'in', hint: '年終、三節、績效、分紅' },
+    { id: 'side:tutor', name: '兼職接案 › 家教', k: 'in', hint: '家教、教課' },
+    { id: 'allowance:pocket', name: '家人給的 › 零用錢', k: 'in', hint: '零用錢' },
+    { id: 'redenv:new', name: '紅包禮金 › 過年紅包', k: 'in', hint: '過年紅包、壓歲錢' },
     { id: 'resell', name: '二手轉賣', k: 'in', hint: '二手拍賣、轉賣' },
     { id: 'otherin', name: '其他', k: 'in', hint: '' }
   ]);
