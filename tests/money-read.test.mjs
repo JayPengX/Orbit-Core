@@ -2,7 +2,7 @@
 // true, and the asks: signed in, the origin, the picture, the day's cap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBuys, cleanList, handleMoneyRead, READ_LIMITS } from '../money-read.js';
+import { cleanBuys, cleanList, readPrompt, handleMoneyRead, READ_LIMITS } from '../money-read.js';
 import { forgetLawCounts } from '../law.js';
 
 test('only real days, whole totals, an invoice number’s form, and the person’s own categories and ways to pay', () => {
@@ -38,8 +38,15 @@ test('the lists the app sends are kept short and plain', () => {
   const many = Array.from({ length: 500 }, (_, i) => ({ id: `c${i}`, name: ` 名 ${i} `, k: i % 2 ? 'in' : 'x' }));
   const out = cleanList(many, READ_LIMITS.maxCats);
   assert.equal(out.length, READ_LIMITS.maxCats);
-  assert.deepEqual(out[0], { id: 'c0', name: '名 0', k: 'out' });
+  assert.deepEqual(out[0], { id: 'c0', name: '名 0', k: 'out', hint: '' });
   assert.deepEqual(cleanList('nope', 10), []);
+});
+
+// (Orbit Money 12-12: each category goes with what goes in it, short.)
+test('a category’s hint goes to the read, cut short', () => {
+  const [c] = cleanList([{ id: 'fun:media', name: '娛樂 › 影音', hint: ` Netflix、Spotify、${'單場轉播、'.repeat(20)}` }], 5);
+  assert.equal(c.hint.length, 40);
+  assert.match(readPrompt('2026-12-12', [c]), /fun:media: 娛樂 › 影音（Netflix、Spotify、單場轉播/);
 });
 
 const ORIGIN = 'https://orbit.jaypengx.com';
