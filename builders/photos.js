@@ -1,6 +1,6 @@
 // Players' photo lists, for the kit's photos.mjs: each football league's own
 // studio photos (builders/official-photos.js; the Premier League's here),
-// FotMob's faces for the rest, TheSportsDB's cutouts for whoever's left. Built
+// TheSportsDB's cutouts for whoever's left. Built
 // by the proxy (builders/run.js) into the family's data (R2).
 //
 // Lean: squads change with transfers, so each day's run refreshes a few
@@ -12,7 +12,6 @@
 // (the owner's call, 2026-10-13).
 //
 // → sports/<league>/photos.json ({ built, players: [[name, url]…] }),
-// sports/<league>/faces.json ({ built, players: [[name, id]…] }),
 // sports/cutouts/photos.json ({ built, players, none }) and
 // sports/cutouts/pending.json ({ built, names }).
 
@@ -90,73 +89,9 @@ export async function plPhotos() {
   return ids.length < 400 ? null : players;
 }
 
-// Every other football league's and cup's photos, from FotMob (the leagues'
-// own sites have no list to read, and ESPN none for footballers): each club's
-// squad as FotMob has it now, a studio cutout per player at FotMob's id.
-// → sports/<league>/faces.json ([[name, id]…]). Gently: three at a time with
-// a pause between, and on FotMob's "too many" a minute's wait, a second one
-// stops it asking; a list it couldn't make keeps the last one.
-export const FOTMOB = 'https://www.fotmob.com/api/data';
-// Orbit Sports' leagues → FotMob's (the Nations League's A to D; a key in
-// place of an id: a cup made of those leagues' clubs). A face list is read by
-// the player's league (kit photos.mjs faceFor), so only Sports' own.
-export const FOTMOB_LEAGUES = {
-  epl: [47], seriea: [55], bundesliga: [54], ligue1: [53], scotland: [64], mls: [130],
-  ucl: [42], uel: [73], uecl: [10216], nationsleague: [9806, 9807, 9808, 9809], facup: [132]
-};
-export const FOTMOB_PACE = { at: 3, gap: 400, wait: 60_000 };
-// The teams in a league's tables (this season's), or, a cup without one yet, its games'.
-export function fotmobTeams(league) {
-  const found = new Map();
-  const rows = x => {
-    if (Array.isArray(x)) return x.forEach(rows);
-    if (!x || typeof x !== 'object') return;
-    if (x.id && x.name && 'played' in x) found.set(Number(x.id), x.name);
-    else Object.values(x).forEach(rows);
-  };
-  rows(league?.table);
-  if (!found.size)
-    for (const m of league?.fixtures?.allMatches || []) for (const t of [m.home, m.away]) if (t?.id && t.name) found.set(Number(t.id), t.name);
-  return found;
-}
-// As the kit's photos.mjs compares names.
-export const faceKey = n =>
-  String(n || '')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[øœæßđðłıþ]/g, c => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ð: 'd', ł: 'l', ı: 'i', þ: 'th' })[c])
-    .replace(/\b(jr|sr|ii|iii)\b\.?/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-// A squad's players (no coach) under each name ESPN may use: FotMob's, with
-// its apostrophes and hyphens dropped (N'Dicka, ESPN's Ndicka), the first
-// and last of a longer one, a two-word one turned round (FotMob's Woo-yeong
-// Jeong, ESPN's Jeong Woo-Yeong). A name two players share: neither (no face is
-// better than a wrong one).
-export function fotmobNames(squads) {
-  const out = [];
-  for (const squad of squads)
-    for (const g of squad?.squad || [])
-      if (g.title !== 'coach')
-        for (const m of g.members || []) {
-          const id = Number(m?.id);
-          const name = String(m?.name || '').trim();
-          if (!id || !name) continue;
-          const words = name.split(/\s+/);
-          const variants = [name, name.replace(/['’‘`-]/g, ''), words.length > 2 ? `${words[0]} ${words.at(-1)}` : '', words.length === 2 ? `${words[1]} ${words[0]}` : ''];
-          for (const v of new Set(variants)) if (v) out.push([v, id]);
-        }
-  const key = faceKey;
-  const ids = new Map();
-  for (const [name, id] of out) ids.set(key(name), (ids.get(key(name)) || new Set()).add(id));
-  const seen = new Set();
-  return out.filter(([name, id]) => ids.get(key(name)).size === 1 && !seen.has(key(name)) && seen.add(key(name)));
-}
-// A player ESPN names otherwise (Pio Esposito, FotMob's Francesco Pio
-// Esposito; Matt, Matthew; Bremer, Gleison Bremer; Laurtaro, Lautaro): looked
-// for in their own club only (the FotMob squad sharing most names with ESPN's),
-// among the players not matched by name, and taken only when one alone fits.
+// Two names for one player (Pio Esposito, Francesco Pio Esposito; Matt,
+// Matthew; Bremer, Gleison Bremer; Laurtaro, Lautaro): a league's own list
+// against ESPN's, club by club (official-photos.js clubFits).
 const editsApart = (a, b) => {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -178,84 +113,6 @@ export function sameNameish(a, b) {
   if (A.at(-1) === B.at(-1) && Math.min(A[0].length, B[0].length) >= 3 && (A[0].startsWith(B[0]) || B[0].startsWith(A[0]))) return true;
   return Math.min(a.length, b.length) >= 8 && editsApart(a, b) <= 2;
 }
-export function clubMatches(squads, clubs) {
-  const people = squads.map(sq => (sq?.squad || []).filter(g => g.title !== 'coach').flatMap(g => g.members || []).filter(m => m?.id && m?.name).map(m => ({ id: Number(m.id), k: faceKey(m.name) })));
-  const found = [];
-  for (const names of clubs) {
-    const espn = names.map(name => ({ name, k: faceKey(name) }));
-    const keys = new Set(espn.map(x => x.k));
-    let club = null;
-    let most = 2;
-    for (const c of people) {
-      const n = c.filter(p => keys.has(p.k)).length;
-      if (n > most) [club, most] = [c, n];
-    }
-    if (!club) continue;
-    const named = new Set(club.map(p => p.k));
-    const left = club.filter(p => !keys.has(p.k));
-    for (const x of espn) {
-      if (named.has(x.k)) continue;
-      const fits = left.filter(p => sameNameish(x.k, p.k));
-      if (fits.length === 1) found.push([x.name, fits[0].id]);
-    }
-  }
-  // One FotMob player two ESPN names fit: neither.
-  const count = new Map();
-  for (const [, id] of found) count.set(id, (count.get(id) || 0) + 1);
-  return found.filter(([, id]) => count.get(id) === 1);
-}
-export function fotmobReader(fetchJson, pace = FOTMOB_PACE, sleep = ms => new Promise(r => setTimeout(r, ms))) {
-  let turn = Promise.resolve();
-  let limited = 0;
-  const asked = { n: 0 };
-  // One request at a time leaves each `gap` apart (the three readers share it).
-  const read = async path => {
-    for (let tries = 0; tries < 3 && limited < 2; tries++) {
-      const go = turn.then(() => sleep(pace.gap));
-      turn = go;
-      await go;
-      asked.n++;
-      const r = await fetchJson(`${FOTMOB}${path}`).catch(() => ({ status: 0 }));
-      if (r.status === 200) return r.data;
-      if (r.status === 404) return null;
-      if (r.status === 429 && ++limited < 2) await sleep(pace.wait);
-    }
-    throw new Error(limited >= 2 ? 'fotmob: too many' : `fotmob: ${path} failed`);
-  };
-  return { read, asked, stopped: () => limited >= 2 };
-}
-async function fotmobJson(url) {
-  return within(30_000, async signal => {
-    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (orbit-photos)' }, signal });
-    return { status: res.status, data: res.ok ? await res.json() : null };
-  });
-}
-// One league's (or cup's) faces: its clubs' squads from FotMob, ESPN's other
-// names for them club by club (`clubs`: ESPN's squads' names). null: unread.
-export async function fotmobLeague(ids, clubs, { fetchJson = fotmobJson, pace = FOTMOB_PACE, sleep } = {}) {
-  const fm = fotmobReader(fetchJson, pace, sleep);
-  const teams = new Map();
-  for (const id of ids) for (const [t, name] of fotmobTeams(await fm.read(`/leagues?id=${id}`))) teams.set(t, name);
-  if (teams.size < 4) return null;
-  const list = [...teams.keys()];
-  const got = new Array(list.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: pace.at }, async () => {
-      while (next < list.length) {
-        const i = next++;
-        got[i] = await fm.read(`/teams?id=${list[i]}`).then(d => d?.squad || null);
-      }
-    })
-  );
-  if (got.filter(s => !s?.squad?.length).length > list.length / 2) return null;
-  const squads = got.filter(Boolean);
-  const players = fotmobNames(squads);
-  const taken = new Set(players.map(([name]) => faceKey(name)));
-  for (const [name, id] of clubMatches(squads, clubs)) if (!taken.has(faceKey(name))) taken.add(faceKey(name)) && players.push([name, id]);
-  return players;
-}
-
 // ESPN's squads of a league: [[`${key}:${team id}`, [names]]…], through the
 // data proxy's route (rosters trimmed, cached). `proxy(url, trim)`.
 async function espnSquads(key, proxy) {
@@ -273,7 +130,7 @@ async function espnSquads(key, proxy) {
 }
 
 // Every list, in the order the days take them (a few a day).
-export const PHOTO_JOBS = ['epl', ...Object.keys(OFFICIAL), ...Object.keys(FOTMOB_LEAGUES).map(k => `faces:${k}`), 'cutouts:names'];
+export const PHOTO_JOBS = ['epl', ...Object.keys(OFFICIAL), 'cutouts:names'];
 export const PHOTOS_HOUR = 18;
 export const PER_DAY = 4;
 const dayNo = now => Math.floor(now / 86_400_000);
@@ -301,20 +158,6 @@ export async function runPhotos({ store, proxy, now = Date.now(), jobs = jobsOf(
         }
         if (players.length >= 300) await store.put(`sports/${job}/photos.json`, { built, players });
         done[job] = players.length >= 300 ? players.length : 'kept';
-      } else if (job.startsWith('faces:')) {
-        const key = job.slice(6);
-        const ids = FOTMOB_LEAGUES[key];
-        // A cup made of other leagues' clubs: theirs together.
-        const parts = typeof ids[0] === 'string' ? ids : [key];
-        const clubs = [];
-        for (const k of parts) clubs.push(...(await espnOf(k)).map(([, names]) => names));
-        let players;
-        if (typeof ids[0] === 'string') {
-          players = [];
-          for (const k of ids) players.push(...((await store.json(`sports/${k}/faces.json`))?.players || []));
-        } else players = await fotmobLeague(ids, clubs, { sleep });
-        if (players?.length) await store.put(`sports/${key}/faces.json`, { built, players });
-        done[job] = players?.length || 'kept';
       } else if (job === 'cutouts:names') {
         // Whose cutouts to look up: the cups' squads without an official photo.
         const covered = new Set();

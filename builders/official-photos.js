@@ -1,7 +1,6 @@
 // Football leagues' own player photos: the studio half-body each league shoots
 // of its players (the Premier League's are builders/photos.js plPhotos), for the kit's
-// photos.mjs, so a footballer looks like an NBA player does, not a face cut
-// out of a circle (FotMob's, kept as the last resort). Each league's own site:
+// photos.mjs, so a footballer looks like an NBA player does. Each league's own site:
 //   - LaLiga: its public API (the key its site sends), every club's squad;
 //   - Bundesliga: each club's squad page (the players in its page state);
 //   - Serie A: each club's squad page (each player's picture and name);

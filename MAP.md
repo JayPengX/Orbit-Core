@@ -105,7 +105,7 @@ first screen's modules for modulepreload.
 | `lang.mjs`, `format.mjs` | `lang`, `en`, `W(zh, en)`, `makeT`, `place()` (English place names); `money`, `price`, `pct`, `num`, `compact`, `DASH`, `twDay`/`twMonth` (Taiwan's), `localDay` (the phone's), `addDays`, `placeEn` (the Worker's too) |
 | `feedback.mjs` | Every app's picks, one engine: `shown`, `picked`, `passed`, `did` → weights per key (30-day half-life); `scorer`, `lifter`, `chance`, `whyOf` (常看), `hitRate`; on the Pass: `fb:<app>` |
 | `holidays.mjs`, `dayoff.mjs`, `rain-now.mjs` | Taiwan's days off (published years, then the law's rules to 2036); typhoon days off (停班停課); `radar` as rain (`rainNow`) |
-| `catalog.mjs`, `logos.mjs`, `names.mjs`, `photos.mjs`, `photo-urls.mjs` | Sports' leagues once; logos (ESPN, TheSportsDB, flags, F1, old names); teams in Chinese; studio headshots; photos' addresses alone |
+| `catalog.mjs`, `logos.mjs`, `names.mjs`, `photos.mjs`, `photo-urls.mjs` | Sports' leagues; logos (ESPN, TheSportsDB, flags, F1); teams in Chinese; headshots; photos' addresses |
 | `f1live.mjs`, `postseason.mjs`, `sports-espn.mjs`, `sports-broadcast.mjs`, `sports-highlights.mjs`, `sports-winprob.mjs` | F1's timing read one way; MLB's postseason; ESPN's scoreboards as events (proxy, phone); where to watch in Taiwan (else `eltaGuess`, 預估); highlights; win chances |
 | `stock-account.mjs`, `stock-access.mjs`, `stock-credit.mjs`, `stock-markets.mjs`, `stock-quotes.mjs`, `stock-bonds.mjs`, `stock-savings.mjs`, `stock-ipo.mjs`, `stock-holidays.mjs`, `stock-hk-lots.mjs`, `stock-jp-lists.mjs`, `stock-codec.mjs` | Securities' rules and records, as named; shared with the Worker |
 | `pay.mjs`, `gov.mjs` | The weekly pay and relief (rules only; the Worker alone writes them); what the government took and gave one account |
@@ -235,7 +235,7 @@ on `SPORTS_PROXY_ALLOWED_HOSTS`. Two hosts are not real: `asia-baseball.orbit`
 `F1Log` logs laps). A finished session is F1's archive's (shut since 10-25: a 401 rests it 12 h), else rebuilt from
 OpenF1's tables (`openF1Raw`), kept in R2.
 
-- **Trims** (`&trim=`) return only what an app reads (ESPN, Polymarket, Jolpica, FotMob, ELTA, YouTube, F1).
+- **Trims** (`&trim=`) return only what an app reads (ESPN, Polymarket, Jolpica, ELTA, YouTube, F1).
 - **Batches** (`?batch=1&u=…&lines=1`): up to 24 reads, each written when
   ready; a slow one answers 504 and is asked alone.
 - **Edge cache tiers** (`sports.js` `CACHE_*`, their times there): past
@@ -297,7 +297,7 @@ A read (`kit proxyJson`) goes down these until one answers:
 | Store | Binding | What's in it |
 | --- | --- | --- |
 | D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls, makers' day caps (`gemini-use.js`); `law_day`: day counts (AI caps, the showcase's); `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`), swept 6-hourly; `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day, app, kind, key (`usage.js`) |
-| R2 `orbit-data` | `DATA` | Public: builders' packs (`sports/`, `winprob/`, photos, `bus/`, `shape/`, `station/`, `rail/`, `tdx/`, `where.json`), proxy's kept reads (`mirror/`), radar's (`weather/`), schools' news (`class-news/`), `flight/`. Never served: `private/` (nightly backups `private/store/`, mail's files `private/mail/`, Firestore's last copy) |
+| R2 `orbit-data` | `DATA` | Public: builders' packs (`sports/`, `winprob/`, `bus/`, `shape/`, `station/`, `rail/`, `tdx/`, `where.json`), kept reads (`mirror/`), `weather/`, `class-news/`, `flight/`. Never served: `private/` (backups, mail's files, Firestore's last copy) |
 | KV | `RATE_LIMIT_KV` | Few writes (Free: 1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the showcase's passes a day (`showcase:passes:*`); the door's state (`door:state`); `ops:data-folders` |
 | Durable Objects | `F1_LOG`, `DOOR`, `RUNNER`, `CLOCK` | `F1Log`: F1's laps; `Door`: seats and the line; `Runner` (`runner.js`): heavy routes, crons by alarm, relays past 40 outside calls or when refused; `GuardClock`: the guard's alarm |
 | Edge cache | (Cache API) | The data proxy's answers by tier (§4.1), `/sports-today`, TDX's reads and routes (`transit.js`), the weather blend's cells (`weather.js`), `/law-live`, `/law-page`, `/config` |
@@ -360,6 +360,7 @@ writing a file only when it changed (`builders/store.js`):
 | `kept.js` | wipes kept copies (`mirror/`) before a league's first askable day | daily 17:00 |
 | `news.js`, `news-words.js` | `news/index.json` (3 days), `past.json`: stories by weight, topic, side, 快訊 (`live`: many outlets in 2 h); read here (6 feeds at once, never the stories), the desk laid by `news-desk.yml` | every 10 min |
 | `tools/flight-pool.mjs` (`flight.yml`, started by the cron: `flight.js keepPool`) | `flight/` | 10 min |
+| `football.js` (`football.yml`) | `sports/<league>/stats.json`: footballers', clubs' seasons | 2× a day |
 | `tools/news-clips.mjs` (`news-clips.yml`) | `news/clips.json`: the clips in Taiwan's articles (those outlets refuse Cloudflare) for `news.js`; TPEx's 重大訊息 list too (`TPEX_COPY`) | started by `newsClips` (15 min) |
 | `filings.js` | 重大訊息 as rows: `stock/filings/`. Nothing AI is made ahead (the weekly 除錯紀錄週報 went 12-09). Words' cards (`words/cards/`) were made once and are kept as they are | :04 :34 |
 

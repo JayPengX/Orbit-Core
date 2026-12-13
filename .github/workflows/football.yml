@@ -1,0 +1,43 @@
+# Football's season numbers (tools/football-stats.mjs, builders/football.js):
+# every player's and club's season in Orbit Sports' football leagues, from
+# ESPN's core API, a read each (about nine thousand a run, past what a Worker
+# may ask), written to R2 sports/<league>/stats.json. Twice a day, after
+# Europe's evening games and after MLS's (08:41 and 16:41 in Taiwan); by hand
+# any time, a league or two.
+name: Football stats
+on:
+  schedule:
+    - cron: '41 0,8 * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Leagues only, e.g. epl,mls (empty: all)'
+        default: ''
+# One at a time, never cancelled midway (a cancel mails Jay).
+concurrency:
+  group: football
+  cancel-in-progress: false
+# The run's GitHub token reads the code only (the security audit, 2026-12-01).
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # main's tip, never the commit that started the run.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Build and push
+        run: |
+          set --
+          [ -n "$ONLY" ] && set -- "$@" --only "$ONLY"
+          node tools/football-stats.mjs "$@"
+        env:
+          ONLY: ${{ inputs.only }}
+          DATA_PUSH_SECRET: ${{ secrets.DATA_PUSH_SECRET }}
