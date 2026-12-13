@@ -29,6 +29,7 @@ import { groundCites, groundFor, groundKey, groundOut, groundPrompt, hasGround, 
 import { moreFor, moreKey, moreOut, morePrompt, moreCites, hasMore, readMine, matchPeople, asksLy, warmMore, personId, voteId, meetId } from './law-more.js';
 import { localFor, localPrompt, localOut, localCites, localKey, hasLocal } from './law-local.js';
 import { viaTaiwan } from './law-hosts.js';
+import { SHORT_NAMES } from './kit/law-names.mjs';
 import { matchBills, readGround } from './law-ground.js';
 import { LAW_LIMITS, PCODE, ART, fail, twDay, citeKey, cited, label, readData, readList, readLaw, askKey, opening, passOf, passKey, spend, countOf, kept, keep, modelJson } from './law.js';
 
@@ -158,39 +159,6 @@ export async function planFor(gemini, prompt, thinking = null) {
 
 // ---- 2. Find ---------------------------------------------------------------------
 
-// Orbit Law's short names (its refs.mjs SHORT_NAMES), to the full name.
-export const SHORT_NAMES = {
-  刑法: '中華民國刑法',
-  憲法: '中華民國憲法',
-  憲法增修條文: '中華民國憲法增修條文',
-  民訴: '民事訴訟法',
-  民訴法: '民事訴訟法',
-  刑訴: '刑事訴訟法',
-  刑訴法: '刑事訴訟法',
-  行訴法: '行政訴訟法',
-  行程法: '行政程序法',
-  勞基法: '勞動基準法',
-  個資法: '個人資料保護法',
-  公司法: '公司法',
-  證交法: '證券交易法',
-  道交條例: '道路交通管理處罰條例',
-  國賠法: '國家賠償法',
-  消保法: '消費者保護法',
-  著作權法: '著作權法',
-  強執法: '強制執行法',
-  家事法: '家事事件法',
-  所得稅法: '所得稅法',
-  兒少法: '兒童及少年福利與權益保障法',
-  性平法: '性別平等工作法',
-  社維法: '社會秩序維護法',
-  毒品條例: '毒品危害防制條例',
-  槍砲條例: '槍砲彈藥刀械管制條例',
-  洗錢法: '洗錢防制法',
-  政府採購法: '政府採購法',
-  採購法: '政府採購法',
-  大法官法: '憲法訴訟法',
-  憲訴法: '憲法訴訟法'
-};
 
 // A name to its row: the exact name, its short name's, then the shortest
 // in force that starts with it; the laws first, then the regulations.

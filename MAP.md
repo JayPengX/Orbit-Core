@@ -53,9 +53,8 @@ Order: `APP_ORDER`. Orbit-Showcase: Jay's homepage, `/showcase/`. This repo's si
 `orbit.css`, `boot.js`, the `#loading` cover); one entry module draws the tabs; `lib/` holds the logic
 (tested with `node --test`); views, cards and sheets draw it with the kit's
 builders; the app's own CSS is only for what is truly the app's (§3.3); `sw.js` is the app's settings and then `kit/sw.js`. Its
-deploy workflow tests against main's kit, stamps every file with its hash
-(`.kit/stamp-app.mjs`) and publishes with
-`Orbit-Core/deploy/cf-site.mjs`. `npm test`'s `pretest` links `.kit` to
+deploy tests against main's kit, stamps each file's hash
+(`stamp-app.mjs`), publishes (`deploy/cf-site.mjs`). `npm test`'s `pretest` links `.kit` to
 `../Orbit-Core/kit`. Orbit Class: the one Vite app (`src/`).
 
 ## 3. The kit (`kit/`)
@@ -101,7 +100,7 @@ first screen's modules for modulepreload.
 | `notice-kinds.mjs`, `class-news.mjs` | Notice kinds; a school's posts that are a student's (`forMe`: Class, the 學校公告 notice) |
 | `orbit-mine.mjs` | An Orbit's setup (name, apps, look) as its icon's tag (`/app/?o=`), manifest, apps changed (Pass `orbits`) |
 | `vault.mjs` | Data sealed (§5.3) |
-| `pass-sync.mjs` | An app's payload kept in step with the Pass's copy (`passSync`: read and merged before any write); Weather, Words, Money, Law, Beats |
+| `pass-sync.mjs`, `device-copy.mjs`, `gzip.mjs` | An app's payload kept in step with the Pass's copy (`passSync`: read and merged before any write); Weather, Words, Money, Law, Beats; a device copy; gzip |
 | `share.mjs`, `qrcode.mjs` | The share sheet (`shareSheet`): the link and its QR code, saved as PNG or SVG; qrcode-generator 2.0.4 (MIT), vendored |
 | `lang.mjs`, `format.mjs` | `lang`, `en`, `W(zh, en)`, `makeT`, `place()` (English place names); `money`, `price`, `pct`, `num`, `compact`, `DASH`, `twDay`/`twMonth` (Taiwan's), `localDay` (the phone's), `addDays`, `placeEn` (the Worker's too) |
 | `feedback.mjs` | Every app's picks, one engine: `shown`, `picked`, `passed`, `did` → weights per key (30-day half-life); `scorer`, `lifter`, `chance`, `whyOf` (常看), `hitRate`; on the Pass: `fb:<app>` |
@@ -113,7 +112,7 @@ first screen's modules for modulepreload.
 | `flight.mjs`, `ebus.mjs`, `ebus-read.mjs` | A real plane on a sphere (`/flight`, 專注飛行); bus sites' ETAs as TDX's (臺中, 桃園, 臺南, 高雄) |
 | `domain.mjs`, `devconfig.mjs`, `mirror.mjs`, `data-pack.mjs`, `img/` | The domain (one place); `DEV` for the Workers; the nightly mirror's addresses; small files in packs (`packReader`: the 20,000-file cap); pictures |
 | `sw.js`, `sw-images.js` | The one service worker (page first, refreshed behind; `?v=` files cached by hash); other sites' pictures in one cache |
-| `apps.mjs`, `features-check.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, `checkFeatures` (FEATURES.md), `frameFaults`, tests offline |
+| `apps.mjs`, `features-check.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, FEATURES.md, `frameFaults`, tests offline |
 
 ### 3.3 Component patterns: what to use for what
 
@@ -185,7 +184,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/ai` | `ai.js`, `ai-features.js`, `law-ai.js`, `apply-ai.js`, `mail-ai.js`, `ai-util.js`, `ai-fixtures.js`, `showcase-know.js` | Every app's AI by name: fixed prompt, models in turn, lean input (`maxIn`), caps, asks back (`clarify`, `pick`), earlier turns (`chat`, `readHistory`), a prefix kept an hour (`cache`); builders' `aiOnce`; `ai-try` (`site/ai-try/`). A retired model: its line's newest (`ai-models.js`, daily) |
 | `/ai/build` | `ai.js` | A build's `build:` features (Law's key: 法案週報) |
 | `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; 40 Gemini calls a day a Pass, 300 in all with `/law-chat`'s (D1 `law_day`) |
-| `/law-chat` | `law-chat.js`, `ai-other.js` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); 16 turns back; 30 a day a Pass |
+| `/law-chat` | `law-chat.js`, `ai-other.js`, `law-names.mjs` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); 16 turns back; 30 a day a Pass |
 | `/law-page` | `law-page.js`, `law-hosts.js` | A gov.tw/edu.tw page in Law, cleaned, edge-cached, via Taiwan (build key: any gov.tw, `file=1` raw, `/law-judicial` 司法院's API); 500 a day a Pass; `/law-audio` (`law-audio.js`): a 代表會's Drive recording, its true type, a Pass's |
 | `/law-live` | `law-live.js` | 立法院's IVOD streams now, 60 s at the edge (last good read 30 min); ours only |
 | `/news-tr`, `/tr` | `builders/news-tr.js`, `translate.js` | One language, Google (`TR_PAID`), on-screen titles only: `news/tr/<id>.json`, `tr/<id>.json`; kit `translateMarked`. New ones only for a 完整 pass; D1 `tr_day` caps a day |
