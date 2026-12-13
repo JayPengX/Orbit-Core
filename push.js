@@ -578,7 +578,7 @@ const LOG_MAX = 20;
 export function noticeLog(record, entry) {
   record.log = [...(record.log || []), entry].slice(-LOG_MAX);
 }
-// Every list's notices more than `late` past due, or dropped, since `since`: [{ app, tag, kind, due, look, at|dropped, runs }].
+// Every list's notices more than `late` past due, or dropped, since `since`: [{ app, tag, kind, due, look, ended, at|dropped, runs }].
 export const LATE_MS = 5 * 60_000;
 // (A notice waiting on what really happens (a game's end) is late from the last run that looked
 // and found it not yet so, not from its guessed time: an MLS game that kicked off 45 minutes
@@ -586,7 +586,15 @@ export const LATE_MS = 5 * 60_000;
 // A checked one looked at again 15 minutes on is late from when that look was due (`look`), not the
 // look before: Weather's rain notices, each sent at the first look that saw rain, were mailed late
 // nearly every day, 12-06 to 12-10; and `last` is only what this Worker copy saw.
-const lateBy = x => x.at - Math.max(x.look ?? x.due, x.last ?? 0);
+// A game's final is late from when the game really ended (`ended`, its last play's clock on ESPN), when known:
+// the runs' looks are kept in memory, and the Runner's copy that sent it may be the first to look (Jay 12-13:
+// two MLS conference finals and an NBA game mailed 26 to 51 minutes late, each sent a minute after its last play).
+const lateBy = x => x.at - Math.max(x.look ?? x.due, x.last ?? 0, x.ended ?? 0);
+// When a game ended by ESPN's summary: its last play's wall clock (plays, key events, commentary); 0 when none.
+export function endedAt(summary) {
+  const plays = [...(summary?.plays || []), ...(summary?.keyEvents || []), ...(summary?.commentary || []).map(c => c?.play || c)];
+  return plays.reduce((m, p) => Math.max(m, Date.parse(p?.wallclock || '') || 0), 0);
+}
 export async function pushLate(env, { since = Date.now() - 24 * 3_600_000, late = LATE_MS } = {}) {
   const kv = pushStore(env);
   if (!kv?.list) return [];
@@ -651,7 +659,8 @@ export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {
   if (check.espn) {
     const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${check.espn}/summary?event=${check.event}`, { signal: AbortSignal.timeout(UPSTREAM_MS) });
     if (!res.ok) return null;
-    const comp = (await res.json())?.header?.competitions?.[0];
+    const summary = await res.json();
+    const comp = summary?.header?.competitions?.[0];
     const early = overNow(comp, check.espn);
     if (comp?.status?.type?.state !== 'post' && !early) return null;
     const side = h => comp.competitors?.find(c => c.homeAway === h);
@@ -660,16 +669,17 @@ export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {
     const [na, nh] = check.names || [name(a), name(h)];
     const T = (zh, en) => (lang === 'en' ? en : zh);
     const type = comp.status.type;
+    const end = endedAt(summary) ? { ended: endedAt(summary) } : {};
     // Called off: no score, just what happened.
     if (!type.completed && !early) {
       const result = /postpon|delay|suspend/i.test(type.name || '') ? T('延賽', 'Postponed') : /cancel/i.test(type.name || '') ? T('比賽取消', 'Canceled') : T('比賽結束', 'Final');
-      return { body: result, result };
+      return { body: result, result, ...end };
     }
     // Who won in the title, the score in the body (kit finalWords, the app's own notice's words).
     const shoot = [a?.shootoutScore, h?.shootoutScore].every(x => Number.isFinite(Number(x)) && x !== null && x !== undefined) ? { away: a.shootoutScore, home: h.shootoutScore } : null;
     const words = finalWords({ away: { name: na, score: a?.score }, home: { name: nh, score: h?.score }, winner: a?.winner ? 'away' : h?.winner ? 'home' : null, shootout: shoot }, lang);
-    if (!words) return { body: T('比賽結束', 'Final'), result: T('比賽結束', 'Final') };
-    return { title: words.title, body: words.result, result: words.result };
+    if (!words) return { body: T('比賽結束', 'Final'), result: T('比賽結束', 'Final'), ...end };
+    return { title: words.title, body: words.result, result: words.result, ...end };
   }
   if (check.tsdb) {
     const T = (zh, en) => (lang === 'en' ? en : zh);
@@ -781,7 +791,7 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
       // (When it was due, when it went, and how many of this Runner's runs looked at it meanwhile: noticeLog.)
       const seen = looked.get(`${key}|${item.tag}`);
       looked.delete(`${key}|${item.tag}`);
-      noticeLog(record, { tag: item.tag || '', kind: item.kind || '', due: item.firstAt || item.at, look: item.at, at: now, r, ...(seen ? { runs: seen.n, since: seen.first, last: seen.last } : {}) });
+      noticeLog(record, { tag: item.tag || '', kind: item.kind || '', due: item.firstAt || item.at, look: item.at, at: now, r, ...(seen ? { runs: seen.n, since: seen.first, last: seen.last } : {}), ...(found?.ended ? { ended: found.ended } : {}) });
       if (r === 'sent' && item.tag) record.told = { ...Object.fromEntries(Object.entries(record.told || {}).filter(([, at]) => at > now - TOLD_MS)), [toldKey(item)]: now };
       if (answers.includes('gone')) {
         subs = subs.filter((_, i) => answers[i] !== 'gone');
