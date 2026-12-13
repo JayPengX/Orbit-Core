@@ -48,6 +48,10 @@ made by using the app: `node tools/preview.mjs <app> --keep-account
 tools/shots/accounts/<app>-<name>.txt --click …` saves what the app wrote
 (follows, a watchlist, a timetable). A new account with nothing in it is a
 real state too (its welcome sheet): shoot that when it's what you changed.
+In a cloud sandbox whose network goes through a proxy (`HTTPS_PROXY` set),
+run the tools with `NODE_USE_ENV_PROXY=1`: Node's own fetch ignores the
+proxy without it, and every live read comes back 502. The Worker's host
+must be allowed there too (Jay 12-13: a check run on saved answers instead).
 
 **One read for all its browsers.** A run opens the app in dozens of
 browsers, and each used to ask our Workers for everything again: our own
