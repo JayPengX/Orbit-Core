@@ -355,7 +355,7 @@ writing a file only when it changed (`builders/store.js`):
 | `winprob.js` | `winprob/…` | daily 23:00 |
 | `photos.js`, `official-photos.js` | photo lists, cutouts, official headshots | hourly / daily 18:00 |
 | `gtfs.js`, `buses.js`, `ntpc.js` (GitHub `buses.yml`, `tools/gtfs-buses.mjs`) | `bus/…`, `shape/…`, `station/…`, `where.json`, `rail/…`, `tdx/…` | weekly (`kickBuses`) |
-| `asia.js`, `cpbl.js` | CPBL's month and standings | daily 15:00 |
+| `asia.js`, `cpbl.js` | CPBL's months and standings | daily 15:00 |
 | `f1kept.js` | F1 results for 數據 (`sports/f1/results.json`); each session's 數據, laps kept early; OpenF1 refusing or empty: 4 days, then `none` | :06, :26, :46 |
 | `kept.js` | wipes kept copies (`mirror/`) before a league's first askable day | daily 17:00 |
 | `news.js`, `news-words.js` | `news/index.json` (3 days), `past.json`: stories by weight, topic, side, 快訊 (`live`: many outlets in 2 h); read here (6 feeds at once, never the stories), the desk laid by `news-desk.yml` | every 10 min |
