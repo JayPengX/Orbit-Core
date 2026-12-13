@@ -54,7 +54,7 @@ Order: `APP_ORDER`. Orbit-Showcase: Jay's homepage, `/showcase/`. This repo's si
 (tested with `node --test`); views, cards and sheets draw it with the kit's
 builders; the app's own CSS is only for what is truly the app's (§3.3); `sw.js` is the app's settings and then `kit/sw.js`. Its
 deploy workflow tests against main's kit, stamps every file with its hash
-(`scripts/stamp-version.mjs` → `kit/stamp-app.mjs`) and publishes with
+(`.kit/stamp-app.mjs`) and publishes with
 `Orbit-Core/deploy/cf-site.mjs`. `npm test`'s `pretest` links `.kit` to
 `../Orbit-Core/kit`. Orbit Class: the one Vite app (`src/`).
 
@@ -113,7 +113,7 @@ first screen's modules for modulepreload.
 | `flight.mjs`, `ebus.mjs`, `ebus-read.mjs` | A real plane on a sphere (`/flight`, 專注飛行); bus sites' ETAs as TDX's (臺中, 桃園, 臺南, 高雄) |
 | `domain.mjs`, `devconfig.mjs`, `mirror.mjs`, `data-pack.mjs`, `img/` | The domain (one place); `DEV` for the Workers; the nightly mirror's addresses; small files in packs (`packReader`: the 20,000-file cap); pictures |
 | `sw.js`, `sw-images.js` | The one service worker (page first, refreshed behind; `?v=` files cached by hash); other sites' pictures in one cache |
-| `apps.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, `frameFaults`, tests offline |
+| `apps.mjs`, `features-check.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, `checkFeatures` (FEATURES.md), `frameFaults`, tests offline |
 
 ### 3.3 Component patterns: what to use for what
 

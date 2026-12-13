@@ -4,40 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as ui from '../kit/ui.mjs';
 import * as orbit from '../kit/orbit.mjs';
-
-// A just-enough DOM for h(): elements with a class, attributes and children.
-class FakeNode {}
-class FakeEl extends FakeNode {
-  constructor(tag) {
-    super();
-    this.tag = tag;
-    this.className = '';
-    this.attrs = {};
-    this.children = [];
-    this.style = { props: {}, setProperty: (k, v) => (this.style.props[k] = v) };
-  }
-  setAttribute(k, v) {
-    this.attrs[k] = v;
-  }
-  addEventListener() {}
-  append(...xs) {
-    this.children.push(...xs);
-  }
-  replaceChildren(...xs) {
-    this.children = xs;
-  }
-  set textContent(v) {
-    this.children = [String(v)];
-  }
-  get textContent() {
-    return this.children.map(c => (c instanceof FakeEl ? c.textContent : c)).join('');
-  }
-  find(cls) {
-    return this.className.split(' ').includes(cls) ? this : this.children.filter(c => c instanceof FakeEl).map(c => c.find(cls)).find(Boolean) || null;
-  }
-}
-globalThis.Node = FakeNode;
-globalThis.document = { createElement: t => new FakeEl(t), createTextNode: s => String(s) };
+import './fake-dom.mjs';
 
 test('every new export exists', () => {
   for (const name of ['sectionHead', 'logoTile', 'matchCard', 'liveStrip', 'actionGrid', 'sheetHero', 'sheetFoot', 'confirm', 'stakeInput', 'ballRow', 'placeTile']) {

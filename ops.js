@@ -23,7 +23,7 @@ import { STATE_KEY as GUARD_STATE, PACES } from './guard.js';
 import { paceOf } from './pace.js';
 import { notifyNow } from './push.js';
 import { ECO_APPS } from './eco.js';
-import { SITE, ADMIN } from './kit/domain.mjs';
+import { ADMIN } from './kit/domain.mjs';
 import { GH_KEEP } from './github-keep.js';
 
 export const TOLD_KEY = 'guard:told';

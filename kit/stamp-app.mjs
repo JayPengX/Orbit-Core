@@ -1,5 +1,5 @@
-// A build tool (each app's deploy, scripts/stamp-version.mjs; never served):
-// readies an app's site folder for GitHub Pages.
+// A build tool (each app's deploy; never served): readies an app's site folder.
+//   node <kit>/stamp-app.mjs <version> [site folder, default ./public]  (run in the app's folder)
 //
 // - Every local script, module and stylesheet minified, and every reference
 //   to one (import/from/src/href/new URL, './' and '../') stamped with that
@@ -20,6 +20,8 @@
 //
 //   await stampApp({ root, version, kitDir })
 import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname, relative, resolve } from 'node:path';
 import { hashFiles } from './hash.mjs';
 import { kitPreloads } from './preload.mjs';
@@ -105,4 +107,11 @@ export async function stampApp({ root, version, kitDir, minify = true, kit = und
   await writeFile(index, page);
   await writeFile(join(root, 'version.json'), JSON.stringify({ version }) + '\n');
   return { files: hashes.size, kit: baked?.version || null };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  const [version, root = 'public'] = process.argv.slice(2);
+  if (!version) throw new Error('usage: node <kit>/stamp-app.mjs <version> [site folder]');
+  const done = await stampApp({ root: resolve(root), version, kitDir: fileURLToPath(new URL('./', import.meta.url)) });
+  console.log(`stamped ${done.files} files, kit ${done.kit || 'not baked'}`);
 }

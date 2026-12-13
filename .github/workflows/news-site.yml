@@ -96,7 +96,7 @@ jobs:
         run: ln -sfn .shared/kit .kit && npm test
       - name: Minify, and address every file by its content
         working-directory: app
-        run: node scripts/stamp-version.mjs "$(git rev-parse HEAD)"
+        run: node .kit/stamp-app.mjs "$(git rev-parse HEAD)"
       - name: Publish to Cloudflare
         working-directory: app
         run: node .shared/deploy/cf-site.mjs Orbit-News public

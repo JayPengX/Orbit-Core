@@ -31,7 +31,7 @@
 // Shown again after 3 s, should the move not come.
 (function () {
   try {
-    var nav = navigator, ua = nav.userAgent || '';
+    var nav = navigator;
     var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || nav.standalone === true;
     if (window.top !== window || nav.webdriver || /[?&]solo\b/.test(location.search) || !standalone) return;
     if (!/^\/(sports|transit|weather|class|money|news|words|beats|law|securities)(\/|$)/i.test(location.pathname)) return;

@@ -57,7 +57,6 @@ const here = homes(DOMAIN, globalThis.location?.hostname);
 export const SITE = here.site;
 export const HOME = here.home;
 export const ADMIN = here.admin;
-export const MAILBOX = here.mail;
 export const HELLO = here.hello;
 export const ORIGINS = here.origins;
 export const API = here.api;

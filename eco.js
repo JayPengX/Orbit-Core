@@ -59,7 +59,7 @@
 //   POST   /eco { op: 'now', qt, set?, family? }       what's under way, the family's notebook (below)
 
 import { retire } from './money.js';
-import { storeReady, stamp } from './doc-store.js';
+import { storeReady } from './doc-store.js';
 import { tokenSecret, signToken, readToken, seal, unseal, sessionLimited, SESSION_MS, REFRESH_MS, HANDOFF_MS } from './orbit-token.js';
 import { admit, seenNow, limitOf, fullBody, doorShut } from './door.js';
 import { handleAdmin, readDev } from './eco-admin.js';

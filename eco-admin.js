@@ -326,7 +326,6 @@ export async function tidyNightly(env, deps, now = deps.now()) {
 
 async function walletList(env, deps) {
   const wallets = await deps.fsList(env, WALLET_COLLECTION, 300);
-  const now = deps.now();
   return wallets.map(w => {
     const wallet = parseWallet(w.payload);
     const last = lastUsed(wallet);

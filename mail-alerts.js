@@ -46,7 +46,7 @@ import { SOURCES, freshAt, sourceState } from './kit/sources.mjs';
 import { JOBS, isLate, errTone, errRate, realErrors, routeTone } from './site/admin/ops-watch.mjs';
 import { alertMail } from './site/admin/mail-look.mjs';
 import { mailSettings, sendMail } from './mail.js';
-import { SITE, ADMIN } from './kit/domain.mjs';
+import { ADMIN } from './kit/domain.mjs';
 
 export const STATE = 'mail:alerts';
 export const DAY_MAX = 6;
@@ -109,7 +109,6 @@ async function mid(env, deps, now) {
   if (src && !src.rows?.error)
     for (const s of SOURCES) {
       if (sourceState(s, src.rows?.[s.id], freshAt(s, src), src.at) !== 'bad') continue;
-      const r = src.rows?.[s.id];
       // (An outside source mends itself, nothing for Jay to do: mailed only
       // when broken 6 hours straight, its mending never, Jay 11-16: "boomed
       // by these emails every day".)

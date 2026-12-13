@@ -39,27 +39,6 @@ export const costOf = (model, u) => {
   return ((u.input_tokens || 0) * p.in + (u.output_tokens || 0) * p.out + (u.cache_read_input_tokens || 0) * p.cacheRead + (u.cache_creation_input_tokens || 0) * p.cacheWrite) / 1e6;
 };
 
-// requests: [{ custom_id, params }]; outGuess: output tokens a request, guessed.
-export async function countPlan(job, requests, outGuess, sample = 12) {
-  const c = client();
-  const pick = requests.filter((_, i) => i % Math.max(1, Math.floor(requests.length / sample)) === 0).slice(0, sample);
-  let tin = 0;
-  for (const r of pick) {
-    const { custom_id, params } = r;
-    const { max_tokens, ...rest } = params;
-    tin += (await c.messages.countTokens({ model: params.model, messages: rest.messages, ...(rest.system ? { system: rest.system } : {}) })).input_tokens;
-  }
-  const model = requests[0].params.model;
-  const avgIn = tin / pick.length;
-  const usd = costOf(model, { input_tokens: avgIn * requests.length, output_tokens: outGuess * requests.length });
-  const est = { job, model, requests: requests.length, avgIn: Math.round(avgIn), outGuess, usd: +usd.toFixed(2) };
-  const l = ledger();
-  l.jobs[job] = { ...(l.jobs[job] || {}), est };
-  saveLedger(l, job);
-  console.log(est);
-  return est;
-}
-
 export async function submit(job, requests) {
   const l = ledger();
   const est = l.jobs[job]?.est;
