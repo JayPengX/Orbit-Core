@@ -1,5 +1,5 @@
-// Names fitted together (.q-fit-same) are one size: the size the longest fits at, down to 72%, and
-// one still too long wraps at that size (Jay 2026-12-14, 奪冠機率 at 320: 巴塞隆納 shrunk small
+// Names fitted together (.q-fit-same) are one size: the size the longest that fits at 72% fits at,
+// and one too long for 72% wraps at that size, never all made small for it (Jay 2026-12-14, 奪冠機率 at 320: 巴塞隆納 shrunk small
 // beside 皇家馬德里 wrapped at full size). Checked in a real page (Chromium) with the kit itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,12 +28,12 @@ async function fitted(browser, body) {
   });
   await p.goto('http://t.test/');
   await p.waitForFunction(() => window.fitted, null, { timeout: 15_000 });
-  const got = await p.evaluate(() => [...document.querySelectorAll('.q-fit-wrap')].map(n => ({ t: n.textContent, size: parseFloat(getComputedStyle(n).fontSize), wrapped: n.classList.contains('q-wrapped'), cut: n.scrollWidth > n.clientWidth + 1 })));
+  const got = await p.evaluate(() => [...document.querySelectorAll('.q-fit-wrap')].map(n => ({ t: n.textContent.replace(/\u200b/g, ''), size: parseFloat(getComputedStyle(n).fontSize), wrapped: n.classList.contains('q-wrapped'), cut: n.scrollWidth > n.clientWidth + 1 })));
   await p.close();
   return got;
 }
 
-test('names fitted together are one size; one too long for 72% wraps at it', { skip: !chromium && 'no browser here' }, async () => {
+test('names fitted together are one size; one too long for 72% wraps at it, one with no word to wrap at is made smaller instead', { skip: !chromium && 'no browser here' }, async () => {
   const browser = await chromium.launch();
   try {
     // Room for 5 characters at 18px: 巴黎聖日耳曼 fits at 15px, all six at that size.
@@ -41,11 +41,24 @@ test('names fitted together are one size; one too long for 72% wraps at it', { s
     assert.equal(new Set(a.map(x => x.size)).size, 1, `one size: ${JSON.stringify(a)}`);
     assert.ok(a[0].size < 18 && a[0].size >= 18 * 0.72, 'shrunk to the longest, no further');
     assert.ok(a.every(x => !x.wrapped && !x.cut), 'all on one line, whole');
-    // Room for 3: 72% fits 4, so the longer ones wrap, every name the same 72% size.
+    // Room for 3 at 18px: 巴塞隆納 fits at 78%, the two longer don't at 72% and wrap, every name at 78%.
     const b = await fitted(browser, box(['巴塞隆納', '皇家馬德里', '巴黎聖日耳曼', '曼城'], 56));
     assert.equal(new Set(b.map(x => x.size)).size, 1, `one size: ${JSON.stringify(b)}`);
-    assert.ok(Math.abs(b[0].size - 18 * 0.72) < 0.2);
+    assert.ok(b[0].size > 18 * 0.74 && b[0].size < 18 * 0.8, `巴塞隆納's size, not 72%: ${b[0].size}`);
     assert.deepEqual(b.filter(x => x.wrapped).map(x => x.t), ['皇家馬德里', '巴黎聖日耳曼']);
+    // A floor of its own (data-fit-min 0.9): the names near full size, the ones needing less wrap at it.
+    const words = ['巴塞隆納', '皇家\u200b馬德里', '巴黎\u200b聖日耳曼', '曼城'];
+    const c = await fitted(browser, box(words, 70).replace('class="q-fit-same"', 'class="q-fit-same" data-fit-min="0.9"'));
+    assert.equal(new Set(c.map(x => x.size)).size, 1, `one size: ${JSON.stringify(c)}`);
+    assert.ok(c[0].size >= 18 * 0.9 - 0.1, `no smaller than 90%: ${c[0].size}`);
+    assert.deepEqual(c.filter(x => x.wrapped).map(x => x.t), ['皇家馬德里', '巴黎聖日耳曼'], JSON.stringify(c));
+    assert.ok(c.every(x => !x.cut));
+    // A name with no word to wrap at (巴塞隆納) needing less than the floor: all made that small, never split mid-word.
+    const d = await fitted(browser, box(words, 64).replace('class="q-fit-same"', 'class="q-fit-same" data-fit-min="0.9"'));
+    assert.equal(new Set(d.map(x => x.size)).size, 1, `one size: ${JSON.stringify(d)}`);
+    assert.ok(d[0].size < 18 * 0.9 && d[0].size > 18 * 0.8, `巴塞隆納's own size: ${d[0].size}`);
+    assert.deepEqual(d.filter(x => x.wrapped).map(x => x.t), ['皇家馬德里', '巴黎聖日耳曼']);
+    assert.ok(d.every(x => !x.cut));
   } finally {
     await browser.close();
   }
