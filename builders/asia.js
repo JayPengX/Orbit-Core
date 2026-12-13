@@ -6,7 +6,7 @@
 // TheSportsDB one at a time (cpblMonthWhole, ~45 s) and keeps the month
 // whole in R2, at the mirror's address, which the data proxy answers from
 // (sports.js readKept) until the month's next game begins. A month over is
-// kept for good.
+// kept for good; the season's months ahead are read in turn (aheadOf).
 
 import { CATALOG, asiaMonthUrl, asiaMonthOf, TSDB_DAY, TSDB_CPBL, parseTsdbDay } from '../kit/catalog.mjs';
 import { mirrorPath } from '../kit/mirror.mjs';
@@ -50,6 +50,28 @@ export async function cpblMonthWhole(ym, { day, league, parse, now = Date.now(),
 }
 
 export const ASIA_HOUR = 15;
+// The season's months still to come (March to November: 台灣大賽 is over in
+// early November), from next month; in December to February, the coming season's.
+export function seasonAhead(now) {
+  const [y, m] = asiaMonthOf(now).split('-').map(Number);
+  const year = m >= 12 ? y + 1 : y;
+  const out = [];
+  for (let k = 3; k <= 11; k++) if (year > y || k > m) out.push(`${year}-${String(k).padStart(2, '0')}`);
+  return out;
+}
+// Months ahead to read (CPBL put out 2027's dates on 2026-11-24; the route reads
+// only two weeks ahead): the next one each run, and one more of the rest in
+// turn (each about weekly), once TheSportsDB lists that season at all (one ask).
+async function aheadOf(now, get = url => within(30_000, signal => fetch(url, { signal }))) {
+  const ahead = seasonAhead(now);
+  if (!ahead.length) return [];
+  const listed = await get(`${TSDB_DAY.replace('eventsday', 'eventsseason')}?id=${TSDB_CPBL}&s=${ahead[0].slice(0, 4)}`)
+    .then(r => (r.ok ? r.json() : null))
+    .then(x => Boolean(x?.events?.length), () => false);
+  if (!listed) return [];
+  const rest = ahead.slice(1);
+  return [ahead[0], ...(rest.length ? [rest[Math.floor(now / 86_400_000) % rest.length]] : [])];
+}
 // The month now (and, its first three days, the last one too: its last games' finals).
 export async function runAsia({ store, now = Date.now(), get, sleep }) {
   if (!CATALOG.cpbl?.asia) return { off: true };
@@ -67,6 +89,7 @@ export async function runAsia({ store, now = Date.now(), get, sleep }) {
     months.push(ym);
     break;
   }
+  months.push(...(await aheadOf(now, get)));
   const out = {};
   const settled = g => g.state === 'post' || g.state === 'void' || (g.state === 'pre' && Date.parse(g.start) < now - 6 * 3_600_000);
   for (const ym of months) {
