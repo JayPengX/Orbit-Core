@@ -6035,17 +6035,24 @@ export function fitNames(root = document) {
     const k = Math.abs(room - text * was) < 1 ? was : Math.min(1, (room - 1.5) / text);
     todo.push([el, key, base, was, wraps && k < 0.72 ? 'wrap' : Math.max(0.72, k)]);
   }
-  // (.q-fit-same: the names in it one size, the one the longest fits at, down to 72%; a name still too
-  // long wraps at it. 奪冠機率's six clubs at 320, Jay 12-14: 巴塞隆納 made small beside 皇家馬德里
-  // wrapped at full size.)
+  // (.q-fit-same: the names in it one size, the one the longest that fits at 72% fits at; a name too
+  // long for 72% wraps at it, never all made small for it. 奪冠機率's six clubs at 320, Jay 12-14:
+  // 巴塞隆納 made small beside 皇家馬德里 wrapped at full size.)
   const groups = new Map();
   for (const t of todo) {
     const g = t[0].closest('.q-fit-same');
     if (g) groups.set(g, [...(groups.get(g) || []), t]);
   }
-  for (const list of groups.values()) {
-    const k = Math.max(0.72, Math.min(...list.map(t => (t[4] === 'wrap' ? 0 : t[4]))));
-    for (const t of list) t[4] = t[4] === 'wrap' ? { wrap: k } : k;
+  // (`data-fit-min`: its own floor, higher than 72%: names wrapped near their size, not made small.)
+  // (A name with no word to wrap at (no space, no zero-width space: 巴塞隆納; <wbr> won't do, Chrome
+  // breaks at it even on one line) takes the floor down to its own
+  // size rather than be split mid-word (巴塞 / 隆納); one longer than 72% can fit still wraps.)
+  const whole = t => !/[\s\u200b]/.test(t[0].textContent.trim());
+  for (const [g, list] of groups) {
+    const min = Math.min(1, Math.max(0.72, Number(g.dataset.fitMin) || 0.72), ...list.filter(whole).map(t => (t[4] === 'wrap' ? 1 : t[4])));
+    const fits = list.filter(t => t[4] !== 'wrap' && t[4] >= min);
+    const k = Math.max(min, Math.min(1, ...fits.map(t => t[4])));
+    for (const t of list) t[4] = fits.includes(t) || t[4] >= k ? k : { wrap: k };
   }
   for (const [el, key, base, was, k] of todo) {
     el.dataset.qFit = String(base);
