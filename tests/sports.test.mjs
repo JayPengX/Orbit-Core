@@ -417,74 +417,23 @@ test("espn-leaders: basketball's and baseball's leaders and football's scorers, 
   assert.deepEqual(trimEspnLeaders({ results: [] }), { results: [] }, 'not a leaders page: as it was');
 });
 
-test("Teams' numbers: ESPN's byteam trimmed to each team's categories, FotMob's clubs' lists kept on a league's page", async () => {
-  const { trimEspnTeams, trimFotmobPage } = await import('../sports.js');
+test("Teams' numbers: ESPN's byteam trimmed to each team's categories", async () => {
+  const { trimEspnTeams } = await import('../sports.js');
   const raw = { pagination: {}, glossary: [{}], requestedSeason: { year: 2027, displayName: '2026-27', type: { name: 'Regular Season', week: {} } }, categories: [{ name: 'offensive', names: ['avgPoints'], descriptions: ['x'] }, { name: 'offensive' }], teams: [{ team: { id: '9', abbreviation: 'GS', displayName: 'Golden State Warriors', shortDisplayName: 'Warriors', logos: [{ href: 'gs.png' }], links: [] }, categories: [{ name: 'offensive', displayName: 'Own Offensive', splitId: '0', values: [117.123456], totals: ['117.1'], ranks: ['-'] }] }] };
   assert.deepEqual(trimEspnTeams(raw), { requestedSeason: { year: 2027, displayName: '2026-27', type: { name: 'Regular Season' } }, categories: [{ name: 'offensive', names: ['avgPoints'] }], teams: [{ team: { id: '9', abbreviation: 'GS', displayName: 'Golden State Warriors', shortDisplayName: 'Warriors', logo: 'gs.png' }, categories: [{ name: 'offensive', splitId: '0', values: [117.123], totals: ['117.1'] }] }] });
   assert.deepEqual(trimEspnTeams({ athletes: [] }), { athletes: [] });
-  const page = trimFotmobPage({ details: { id: 47 }, stats: { players: [], teams: [{ header: 'Goals per match', participant: { stat: { name: 'goals_team_match', fractions: 1 } }, fetchAllUrl: 'https://data.fotmob.com/stats/47/season/1/goals_team_match.json', topThree: [{ id: 8456, name: 'Manchester City', value: 2.5, extra: 1 }] }] } });
-  assert.deepEqual(page.teamStats, [{ header: 'Goals per match', name: 'goals_team_match', fractions: 1, url: 'https://data.fotmob.com/stats/47/season/1/goals_team_match.json', top: [{ id: 8456, name: 'Manchester City', teamId: undefined, teamName: undefined, value: 2.5 }] }]);
 });
 
-test("FotMob for football's 數據領先: only a league's or team's page and its stat lists, each trimmed to its leaders", async () => {
-  const { trimFotmobPage, trimFotmobStat } = await import('../sports.js');
-  const p = { id: 1, name: 'Erling Haaland', teamId: 8456, teamName: 'Manchester City', value: 8, ccode: 'NOR', teamColors: {} };
-  const page = trimFotmobPage({ details: { id: 47, selectedSeason: '2026/2027' }, table: [{ data: { table: { all: [{ id: 8456, name: 'Manchester City', shortName: 'Man City', pts: 21 }] } } }], stats: { teamId: 8456, players: [{ header: 'Top scorer', participant: { stat: { name: 'goals', format: 'number', fractions: 0 } }, fetchAllUrl: 'https://data.fotmob.com/stats/47/season/36781/goals.json', topThree: [p] }] } });
-  assert.deepEqual(page, { id: 47, season: '2026/2027', teamId: 8456, stats: [{ header: 'Top scorer', name: 'goals', format: 'number', fractions: 0, url: 'https://data.fotmob.com/stats/47/season/36781/goals.json', top: [{ id: 1, name: 'Erling Haaland', teamId: 8456, teamName: 'Manchester City', value: 8 }] }], teamStats: [], teams: [{ id: 8456, name: 'Manchester City', shortName: 'Man City' }] });
-  const stat = trimFotmobStat({ TopLists: [{ StatName: 'total_tackle', Title: 'Tackles per 90', StatFormat: 'fraction', StatDecimals: 1, StatList: Array.from({ length: 430 }, (_, i) => ({ ParticipantName: `P${i}`, ParticiantId: i, TeamId: 1, TeamName: 'X', StatValue: 4 - i / 10, SubStatValue: 10, MatchesPlayed: 4, MinutesPlayed: 300, Rank: i + 1, Positions: [1] })) }] });
-  // (Everyone, not the league's top hundred: a team's page picks its own players out of it, Nashville's 14 scorers were 3.)
-  assert.equal(stat.list.length, 430);
-  assert.deepEqual(stat.list[0], { id: 0, name: 'P0', teamId: 1, teamName: 'X', value: 4, sub: 10, games: 4, mins: 300, rank: 1 });
-});
-
-test("FotMob's team page: its own league's table and its games too (a club opened from a cup whose league ESPN lacks)", async () => {
-  const { trimFotmobPage } = await import('../sports.js');
-  const row = (id, name, idx) => ({ id, name, shortName: name, idx, played: 10, wins: 8, draws: 1, losses: 1, scoresStr: '27-9', goalConDiff: 18, pts: 25, qualColor: idx === 1 ? '#FFD908' : null, pageUrl: 'x' });
-  const page = trimFotmobPage({
-    details: { id: 2182, type: 'team', selectedSeason: '2026/2027' },
-    table: [
-      { data: { leagueId: 73, leagueName: 'Europa League', ccode: 'INT', table: { all: [row(1, 'Other', 1)] } } },
-      { data: { leagueId: 196, leagueName: 'Ekstraklasa', ccode: 'POL', legend: [{ title: 'Relegation', color: '#FF4646', indices: [16, 17] }], table: { all: [row(8020, 'Górnik Zabrze', 1), row(2182, 'Lech Poznań', 2)] } } }
-    ],
-    stats: { teamId: '2182', primaryLeagueId: 196, players: [] },
-    fixtures: { allFixtures: { fixtures: [{ id: 9, pageUrl: 'x', home: { id: 2182, name: 'Lech Poznań', score: 6 }, away: { id: 8245, name: 'Korona Kielce', score: 1 }, tournament: { name: 'Ekstraklasa', leagueId: 196 }, status: { utcTime: '2026-10-18T15:30:00.000Z', finished: true, started: true, cancelled: false, reason: { short: 'FT' } } }] } }
-  });
-  assert.deepEqual(page.home.league, { id: 196, name: 'Ekstraklasa', ccode: 'POL' });
-  assert.deepEqual(page.home.table.map(r => [r.id, r.pos, r.pts]), [[8020, 1, 25], [2182, 2, 25]]);
-  assert.deepEqual(page.home.zones, [{ title: 'Relegation', color: '#FF4646', at: [16, 17] }]);
-  assert.deepEqual(page.home.games[0], { id: 9, league: 196, comp: 'Ekstraklasa', home: { id: 2182, name: 'Lech Poznań', score: 6 }, away: { id: 8245, name: 'Korona Kielce', score: 1 }, at: '2026-10-18T15:30:00.000Z', dateTbd: false, timeTbd: false, started: true, finished: true, cancelled: false, live: false, clock: '', reason: 'FT' });
-});
-
-test('FotMob: its two hosts only for those pages', async () => {
+// Jay 12-13: FotMob locked its API and was replaced (ESPN's core numbers, builders/football.js): the proxy asks it nothing.
+test('FotMob is gone from the proxy: its hosts are refused', async () => {
   const { handleSports } = await import('../sports.js');
   const ask = async target => (await handleSports(new Request(`https://x.dev/sports-proxy?url=${encodeURIComponent(target)}`), {}, { waitUntil() {} }, {}, '1.2.3.4')).status;
-  assert.equal(await ask('https://www.fotmob.com/api/data/matchDetails?matchId=1'), 400);
-  assert.equal(await ask('https://www.fotmob.com/api/data/leagues?id=47&x=1'), 400);
-  assert.equal(await ask('https://data.fotmob.com/stats/47/season/36781/../../x.json'), 400);
-  assert.equal(await ask('https://www.fotmob.com/api/data/playerData?id=96x'), 400);
-  assert.equal(await ask('https://www.fotmob.com/api/data/search/suggest?term=Saka&x=1'), 400);
-  assert.equal(await ask(`https://www.fotmob.com/api/data/search/suggest?term=${'a'.repeat(61)}`), 400);
+  assert.equal(await ask('https://www.fotmob.com/api/data/leagues?id=47'), 400);
+  assert.equal(await ask('https://data.fotmob.com/stats/47/season/36781/goals.json'), 400);
 });
 
-test("A player's career: FotMob's clubs, seasons and trophies, ESPN's seasons, each trimmed", async () => {
-  const { trimFotmobPlayer, trimFotmobSearch, trimEspnCareer } = await import('../sports.js');
-  const loan = { text: 'on loan', localizationKey: 'on_loan' };
-  const p = trimFotmobPlayer({
-    id: 966027, name: 'Conor Gallagher', birthDate: { utcTime: '2000-02-06T00:00:00.000Z' }, recentMatches: [1, 2],
-    careerHistory: { careerItems: {
-      senior: { teamEntries: [{ teamId: 9826, team: 'Crystal Palace', startDate: '2021-07-30T00:00:00', endDate: '2022-06-30T00:00:00', active: false, transferType: loan, appearances: '39', goals: '8', assists: '5' }], seasonEntries: [{ seasonName: '2021/2022', teamId: 9826, team: 'Crystal Palace', transferType: loan, appearances: '39', goals: '8', assists: '5', rating: { rating: '7.25' }, tournamentStats: [{}] }] },
-      'national team': { teamEntries: [{ teamId: 8491, team: 'England', startDate: '2021-11-14T00:00:00', endDate: null, active: true, transferType: null, appearances: '22', goals: '1', assists: null }] }
-    } },
-    trophies: { playerTrophies: [{ teamId: 8455, teamName: 'Chelsea', tournaments: [{ leagueId: 73, leagueName: 'Europa League', seasonsWon: ['2018/2019'], seasonsRunnerUp: [] }] }] }
-  });
-  assert.deepEqual(p, {
-    id: 966027, name: 'Conor Gallagher', born: '2000-02-06T00:00:00.000Z',
-    clubs: [{ teamId: 9826, team: 'Crystal Palace', from: '2021-07-30T00:00:00', to: '2022-06-30T00:00:00', active: false, loan: true, apps: 39, goals: 8, assists: 5 }],
-    national: [{ teamId: 8491, team: 'England', from: '2021-11-14T00:00:00', to: '', active: true, loan: false, apps: 22, goals: 1, assists: null }],
-    seasons: [{ season: '2021/2022', teamId: 9826, team: 'Crystal Palace', loan: true, apps: 39, goals: 8, assists: 5, rating: 7.25 }],
-    trophies: [{ teamId: 8455, team: 'Chelsea', leagueId: 73, league: 'Europa League', won: ['2018/2019'] }]
-  });
-  assert.deepEqual(trimFotmobSearch([{ title: {}, suggestions: [{ type: 'player', id: '961995', score: 1, name: 'Bukayo Saka', teamId: 9825, teamName: 'Arsenal' }, { type: 'team', id: '4124', name: 'Sakaryaspor' }] }]), [{ id: '961995', name: 'Bukayo Saka', teamId: 9825, teamName: 'Arsenal' }]);
+test("A player's career: ESPN's seasons, trimmed", async () => {
+  const { trimEspnCareer } = await import('../sports.js');
   const c = trimEspnCareer({ filters: [], glossary: [], teams: { 'utah-jazz': { id: '26', abbreviation: 'UTAH', displayName: 'Utah Jazz', shortDisplayName: 'Jazz', logos: [{ href: 'u.png' }, { href: 'd.png' }], links: [] } }, categories: [{ name: 'averages', displayName: 'Regular Season Averages', labels: ['GP', 'PTS'], names: ['gamesPlayed', 'avgPoints'], displayNames: ['Games Played', 'Points'], statistics: [{ teamId: '26', teamSlug: 'utah-jazz', season: { year: 2018, displayName: '2017-18' }, position: 'G', stats: ['79', '20.5'] }] }, { name: 'totals' }] });
   assert.deepEqual(c, { teams: { 'utah-jazz': { id: '26', abbreviation: 'UTAH', displayName: 'Utah Jazz', shortDisplayName: 'Jazz', logo: 'u.png' } }, categories: [{ name: 'averages', displayName: 'Regular Season Averages', labels: ['GP', 'PTS'], names: ['gamesPlayed', 'avgPoints'], displayNames: ['Games Played', 'Points'], statistics: [{ season: { year: 2018, displayName: '2017-18' }, teamId: '26', teamSlug: 'utah-jazz', stats: ['79', '20.5'] }] }] });
 });
@@ -495,33 +444,6 @@ test("Jolpica's season results for F1's 數據領先: each result to what's coun
   const t = trimJolpicaResults({ MRData: { total: '374', limit: '100', offset: '0', RaceTable: { season: '2026', Races: [{ season: '2026', round: '1', raceName: 'x', Circuit: {}, Results: [r] }] } } });
   assert.deepEqual(t.MRData.RaceTable.Races[0].Results[0], { position: '1', positionText: '1', grid: '1', points: '25', laps: '58', status: 'Finished', FastestLap: { rank: '6' }, Driver: { driverId: 'russell', code: 'RUS', givenName: 'George', familyName: 'Russell' }, Constructor: { constructorId: 'mercedes', name: 'Mercedes' } });
   assert.equal(t.MRData.total, '374');
-});
-
-test("FotMob's cup page: its clubs from its fixtures (the FA Cup has no table)", async () => {
-  const { trimFotmobPage } = await import('../sports.js');
-  const page = trimFotmobPage({ details: { id: 132, selectedSeason: '2026/2027' }, stats: { players: [] }, fixtures: { allMatches: [{ id: '1', home: { id: '8197', name: 'Leicester City', shortName: 'Leicester' }, away: { id: '161836', name: 'Oxford City', shortName: 'Oxford City' } }] } });
-  assert.deepEqual(page.teams, [{ id: 8197, name: 'Leicester City', shortName: 'Leicester' }, { id: 161836, name: 'Oxford City', shortName: 'Oxford City' }]);
-});
-
-test("FotMob's team page keeps its squad's roles and ages (ESPN's MLS roster called keeper Joe Willis a 25-year-old midfielder)", async () => {
-  const { trimFotmobPage } = await import('../sports.js');
-  const page = trimFotmobPage({
-    details: { id: 915807, type: 'team' },
-    stats: { players: [] },
-    squad: { squad: [
-      { title: 'coach', members: [{ id: 1, name: 'BJ Callaghan', age: 45 }] },
-      { title: 'keepers', members: [{ id: 254980, name: 'Joe Willis', shirtNumber: 1, age: 38, role: { key: 'keeper_long' } }] },
-      { title: 'defenders', members: [{ id: 2, name: 'Andy Nájar', shirtNumber: 31, age: 33 }] },
-      { title: 'midfielders', members: [{ id: 3, name: 'Hany Mukhtar', shirtNumber: 10, age: 31 }] },
-      { title: 'attackers', members: [{ id: 4, name: 'Sam Surridge', shirtNumber: 9, age: 28 }] }
-    ] }
-  });
-  assert.deepEqual(page.squad, [
-    { name: 'Joe Willis', shirt: 1, role: 'G', age: 38 },
-    { name: 'Andy Nájar', shirt: 31, role: 'D', age: 33 },
-    { name: 'Hany Mukhtar', shirt: 10, role: 'M', age: 31 },
-    { name: 'Sam Surridge', shirt: 9, role: 'F', age: 28 }
-  ]);
 });
 
 test('a crowd asking one address at once is one ask of its source', async () => {

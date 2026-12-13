@@ -17,7 +17,7 @@ export { smallPhoto, espnHeadshot, espnCollegeHeadshot };
 // A picture that is a flag, not a face (ESPN's country flags, the kit's).
 export const isFlag = url => typeof url === 'string' && /\/flags?\/|flagcdn|countries\/500|\/i\/teamlogos\/countries\//i.test(url);
 // A studio cutout (transparent background): shown on a tinted disc.
-export const isCutout = url => typeof url === 'string' && /thesportsdb\.com\/images\/media\/player\/cutout\/|images\.fotmob\.com\/image_resources\/playerimages\/|resources\.premierleague\.com\/premierleague\d*\/photos\/players\/|assets\.laliga\.com\/squad\/|assets\.bundesliga\.com\/player\/|media-sdp\.legaseriea\.it|ligue1\.image\/players\/|images\.mlssoccer\.com\/image\/private\/[^/]+\/mls\//.test(url);
+export const isCutout = url => typeof url === 'string' && /thesportsdb\.com\/images\/media\/player\/cutout\/|resources\.premierleague\.com\/premierleague\d*\/photos\/players\/|assets\.laliga\.com\/squad\/|assets\.bundesliga\.com\/player\/|media-sdp\.legaseriea\.it|ligue1\.image\/players\/|images\.mlssoccer\.com\/image\/private\/[^/]+\/mls\//.test(url);
 
 const sportOf = league => CATALOG[league]?.sport || league || '';
 const plain = s =>
@@ -75,36 +75,6 @@ export function ownPhoto(name, league) {
       if (url) return url;
     }
   return null;
-}
-
-// Every football league's and cup's faces, from FotMob (the family's
-// sports/<league>/faces.json, [[name, id]…]: each club's squad now, a studio
-// cutout each): after the league's own photo, before a search by name. A
-// league's list is read the first time one of its players is drawn (not all
-// of them up front: there are twenty), so faceFor waits for it.
-const FACE = id => `https://images.fotmob.com/image_resources/playerimages/${id}.png`;
-const faceLists = {};
-function faceList(league) {
-  if (sportOf(league) !== 'soccer') return null;
-  if (!faceLists[league]) {
-    faceLists[league] = { map: null, ready: null };
-    faceLists[league].ready = (kit.packJson(`sports/${league}/faces.json`, { ttl: 12 * 3_600_000 }) || Promise.resolve(null))
-      .then(d => (faceLists[league].map = new Map((d?.players || []).map(([n, id]) => [plain(n), id]))))
-      // A failed read isn't "no faces": read again when a player is next drawn.
-      .catch(() => void delete faceLists[league]);
-  }
-  return faceLists[league];
-}
-const faceIn = (list, name) => {
-  const id = name && list?.map?.get(plain(name));
-  return id ? FACE(id) : null;
-};
-export const facePhoto = (name, league) => faceIn(name && faceList(league), name);
-export async function faceFor(name, league) {
-  const list = name && faceList(league);
-  if (!list) return null;
-  await list.ready;
-  return faceIn(list, name);
 }
 
 // ---- The device's copy ----------------------------------------------------------------
@@ -254,52 +224,34 @@ export function findPhoto(name, league) {
 // logoPicture (retries, never a broken picture, drawn at once when seen
 // before), so a redraw never makes a face blink or vanish.
 export function personPhoto(name, league, opts) {
-  // (`later`: pictures tried after the guess, before FotMob's face: a college headshot.)
+  // (`later`: pictures tried after the guess: a college headshot.)
   const { urls = [], guess = null, later = [], cls = '', fallback, waited = false } = opts;
-  // The league's faces still being read (the first of its players drawn
+  // The league's own photos still being read (the first of its players drawn
   // this session): its stand-in until they are, then the picture.
-  const faces = name && !waited ? faceList(league) : null;
   const own = name && !waited ? ownReady(league) : null;
-  if ((faces && !faces.map) || own) {
+  if (own) {
     const stand = fallback();
     const swap = (tries = 0) => (stand.isConnected ? stand.replaceWith(personPhoto(name, league, { ...opts, waited: true })) : tries < 20 && requestAnimationFrame(() => swap(tries + 1)));
-    Promise.all([faces?.ready, own]).then(() => swap(), () => swap());
+    own.then(() => swap(), () => swap());
     return stand;
   }
   const known = knownPhoto(name, sportOf(league));
   const guessed = smallPhoto(guess);
-  const face = facePhoto(name, league);
-  // The league's own studio photo, the feed's, one found before, ESPN's by id;
-  // FotMob's face (a head in a circle, not the half-body the rest are) last.
+  // The league's own studio photo, the feed's, one found before, ESPN's by id.
   // A league photo only on its older path is last of all: it's last season's,
   // a player who moved in the summer in his old club's shirt (Grealish in
   // City's, Maitland-Niles in Southampton's, 2026-10-17).
   const leaguePhoto = ownPhoto(name, league);
   const stale = isOldOwn(leaguePhoto);
-  // (Then FotMob's face first: ESPN has no footballers' pictures, its address only fails, slowly.)
-  const list = [...new Set([stale ? face : leaguePhoto, ...urls, known, guess, ...later, face, stale ? leaguePhoto : null].map(smallPhoto).filter(Boolean))];
+  const list = [...new Set([stale ? null : leaguePhoto, ...urls, known, guess, ...later, stale ? leaguePhoto : null].map(smallPhoto).filter(Boolean))];
   const guesses = new Set([guessed, ...later.map(smallPhoto)].filter(Boolean));
   const found = url => logoPicture(url, null, `${cls} photo${isCutout(url) ? ' cutout' : ''}`, () => fallback());
-  const search = stand => {
+  // None of them: a search by name (ESPN's, then TheSportsDB's cutouts: findPhoto).
+  const last = () => {
+    const stand = fallback();
     if (known === undefined && name)
       findPhoto(name, league).then(url => {
         if (url && stand.isConnected) stand.replaceWith(found(url));
-      });
-  };
-  const last = () => {
-    const stand = fallback();
-    // The league's faces not read yet: once they are, theirs (a search only without one).
-    if (face || !faceList(league)?.ready || faceList(league).map) search(stand);
-    else
-      faceFor(name, league).then(url => {
-        if (!url || list.includes(url)) return search(stand);
-        if (!stand.isConnected) return;
-        const pic = logoPicture(url, null, `${cls} photo cutout`, () => {
-          const again = fallback();
-          search(again);
-          return again;
-        });
-        stand.replaceWith(pic);
       });
     return stand;
   };

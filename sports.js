@@ -39,11 +39,6 @@ const ELTA_VOD_HOST = 'eltaott.tv';
 // official video itself (Orbit Sports' highlights row), only those two pages,
 // each trimmed to a few fields.
 const YT_HOST = 'www.youtube.com';
-// FotMob's league and team pages (their stats' leaders and table) and its
-// stat lists: Orbit Sports' 數據領先 for football, the forty stats the
-// leagues' own sites show where ESPN has two (goals, assists). Always trimmed.
-const FOTMOB_HOST = 'www.fotmob.com';
-const FOTMOB_DATA_HOST = 'data.fotmob.com';
 // RotoWire's NBA lineups page (today's, ET): each side's five as expected
 // and then confirmed, hours before tip-off, and who may not play and why.
 // ESPN's core API marks starters only at tip-off now, and turns the Worker
@@ -102,9 +97,7 @@ const SPORTS_PROXY_ALLOWED_HOSTS = [
   ELTA_VOD_HOST,
   F1_HOST,
   YT_HOST,
-  FOTMOB_HOST,
   ROTOWIRE_HOST,
-  FOTMOB_DATA_HOST,
   // Not a real host: Asian baseball's schedules and scores, gathered by this
   // Worker from the leagues' own sites (asia-baseball.js).
   ASIA_HOST,
@@ -339,9 +332,6 @@ function cachePolicyFor(url) {
       return CACHE_STANDINGS;
     case ROTOWIRE_HOST:
       return CACHE_LINEUP;
-    // A footballer's career and the search that finds him: a table's half hour (the rest: live).
-    case FOTMOB_HOST:
-      return /^\/api\/data\/(playerData|search\/suggest)$/.test(url.pathname) ? CACHE_STANDINGS : CACHE_LIVE;
     case YT_HOST:
       return url.pathname === '/watch' ? CACHE_YT_VIDEO : CACHE_YT_SEARCH;
     case ASIA_HOST:
@@ -555,102 +545,6 @@ export function trimJolpicaResults(data) {
   };
 }
 
-// FotMob's league or team page (always): its stats, each with its top three
-// and where its whole list is, and the table's teams (to match ESPN's by
-// name). A league's page falls from ~850 KB to ~25 KB.
-const TRIM_FOTMOB_PAGE = 'fotmob-page';
-const fotmobPerson = x => ({ id: x?.id, name: x?.name, teamId: x?.teamId, teamName: x?.teamName, value: x?.value });
-export function trimFotmobPage(data) {
-  if (!data || typeof data !== 'object') return data;
-  const st = data.stats || {};
-  const list = Array.isArray(st.players) ? st.players : Object.values(st.players || {});
-  const tables = (data.table || []).flatMap(t => [t?.data?.table, ...(t?.data?.tables || []).map(x => x?.table)]).filter(Boolean);
-  const teams = new Map();
-  for (const t of tables) for (const r of t.all || []) if (r?.id != null) teams.set(String(r.id), { id: r.id, name: r.name, shortName: r.shortName });
-  // A cup's clubs from its fixtures too (the FA Cup has no table: none were
-  // found, and Leicester's page from it had no league, no results).
-  for (const m of data.fixtures?.allMatches || []) for (const x of [m?.home, m?.away]) if (x?.id != null && !teams.has(String(x.id))) teams.set(String(x.id), { id: Number(x.id) || x.id, name: x.name, shortName: x.shortName });
-  return {
-    id: data.details?.id,
-    season: data.details?.selectedSeason || '',
-    teamId: st.teamId,
-    stats: list.map(x => ({ header: x.header, name: x.participant?.stat?.name || '', format: x.participant?.stat?.format || '', fractions: x.participant?.stat?.fractions ?? 0, url: x.fetchAllUrl || '', top: (x.topThree || []).map(fotmobPerson) })),
-    // (A league's page: its clubs' own numbers too, each with its whole list's file: Sports' 數據 球隊.)
-    teamStats: (Array.isArray(st.teams) ? st.teams : []).map(x => ({ header: x.header, name: x.participant?.stat?.name || '', fractions: x.participant?.stat?.fractions ?? 0, url: x.fetchAllUrl || '', top: (x.topThree || []).map(fotmobPerson) })),
-    teams: [...teams.values()],
-    ...(data.details?.type === 'team' ? { home: fotmobHome(data), squad: fotmobSquad(data) } : {})
-  };
-}
-// A club's squad from its team page: each player's name, shirt, role (G, D,
-// M, F) and age. ESPN's MLS rosters have wrong roles and ages (Nashville's
-// keeper Joe Willis a 25-year-old midfielder; Jay 2026-11-06), so Sports'
-// 陣容 takes a footballer's role and age from here where the name matches.
-const FOTMOB_ROLE = { keepers: 'G', defenders: 'D', midfielders: 'M', attackers: 'F' };
-export function fotmobSquad(data) {
-  const groups = Array.isArray(data?.squad?.squad) ? data.squad.squad : [];
-  return groups.flatMap(g => (FOTMOB_ROLE[g?.title] ? (g.members || []).map(m => ({ name: m?.name || '', shirt: m?.shirtNumber ?? null, role: FOTMOB_ROLE[g.title], age: m?.age ?? null })) : []));
-}
-// A club's own league from its team page: the league, its table and the
-// club's games in every competition (a club opened from a European cup whose
-// league ESPN doesn't have: Lech Poznań's Ekstraklasa). Its table only when
-// it's the club's league's (FotMob's team page has its cup's too).
-// Kept apart from a league page's (TRIM_FOTMOB_TEAM: its own cache).
-const TRIM_FOTMOB_TEAM = 'fotmob-team';
-function fotmobHome(data) {
-  const id = data.stats?.primaryLeagueId ?? data.fixtures?.primaryTournamentId ?? null;
-  const team = Number(data.details?.id);
-  const own = (data.table || []).map(t => t?.data).find(t => t && t.leagueId === id);
-  const tables = own ? [own.table, ...(own.tables || []).map(x => x?.table)].filter(Boolean) : [];
-  const rows = (tables.find(t => (t.all || []).some(r => r?.id === team)) || tables[0])?.all || [];
-  const side = x => ({ id: x?.id, name: x?.name || '', score: x?.score ?? null });
-  return {
-    league: own ? { id, name: own.leagueName || '', ccode: own.ccode || '' } : id != null ? { id, name: '', ccode: '' } : null,
-    table: rows.map(r => ({ id: r.id, name: r.name, shortName: r.shortName, pos: r.idx, played: r.played, wins: r.wins, draws: r.draws, losses: r.losses, scores: r.scoresStr, gd: r.goalConDiff, pts: r.pts, color: r.qualColor || null })),
-    zones: (own?.legend || []).map(z => ({ title: z.title, color: z.color, at: z.indices || [] })),
-    games: (data.fixtures?.allFixtures?.fixtures || []).map(f => ({
-      id: f.id,
-      league: f.tournament?.leagueId ?? null,
-      comp: f.tournament?.name || '',
-      home: side(f.home),
-      away: side(f.away),
-      at: f.status?.utcTime || '',
-      dateTbd: Boolean(f.status?.matchDateTbd),
-      timeTbd: Boolean(f.status?.matchTimeTbd),
-      started: Boolean(f.status?.started),
-      finished: Boolean(f.status?.finished),
-      cancelled: Boolean(f.status?.cancelled),
-      live: Boolean(f.status?.ongoing),
-      clock: f.status?.liveTime?.short || '',
-      reason: f.status?.reason?.short || ''
-    }))
-  };
-}
-// A player's career on FotMob (Orbit Sports' 資料 and 數據 for a
-// footballer): each senior club and national side with its dates and
-// numbers, each season's club and numbers, and what he won. ~130 KB to ~5 KB.
-const TRIM_FOTMOB_PLAYER = 'fotmob-player';
-const fotmobNum = v => (v == null || v === '' ? null : Number(v));
-const fotmobStint = e => ({ teamId: e?.teamId, team: e?.team || '', from: e?.startDate || '', to: e?.endDate || '', active: Boolean(e?.active), loan: e?.transferType?.localizationKey === 'on_loan', apps: fotmobNum(e?.appearances), goals: fotmobNum(e?.goals), assists: fotmobNum(e?.assists) });
-export function trimFotmobPlayer(data) {
-  if (!data || typeof data !== 'object' || data.id == null) return data;
-  const items = data.careerHistory?.careerItems || {};
-  const senior = items.senior || {};
-  return {
-    id: data.id,
-    name: data.name || '',
-    born: data.birthDate?.utcTime || '',
-    clubs: (senior.teamEntries || []).map(fotmobStint),
-    national: (items['national team']?.teamEntries || []).map(fotmobStint),
-    seasons: (senior.seasonEntries || []).map(x => ({ season: x?.seasonName || '', teamId: x?.teamId, team: x?.team || '', loan: x?.transferType?.localizationKey === 'on_loan', apps: fotmobNum(x?.appearances), goals: fotmobNum(x?.goals), assists: fotmobNum(x?.assists), rating: fotmobNum(x?.rating?.rating) })),
-    trophies: (data.trophies?.playerTrophies || []).flatMap(t => (t?.tournaments || []).map(x => ({ teamId: t.teamId, team: t.teamName || '', leagueId: x?.leagueId, league: x?.leagueName || '', won: x?.seasonsWon || [] })))
-  };
-}
-// FotMob's search, its players only (to find a footballer ESPN names).
-const TRIM_FOTMOB_SEARCH = 'fotmob-search';
-export function trimFotmobSearch(data) {
-  if (!Array.isArray(data)) return data;
-  return data.flatMap(g => g?.suggestions || []).filter(x => x?.type === 'player').map(x => ({ id: x.id, name: x.name || '', teamId: x.teamId, teamName: x.teamName || '' }));
-}
 // Opt-in (`&trim=espn-career`) for a player's seasons (site v3 athletes/<id>/stats):
 // the regular season's category only (each season's team and numbers), and
 // the teams' names and badges. ~55 KB to ~6 KB.
@@ -663,23 +557,6 @@ export function trimEspnCareer(data) {
     categories: [{ name: c.name, displayName: c.displayName, labels: c.labels, names: c.names, displayNames: c.displayNames, statistics: (c.statistics || []).map(x => ({ season: x?.season, teamId: x?.teamId, teamSlug: x?.teamSlug, stats: x?.stats })) }]
   };
 }
-// One of FotMob's stat lists (always): its name and everyone in it, each
-// with his club and games (a team's page picks its own players out of the
-// league's list: cut to the league's top hundred, Nashville's 14 scorers
-// were 3, Jay 2026-11-06). ~140 KB to ~55 KB (~12 KB gzipped).
-const TRIM_FOTMOB_STAT = 'fotmob-stat';
-export function trimFotmobStat(data) {
-  const t = data?.TopLists?.[0];
-  if (!t) return data;
-  return {
-    name: t.StatName,
-    title: t.Title,
-    format: t.StatFormat,
-    decimals: t.StatDecimals,
-    list: (t.StatList || []).slice(0, 1000).map(x => ({ id: x.ParticiantId ?? x.ParticipantId, name: x.ParticipantName, teamId: x.TeamId, teamName: x.TeamName, value: x.StatValue, sub: x.SubStatValue, games: x.MatchesPlayed, mins: x.MinutesPlayed, rank: x.Rank }))
-  };
-}
-
 // Opt-in (`&trim=espn-injuries`) for a league's injury report (Sports' team
 // page): each team's id and each player's name, card link, headshot, status,
 // what and until when, and ESPN's comment, in ESPN's own shape. MLB's 3.1 MB
@@ -1172,7 +1049,7 @@ async function fetchUpstreamRaw(upstreamUrl, trim) {
     if (trim) {
       try {
         const parsed = JSON.parse(new TextDecoder().decode(body));
-        body = JSON.stringify(trim === TRIM_KAMBI_EVENTS ? trimKambi(parsed) : trim === TRIM_ESPN_ROSTER ? trimEspnRoster(parsed) : trim === TRIM_ESPN_ATHLETES ? trimEspnAthletes(parsed) : trim === TRIM_ESPN_TEAMS ? trimEspnTeams(parsed) : trim === TRIM_ESPN_NEWS ? trimEspnNews(parsed) : trim === TRIM_ESPN_LEADERS ? trimEspnLeaders(parsed) : trim === TRIM_JOLPICA_RESULTS ? trimJolpicaResults(parsed) : trim === TRIM_FOTMOB_PAGE || trim === TRIM_FOTMOB_TEAM ? trimFotmobPage(parsed) : trim === TRIM_FOTMOB_STAT ? trimFotmobStat(parsed) : trim === TRIM_FOTMOB_PLAYER ? trimFotmobPlayer(parsed) : trim === TRIM_FOTMOB_SEARCH ? trimFotmobSearch(parsed) : trim === TRIM_ESPN_CAREER ? trimEspnCareer(parsed) : trim === TRIM_ESPN_INJURIES ? trimEspnInjuries(parsed) : trim === TRIM_ELTA ? trimElta(parsed) : trim === TRIM_POLYMARKET_GAMES ? trimPolymarketGames(parsed) : trim === TRIM_POLYMARKET_FUTURES ? trimPolymarketFutures(parsed) : trimPolymarketEvents(parsed));
+        body = JSON.stringify(trim === TRIM_KAMBI_EVENTS ? trimKambi(parsed) : trim === TRIM_ESPN_ROSTER ? trimEspnRoster(parsed) : trim === TRIM_ESPN_ATHLETES ? trimEspnAthletes(parsed) : trim === TRIM_ESPN_TEAMS ? trimEspnTeams(parsed) : trim === TRIM_ESPN_NEWS ? trimEspnNews(parsed) : trim === TRIM_ESPN_LEADERS ? trimEspnLeaders(parsed) : trim === TRIM_JOLPICA_RESULTS ? trimJolpicaResults(parsed) : trim === TRIM_ESPN_CAREER ? trimEspnCareer(parsed) : trim === TRIM_ESPN_INJURIES ? trimEspnInjuries(parsed) : trim === TRIM_ELTA ? trimElta(parsed) : trim === TRIM_POLYMARKET_GAMES ? trimPolymarketGames(parsed) : trim === TRIM_POLYMARKET_FUTURES ? trimPolymarketFutures(parsed) : trimPolymarketEvents(parsed));
       } catch {
         // Not the JSON shape expected - pass it through untouched.
       }
@@ -1310,8 +1187,6 @@ function trimFor(trimParam, upstreamUrl) {
   if (upstreamUrl.hostname === F1_HOST) return TRIM_F1PAGE;
   if (upstreamUrl.hostname === ROTOWIRE_HOST) return TRIM_ROTOWIRE;
   if (upstreamUrl.hostname === ELTA_VOD_HOST) return TRIM_ELTA_VOD;
-  if (upstreamUrl.hostname === FOTMOB_HOST) return { '/api/data/teams': TRIM_FOTMOB_TEAM, '/api/data/playerData': TRIM_FOTMOB_PLAYER, '/api/data/search/suggest': TRIM_FOTMOB_SEARCH }[upstreamUrl.pathname] || TRIM_FOTMOB_PAGE;
-  if (upstreamUrl.hostname === FOTMOB_DATA_HOST) return TRIM_FOTMOB_STAT;
   if (upstreamUrl.hostname === YT_HOST) return upstreamUrl.pathname === '/watch' ? TRIM_YT_VIDEO : TRIM_YT_SEARCH;
   if (trimParam === TRIM_POLYMARKET_EVENTS && upstreamUrl.hostname === 'gamma-api.polymarket.com' && upstreamUrl.pathname === '/events') return TRIM_POLYMARKET_EVENTS;
   if (trimParam === TRIM_POLYMARKET_GAMES && upstreamUrl.hostname === 'gamma-api.polymarket.com' && upstreamUrl.pathname === '/events') return TRIM_POLYMARKET_GAMES;
@@ -1360,9 +1235,6 @@ function parseTarget(target) {
     if (u.hostname === ROTOWIRE_HOST && !(u.pathname === ROTOWIRE_NBA && (u.search === '' || u.search === '?date=tomorrow'))) return null;
     if (u.hostname === 'api.open-meteo.com' && u.pathname !== '/v1/forecast') return null;
     if (u.hostname === F1_HOST && !/^\/en\/((drivers|teams)\/[a-z-]+|racing\/20\d\d(\/[a-z0-9-]+)?)$/.test(u.pathname)) return null;
-    // (A league's, a club's or a player's page by its id; a search by its words.)
-    if (u.hostname === FOTMOB_HOST && !(/^\/api\/data\/(leagues|teams|playerData)$/.test(u.pathname) ? [...u.searchParams.keys()].join() === 'id' && /^\d{1,8}$/.test(u.searchParams.get('id')) : u.pathname === '/api/data/search/suggest' && [...u.searchParams.keys()].join() === 'term' && /^.{2,60}$/u.test(u.searchParams.get('term')))) return null;
-    if (u.hostname === FOTMOB_DATA_HOST && (!/^\/stats\/\d{1,8}\/season\/\d{1,8}\/[a-z0-9_]{2,60}\.json$/.test(u.pathname) || u.search)) return null;
     return u.protocol === 'https:' && SPORTS_PROXY_ALLOWED_HOSTS.includes(u.hostname) ? u : null;
   } catch {
     return null;
