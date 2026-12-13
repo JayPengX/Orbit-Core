@@ -563,6 +563,38 @@ test("a final sent at the first run after the whistle isn't late, however long p
   assert.deepEqual(await pushLate(env, { since: now - 3_600_000 }), []);
 });
 
+// Jay 12-13: two MLS conference finals and an NBA game were mailed 26 to 51 minutes late, each sent
+// a minute after its last play: the Runner's copy that sent it had no memory of the looks before.
+test("a final is late from the game's real end, even when no look before it is remembered", async () => {
+  const { pushLate } = await import('../push.js');
+  const send = async (ended, sentAt) => {
+    const kv = memoryKv();
+    const env = { RATE_LIMIT_KV: kv };
+    const post = (path, body) => handlePush(new Request(`https://w/${path}`, { method: 'POST', body: JSON.stringify(body) }), env, {}, { d: 'acct', a: 'match' }, path);
+    await post('/push/subscribe', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/t', keys: { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' } } });
+    const final = { at: Date.now() + 60_000, title: 'New England vs Charlotte', body: '{result} · MLS', tag: 'end:mls:401938766', kind: 'end', check: { espn: 'soccer/usa.1', event: '401938766' } };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async url => {
+      if (!String(url).includes('espn.com')) return new Response(null, { status: 201 });
+      const side = (h, abbr, score) => ({ homeAway: h, score, winner: h === 'home', team: { shortDisplayName: abbr } });
+      const at = ms => new Date(ms).toISOString();
+      return new Response(JSON.stringify({ header: { competitions: [{ status: { type: { state: 'post', name: 'STATUS_FULL_TIME', completed: true } }, competitors: [side('away', 'CLT', '0'), side('home', 'NE', '2')] }] }, keyEvents: [{ wallclock: at(ended - 30 * 60_000) }, { wallclock: at(ended) }], commentary: [{ play: { wallclock: at(ended - 60_000) } }] }), { status: 200 });
+    };
+    try {
+      await post('/push/schedule', { items: [final] });
+      assert.equal((await sendDue(env, sentAt)).sent, 1);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    return pushLate(env, { since: Date.now() - 3_600_000 });
+  };
+  const sentAt = Date.now() + 40 * 60_000;
+  assert.deepEqual(await send(sentAt - 60_000, sentAt), [], 'sent a minute after the last play');
+  const late = await send(sentAt - 20 * 60_000, sentAt);
+  assert.equal(late.length, 1, 'sent 20 minutes after the last play');
+  assert.equal(Math.round(late[0].by / 60_000), 20);
+});
+
 // Jay 11-26: a followed team's notices went at any hour; now they wait out the person's quiet hours unless let through.
 test("a notice due in the person's quiet hours waits till they end", async () => {
   const { cleanItems, inQuiet, quietEnds } = await import('../push.js');
