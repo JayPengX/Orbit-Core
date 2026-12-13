@@ -3,8 +3,10 @@
 // "sometimes I want the quick view … you decide how it works across the
 // app"): iOS's quick view stays the default; the Pass sheet's switch sends
 // every app's links to the Safari app (x-safari-https://), following the
-// pass. Links into another app (YouTube, Maps, 高鐵's T Express) are iOS's
-// either way, and nothing changes outside a Home Screen app.
+// pass. Links into another app (Maps, 高鐵's T Express) are iOS's either way;
+// YouTube's open its app by the app's own address (Jay 2026-12-14: "it doesn't
+// open the YouTube app anymore"), the web page if it doesn't open. Nothing
+// changes outside a Home Screen app.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -20,7 +22,12 @@ test('links: Safari’s own address only when chosen, in a Home Screen app, for 
   assert.equal(kit.linkHref(story, { ...at, way: 'quick' }), story, 'the quick view: iOS’s own');
   assert.equal(kit.linkHref(story, { ...at, home: false }), story, 'a browser tab already opens a tab');
   assert.equal(kit.linkHref('https://orbit.jaypengx.com/sports/#g=1', at), 'https://orbit.jaypengx.com/sports/#g=1', 'our own pages stay ours');
-  for (const app of ['https://www.youtube.com/watch?v=x', 'https://youtu.be/x', 'https://m.youtube.com/watch?v=x', 'https://apps.apple.com/app/id468963664', 'https://www.google.com/maps/dir/?api=1', 'https://maps.app.goo.gl/x', 'https://ets.thsrc.com.tw/queryTrain?s=1'])
+  for (const [web, app] of [['https://www.youtube.com/watch?v=x', 'youtube://www.youtube.com/watch?v=x'], ['https://youtu.be/x', 'youtube://www.youtube.com/watch?v=x'], ['https://youtu.be/x?t=42', 'youtube://www.youtube.com/watch?v=x&t=42'], ['https://m.youtube.com/watch?v=x', 'youtube://www.youtube.com/watch?v=x'], ['https://www.youtube.com/@LegislativeYuan/search?query=a%20b', 'youtube://www.youtube.com/@LegislativeYuan/search?query=a%20b']]) {
+    assert.equal(kit.linkHref(web, at), app, `${web}: the YouTube app`);
+    assert.equal(kit.linkHref(web, { ...at, way: 'quick' }), app, `${web}: the YouTube app, whichever way links open`);
+    assert.equal(kit.linkHref(web, { ...at, home: false }), web, `${web}: a browser tab, iOS's own`);
+  }
+  for (const app of ['https://apps.apple.com/app/id468963664', 'https://www.google.com/maps/dir/?api=1', 'https://maps.app.goo.gl/x', 'https://ets.thsrc.com.tw/queryTrain?s=1'])
     assert.equal(kit.linkHref(app, at), app, `${app}: its app opens it`);
   assert.equal(kit.linkHref('https://www.google.com/search?q=x', at), 'x-safari-https://www.google.com/search?q=x', 'Google, not its Maps');
   for (const other of ['tel:0912345678', 'mailto:a@b.c', 'eltatv://live/101', '#tw', ''])

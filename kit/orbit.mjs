@@ -4621,9 +4621,12 @@ function notifyRows(s, note) {
 // quick view, a sheet over the app. One switch on the Pass sheet (打開連結,
 // following the pass to every app and device) sends them to the Safari app
 // itself instead: `x-safari-https://`, the address iOS hands to Safari. The
-// quick view stays the default. Links that open another app (YouTube, Maps,
-// 高鐵's T Express: `opensApp`) are left to iOS either way, and so is
-// everything outside a Home Screen app (a browser tab, a computer).
+// quick view stays the default. Links that open another app (Maps, 高鐵's
+// T Express: `opensApp`) are left to iOS either way. YouTube's go to the
+// YouTube app by its own address (youtube://…: `youtubeApp`), and to the web
+// page when the app doesn't open within 1.5 s (Jay 2026-12-14: "it doesn't
+// open the YouTube app anymore": iOS's own hand-off failed in a Home Screen
+// app). Everything outside a Home Screen app (a browser tab, a computer) is iOS's.
 // Every app's links follow it without a line of their own: the page's taps
 // on an <a> are read here; a link opened by code goes through `openLink`.
 const LINKS_KEY = 'orbit.links.v1';
@@ -4656,9 +4659,22 @@ export function opensApp(href) {
   }
   return APP_LINKS.some(r => r.test(u.hostname)) || (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && /^\/maps(\/|$)/.test(u.pathname));
 }
-// The address a tap on `href` goes to: Safari's own for another site, when
-// the person chose Safari in a Home Screen app; else `href` as it is.
+// The YouTube app's own address for a YouTube page ('' for any other).
+export function youtubeApp(href) {
+  let u;
+  try {
+    u = new URL(href);
+  } catch {
+    return '';
+  }
+  if (!/^https?:$/.test(u.protocol)) return '';
+  if (u.hostname === 'youtu.be' && u.pathname.length > 1) return `youtube://www.youtube.com/watch?v=${u.pathname.slice(1)}${u.search ? `&${u.search.slice(1)}` : ''}`;
+  return /(^|\.)youtube\.com$/.test(u.hostname) ? `youtube://www.youtube.com${u.pathname}${u.search}` : '';
+}
+// The address a tap on `href` goes to in a Home Screen app: the YouTube app's for
+// YouTube; Safari's own for another site, when the person chose Safari; else `href` as it is.
 export function linkHref(href, { home = inHomeApp(), way = linkWay(), here = typeof location !== 'undefined' ? location.origin : '' } = {}) {
+  if (home && youtubeApp(href)) return youtubeApp(href);
   if (!home || way !== 'safari' || !/^https?:\/\//i.test(href || '') || opensApp(href)) return href;
   try {
     if (new URL(href).origin === here) return href;
@@ -4676,11 +4692,27 @@ function outer() {
     return globalThis;
   }
 }
+// Away to `to` from the window the page is held in; an app's address that
+// doesn't open it (the page still in front 1.5 s on) falls back to the web page
+// `href`, Safari's own when chosen.
+const APP_WAIT = 1500;
+function leave(to, href) {
+  const win = outer();
+  win.location.href = to;
+  if (!to.startsWith('youtube://')) return;
+  let away = false;
+  const hidden = () => document.visibilityState === 'hidden' && (away = true);
+  document.addEventListener('visibilitychange', hidden);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', hidden);
+    if (!away && document.visibilityState !== 'hidden') win.location.href = linkWay() === 'safari' ? `x-safari-${href}` : href;
+  }, APP_WAIT);
+}
 // A link opened by code (a tap's own handler): the way the person chose.
 export function openLink(href) {
   const to = linkHref(href);
   if (to !== href) {
-    outer().location.href = to;
+    leave(to, href);
     return null;
   }
   return globalThis.open?.(href, '_blank', 'noopener') ?? null;
@@ -4701,7 +4733,7 @@ if (typeof document !== 'undefined' && !document.__orbitLinks) {
       return;
     }
     e.preventDefault();
-    outer().location.href = to;
+    leave(to, a.href);
   });
 }
 // The Pass sheet's row: the switch, with what it does now.
