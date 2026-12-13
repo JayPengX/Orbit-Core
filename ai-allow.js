@@ -130,7 +130,6 @@ async function table(env, now) {
   ready.add(env.STORE);
 }
 const memory = new Map();
-export const forgetUse = () => memory.clear();
 async function usedOf(env, k) {
   if (!env.STORE?.prepare) return memory.get(k) || 0;
   const row = await env.STORE.prepare('SELECT n FROM ai_use WHERE k = ?1').bind(k).first();

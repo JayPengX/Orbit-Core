@@ -15,7 +15,7 @@
 // GUIDES[app] = [{ tap | show (a selector), say: [zh, en], wait (ms after the tap), optional }, …]
 // A step with neither is a line with 下一步 (the opening one).
 // Each app's steps are checked against its page by tests/kit-coach.test.mjs.
-import { h, toast, icons } from './ui.mjs';
+import { h, toast } from './ui.mjs';
 
 export const GUIDES = {
   match: [

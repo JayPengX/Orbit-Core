@@ -4462,17 +4462,9 @@ dialog.q-moved::backdrop {
   background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--q-accent) 45%, transparent) 0%, transparent 60%), linear-gradient(135deg, #0f172a, color-mix(in srgb, var(--q-accent) 55%, #0f172a));
   box-shadow: var(--q-shadow);
 }
-.q-pc-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .q-pc-face { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; }
 .q-pc-face.q-framed { background: linear-gradient(#0f172a, #0f172a) padding-box, var(--q-frame) border-box; border-width: 3px; }
 .q-pc-face img { display: block; width: 100%; height: 100%; border-radius: 50%; }
-.q-pc-id { display: grid; gap: 2px; min-width: 0; }
-.q-pc-brand { font: 500 13px/18px var(--q-font); opacity: 0.7; }
-.q-pc-big { font: 700 22px/28px var(--q-font); white-space: nowrap; }
-.q-pc-no { font-size: 12.5px; opacity: 0.7; letter-spacing: 0.04em; white-space: nowrap; }
-.q-pc-ms { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.q-pc-ms img { display: block; width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 50%; }
-.q-pc-ms img.dim { opacity: 0.4; }
 /* Milestone frames: the app's colours with gold, turning. */
 .q-frame-ms-pass { --q-frame: conic-gradient(from var(--q-spin), #2dd4bf, #7dd3fc, #a5b4fc, #6ee7b7, #fbbf24, #fdba74, #f0abfc, #f9a8d4, #2dd4bf); animation: q-spin 8s linear infinite; }
 .q-frame-ms-stock { --q-frame: conic-gradient(from var(--q-spin), #2dd4bf, #fbbf24, #0f3d5c, #fde68a, #2dd4bf); animation: q-spin 9s linear infinite; }
@@ -4521,10 +4513,8 @@ dialog.q-moved::backdrop {
   text-align: center;
 }
 .q-device[hidden] { display: none; }
-.q-device-label { font-size: 12px; font-weight: 700; color: var(--q-muted); }
 .q-device-code { font-size: 30px; font-weight: 800; letter-spacing: 0.12em; color: var(--q-text); }
 .q-device-left { font-size: 12px; font-weight: 700; color: var(--q-accent); }
-.q-device-how { font-size: 12px; color: var(--q-text-2); line-height: 1.45; }
 /* The new pass is a modal <dialog> (the top layer): it fills the screen. */
 dialog.q-newpass {
   width: var(--q-vw);
@@ -4543,11 +4533,6 @@ dialog.q-newpass::backdrop { background: var(--q-page); }
 .q-newpass .q-pass-code strong { font-size: 28px; letter-spacing: 0.08em; }
 
 /* ---- Notification settings (account sheet) ---- */
-.q-notice-note {
-  margin: 8px 4px 0;
-  font: 400 12.5px/1.45 var(--q-font);
-  color: var(--q-muted);
-}
 .q-notice-kinds {
   margin-top: 8px;
 }
@@ -4572,10 +4557,6 @@ dialog.q-newpass::backdrop { background: var(--q-page); }
 }
 .q-notice-row.master {
   padding: 12px 16px;
-}
-.q-notice-icon {
-  font-size: 20px;
-  flex: 0 0 auto;
 }
 .q-notice-text {
   display: grid;
@@ -4628,7 +4609,7 @@ dialog {
 .q-pass-body > .q-sheet-h { margin: 20px 16px 3px; }
 /* Every tab starts the same 24 px under the segments: a label or a section first kept its own space above too (App with no 今天 44 px, 外觀 38 px, 11-17). */
 .q-pass-body > .q-sheet-h:first-child, .q-pass-body > :first-child > .q-section:first-child { margin-top: 0; }
-.q-pass-body > .q-sheet-sub, .q-pass-body > .q-notice-note { margin: 4px 16px 0; }
+.q-pass-body > .q-sheet-sub { margin: 4px 16px 0; }
 /* The Pass tab's groups (orbit.mjs passAccount), as iOS's Settings: one card
    of rows each, every row its icon, a hairline between rows from the text's
    edge, whatever block (passkeys, the recovery email, a fold) holds them. */
@@ -7574,11 +7555,6 @@ dialog[open] .q-menu { background: var(--q-sheet); }
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.q-focus-value.q-words {
-  /* (A focal line in words, not a number: the text face, which reads better.) */
-  font-family: var(--q-font);
-  letter-spacing: -0.01em;
-}
 /* The rest of a value ("/ 6,169", a unit): smaller and softer beside it. */
 .q-focus-value .dim {
   color: var(--q-focus-2);
@@ -8574,9 +8550,6 @@ html.q-tabrail .q-suite-dot {
   stroke-width: 2.6;
   stroke-linecap: round;
 }
-.q-suite-open {
-  margin-bottom: 4px;
-}
 /* The switcher's sheet as a home screen (Jay 11-14, "improve the look"):
    the open apps in a tray, each with its ✕ at the icon's corner, the one
    in front ringed, one under way with its green dot; then the others as a
@@ -8862,19 +8835,6 @@ html.q-tabrail .q-suite-dot {
   width: 22px;
   height: 22px;
   border-radius: 6px;
-}
-.q-suite-now {
-  color: var(--q-label-2);
-  font: 500 15px/1 var(--q-font);
-}
-.q-suite-never {
-  margin-top: 2px;
-  padding: 10px;
-  border: 0;
-  background: none;
-  color: var(--q-label-2);
-  font: 500 15px/1 var(--q-font);
-  cursor: pointer;
 }
 .q-sw-solo-more .q-btn {
   box-sizing: border-box;

@@ -14,7 +14,6 @@
 // Error whose `code` says which (the Worker answers ECO_PASSKEY_INVALID).
 
 const enc = new TextEncoder();
-export const ALGS = [-7, -8, -257];
 
 export function b64url(bytes) {
   let s = '';

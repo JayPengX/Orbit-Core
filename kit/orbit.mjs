@@ -35,7 +35,7 @@ import { DEV, cleanDev } from './brand.mjs';
 import { encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
-import { icons, tile, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
+import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
 import * as V from './vault.mjs';
 import { NOTICE_KINDS } from './notice-kinds.mjs';

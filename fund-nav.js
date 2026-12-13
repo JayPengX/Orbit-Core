@@ -20,8 +20,9 @@ const NAV_CSV = 'https://www.sitca.org.tw/MemberK0000/F/03/nav.csv';
 const MAX_CODES = 40;
 const KEEP_MS = 10 * 60_000;
 
-// One CSV line's cells (SITCA quotes none, but a name may hold a comma in quotes).
-function cells(line) {
+// One CSV line's cells (SITCA quotes none, but a name may hold a comma in quotes;
+// Securities' scripts/funds.mjs reads its list with it too).
+export function cells(line) {
   const out = [];
   let cur = '';
   let quoted = false;

@@ -12,7 +12,7 @@ import { appsOf, setApps, decodeSetup, whichTag } from './orbit-mine.mjs';
 let helpMod = null;
 let helpLoad = null;
 export const loadHelp = () => (helpLoad ||= import('./help.mjs').then(m => (helpMod = m)).catch(e => ((helpLoad = null), Promise.reject(e))));
-import { sheet, section, list, cell, toast, icons } from './ui.mjs';
+import { sheet, section, toast, icons } from './ui.mjs';
 import { homeOf } from './brand.mjs';
 import { hasGuide, startGuide } from './coach.mjs';
 

@@ -10,7 +10,6 @@
 // is not found.
 
 export async function site(request) {
-  const url = new URL(request.url);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('', { status: 405, headers: { Allow: 'GET, HEAD' } });
   return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
 }

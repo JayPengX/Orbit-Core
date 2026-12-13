@@ -34,8 +34,9 @@ const SCHEMA = { type: 'object', additionalProperties: false, properties: {
   examples: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { name: { type: 'string' }, input: { type: 'string' }, expect: { type: 'string' } }, required: ['name', 'input', 'expect'] } }
 }, required: ['verdict', 'findings', 'edits', 'examples'] };
 
-async function build() {
-  const outFile = path.join(ROOT, 'out', '2a-run.jsonl');
+// The review of a run's answers (2a's, or 2c's for job 2d).
+export const reviewOf = runJob => async () => {
+  const outFile = path.join(ROOT, 'out', `${runJob}.jsonl`);
   const answers = new Map(fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8').trim().split('\n').map(l => JSON.parse(l)).map(r => [r.id, r]) : []);
   const byFeature = new Map();
   for (const r of examplesRun()) (byFeature.get(r.name) || byFeature.set(r.name, []).get(r.name)).push(r);
@@ -67,5 +68,5 @@ Return JSON:
 - examples: 6 new realistic inputs that would catch the problems you found or the cases its examples miss (input: the input object as JSON, in the same shape the examples' inputs take; expect: what a right answer must and must not do).` }] } });
   }
   return reqs;
-}
-run('2b-review', build, 9000);
+};
+run('2b-review', reviewOf('2a-run'), 9000);

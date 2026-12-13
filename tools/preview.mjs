@@ -347,7 +347,7 @@ const geoEvery = Number(opt('geo-every', 2000));
 // --clock '2026-10-06T10:05': the page's clock starts then (Taipei time) and runs on.
 const clock = opt('clock', '');
 // --root dir: where the repos are (default: next to this one), e.g. a copy
-// stamped by scripts/stamp-version.mjs, to see a deploy's loading.
+// stamped by the kit's stamp-app.mjs, to see a deploy's loading.
 const ROOT = resolve(opt('root', new URL('../../', import.meta.url).pathname));
 // --h2: served over HTTP/2 (TLS, a certificate made for the run), as Pages
 // and Cloudflare serve a phone: over HTTP/1.1 Chromium asks six files at a
@@ -400,7 +400,7 @@ const oldRoot = upgrade ? await snapshotRoot(upgrade, [[repo, [key === 'orbit' ?
 const kitOnly = flag('kit-only');
 async function stampRoot(root, version) {
   const app = join(root, repo);
-  if (key !== 'orbit' && existsSync(join(app, 'scripts/stamp-version.mjs'))) execFileSync('node', ['scripts/stamp-version.mjs', kitOnly ? 'app' : version], { cwd: app, stdio: 'ignore' });
+  if (!['Orbit-Class', 'Orbit-Core'].includes(repo)) execFileSync('node', [join(root, 'Orbit-Core/kit/stamp-app.mjs'), kitOnly ? 'app' : version], { cwd: app, stdio: 'ignore' });
   const out = await mkdtemp(join(tmpdir(), 'orbit-kit-'));
   execFileSync('node', [join(root, 'Orbit-Core/kit/stamp.mjs'), out, `kit-${version}`], { stdio: 'ignore' });
   await rm(join(root, 'Orbit-Core/kit'), { recursive: true, force: true });

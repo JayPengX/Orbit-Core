@@ -76,7 +76,7 @@ export function cleanError(e) {
 // Writes held back in memory (a busy group), by id.
 const held = new Map();
 export async function errorsOp(ctx) {
-  const { env, headers, deps, request, body, ip } = ctx;
+  const { env, headers, deps, body, ip } = ctx;
   const now = deps.now();
   if (sessionLimited(`errs:${ip || ''}`, 30, 600_000, now)) return deps.json({ ok: true, kept: 0 }, 200, headers);
   const app = appOf(body.app);
