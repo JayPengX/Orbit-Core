@@ -436,6 +436,14 @@ test('pictures: national sides get flags, names in either order', async () => {
   for (const key of ['cpbl', 'epl', 'mlb', 'f1']) assert.ok(L.leagueLogo(key), key);
 });
 
+// Jay 12-13: 巴林站 had no flag (Bahrain wasn't in the list). Every country F1 races in has one.
+test("every F1 race weekend's country has a flag", async () => {
+  const L = await import('../kit/logos.mjs');
+  const hosts = ['Australia', 'China', 'Japan', 'Bahrain', 'Saudi Arabia', 'United States', 'Italy', 'Monaco', 'Spain', 'Canada', 'Austria', 'United Kingdom', 'Belgium', 'Hungary', 'Netherlands', 'Azerbaijan', 'Singapore', 'Mexico', 'Brazil', 'Qatar', 'United Arab Emirates'];
+  assert.deepEqual(hosts.filter(c => !L.countryCode(c)), []);
+  assert.equal(L.countryCode('Bahrain'), 'BH');
+});
+
 test('the kit and the Worker agree on the pay and the levels', async () => {
   const eco = await import('../eco.js');
   assert.equal(kit.ECONOMY.weekly, eco.PAY.week);
