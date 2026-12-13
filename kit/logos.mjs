@@ -442,14 +442,15 @@ export function logoPicture(light, dark, cls, fallback, { guess = false } = {}) 
     if (tries >= (guess ? 0 : RETRY_MS.length)) {
       // Drawn here before: the connection, not the logo (kept, and tried again in place).
       if (!guess && logoSeen.has(light) && picture.parentNode) {
-        standIn = fallback();
+        // (A stand-in of nothing: an empty place, never the word "null" the DOM writes for it.)
+        standIn = fallback() || document.createTextNode('');
         picture.replaceWith(standIn);
         img.dispatchEvent(new Event('error'));
         return;
       }
       logoBad.set(light, Date.now());
       logoSeen.delete(light);
-      if (picture.parentNode) picture.replaceWith(fallback());
+      if (picture.parentNode) picture.replaceWith(fallback() || '');
       return;
     }
     const again = () => {
