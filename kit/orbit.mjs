@@ -6035,12 +6035,24 @@ export function fitNames(root = document) {
     const k = Math.abs(room - text * was) < 1 ? was : Math.min(1, (room - 1.5) / text);
     todo.push([el, key, base, was, wraps && k < 0.72 ? 'wrap' : Math.max(0.72, k)]);
   }
+  // (.q-fit-same: the names in it one size, the one the longest fits at, down to 72%; a name still too
+  // long wraps at it. 奪冠機率's six clubs at 320, Jay 12-14: 巴塞隆納 made small beside 皇家馬德里
+  // wrapped at full size.)
+  const groups = new Map();
+  for (const t of todo) {
+    const g = t[0].closest('.q-fit-same');
+    if (g) groups.set(g, [...(groups.get(g) || []), t]);
+  }
+  for (const list of groups.values()) {
+    const k = Math.max(0.72, Math.min(...list.map(t => (t[4] === 'wrap' ? 0 : t[4]))));
+    for (const t of list) t[4] = t[4] === 'wrap' ? { wrap: k } : k;
+  }
   for (const [el, key, base, was, k] of todo) {
     el.dataset.qFit = String(base);
     el.dataset.qFitKey = key;
-    if (k === 'wrap') {
+    if (k === 'wrap' || k?.wrap) {
       el.classList.add('q-wrapped');
-      el.style.fontSize = '';
+      el.style.fontSize = k?.wrap < 1 ? `${(base * k.wrap).toFixed(2)}px` : '';
       continue;
     }
     if (Math.abs(k - was) > 0.01) el.style.fontSize = k === 1 ? '' : `${(base * k).toFixed(2)}px`;
