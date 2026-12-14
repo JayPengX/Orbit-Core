@@ -2,7 +2,7 @@
 // nothing else, only from the showcase, within its limits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleShowcasePass, showcaseOf, placeOf, SHOW_MS, SHOW_PER_HOUR, SHOW_DAY_CAP } from '../showcase.js';
+import { handleShowcasePass, showcaseOf, placeOf, SHOW_MS } from '../showcase.js';
 import { readToken, signToken } from '../orbit-token.js';
 import { handleTransit, resetMeter, billingMonth } from '../transit.js';
 
@@ -41,16 +41,17 @@ test('a showcase pass: from the showcase only, short, and never a Pass session',
   assert.equal(await showcaseOf(new Request(`https://w/x?qt=${encodeURIComponent(ses)}`), env, { ip, origin: SHOW }), null);
 });
 
-test('a showcase pass: refused elsewhere, a few an hour per address, a day’s cap for all', async () => {
+// Jay 12-14: "No need to limit it cause we already allow account creation why should we limit it":
+// a pass for every visitor, however many from one address (a school's classroom) or in a day.
+test('a showcase pass: refused elsewhere, never capped by visitors', async () => {
   const env = { ECO_TOKEN_SECRET: SECRET, RATE_LIMIT_KV: memKv() };
   assert.equal((await mint(env, { ip: nextIp(), origin: 'https://elsewhere.example' })).status, 403);
   assert.equal((await mint(env, { ip: nextIp(), method: 'GET' })).status, 405);
   const ip = nextIp();
-  for (let i = 0; i < SHOW_PER_HOUR; i++) assert.equal((await mint(env, { ip })).status, 200);
-  assert.equal((await mint(env, { ip })).status, 429);
+  for (let i = 0; i < 120; i++) assert.equal((await mint(env, { ip })).status, 200, `pass ${i + 1} from one address`);
   const day = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
-  await env.RATE_LIMIT_KV.put(`showcase:passes:${day}`, String(SHOW_DAY_CAP));
-  assert.equal((await mint(env, { ip: nextIp() })).status, 429);
+  await env.RATE_LIMIT_KV.put(`showcase:passes:${day}`, '1000000');
+  assert.equal((await mint(env, { ip: nextIp() })).status, 200, 'however many today');
 });
 
 test('Transit for a showcase pass: reads within its own shares, no status samples', async () => {

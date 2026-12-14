@@ -1506,7 +1506,7 @@ async function route(request, env, ctx, headers, origin) {
   // (A showcase demo's 問法律: its pass, out of the showcase's AI day, showcase.js showAi: the
   // ask's points, ai.js costOf, within today's points by the AI money left, ai-allow.js publicToday.)
   const showAsk = async (signed, app, feature = path.slice(1)) => {
-    const show = !signed && request.method === 'POST' && (await showcaseOf(request, env, { ip, origin, read: false }));
+    const show = !signed && request.method === 'POST' && (await showcaseOf(request, env, { ip, origin }));
     if (!show) return null;
     const why = await showAi(env, show, costOf(feature), await publicToday(env, ECO_DEPS));
     return why === true ? { ...show, a: app, d: show.s } : why;
