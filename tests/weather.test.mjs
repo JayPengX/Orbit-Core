@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   airForecast, parseGoogleAir, googleAirBody,
   weatherStatus, handleWeather, scrub, cellOf, nearestStation, townIds, airArea, parseCwaTown, cwaAt, parseGoogleDay, parseGoogleHour,
-  blend, buildCell, GOOGLE_DAILY_CALLS, parseVillage, whereIs, addAirReading, briefText, rainPhrase, weatherCheck, noteRecent, cellForecast, FRESH_WAIT_MS, advise, adviceWindow, parseCwaWarnings, aqiLevel, uvLevel, num, DEFAULT_WEIGHTS
+  blend, buildCell, GOOGLE_DAILY_CALLS, parseVillage, whereIs, addAirReading, briefText, routeBrief, rainPhrase, weatherCheck, noteRecent, cellForecast, FRESH_WAIT_MS, advise, adviceWindow, parseCwaWarnings, aqiLevel, uvLevel, num, DEFAULT_WEIGHTS
 , popStep, keepJson, keptJson, KV_EVERY_MS, googleAllowed, googlePace, gridOf, keepPast, googleDayCap, googleToday, GOOGLE_MONTH_CALLS, aqfDays, parseAir, km } from '../weather.js';
 import { STATIONS } from '../weather-stations.js';
 import { twDay } from '../kit/format.mjs';
@@ -574,6 +574,32 @@ test('one sentence and the morning brief, from the numbers', async () => {
   assert.equal(en.place, 'Xinyi');
   assert.ok(en.body && !/[\u4e00-\u9fff]/.test(en.body), en.body);
   assert.equal(rainPhrase([{ t: t(8), pop: 10 }, { t: t(15), pop: 70 }], t(8), 12, undefined, 'en'), 'Rain likely from 15:00 (70%)');
+});
+
+test('the morning brief about 我的行程: the way, the range where you\'ll be, the rain with where (Jay 12-14)', async () => {
+  const t = h => Date.parse('2026-12-15T00:00:00+08:00') + h * 3_600_000;
+  const day = (temp, pop) => ({ tz: 'Asia/Taipei', hours: Array.from({ length: 18 }, (_, i) => ({ t: t(6 + i), temp: temp(6 + i), feels: temp(6 + i), pop: pop(6 + i), uv: 0 })), days: [] });
+  // 家 cool and dry; 學校 warmer, wet from 15:00 (while you're there), dry again by 17:00 (when you've gone home).
+  const home = day(h => 16 + (h > 12 ? 1 : 0), () => 10);
+  const school = day(h => 19 + (h > 10 ? 4 : 0), h => (h >= 15 && h < 17 ? 70 : h >= 17 ? 90 : 10));
+  const stops = [{ name: '家', from: t(6), to: t(7) }, { name: '學校', from: t(7), to: t(17) }, { name: '家', from: t(17), to: t(22) }];
+  const b = routeBrief(stops, [home, school, home], t(6) + 30 * 60_000);
+  assert.equal(b.title, '{title}');
+  assert.equal(b.place, '', 'no {place}: the title is 我的行程\'s');
+  assert.equal(b.body, '家 → 學校 → 家，16–23°。學校 15 點起可能下雨（70%），記得帶傘。帶件薄外套。');
+  // 學校's 90% after 17:00 is never said: you're home by then.
+  assert.ok(!/90%/.test(b.body), b.body);
+  const dry = routeBrief(stops, [home, day(() => 22, () => 5), home], t(6) + 30 * 60_000, 'en');
+  assert.equal(dry.body, '家 → 學校 → 家, 16–22°. Little chance of rain anywhere. Long or short sleeves.');
+  // Through the check push.js makes: each place read once, the route said.
+  const e = { ...env, RATE_LIMIT_KV: memKv() };
+  const morning = NOW + 11 * 3_600_000;
+  const from = Math.floor(morning / 3_600_000) * 3_600_000;
+  const w = { lat: 25.034, lon: 121.565, kind: 'brief', stops: [{ lat: 25.034, lon: 121.565, name: '家', from, to: from + 3_600_000 }, { lat: 24.8386, lon: 121.0177, name: '學校', from: from + 3_600_000, to: from + 11 * 3_600_000 }, { lat: 25.034, lon: 121.565, name: '家', from: from + 11 * 3_600_000, to: from + 16 * 3_600_000 }] };
+  const got = await weatherCheck(e, w, { fetchFn: upstream(), now: morning });
+  assert.match(got.body, /^家 → 學校 → 家，\d+–\d+°。/);
+  // A single place stays the place's own brief.
+  assert.match((await weatherCheck(e, { ...w, stops: w.stops.slice(0, 1) }, { fetchFn: upstream(), now: morning })).body, /^小雨，/);
 });
 
 test('the rain alert answers only when the next 2 hours turn wet', async () => {

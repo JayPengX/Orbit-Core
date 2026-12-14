@@ -1150,23 +1150,27 @@ export const noticePlace = (resp, lang = 'zh') => {
 // to wear. Nothing routine (空氣良好, a moderate UV): "UV 11–14 點中，空氣良好，輕薄短袖" was a list.
 const WEAR_DO = { coat: ['穿外套', 'Wear a coat'], jacket: ['帶件薄外套', 'Bring a light jacket'], sleeves: ['長袖短袖都可以', 'Long or short sleeves'], light: ['穿輕薄短袖', 'Light short sleeves'] };
 const STRONG_UV = new Set(['高', '過量', '危險']);
-export function briefText(resp, now, lang = 'zh') {
+// `route` (routeBrief): the day's places instead of one, each hour the one
+// of the place you're at then, the rain said with where.
+export function briefText(resp, now, lang = 'zh', route = null) {
   const tz = resp.tz;
   const en = lang === 'en';
   const say = (zh, e) => (en ? e : zh);
-  const of = kind => resp.advice?.find(a => a.kind === kind && a.level !== 'none');
+  const of = kind => (route ? route.advice : resp.advice)?.find(a => a.kind === kind && a.level !== 'none');
   const d = resp.days?.find(x => x.date === twDay(now)) || resp.days?.[0];
   const sky = en ? '' : d?.day?.condition?.text || '';
   const range = d?.hi != null ? (d.lo != null ? `${Math.round(d.lo)}–${Math.round(d.hi)}°` : `${say('最高', 'High ')}${Math.round(d.hi)}°`) : '';
-  const lead = [sky, range].filter(Boolean).join(say('，', ''));
-  // Rain over the next 14 hours: when, how likely, what to carry.
-  const next = (resp.hours || []).filter(h => h.t + HOUR > now && h.t < now + 14 * HOUR && h.pop != null);
+  const lead = route ? route.lead : [sky, range].filter(Boolean).join(say('，', ''));
+  // Rain over the next 14 hours (a route: its day): when, how likely, what to carry.
+  const next = ((route ? route.hours : resp.hours) || []).filter(h => h.t + HOUR > now && (route || h.t < now + 14 * HOUR) && h.pop != null);
   const wet = next.find(h => h.pop >= ADVICE.umbrella);
   const top = next.reduce((a, h) => (!a || h.pop > a.pop ? h : a), null);
+  const zhAt = h => (route ? `${h.at} ` : '');
+  const enAt = h => (route ? ` at ${h.at}` : '');
   let rain = '';
-  if (wet) rain = wet.t <= now ? say(`現在或快要下雨（${wet.pop}%），記得帶傘`, `Rain now or soon (${wet.pop}%): take an umbrella`) : say(`${hourIn(wet.t, tz)} 點起可能下雨（${Math.max(wet.pop, top.pop)}%），記得帶傘`, `Rain likely from ${hourIn(wet.t, tz)}:00 (${Math.max(wet.pop, top.pop)}%): take an umbrella`);
-  else if (top?.pop >= ADVICE.umbrellaMaybe) rain = say(`${hourIn(top.t, tz)} 點前後可能有雨（${top.pop}%），帶把摺疊傘`, `${top.pop}% chance of rain around ${hourIn(top.t, tz)}:00: a small umbrella will do`);
-  else if (top) rain = say('不太會下雨', 'Little chance of rain');
+  if (wet) rain = wet.t <= now ? say(`${zhAt(wet)}現在或快要下雨（${wet.pop}%），記得帶傘`, `Rain now or soon${enAt(wet)} (${wet.pop}%): take an umbrella`) : say(`${zhAt(wet)}${hourIn(wet.t, tz)} 點起可能下雨（${Math.max(wet.pop, top.pop)}%），記得帶傘`, `Rain likely${enAt(wet)} from ${hourIn(wet.t, tz)}:00 (${Math.max(wet.pop, top.pop)}%): take an umbrella`);
+  else if (top?.pop >= ADVICE.umbrellaMaybe) rain = say(`${zhAt(top)}${hourIn(top.t, tz)} 點前後可能有雨（${top.pop}%），帶把摺疊傘`, `${top.pop}% chance of rain${enAt(top)} around ${hourIn(top.t, tz)}:00: a small umbrella will do`);
+  else if (top) rain = route ? say('一路都不太會下雨', 'Little chance of rain anywhere') : say('不太會下雨', 'Little chance of rain');
   const warn = [];
   const thunder = of('thunder');
   if (thunder) warn.push(say(`${hourIn(thunder.why.from, tz)} 點後可能打雷`, `Thunder possible from ${hourIn(thunder.why.from, tz)}:00`));
@@ -1181,7 +1185,28 @@ export function briefText(resp, now, lang = 'zh') {
   const wear = of('wear');
   const dress = wear && WEAR_DO[wear.level] ? say(...WEAR_DO[wear.level]) + (wear.why?.layers ? say('，早晚加件', ', add a layer morning and evening') : '') : '';
   const lines = [lead, rain, ...warn.slice(0, 2), dress].filter(Boolean);
-  return { title: '{title}', body: lines.map(x => x + say('。', '.')).join(say('', ' ')), place: noticePlace(resp, lang) };
+  return { title: '{title}', body: lines.map(x => x + say('。', '.')).join(say('', ' ')), place: route ? '' : noticePlace(resp, lang) };
+}
+
+// The brief about 我的行程 (Jay 12-14: "should be about 我的行程"): the app
+// sends the day's stops from the brief to 22:00 as its plan page places them
+// ([{ lat, lon, name, from, to }], push.js), each with its place's forecast
+// (`resps`, in the same order). One line for the way (家 → 學校 → 家) and the
+// range over where you'll be, the rain with where, then the day's advice
+// made from those hours, as the page's.
+export function routeBrief(stops, resps, now, lang = 'zh') {
+  const en = lang === 'en';
+  const hours = stops
+    .flatMap((s, i) => (resps[i]?.hours || []).filter(h => h.t >= s.from && h.t < s.to).map(h => ({ ...h, at: s.name })))
+    .sort((a, b) => a.t - b.t);
+  const temps = hours.map(h => h.temp).filter(v => v != null);
+  const way = stops.map(s => s.name).join(' → ');
+  const range = temps.length ? `${Math.round(Math.min(...temps))}–${Math.round(Math.max(...temps))}°` : '';
+  // (The worst air of the places: a mask is for the whole way.)
+  const air = resps.map(r => r?.air).filter(Boolean).sort((a, b) => (b.aqi ?? 0) - (a.aqi ?? 0))[0] || null;
+  const tz = resps.find(Boolean)?.tz || 'Asia/Taipei';
+  const advice = hours.length ? advise({ tz, hours, days: [], air }, now) : [];
+  return briefText({ tz, hours, days: [] }, now, lang, { lead: [way, range].filter(Boolean).join(en ? ', ' : '，'), hours, advice });
 }
 
 // A notice's check (push.js): { weather: { lat, lon, kind: 'brief' | 'rain' } }.
@@ -1207,6 +1232,18 @@ export function radarNotice(rain, now, tz, lang = 'zh') {
 export async function weatherCheck(env, w, { fetchFn = fetch, now = Date.now(), lang = 'zh' } = {}) {
   const jobs = [];
   const resp = await cellForecast(env, { waitUntil: p => jobs.push(p) }, w.lat, w.lon, { fetchFn, now, freshMs: HOUR });
+  if (w.kind === 'brief' && w.stops?.length > 1) {
+    // (Each place once: 家 morning and evening is one read.)
+    const cell = s => `${s.lat},${s.lon}`;
+    const read = new Map([[cell(w), resp]]);
+    for (const s of w.stops) if (!read.has(cell(s))) read.set(cell(s), null);
+    await Promise.all([...read].filter(([, r]) => !r).map(async ([k]) => {
+      const s = w.stops.find(x => cell(x) === k);
+      read.set(k, await cellForecast(env, { waitUntil: p => jobs.push(p) }, s.lat, s.lon, { fetchFn, now, freshMs: HOUR }));
+    }));
+    await Promise.all(jobs);
+    return routeBrief(w.stops, w.stops.map(s => read.get(cell(s))), now, lang);
+  }
   if (w.kind === 'brief') {
     await Promise.all(jobs);
     return briefText(resp, now, lang);

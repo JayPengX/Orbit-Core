@@ -644,3 +644,14 @@ test('a checked notice sent at its next look is on time; one whose look came 14 
     globalThis.fetch = realFetch;
   }
 });
+
+test("Weather's morning brief keeps the day's 我的行程 places, cleaned (Jay 12-14)", () => {
+  const at = Date.now() + 3_600_000;
+  const stop = (name, h, lat = 25.03412, lon = 121.56489) => ({ lat, lon, name, from: at + h * 3_600_000, to: at + (h + 1) * 3_600_000 });
+  const item = { at, title: '我的行程 今天天氣', tag: 'brief:x', kind: 'brief', check: { weather: { lat: 25.034, lon: 121.565, kind: 'brief', stops: [stop('家', 0), stop('學校'.repeat(20), 1, 24.8386, 121.0177), { lat: 999, lon: 0, name: 'bad', from: at, to: at + 1 }, stop('家', 2)] } } };
+  const w = cleanItems([item])[0].check.weather;
+  assert.deepEqual(w.stops.map(s => [s.name.length, s.lat]), [[1, 25.0341], [20, 24.8386], [1, 25.0341]], 'names cut, a place off the map dropped');
+  // A rain watch never carries places; one place is the place's own brief.
+  assert.equal(cleanItems([{ ...item, check: { weather: { ...item.check.weather, kind: 'rain' } } }])[0].check.weather.stops, undefined);
+  assert.equal(cleanItems([{ ...item, check: { weather: { ...item.check.weather, stops: [stop('家', 0)] } } }])[0].check.weather.stops, undefined);
+});
