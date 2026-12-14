@@ -12,16 +12,14 @@
 // (showAiOk) and Orbit Law's 問法律 (worker.js /ai, /law-chat). The Pass,
 // wallets, orders, notices and every write still want a real Pass.
 //
-// The limits (Jay 12-07: "a daily limit of server request and AI request
-// shared by all and prevent abuse"): a few passes an hour per address,
-// SHOW_DAY_CAP passes a day for everyone (a KV count by Taiwan's day); the
-// proxy's reads a day for everyone (SHOW_DAY.reads, showRead); the AI's points a
-// day for everyone and for each address (showAi: by the AI money left, Jay 12-08,
-// ai-allow.js publicDay), each feature's own caps as well; each pass's asks a minute (the
-// callers' limiters), and Transit's paid Google asks out of their own monthly
-// share (transit.js CAPS.showcasePaid). Past any of them the showcase offers a free
-// Orbit Pass instead (Jay 12-14), never a recording.
-import { signToken, readToken, tokenSecret, sessionLimited } from './orbit-token.js';
+// No cap on visitors (Jay 12-14: "No need to limit it cause we already allow account
+// creation why should we limit it"): any number of passes and reads, each pass held to an
+// account's own asks a minute (the callers' limiters). Only what costs money keeps its day,
+// as every account's does (RULEBOOK 10-27, 11-05): the AI's points for everyone and each
+// address (showAi: by the AI money left, Jay 12-08, ai-allow.js publicDay), each feature's own
+// caps, and Transit's paid Google asks out of their own monthly share (transit.js
+// CAPS.showcasePaid). Past one of those, that answer says so, as it would in the app.
+import { signToken, readToken, tokenSecret } from './orbit-token.js';
 import { ipBucket } from './http.js';
 import { addOne, countOf } from './law.js';
 
@@ -29,14 +27,8 @@ import { addOne, countOf } from './law.js';
 export const SHOWCASE_ORIGINS = new Set(['https://jaypengx.com']);
 export const SHOW_KIND = 'show';
 export const SHOW_MS = 30 * 60_000;
-// Passes an address may take an hour (a /24 can be a carrier's many phones).
-export const SHOW_PER_HOUR = 30;
-// Passes a day, everyone together.
-export const SHOW_DAY_CAP = 2_000;
-// Asks a minute a pass may make, per app (the callers count them).
-export const SHOW_PER_MIN = 60;
-// A day, everyone together: the proxy's reads.
-export const SHOW_DAY = { reads: 30_000 };
+// Asks a minute a pass may make, per app (the callers count them): an account's own (worker.js limitOf).
+export const SHOW_PER_MIN = 90;
 // The apps' AI a showcase pass may ask on /ai: a tap's feature whose first
 // model is a quick one (Haiku, Luna); never a paper or a photo read (Flash,
 // Sonnet), nor a build's.
@@ -51,22 +43,15 @@ export const placeOf = ip => {
 };
 
 const twDay = now => new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
-const dayKey = now => `showcase:passes:${twDay(now)}`;
 
-// POST /showcase/pass → { qt, e } or 403 / 429 (the showcase then offers a free pass).
-export async function handleShowcasePass(request, env, headers, { ip = '', origin = '', now = Date.now(), ctx = null } = {}) {
+// POST /showcase/pass → { qt, e }, or 403 from anywhere but the showcase.
+export async function handleShowcasePass(request, env, headers, { ip = '', origin = '', now = Date.now() } = {}) {
   const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (request.method !== 'POST') return send({ code: 'POST_ONLY' }, 405);
   if (!SHOWCASE_ORIGINS.has(origin)) return send({ code: 'FORBIDDEN_ORIGIN' }, 403);
   const who = placeOf(ip);
-  if (sessionLimited(`show:mint:${who}`, SHOW_PER_HOUR, 3_600_000, now)) return send({ code: 'RATE_LIMITED' }, 429);
-  const kv = env.RATE_LIMIT_KV;
-  const used = Number((await kv?.get(dayKey(now)).catch(() => null)) || 0);
-  if (used >= SHOW_DAY_CAP) return send({ code: 'DAY_CAP' }, 429);
   const secret = await tokenSecret(env);
   if (!secret) return send({ code: 'NO_SECRET' }, 503);
-  const put = kv?.put(dayKey(now), String(used + 1), { expirationTtl: 2 * 86_400 }).catch(() => {});
-  if (put) ctx?.waitUntil ? ctx.waitUntil(put) : await put;
   const e = now + SHOW_MS;
   const qt = await signToken(secret, { k: SHOW_KIND, s: `show:${who}`, ip: who, e });
   return send({ qt, e });
@@ -74,43 +59,14 @@ export async function handleShowcasePass(request, env, headers, { ip = '', origi
 
 // The showcase pass a request carries (`qt=`), from the showcase's address
 // and the address it was given to, as a session ({ s, place, showcase: true });
-// else null. Each one is a read of the day's (showRead) unless `read` is false
-// (the AI's, counted by showAi); past the day's reads, null.
-export async function showcaseOf(request, env, { ip = '', origin = '', now = Date.now(), ctx = null, read = true } = {}) {
+// else null.
+export async function showcaseOf(request, env, { ip = '', origin = '', now = Date.now() } = {}) {
   if (!SHOWCASE_ORIGINS.has(origin)) return null;
   const qt = new URL(request.url).searchParams.get('qt');
   if (!qt) return null;
   const claims = await readToken(await tokenSecret(env), qt, SHOW_KIND, now);
   if (!claims || claims.ip !== placeOf(ip)) return null;
-  if (read && !(await showRead(env, ctx, now))) return null;
   return { s: claims.s, place: claims.ip, showcase: true };
-}
-
-// The day's reads, everyone's (D1, law.js addOne by Taiwan's day): counted in
-// this copy's memory and added a few at a time (a write a read would spend
-// the database's own free day), so every copy stops within a few of the cap.
-// (A count that can't be written isn't a reason to stop: reads cost little.)
-const meter = { day: '', n: 0, at: 0, total: 0 };
-export const resetShowMeter = () => Object.assign(meter, { day: '', n: 0, at: 0, total: 0 });
-export async function showRead(env, ctx = null, now = Date.now()) {
-  const day = twDay(now);
-  if (meter.day !== day) {
-    const t = await countOf(env, 'show:reads', day);
-    Object.assign(meter, { day, n: 0, at: now, total: Number.isFinite(t) ? t : 0 });
-  }
-  if (meter.total + meter.n >= SHOW_DAY.reads) return false;
-  meter.n++;
-  if (meter.n >= 20 || now - meter.at > 60_000) {
-    const by = meter.n;
-    meter.n = 0;
-    meter.at = now;
-    const p = addOne(env, 'show:reads', day, by).then(t => {
-      if (Number.isFinite(t)) meter.total = t;
-    });
-    if (ctx?.waitUntil) ctx.waitUntil(p);
-    else await p;
-  }
-  return true;
 }
 
 // One AI ask of a showcase pass (`weight`: its points, ai.js costOf), taken from the

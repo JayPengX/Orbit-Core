@@ -1,11 +1,10 @@
-// The showcase's day for everyone (showcase.js, Jay 2026-12-07: "give showcase daily limit of
-// server request and AI request shared by all and prevent abuse"): its passes read until the
-// day's reads are spent; the demos' AI boxes and 問法律 answer to a showcase pass, the quick
+// The showcase's day for everyone (showcase.js): its passes read all day, however many (Jay 12-14:
+// "No need to limit it cause we already allow account creation"); the demos' AI boxes and 問法律 answer to a showcase pass, the quick
 // features only, each address a share of points a day and everyone together a day's worth, both
 // by the AI money left (Jay 12-08, ai-allow.js publicDay); turned away, told whose limit it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { showcaseOf, resetShowMeter, SHOW_DAY, placeOf } from '../showcase.js';
+import { showcaseOf, placeOf } from '../showcase.js';
 import { publicDay, forgetMoney } from '../ai-allow.js';
 import { costOf } from '../ai.js';
 import { addOne, forgetLawCounts, twDay } from '../law.js';
@@ -14,19 +13,15 @@ import { wholeWorker } from './whole-worker.mjs';
 
 const SHOW = 'https://jaypengx.com';
 
-test('a showcase pass reads until everyone’s reads for the day are spent', async () => {
+test('a showcase pass reads all day, however many read', async () => {
   forgetLawCounts();
-  resetShowMeter();
   const env = { ECO_TOKEN_SECRET: 's' };
   const ip = '203.0.113.9';
   const qt = await signToken('s', { k: 'show', s: `show:${placeOf(ip)}`, ip: placeOf(ip), e: Date.now() + 600_000 });
   const ask = () => showcaseOf(new Request(`https://w/weather/x?qt=${encodeURIComponent(qt)}`), env, { ip, origin: SHOW });
-  assert.equal((await ask())?.place, placeOf(ip));
-  await addOne(env, 'show:reads', twDay(), SHOW_DAY.reads);
-  resetShowMeter();
-  assert.equal(await ask(), null, 'the day’s reads spent: the demo plays its recording');
+  await addOne(env, 'show:reads', twDay(), 1_000_000);
+  for (let i = 0; i < 50; i++) assert.equal((await ask())?.place, placeOf(ip), `read ${i + 1}`);
   forgetLawCounts();
-  resetShowMeter();
 });
 
 test('a demo’s AI box: a showcase pass asks the quick features, within its address’s and everyone’s day', async () => {
