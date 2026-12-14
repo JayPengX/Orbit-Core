@@ -19,8 +19,8 @@
 // day for everyone and for each address (showAi: by the AI money left, Jay 12-08,
 // ai-allow.js publicDay), each feature's own caps as well; each pass's asks a minute (the
 // callers' limiters), and Transit's paid Google asks out of their own monthly
-// share (transit.js CAPS.showcasePaid). Past any of them the showcase plays
-// its recording instead.
+// share (transit.js CAPS.showcasePaid). Past any of them the showcase offers a free
+// Orbit Pass instead (Jay 12-14), never a recording.
 import { signToken, readToken, tokenSecret, sessionLimited } from './orbit-token.js';
 import { ipBucket } from './http.js';
 import { addOne, countOf } from './law.js';
@@ -53,7 +53,7 @@ export const placeOf = ip => {
 const twDay = now => new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
 const dayKey = now => `showcase:passes:${twDay(now)}`;
 
-// POST /showcase/pass → { qt, e } or 403 / 429 (the showcase then plays its recording).
+// POST /showcase/pass → { qt, e } or 403 / 429 (the showcase then offers a free pass).
 export async function handleShowcasePass(request, env, headers, { ip = '', origin = '', now = Date.now(), ctx = null } = {}) {
   const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (request.method !== 'POST') return send({ code: 'POST_ONLY' }, 405);
