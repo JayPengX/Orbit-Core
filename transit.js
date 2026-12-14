@@ -2008,7 +2008,7 @@ export function bookPath(q) {
     const trip = { train_date: date, start_station: from, end_station: to, train_number: String(Number(no)) };
     // (Its website's names the day departure_date, as 高鐵's, and asks a ticket kind (1 to 3: 1 one
     // way, as the app's opens on) and how many (one).)
-    return q.get('app') === '1' ? `maas-tra/booking/deeplink/direct/tra?${new URLSearchParams(trip)}` : `maas-tra/booking/deeplink/web/tra?${new URLSearchParams({ ...trip, departure_date: date, ticket_type: '1', ticket_count: '1' })}`;
+    return q.get('app') === '1' ? `maas-tra/booking/deeplink/direct/tra?${new URLSearchParams(trip)}` : `maas-tra/booking/deeplink/web/tra?${new URLSearchParams({ ...trip, departure_date: date, departure_number: String(Number(no)), ticket_type: '1', ticket_count: '1' })}`;
   }
   if ((q.get('sys') || 'hsr') !== 'hsr') return null;
   const [from, to] = [hsrName(q.get('from')), hsrName(q.get('to'))];
