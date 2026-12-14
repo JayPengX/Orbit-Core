@@ -2006,8 +2006,9 @@ export function bookPath(q) {
     const [date, no] = ['date', 'no'].map(k => String(q.get(k) || ''));
     if (!from || !to || from === to || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,4}$/.test(no)) return null;
     const trip = { train_date: date, start_station: from, end_station: to, train_number: String(Number(no)) };
-    // (Its website's asks a ticket kind (1 to 3: 1 one way, as the app's opens on) and how many (one).)
-    return q.get('app') === '1' ? `maas-tra/booking/deeplink/direct/tra?${new URLSearchParams(trip)}` : `maas-tra/booking/deeplink/web/tra?${new URLSearchParams({ ...trip, ticket_type: '1', ticket_count: '1' })}`;
+    // (Its website's names the day departure_date, as 高鐵's, and asks a ticket kind (1 to 3: 1 one
+    // way, as the app's opens on) and how many (one).)
+    return q.get('app') === '1' ? `maas-tra/booking/deeplink/direct/tra?${new URLSearchParams(trip)}` : `maas-tra/booking/deeplink/web/tra?${new URLSearchParams({ ...trip, departure_date: date, ticket_type: '1', ticket_count: '1' })}`;
   }
   if ((q.get('sys') || 'hsr') !== 'hsr') return null;
   const [from, to] = [hsrName(q.get('from')), hsrName(q.get('to'))];
