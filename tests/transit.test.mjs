@@ -1446,7 +1446,8 @@ test("臺鐵's booking link: its stations by name, the date, the train's number"
   assert.equal(traName('台北'), '臺北');
   const app = bookPath(new URLSearchParams('sys=tra&from=竹東&to=新竹&date=2026-11-27&no=1831&app=1'));
   assert.equal(app, 'maas-tra/booking/deeplink/direct/tra?train_date=2026-11-27&start_station=%E7%AB%B9%E6%9D%B1&end_station=%E6%96%B0%E7%AB%B9&train_number=1831');
-  assert.match(bookPath(new URLSearchParams('sys=tra&from=竹東&to=新竹&date=2026-11-27&no=1831')), /^maas-tra\/booking\/deeplink\/web\/tra\?/);
+  // (12-14: TDX turned the website's away without a ticket kind, "ticket_type must be less than or equal to 3".)
+  assert.match(bookPath(new URLSearchParams('sys=tra&from=竹東&to=新竹&date=2026-11-27&no=1831')), /^maas-tra\/booking\/deeplink\/web\/tra\?.*&ticket_type=1$/);
   assert.equal(bookPath(new URLSearchParams('sys=tra&from=竹東&to=竹東&date=2026-11-27&no=1831')), null);
 });
 
