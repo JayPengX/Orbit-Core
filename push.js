@@ -29,8 +29,9 @@
 //          Sports reads CPBL from, through the Taiwan relay when TheSportsDB
 //          turns the proxy away: asia-baseball.js cpblDay), asked every run like ESPN's
 //   check: { yahoo: '2330.TW', op: 'above'|'below', price }  a price reached
-//   check: { weather: { lat, lon, kind: 'brief'|'rain' } }   Orbit Weather's
-//          morning brief, or a rain alert when the next 2 hours turn wet
+//   check: { weather: { lat, lon, kind: 'brief'|'rain', stops? } }   Orbit Weather's
+//          morning brief (with `stops`, [{ lat, lon, name, from, to }]: about
+//          the day's 我的行程), or a rain alert when the next 2 hours turn wet
 //          (weather.js weatherCheck)
 //   check: { bus: { path, route, dir, min } }  Orbit Transit's 到站提醒: the bus
 //          (RouteUID, direction) is `min` minutes from the stop, by TDX's live
@@ -222,7 +223,14 @@ export function cleanItems(items, now = Date.now()) {
         if (Array.isArray(c.names) && c.names.length === 2) item.check.names = c.names.map(n => cleanText(n, 40));
       }
       const w = c?.weather;
-      if (w && Math.abs(w.lat) <= 90 && Math.abs(w.lon) <= 180 && ['brief', 'rain'].includes(w.kind)) item.check = { weather: { lat: Math.round(w.lat * 1e4) / 1e4, lon: Math.round(w.lon * 1e4) / 1e4, kind: w.kind } };
+      const spot = p => ({ lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 });
+      const ok = p => p && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+      if (ok(w) && ['brief', 'rain'].includes(w.kind)) {
+        item.check = { weather: { ...spot(w), kind: w.kind } };
+        // The brief about 我的行程: the day's places in order (weather.js routeBrief).
+        const stops = w.kind === 'brief' && Array.isArray(w.stops) ? w.stops.slice(0, 8).filter(s => ok(s) && Number.isFinite(s.from) && Number.isFinite(s.to) && s.to > s.from && s.to - s.from <= 24 * 3_600_000) : [];
+        if (stops.length > 1) item.check.weather.stops = stops.map(s => ({ ...spot(s), name: cleanText(s.name, 20), from: Math.round(s.from), to: Math.round(s.to) }));
+      }
       const b = c?.bus;
       if (b && typeof b.path === 'string' && /^advanced\/v2\/Bus\/EstimatedTimeOfArrival\/[^?]*\/PassThrough\/Station\//.test(b.path) && tdxRequest(b.path) && /^[A-Z]{3}[\w-]{1,20}$/.test(String(b.route)) && [0, 1, 2].includes(Number(b.dir)) && Number(b.min) >= 1 && Number(b.min) <= 30)
         item.check = { bus: { path: b.path, route: String(b.route), dir: Number(b.dir), min: Number(b.min) } };
