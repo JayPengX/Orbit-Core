@@ -66,6 +66,8 @@ export const PAGES = {
     'nba-team-stats': { args: click('#tab-matches', '[data-league=nba]', wait(2500), tap('數據|Stats'), wait(6000), tap('球隊|Teams'), wait(5000)) },
     // F1's teams by the drivers' numbers (Jay 2026-11-06: "like other sport should have team").
     'f1-team-stats': { args: click('#tab-matches', '[data-league=f1]', wait(3000), tap('數據|Stats'), wait(6000), tap('車隊|Teams'), wait(2000)) },
+    // 英足總盃's 淘汰賽: the second round beside the third it feeds (Jay 12-14: the lines were all over).
+    'facup-bracket': { args: click('#tab-matches', '[data-league=facup]', wait(2500), tap('淘汰賽|Knockout'), wait(6000), "js:[...document.querySelectorAll('.bracket')].filter(b=>b.offsetParent).forEach(b=>{b.style.scrollSnapType='none';b.scrollLeft=0})", wait(800)) },
     'nba-bracket': { args: click('#tab-matches', '[data-league=nba]', wait(2500), tap('季後賽|Playoffs'), wait(5000)) },
     'f1-season': { args: click('#tab-matches', '[data-league=f1]', wait(4000)) },
     // 轉播's 愛爾達節目表 (full height whatever the day), then swiped a finger left across it: the next day.
