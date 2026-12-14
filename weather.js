@@ -1150,6 +1150,16 @@ export const noticePlace = (resp, lang = 'zh') => {
 // to wear. Nothing routine (空氣良好, a moderate UV): "UV 11–14 點中，空氣良好，輕薄短袖" was a list.
 const WEAR_DO = { coat: ['穿外套', 'Wear a coat'], jacket: ['帶件薄外套', 'Bring a light jacket'], sleeves: ['長袖短袖都可以', 'Long or short sleeves'], light: ['穿輕薄短袖', 'Light short sleeves'] };
 const STRONG_UV = new Set(['高', '過量', '危險']);
+// A lock screen's line (Jay 12-14: "make sure the notification text fit in
+// well and is easy to read"): an iPhone shows a notice's words at 15 pt in
+// about 270 pt on a smaller iPhone, 18 Chinese characters (a Latin letter or digit about half
+// one), and 4 lines before it cuts the rest. So the brief is one thing a
+// line (the day, the rain, a warning, what to wear), each short enough for
+// one line, and never more than 4.
+export const NOTICE_LINE = 18;
+export const NOTICE_LINES = 4;
+export const noticeWidth = text => [...String(text)].reduce((w, c) => w + (/[\u2e80-\uffff]/.test(c) ? 1 : c === ' ' ? 0.3 : /[A-Z%]/.test(c) ? 0.7 : 0.55), 0);
+const linesOf = text => Math.max(1, Math.ceil(noticeWidth(text) / NOTICE_LINE));
 // `route` (routeBrief): the day's places instead of one, each hour the one
 // of the place you're at then, the rain said with where.
 export function briefText(resp, now, lang = 'zh', route = null) {
@@ -1166,10 +1176,9 @@ export function briefText(resp, now, lang = 'zh', route = null) {
   const wet = next.find(h => h.pop >= ADVICE.umbrella);
   const top = next.reduce((a, h) => (!a || h.pop > a.pop ? h : a), null);
   const zhAt = h => (route ? `${h.at} ` : '');
-  const enAt = h => (route ? ` at ${h.at}` : '');
   let rain = '';
-  if (wet) rain = wet.t <= now ? say(`${zhAt(wet)}現在或快要下雨（${wet.pop}%），記得帶傘`, `Rain now or soon${enAt(wet)} (${wet.pop}%): take an umbrella`) : say(`${zhAt(wet)}${hourIn(wet.t, tz)} 點起可能下雨（${Math.max(wet.pop, top.pop)}%），記得帶傘`, `Rain likely${enAt(wet)} from ${hourIn(wet.t, tz)}:00 (${Math.max(wet.pop, top.pop)}%): take an umbrella`);
-  else if (top?.pop >= ADVICE.umbrellaMaybe) rain = say(`${zhAt(top)}${hourIn(top.t, tz)} 點前後可能有雨（${top.pop}%），帶把摺疊傘`, `${top.pop}% chance of rain${enAt(top)} around ${hourIn(top.t, tz)}:00: a small umbrella will do`);
+  if (wet) rain = wet.t <= now ? say(`${zhAt(wet)}現在 ${wet.pop}% 會下雨，帶傘`, (route ? `${wet.at}: rain now or soon (${wet.pop}%)` : `Umbrella: rain now or soon (${wet.pop}%)`)) : say(`${zhAt(wet)}${hourIn(wet.t, tz)} 點起 ${Math.max(wet.pop, top.pop)}% 會下雨，帶傘`, (route ? `${wet.at}: rain from ${hourIn(wet.t, tz)}:00 (${Math.max(wet.pop, top.pop)}%)` : `Umbrella: rain from ${hourIn(wet.t, tz)}:00 (${Math.max(wet.pop, top.pop)}%)`));
+  else if (top?.pop >= ADVICE.umbrellaMaybe) rain = say(`${zhAt(top)}${hourIn(top.t, tz)} 點前後 ${top.pop}% 會下雨，帶摺疊傘`, (route ? `${top.at}: ${top.pop}% chance around ${hourIn(top.t, tz)}:00` : `Small umbrella: ${top.pop}% around ${hourIn(top.t, tz)}:00`));
   else if (top) rain = route ? say('一路都不太會下雨', 'Little chance of rain anywhere') : say('不太會下雨', 'Little chance of rain');
   const warn = [];
   const thunder = of('thunder');
@@ -1179,13 +1188,18 @@ export function briefText(resp, now, lang = 'zh', route = null) {
   const heat = of('heat');
   if (heat) warn.push(say(`體感 ${Math.round(heat.why.feels)}°，多喝水`, `Feels like ${Math.round(heat.why.feels)}°: drink water`));
   const sun = of('sun');
-  if (sun && STRONG_UV.has(sun.level)) warn.push(say(`${hourIn(sun.why.from, tz)}–${hourIn(sun.why.to, tz)} 點紫外線${sun.level}，要防曬`, `Strong sun ${hourIn(sun.why.from, tz)}:00–${hourIn(sun.why.to, tz)}:00 (UV ${sun.why.uv}): use sunscreen`));
+  if (sun && STRONG_UV.has(sun.level)) warn.push(say(`${hourIn(sun.why.from, tz)}–${hourIn(sun.why.to, tz)} 點紫外線${sun.level}，要防曬`, `Sunscreen ${hourIn(sun.why.from, tz)}:00–${hourIn(sun.why.to, tz)}:00 (UV ${sun.why.uv})`));
   const wind = of('wind');
-  if (wind) warn.push(say(`陣風 ${Math.round(wind.why.gust)} km/h`, `Gusts up to ${Math.round(wind.why.gust)} km/h`));
+  if (wind) warn.push(say(`風大，陣風 ${Math.round(wind.why.gust)} km/h`, `Windy: gusts up to ${Math.round(wind.why.gust)} km/h`));
   const wear = of('wear');
-  const dress = wear && WEAR_DO[wear.level] ? say(...WEAR_DO[wear.level]) + (wear.why?.layers ? say('，早晚加件', ', add a layer morning and evening') : '') : '';
-  const lines = [lead, rain, ...warn.slice(0, 2), dress].filter(Boolean);
-  return { title: '{title}', body: lines.map(x => x + say('。', '.')).join(say('', ' ')), place: route ? '' : noticePlace(resp, lang) };
+  const dress = wear && WEAR_DO[wear.level] ? say(...WEAR_DO[wear.level]) + (wear.why?.layers ? say('，早晚加件', '; layer up') : '') : '';
+  // A line each (a phone that ignores the break still reads sentences: each ends 。);
+  // two warnings share one when they fit; past 4 lines the warning goes first, then what to wear.
+  const end = say('。', '.');
+  const both = warn.slice(0, 2).join(say('，', '; '));
+  let lines = [lead, rain, noticeWidth(both + end) <= NOTICE_LINE ? both : warn[0], dress].filter(Boolean).map(x => x + end);
+  for (const drop of [2, 2]) if (lines.reduce((n, x) => n + linesOf(x), 0) > NOTICE_LINES && lines.length > drop) lines.splice(drop, 1);
+  return { title: '{title}', body: lines.join('\n'), place: route ? '' : noticePlace(resp, lang) };
 }
 
 // The brief about 我的行程 (Jay 12-14: "should be about 我的行程"): the app
@@ -1200,8 +1214,12 @@ export function routeBrief(stops, resps, now, lang = 'zh') {
     .flatMap((s, i) => (resps[i]?.hours || []).filter(h => h.t >= s.from && h.t < s.to).map(h => ({ ...h, at: s.name })))
     .sort((a, b) => a.t - b.t);
   const temps = hours.map(h => h.temp).filter(v => v != null);
-  const way = stops.map(s => s.name).join(' → ');
-  const range = temps.length ? `${Math.round(Math.min(...temps))}–${Math.round(Math.max(...temps))}°` : '';
+  const [lo, hi] = temps.length ? [Math.round(Math.min(...temps)), Math.round(Math.max(...temps))] : [];
+  const range = hi == null ? '' : lo === hi ? `${hi}°` : `${lo}–${hi}°`;
+  // The way on one line: 家 → 學校 → 家, closer when long, else how many places.
+  const fits = w => noticeWidth([w, range].join('，') + '。') <= NOTICE_LINE;
+  const names = stops.map(s => s.name);
+  const way = [names.join(' → '), names.join('→')].find(fits) || (en ? `${new Set(names).size} places` : `${new Set(names).size} 個地方`);
   // (The worst air of the places: a mask is for the whole way.)
   const air = resps.map(r => r?.air).filter(Boolean).sort((a, b) => (b.aqi ?? 0) - (a.aqi ?? 0))[0] || null;
   const tz = resps.find(Boolean)?.tz || 'Asia/Taipei';
