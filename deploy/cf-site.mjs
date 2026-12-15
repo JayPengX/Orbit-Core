@@ -73,6 +73,7 @@ export function siteFor(repo, domain = DOMAIN) {
       routes: [`mail.${d}/*`]
     };
   }
+  if (repo === 'Orbit-Development') return { name: 'orbit-development', put: [['', '/__dev']], routes: [`${orbit}/__dev/*`] };
   if (repo === 'Orbit-Showcase') {
     // (The homepage's folder, 大學選系 at /apply/ in it, only at the root: not a second copy under /showcase/.)
     return { name: 'orbit-home', put: [['', '/showcase'], ['home', '/']], skip: ['home'], routes: [`${d}/*`] };
