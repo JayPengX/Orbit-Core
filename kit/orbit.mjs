@@ -1412,7 +1412,10 @@ function sheetSwipe() {
       const s = e.target.closest?.('dialog.q-sheet[open]');
       sheet = null;
       if (!s || e.touches.length !== 1 || s.scrollTop > 0 || s.classList.contains('q-leaving')) return;
-      if (e.target.closest('input, textarea, select, [contenteditable], .q-chips, .ot-scroll-chips, .leaflet-container, [data-no-sheet-swipe]')) return;
+      // (Nor from what a finger reads or drags sideways, [data-noswipe]: a chart scrubbed, a strip;
+      // a scrub begun a little downward with the sheet at its top pulled the sheet along and it
+      // sprang back on letting go, Jay 12-15, a game's 勝率走勢.)
+      if (e.target.closest('input, textarea, select, [contenteditable], .q-chips, .ot-scroll-chips, .leaflet-container, [data-no-sheet-swipe], [data-noswipe]')) return;
       if (onScrollBar(e.target, e.touches[0].clientX, s)) return;
       // A box inside the sheet that scrolls (a list, a timeline): the finger is its, not the sheet's.
       for (let n = e.target; n && n !== s; n = n.parentElement) {
