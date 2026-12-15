@@ -17,7 +17,7 @@
 // and a phone's hold the apps each was set to (Jay 12-03: the plain Orbit's
 // change on one followed to every device). The name and icon are the phone's:
 // fixed when it was added.
-import { APP_ORDER, BRANDS, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
+import { APP_ORDER, BRANDS, pathOf, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
 
 export const MINE_KEY = 'orbit.mine.v1';
 // This window's Orbit (sessionStorage): its tag, kept for a reload.
@@ -177,4 +177,173 @@ export function setApps(tag, apps, now = Date.now()) {
   write('localStorage', MINE_KEY, { ...mineSaved(), [tag]: { apps: clean, t: now } });
   globalThis.dispatchEvent?.(new CustomEvent('orbit-mine'));
   return true;
+}
+
+// The account on this device chooses a build. The normal path is always Stable.
+// Only the outer Orbit window navigates. An embedded app never switches on its own.
+export const RELEASE_KEY = 'orbit.release.account';
+const REOPEN = 'orbit.release.reopen';
+export const devBase = '/__dev';
+export const development = !!globalThis.location?.pathname?.startsWith(devBase + '/');
+export function releasePath(path, next = development) {
+  const p = String(path || '');
+  if (!/^\/(?!\/)/.test(p) || /[\\\r\n]/.test(p)) return '/app/';
+  const clean = p.startsWith(devBase + '/') ? p.slice(devBase.length) : p;
+  if (!/^\/(app|Orbit-[A-Za-z]+|sports|transit|weather|class|money|news|words|beats|law|securities)(?:\/|$)/.test(clean)) return '/app/';
+  const url = new URL(clean, 'https://orbit.invalid');
+  if (url.pathname !== clean.split(/[?#]/)[0]) return '/app/';
+  return (next ? devBase : '') + clean;
+}
+function owner() {
+  const id = localStorage.getItem('orbit.account');
+  return /^[0-9a-f]{16}$/.test(id) && localStorage.getItem('orbit.refresh') ? id : '';
+}
+export function releaseWindow() {
+  try {
+    const w = globalThis.top;
+    if (!w || w.location.origin !== location.origin || !w.ORBIT_WINDOW && !/^\/(?:__dev\/)?(?:app|sports|transit|weather|class|money|news|words|beats|law|securities|Orbit-[A-Za-z]+)\//.test(location.pathname)) return null;
+    if (w !== globalThis && !w.ORBIT_HOST) return null;
+    return w;
+  } catch { return null; }
+}
+
+// Confirm the whole release is reachable. A partial upload, captive portal,
+// offline cache or older kit never changes a user's choice.
+export async function releaseReady(next, fetcher = fetch) {
+  const base = next ? devBase : '';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8500);
+  const read = async path => {
+    const response = await fetcher(base + path, { cache: 'no-store', redirect: 'error', signal: controller.signal });
+    if (!response.ok) throw Error('unavailable');
+    return response;
+  };
+  try {
+    const folders = APP_ORDER.map(id => pathOf(id).replace(/^\/__dev\//, '/'));
+    const versions = await Promise.all(['/Orbit-Core/kit/', ...folders].map(async folder => (await read(folder + 'version.json')).json()));
+    if (versions.some(v => !v || typeof v.version !== 'string' || !v.version)) return false;
+    if (versions[0].channel !== (next ? 'development' : 'stable')) return false;
+    const door = await (await read('/app/')).text();
+    return door.includes('ORBIT_KIT') && door.includes('orbit-release-' + (next ? 'development' : 'stable'));
+  } catch { return false; }
+  finally { clearTimeout(timer); controller.abort(); }
+}
+
+export function releaseBusy(w) {
+  if (!w) return true;
+  try {
+    const all = [w, ...Array.from(w.document.querySelectorAll('iframe.q-suite-frame'), f => f.contentWindow)];
+    return all.some(win => {
+      const doc = win.document;
+      if (!doc || doc.readyState === 'loading' || win.location.href === 'about:blank') return true;
+      const check = new win.Event('orbit-before-release', { cancelable: true });
+      if (!win.dispatchEvent(check)) return true;
+      for (const field of doc.querySelectorAll('textarea,input,[contenteditable=true],select')) {
+        if (!field.getClientRects().length || field.disabled || field.readOnly || field.closest('.q-pass,.q-ask')) continue;
+        if (field.isContentEditable) { if (field.textContent.trim()) return true; continue; }
+        if (/^(hidden|button|range|search|submit|color|reset|radio|checkbox)$/.test(field.type)) continue;
+        if (field.tagName === 'SELECT') {
+          if (field.closest('form,dialog[open]') && [...field.options].some(o => o.defaultSelected && !o.selected)) return true;
+          continue;
+        }
+        if (field.value !== field.defaultValue && (field.closest('form,dialog[open]') || doc.activeElement === field)) return true;
+      }
+      return !!doc.querySelector('[data-unsaved="true"],dialog[open].mn-entry');
+    });
+  } catch { return true; }
+}
+
+function requested() {
+  const id = owner();
+  return !!id && localStorage.getItem(RELEASE_KEY) === id;
+}
+function move(w, next) {
+  const apps = w.ORBIT_HOST?.held?.() || [];
+  const current = w.ORBIT_HOST?.shown?.();
+  const page = new URL(w.location.href);
+  const tag = whichTag();
+  let to = w.ORBIT_WINDOW ? (next ? devBase : '') + '/app/' + page.search + page.hash : releasePath(page.pathname + page.search + page.hash, next);
+  if (w.ORBIT_WINDOW && tag && !page.searchParams.has('o')) {
+    const url = new URL(to, page);
+    url.searchParams.set('o', tag);
+    to = url.pathname + url.search + url.hash;
+  }
+  if (current && BRANDS[current]) {
+    const params = new URLSearchParams({ open: releasePath(pathOf(current), next) });
+    if (tag) params.set('o', tag);
+    to = (next ? devBase : '') + '/app/?' + params;
+  }
+  if (apps.length) w.sessionStorage.setItem(REOPEN, JSON.stringify({ apps, next, at: Date.now() }));
+  w.location.replace(to);
+}
+export function takeReopen() {
+  try {
+    const item = JSON.parse(sessionStorage.getItem(REOPEN) || 'null');
+    sessionStorage.removeItem(REOPEN);
+    if (item?.next === development && Date.now() - item.at < 45000 && Array.isArray(item.apps)) return APP_ORDER.filter(id => item.apps.includes(id) && appsOf().includes(id));
+  } catch {}
+  return [];
+}
+export async function changeRelease(next, stillOpen) {
+  const w = releaseWindow();
+  if (!w || w.__orbitSwitching) return 'busy';
+  w.__orbitSwitching = true;
+  let id;
+  try {
+    id = owner();
+    if (!id) return 'account';
+    if (releaseBusy(w)) return 'busy';
+    if (!(await releaseReady(next))) return 'unavailable';
+    if (!stillOpen() || owner() !== id) return 'account';
+    if (releaseBusy(w)) return 'busy';
+    const old = localStorage.getItem(RELEASE_KEY);
+    try {
+      if (next) localStorage.setItem(RELEASE_KEY, id);
+      else localStorage.removeItem(RELEASE_KEY);
+      if (requested() !== next) throw Error('storage');
+      move(w, next);
+    } catch {
+      if (old) localStorage.setItem(RELEASE_KEY, old);
+      else localStorage.removeItem(RELEASE_KEY);
+      return 'storage';
+    }
+    return 'ok';
+  } catch { return 'storage'; }
+  finally { w.__orbitSwitching = false; }
+}
+
+// A cold launch, a return from back/forward cache, or another open window.
+// A direct link never opts anyone in. /app/?stable=1 is the escape hatch.
+export function watchRelease() {
+  const w = releaseWindow();
+  if (!w || w !== globalThis || w.__orbitReleaseWatch) return;
+  w.__orbitReleaseWatch = true;
+  try {
+    const url = new URL(location.href);
+    if (url.searchParams.get('stable') === '1') {
+      localStorage.removeItem(RELEASE_KEY);
+      sessionStorage.removeItem(REOPEN);
+      url.searchParams.delete('stable');
+      history.replaceState(history.state, '', url);
+    }
+  } catch {}
+  let checking = false;
+  const follow = async initial => {
+    if (checking || w.__orbitSwitching) return;
+    checking = true;
+    try {
+      const next = requested();
+      if (next === development || (!initial && releaseBusy(w))) return;
+      const from = location.href;
+      // If the preview has been withdrawn the normal URL stays usable.
+      if (next && !(await releaseReady(true))) return;
+      if (location.href !== from || requested() !== next || (!initial && releaseBusy(w))) return;
+      move(w, next);
+    } catch { /* unavailable storage leaves Stable in place */ }
+    finally { checking = false; }
+  };
+  w.addEventListener('storage', e => { if (e.key === RELEASE_KEY) follow(false); });
+  w.addEventListener('pageshow', e => { if (e.persisted) follow(false); });
+  w.addEventListener('focus', () => follow(false));
+  return follow(true);
 }

@@ -52,6 +52,13 @@ export function passSync(q, { decode, apply, encode, now = Date.now }) {
   let known = false;
   let unreadable = false;
   let dirty = false;
+  let saving = false;
+  // A background frame may start with a cached merge pending until its first
+  // claim. Only edits made here, or a save in flight, should prevent a reload.
+  let touched = false;
+  const touch = e => { if (!e.target?.closest?.('.q-pass,.q-ask,.q-account,.q-suite,.q-suite-sheet')) touched = true; };
+  for (const type of ['input', 'pointerdown', 'keydown']) globalThis.addEventListener?.(type, touch, true);
+  globalThis.addEventListener?.('orbit-before-release', e => { if ((dirty && touched) || saving) e.preventDefault(); });
   // The Pass copy's updateTime last merged or written here ('' unknown).
   let seen = '';
   // Bumped by every `stale`: a read that started before it doesn't count.
@@ -90,6 +97,7 @@ export function passSync(q, { decode, apply, encode, now = Date.now }) {
     }
     if (!dirty) return;
     dirty = false;
+    saving = true;
     try {
       // Only over the copy merged here (`base`): the Worker refuses it when
       // the Pass's copy changed since, and it's read, merged and saved again.
@@ -100,7 +108,7 @@ export function passSync(q, { decode, apply, encode, now = Date.now }) {
       stale();
       if (again && error?.code === 'ECO_DATA_CHANGED') return push(false);
       throw error;
-    }
+    } finally { saving = false; if (!dirty) touched = false; }
   }
   function stale() {
     era++;
