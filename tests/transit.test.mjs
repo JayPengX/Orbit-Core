@@ -1339,6 +1339,10 @@ test('訂票導訂 open or not: TDX’s 401/403 closes a railway, any other answ
   const down = await run(() => { throw new Error('timeout'); });
   assert.deepEqual(down.out, { hsr: true, tra: true });
   assert.match(down.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=300/);
+  // Busy (429) or TDX's error: not known either.
+  const busy = await run(url => json({}, /maas-tra/.test(url) ? 429 : 503));
+  assert.deepEqual(busy.out, { hsr: true, tra: true });
+  assert.match(busy.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=300/);
   // No key at all: closed.
   fresh();
   assert.deepEqual(await bookOpen({}, { fetchFn: async () => assert.fail(), now: NOW, cache: memCache() }), { hsr: false, tra: false });

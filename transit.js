@@ -2062,7 +2062,7 @@ async function book(env, q, { fetchFn, now }) {
 // TDX account without 訂票導訂 yet; "maybe just automatically start working when
 // those services are enabled"). A trip tomorrow is asked of each: TDX's 401 or 403
 // says not allowed; any other answer (a link, or what's wrong with the trip) says
-// allowed. No answer (a timeout, TDX down) leaves it open, asked again in 5 minutes;
+// allowed. No answer (a timeout, 429, TDX down) leaves it open, asked again in 5 minutes;
 // a known answer is kept half an hour, so the day the services are enabled the
 // buttons come back on their own.
 const BOOK_OPEN = new Request('https://transit-cache.orbit/book-open');
@@ -2077,7 +2077,8 @@ export async function bookOpen(env, { fetchFn, now = Date.now(), cache } = {}) {
     const [from, to] = BOOK_TRY[sys];
     const path = bookPath(new URLSearchParams({ sys, from, to, date, time: '08:00', no: '1' }));
     const r = await fetchFn(TDX_BASE + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, signal: timeout(8000) }).catch(() => null);
-    return r ? !(r.status === 401 || r.status === 403) : null;
+    // (Busy or down, 429 or 5xx: not known, asked again soon.)
+    return !r || r.status === 429 || r.status >= 500 ? null : !(r.status === 401 || r.status === 403);
   };
   const [hsr, tra] = await Promise.all([ask('hsr'), ask('tra')]);
   const out = { hsr: hsr !== false, tra: tra !== false };
