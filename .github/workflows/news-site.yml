@@ -32,12 +32,12 @@ jobs:
       sha: ${{ steps.look.outputs.sha }}
       go: ${{ steps.look.outputs.go }}
     steps:
-      - name: News's main against the live site
+      - name: News's matching branch against the live site
         id: news
         run: |
-          sha=$(git ls-remote https://github.com/JayPengX/Orbit-News refs/heads/main | cut -f1)
+          sha=$(git ls-remote https://github.com/JayPengX/Orbit-News "refs/heads/$GITHUB_REF_NAME" | cut -f1)
           live=$(curl -fsS --max-time 15 https://orbit.jaypengx.com/news/version.json 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true)
-          echo "News main ${sha:-none}, live ${live:-none}"
+          echo "News $GITHUB_REF_NAME ${sha:-none}, live ${live:-none}"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "live=$live" >> "$GITHUB_OUTPUT"
       - name: Tried already?
@@ -83,7 +83,7 @@ jobs:
       - name: This repo's kit and deploy, as News's deploy reads them
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
           path: app/.shared
           sparse-checkout: |
             kit
