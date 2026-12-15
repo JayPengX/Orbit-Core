@@ -1165,3 +1165,45 @@ test('one event’s two halves are both on the list, else neither points at the 
   assert.deepEqual(out.intl, [{ id: 'w1', same: 't1' }, { id: 'w3' }]);
   assert.deepEqual(out.past, { tw: [{ id: 't4' }], intl: [{ id: 'w5' }] });
 });
+
+// Jay 12-15: a Taiwan story of the councils' 正副議長 races held 宜蘭's, 新北's and
+// 屏東's, the same words, three places' news. A story mixed before is mended: the
+// headlines of the place it names most stay, each other place's start their own.
+test('a story of one place never holds another place’s same-worded news (宜蘭, 新北, 屏東 正副議長)', () => {
+  const rows = [
+    ['ctinews', '宜蘭縣傳出「藍綠配」 雙張搭檔角逐正副議長'],
+    ['ltn', '宜蘭下屆正副議長「藍綠配」成形 議長張勝德、副議長張明華'],
+    ['udn', '宜蘭正副議長傳「藍綠合」 張勝德搭張明華'],
+    ['cnews', '宜蘭正副議長傳藍綠配 張勝德尋求連任、張明華任副手'],
+    ['ftv', '宜蘭下屆正副議長高機率"藍綠配"! 張勝德搭檔張明華出任'],
+    ['ltn', '張勝德爭取連任 張明華任副手 宜縣下屆正副議長「藍綠配」成形'],
+    ['udn', '宜蘭正副議長敲定「藍綠合」張勝德配張明華 無黨揚言自推人選'],
+    ['ctinews', '綠營拚新北市議長！擬讓副議長爭取白營、無黨合作'],
+    ['cna', '新北議長選舉綠營3人登記 副議長擬與白營、無黨合作'],
+    ['setn', '新北議長綠營3人登記！副議長席次成籌碼 擬聯手白營、無黨搶寶座'],
+    ['nextapple', '新北議長選舉綠營3人登記 副議長擬與白營、無黨合作'],
+    ['chinatimes', '新北議會議長選戰綠營3人浮上檯面 擬釋出副議長爭取外援'],
+    ['newtalk', '屏東縣議長之爭藍營組合出爐 派議長女兒出戰副議長'],
+    ['chinatimes', '周典論之女出戰副議長 屏東縣議會藍營推「盧周配」對決綠營「李羅配」']
+  ].map(([o, t], i) => item(o, t, NOW - 3 * H + i * 600_000));
+  assert.deepEqual([...placesOf('張勝德爭取連任 張明華任副手 宜縣下屆正副議長「藍綠配」成形', 'zh')], ['p:宜蘭'], '宜縣 is 宜蘭');
+  const mixed = { id: 'mix', r: 'tw', first: NOW - 3 * H, last: NOW - H, peak: 14, items: rows.map(({ o, t, u, at }) => ({ o, t, u, at })) };
+  const out = deskOf(rows, [mixed], NOW);
+  const all = [...out.tw, ...out.past.tw];
+  const where = s => new Set(s.items.flatMap(it => [...(placesOf(it[1], 'zh') || [])]));
+  for (const s of all) assert.ok(where(s).size <= 1, `${s.title}: ${[...where(s)].join(' ')}`);
+  assert.ok([...where(all.find(s => s.id === 'mix'))].join() === 'p:宜蘭', 'the place it names most stays');
+  assert.ok(all.some(s => where(s).has('p:新北')), '新北’s starts a story of its own');
+  // A story of two places that a headline names together stays whole (北北基).
+  const both = [
+    ['cna', '北北基通勤月票延長 台北新北基隆三市長共同宣布'],
+    ['udn', '台北通勤月票延長一年 蔣萬安宣布'],
+    ['ltn', '台北通勤月票延長 市府：明年持續'],
+    ['setn', '新北通勤月票延長 侯友宜：與台北同步'],
+    ['ettoday', '新北通勤月票延長一年 市府說明'],
+    ['tvbs', '通勤月票延長一年 北北基同步上路']
+  ].map(([o, t], i) => item(o, t, NOW - 2 * H + i * 600_000));
+  const kept = { id: 'both', r: 'tw', first: NOW - 2 * H, last: NOW - H, peak: 6, items: both.map(({ o, t, u, at }) => ({ o, t, u, at })) };
+  const two = deskOf(both, [kept], NOW);
+  assert.equal([...two.tw, ...two.past.tw].find(s => s.id === 'both')?.items.length, 6);
+});
