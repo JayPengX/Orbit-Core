@@ -14,6 +14,8 @@ test('the editor sends the new and the grown stories, the most important first, 
   const index = { tw: [story('a', 6, 10), story('b', 20, 50), story('c', 9, 5)], intl: [story('w', 6, 40)] };
   const edits = { b: { k: 18, at: 0, t: 'x', p: ['y'] }, c: { k: 4, at: 0, t: 'x', p: ['y'] } };
   assert.deepEqual(toEdit(index, edits).map(x => x.s.id), ['w', 'a', 'c'], 'b barely grew; c more than half again');
+  // (快訊 first, as the page leads with it, however light.)
+  assert.deepEqual(toEdit({ tw: [story('a', 6, 10), { ...story('l', 6, 2), live: 5 }] }).map(x => x.s.id), ['l', 'a']);
   const brief = briefOf(story('z', 14, 1));
   assert.ok(brief.h.length <= 10 && new Set(brief.h.slice(0, 5).map(h => h[0])).size === 5, 'each outlet once first');
   // A run: batches by language, the cap passed on, what came back kept by id.

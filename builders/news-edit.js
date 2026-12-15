@@ -18,15 +18,17 @@ export const EDIT_TOP = { tw: 150, intl: 110 };
 const EDIT_KEEP = 4 * 86_400_000;
 const HEADLINES = 10;
 
-// Which stories need the editor: never edited, or grown since (most important first).
+// Which stories need the editor: never edited, or grown since; 快訊 first (the page
+// leads with them: 12-15's lead, breaking, was 54th by weight and waited), then by weight.
+const weightOf = s => (s.live ? 1e6 + s.live : 0) + (s.imp || 0);
 export function toEdit(index, edits = {}, { top = EDIT_TOP } = {}) {
   const out = [];
   for (const region of ['tw', 'intl']) {
-    const list = [...(index?.[region] || [])].sort((a, b) => (b.imp || 0) - (a.imp || 0)).slice(0, top[region]);
+    const list = [...(index?.[region] || [])].sort((a, b) => weightOf(b) - weightOf(a)).slice(0, top[region]);
     for (const s of list) {
       const e = edits[s.id];
       const n = s.items?.length || 0;
-      if (!e || (n >= e.k * EDIT_GROWN && n - e.k >= 3)) out.push({ s, region, imp: s.imp || 0 });
+      if (!e || (n >= e.k * EDIT_GROWN && n - e.k >= 3)) out.push({ s, region, imp: weightOf(s) });
     }
   }
   // (Taiwan's and the world's by importance together: the front's lead first.)
