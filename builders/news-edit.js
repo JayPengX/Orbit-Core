@@ -47,12 +47,15 @@ export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = 
   if (!index?.tw?.length && !index?.intl?.length) return { off: 'no front yet' };
   const kept = (await store.json(NEWS_EDIT).catch(() => null))?.edits || {};
   const want = toEdit(index, kept);
+  // Each language's most important first, the two taking turns, Taiwan's first: their
+  // weights differ (the world's leads outweighed every Taiwan story, and the first
+  // run edited 45 world stories and none of Taiwan's, 12-15).
   const batches = [];
   for (const lang of ['zh', 'en']) {
     const mine = want.filter(x => (x.region === 'tw') === (lang === 'zh'));
-    for (let i = 0; i < mine.length; i += EDIT_EACH) batches.push({ lang, list: mine.slice(i, i + EDIT_EACH), imp: mine[i].imp });
+    for (let i = 0; i < mine.length; i += EDIT_EACH) batches.push({ lang, list: mine.slice(i, i + EDIT_EACH), turn: i / EDIT_EACH + (lang === 'en' ? 0.5 : 0) });
   }
-  const runs = batches.sort((a, b) => b.imp - a.imp).slice(0, EDIT_CALLS);
+  const runs = batches.sort((a, b) => a.turn - b.turn).slice(0, EDIT_CALLS);
   const answers = await Promise.all(runs.map(b => ask(env, ctx, 'news-edit', { lang: b.lang, stories: b.list.map(x => briefOf(x.s)) }, cap).catch(e => ({ error: String(e?.message || e) }))));
   let edited = 0;
   let junk = 0;

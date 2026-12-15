@@ -17,7 +17,8 @@ test('the editor sends the new and the grown stories, the most important first, 
   const brief = briefOf(story('z', 14, 1));
   assert.ok(brief.h.length <= 10 && new Set(brief.h.slice(0, 5).map(h => h[0])).size === 5, 'each outlet once first');
   // A run: batches by language, the cap passed on, what came back kept by id.
-  const many = { tw: Array.from({ length: 60 }, (_, i) => story(`t${i}`, 6, 100 - i)), intl: [story('w', 6, 1000)] };
+  // (The world's weigh more than any of Taiwan's, as on the real front: the two still take turns.)
+  const many = { tw: Array.from({ length: 60 }, (_, i) => story(`t${i}`, 6, 100 - i)), intl: Array.from({ length: 40 }, (_, i) => story(`w${i}`, 6, 1000 - i)) };
   const store = memStore({ [NEWS_PATH]: many });
   const asked = [];
   const ask = async (env, ctx, name, input, cap) => {
@@ -27,10 +28,10 @@ test('the editor sends the new and the grown stories, the most important first, 
   const r = await runNewsEdit({ store, env: {}, now: 5, cap: 9, ask });
   assert.equal(asked.length, EDIT_CALLS);
   assert.ok(asked.every(a => a.name === 'news-edit' && a.cap === 9 && a.n <= EDIT_EACH));
-  assert.equal(asked[0].lang, 'en', 'the world’s lead is the most important');
-  assert.equal(r.waiting, 61 - asked.reduce((a, b) => a + b.n, 0));
+  assert.deepEqual(asked.map(a => a.lang), ['zh', 'en', 'zh'], 'Taiwan’s and the world’s take turns, Taiwan’s first');
+  assert.equal(r.waiting, 100 - asked.reduce((a, b) => a + b.n, 0));
   const kept = store.data[NEWS_EDIT].edits;
-  assert.deepEqual(kept.w, { k: 6, at: 5, t: '好標題w', p: ['一點'], m: 'm' });
+  assert.deepEqual(kept.w0, { k: 6, at: 5, t: '好標題w0', p: ['一點'], m: 'm' });
   assert.equal(kept.t0.x, 1);
   // Paused (the cap 0) asks nothing.
   assert.equal((await runNewsEdit({ store, env: {}, cap: 0, ask })).off, 'paused');
