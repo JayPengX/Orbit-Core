@@ -43,7 +43,9 @@ export const SITE_URL = SITE;
 // the page it runs on has it.
 export const repoPathOf = id => (BRANDS[id] ? `/${BRANDS[id].repo}/` : '/');
 export const shortPathOf = id => (BRANDS[id] ? `/${BRANDS[id].slug}/` : '/');
-export const pathOf = id => (onDomain ? shortPathOf(id) : repoPathOf(id));
+// Only the separately built development kit uses the alternate app folders.
+const buildRoot = globalThis.location?.pathname?.startsWith('/__dev/') ? '/__dev' : '';
+export const pathOf = id => buildRoot + (onDomain ? shortPathOf(id) : repoPathOf(id));
 // Where an app lives, for its links shared outside (a QR code, a share card, a notice).
 export const homeOf = id => `${SITE_URL}${shortPathOf(id)}`;
 // The apps' folders on orbit.<domain>, by their short name. (The showcase is

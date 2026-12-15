@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="zh-Hant" data-look="native">
 <head>
+<!-- orbit-release-stable -->
+<script>
+try {
+  if (new URLSearchParams(location.search).get('stable') === '1') {
+    localStorage.removeItem('orbit.release.account');
+    sessionStorage.removeItem('orbit.release.reopen');
+  }
+} catch {}
+</script>
 <meta charset="utf-8" />
 <!-- (Orbit puts the app in use in the address, /sports/ or /, docs/ORBIT.md:
      this page's own files are kept at its own folder all the same.) -->
@@ -270,6 +279,7 @@
   // 2.1 s into a first opening on slow 4G and 0.7 s into every later one, 2026-11-18.)
   // This Orbit (kit/orbit-mine.mjs): its name, look and apps. (An older kit without it: every app, as before.)
   const [brand, suite, mine, onDomain] = await Promise.all([import('#kit/brand.mjs'), import('#kit/suite.mjs'), import('#kit/orbit-mine.mjs').catch(() => null), import('#kit/domain.mjs').then(m => m.onDomain, () => undefined)]);
+  await mine?.watchRelease?.();
   const { APP_ORDER, BRANDS, appIcon, pathOf } = brand;
   let installGate, isPhoneOrTablet, isStandalone, storedAccount, orbitSession, accountSheet, signInScreen, ui;
   let lang = 'zh';
@@ -308,6 +318,10 @@
     // (This site's own pages only, whoever asked: never another site's in Orbit's window, never a script.)
     const to = new URL(first.url, location.href);
     if (to.origin !== location.origin) return void (showList(), addressOf(null));
+    if (mine?.releasePath && /^\/(?:__dev\/)?(?:Orbit-|sports\/|weather\/|transit\/|class\/|news\/|beats\/|law\/|money\/|securities\/|words\/)/.test(to.pathname)) {
+      to.pathname = mine.releasePath(to.pathname);
+      first = { ...first, url: to.pathname + to.search + to.hash };
+    }
     const app = suite.appAt?.(to.pathname);
     // (No app's page, the admin's from a notice: opened as it is.)
     if (!suite.host || !app) return void location.assign(to.href);
