@@ -5,7 +5,8 @@
 # its deploy runs:
 #   - the repo's tests, against the kit as the deploy sees it (Orbit-Core's
 #     main: a clean Orbit-Core checkout beside it is fast-forwarded first);
-#   - Orbit Class: its Vite build too.
+#   - Orbit Class: its Vite build too;
+#   - the app's showcase tour and in-app guide, walked (below).
 # Nothing more (Jay 2026-11-15: "I want fast pushing that things go live as
 # fast as it could": every app's tests on a kit change and the layout check
 # made a push 15 minutes and caught nothing; run them by hand when wanted,
@@ -27,6 +28,22 @@ fi
 cd "$repo" || exit 1
 npm test >"$log" 2>&1 || no "npm test failed"
 if [ "$name" = Orbit-Class ]; then npm run build >"$log" 2>&1 || no "the build failed"; fi
+
+# The app's showcase tour and its own guide (kit coach.mjs, 帶我走一遍) walked on the
+# app as it is now, on the demo's recorded answers, nothing from the network
+# (Orbit-Showcase scripts/demo/check.mjs, about 30 s; Jay 12-14: the demo broke by an
+# app change and the guide was never checked). A kit push that changes a guide, or a
+# showcase push that changes a tour: every app's (Class on its own push: its build).
+show="$repo/../Orbit-Showcase/scripts/demo/check.mjs"
+walked() { node "$show" "$1" >"$log" 2>&1 || { cat "$log" >&2; no "$1: a step of its showcase tour or its guide is gone"; }; }
+if [ -f "$show" ]; then
+  every="Orbit-Sports Orbit-Transit Orbit-Weather Orbit-Money Orbit-News Orbit-Words Orbit-Beats Orbit-Securities Orbit-Law"
+  case "$name" in
+    Orbit-Core) git diff --quiet origin/main HEAD -- kit/coach.mjs || for a in $every; do walked "$a"; done ;;
+    Orbit-Showcase) git diff --quiet origin/main HEAD -- public/lib/demos.mjs scripts/demo public/demo/_demo/shim.js || for a in $every; do walked "$a"; done ;;
+    *) walked "$name" ;;
+  esac
+fi
 
 # (Another push may land meanwhile: then the tree is rebased onto it and
 # its tests run again.)
