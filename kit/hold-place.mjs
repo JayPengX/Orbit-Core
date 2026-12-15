@@ -344,6 +344,18 @@ function keepTap(t) {
 // reorder): no longer a tap to hold under the finger, or the page would
 // scroll after the row to keep the grip where it was picked up.
 export const letGo = () => void (tap = null);
+// A box kept at its old height for a moment while what was under it glides up
+// (ui.mjs daySwipe: a shorter day swiped to): keepScroll(box), before it is
+// drawn anew, notes where its scroller is; the function it returns, called as the height is let go, puts
+// the scroller back there, with room at its end if the page is now too short
+// to stay (in the same moment: nothing painted between).
+export function keepScroll(box) {
+  let s = box?.parentElement;
+  while (s && s !== document.body && !(/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight + 1)) s = s.parentElement;
+  s = !s || s === document.body ? document.scrollingElement : s;
+  const top = s.scrollTop;
+  return () => s.isConnected && top > 0 && place(s, top);
+}
 
 // ---- A sheet keeps its height while open ----
 // The tallest it has been (--q-sheet-floor, its min-height in orbit.css,
