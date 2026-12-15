@@ -24,3 +24,8 @@ a{color:var(--accent)}
 code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
 .lang{font-size:15px;color:var(--label-2)}
 article[hidden]{display:none}
+
+/* A keyboard or section link should land on a visible heading. */
+:where(h2,h3,section)[id]{scroll-margin-block-start:5rem}
+a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+p,li{overflow-wrap:anywhere;text-wrap:pretty}
