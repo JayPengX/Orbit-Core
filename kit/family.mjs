@@ -10,15 +10,14 @@
 // and the Pass's copy is merged in at each sign-in and return (`mergeHeard`),
 // newer per fact. The facts are the person's own, already in their apps' data.
 //
-//   tell(app, key, value)            this app's fact ('weather', 'rain', {...})
+//   tell(app, key, value)            this app's fact (app, key, any JSON)
 //   heard(app, key, { maxAge })      another's fact, or null (too old, never told)
 //
 // The facts each app tells (keep this list current; Jay 11-24 cut the thin
 // ones and every button into another app: 車資記帳, Class in 我的行程, News
 // lifted by the family, 下課背五個, 今天, 去球場, 出門時間 and the places, 看法案,
 // a bill's 新聞, 持股新聞):
-//   weather.rain    { places: [{ lat, lon, wet: [[from, to]] }] } where rain is due in the next 12 hours (ms; the
-//                   radar's shower, then hours at 50%+), Transit's 下雨改搭車
+//   (none: 12-15 Jay removed 下雨改搭車, Weather's weather.rain for Transit, the last one)
 
 const KEY = 'orbit.family.v1';
 const read = () => {
