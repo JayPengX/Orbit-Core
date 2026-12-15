@@ -575,6 +575,63 @@ export const FEATURES = {
     }
   },
 
+  // Orbit News' editor (Jay 12-15: "News is kind of boring … some are junk … give it real quality,
+  // better headlines and short clear content … for News you can drop the AI-only-behind-a-tap rule,
+  // just keep it cost efficient"): built once by the proxy (builders/news-edit.js), never a tap.
+  // A batch of stories, each its outlets' headlines and a summary; for each, a plain headline of
+  // the event, two or three short points, and whether it is news at all. Only what the headlines
+  // and summaries say: a figure in the answer must be one of theirs (clean). Taiwan's in Chinese,
+  // the world's in English (no translation, Jay 11-29).
+  'news-edit': {
+    models: ['haiku', 'luna', 'lite'],
+    effort: { luna: 'low' },
+    timeoutMs: 60_000,
+    maxIn: 24_000,
+    parts: ({ lang, stories }) =>
+      text(
+        [
+          lang === 'zh'
+            ? 'You are the editor of a Taiwanese news app. Each numbered story below is one news event: the headlines of the outlets that carried it, each after its outlet, and one outlet’s summary. Write in 繁體中文（台灣用語，全形標點）.'
+            : 'You are the editor of a news app. Each numbered story below is one news event: the headlines of the outlets that carried it, each after its outlet, and one outlet’s summary. Write in plain English.',
+          lang === 'zh'
+            ? 't: the story’s headline, ≤ 26 字: who did what, the newest turn first, as a wire service writes it (中央社 style). Plain and neutral: no 「」 quotes unless a name needs them, no ！？…, no 快新聞／, 獨家, 曝, 竟, 驚, 怒, 狠, 嗆, 打臉, 超諷刺 or other loaded words, no outlet names. Never a question or a topic (伊朗議題受關注); the event itself.'
+            : 't: the story’s headline, ≤ 14 words: who did what, the newest turn first, as a wire service writes it. Plain and neutral: no quotes unless needed, no exclamation or question marks, no loaded words (slams, destroys, shocking), no outlet names. Never a question or a topic; the event itself.',
+          lang === 'zh'
+            ? 'p: two or three points, each ≤ 30 字 and one fact a reader needs: what happened, the key number or name, what comes next or why it matters. Not the headline again, no 。 at the end, no opinion, no filler (值得關注、引發熱議).'
+            : 'p: two or three points, each ≤ 20 words and one fact a reader needs: what happened, the key number or name, what comes next or why it matters. Not the headline again, no opinion, no filler (sparks debate, worth watching).',
+          'Only what the headlines and the summary say: never add a fact, a figure, a date or a name they don’t give; where they disagree, say what most say. Every number you write must appear in them.',
+          'q: "news" or "junk". junk is only: an opinion piece, column or editorial; a commentator’s, scholar’s or pundit’s speculation or advice with nothing decided or done (an adviser saying a company should change its CEO); celebrity or influencer gossip and social-media posts; a promotion, sale or sponsored piece; a horoscope, lottery or viral oddity of no public interest; clickbait that states no fact. A politician’s or official’s public statement, a court case, a disaster, a policy, a market move, a game, a crime are news. When unsure: news.',
+          'Answer every story by its number i.',
+          ...stories.map((x, i) => [`#${i + 1}`, ...x.h.map(([o, t]) => `- ${o}: ${t}`), x.sum ? `summary: ${x.sum}` : ''].filter(Boolean).join('\n'))
+        ].join('\n\n')
+      ),
+    schema: obj({ s: arr(obj({ i: N, t: S, p: arr(S), q: { type: 'string', enum: ['news', 'junk'] } })) }),
+    clean(raw, { lang, stories }) {
+      const zh = lang === 'zh';
+      const out = {};
+      for (const x of list(raw?.s, stories.length * 2)) {
+        const at = Number(x?.i) - 1;
+        const st = stories[at];
+        if (!st || out[st.id]) continue;
+        if (x?.q === 'junk') {
+          out[st.id] = { x: 1 };
+          continue;
+        }
+        const given = `${st.h.map(h => h[1]).join(' ')} ${st.sum || ''}`;
+        const ok = line => line && nums(line).every(n => nums(given).includes(n));
+        const tidy = (v, n) => str(v, n * 2).replace(/^[\s\-•·]+/, '').replace(/[。.]$/, '').trim();
+        const t = tidy(x?.t, zh ? 30 : 110);
+        if (!ok(t) || (zh ? [...t].length > 30 : t.split(/\s+/).length > 16)) continue;
+        const p = list(x?.p, 4)
+          .map(v => tidy(v, zh ? 36 : 140))
+          .filter(v => ok(v) && v !== t && (zh ? [...v].length <= 36 : v.split(/\s+/).length <= 24))
+          .slice(0, 3);
+        if (p.length) out[st.id] = { t, p };
+      }
+      return Object.keys(out).length ? out : null;
+    }
+  },
+
   'sec-filing': {
     app: 'stock',
     tap: true,

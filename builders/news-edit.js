@@ -1,0 +1,75 @@
+// Orbit News' editor (Jay 12-15: "give it real quality, better headlines and short clear
+// content … for News you can drop the AI-only-behind-a-tap rule, just keep it cost
+// efficient"). On the proxy's :04 and :34 runs (run.js 'ai'), after the desk has laid the
+// front: each story on it that is new, or has grown by half since it was last edited, is
+// sent to the cheap model (ai-features.js 'news-edit'), fifteen a call, the most important
+// first, at most EDIT_CALLS calls a run and the day's cap (DEV aiNewsEdit). What it wrote is
+// kept in NEWS_EDIT by story id; the desk (news.js runDesk) puts it on each story it still
+// still has (`ai`: { t, p }) and leaves a story it called junk off the page (news.js withEdits). Nothing else is sent:
+// the outlets' headlines and one summary, never an article.
+import { NEWS_PATH, NEWS_EDIT, EDIT_GROWN } from './news.js';
+import { aiOnce } from '../ai.js';
+
+export const EDIT_EACH = 15;
+export const EDIT_CALLS = 3;
+// The front's stories looked at a run, the most important first.
+export const EDIT_TOP = { tw: 150, intl: 110 };
+// An edit is kept this long after its story was last on the front.
+const EDIT_KEEP = 4 * 86_400_000;
+const HEADLINES = 10;
+
+// Which stories need the editor: never edited, or grown since (most important first).
+export function toEdit(index, edits = {}, { top = EDIT_TOP } = {}) {
+  const out = [];
+  for (const region of ['tw', 'intl']) {
+    const list = [...(index?.[region] || [])].sort((a, b) => (b.imp || 0) - (a.imp || 0)).slice(0, top[region]);
+    for (const s of list) {
+      const e = edits[s.id];
+      const n = s.items?.length || 0;
+      if (!e || (n >= e.k * EDIT_GROWN && n - e.k >= 3)) out.push({ s, region, imp: s.imp || 0 });
+    }
+  }
+  // (Taiwan's and the world's by importance together: the front's lead first.)
+  return out.sort((a, b) => b.imp - a.imp);
+}
+
+// What the model reads of a story: its outlets' headlines, one each first, and a summary.
+export function briefOf(s) {
+  const seen = new Set();
+  const first = s.items.filter(([o]) => !seen.has(o) && seen.add(o));
+  const h = [...first, ...s.items.filter(x => !first.includes(x))].slice(0, HEADLINES).map(([o, t]) => [o, t]);
+  return { id: s.id, h, sum: String(s.sum || '').slice(0, 200) };
+}
+
+export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = Date.now(), cap = 0, ask = aiOnce } = {}) {
+  if (!(cap > 0)) return { off: 'paused' };
+  const index = await store.json(NEWS_PATH).catch(() => null);
+  if (!index?.tw?.length && !index?.intl?.length) return { off: 'no front yet' };
+  const kept = (await store.json(NEWS_EDIT).catch(() => null))?.edits || {};
+  const want = toEdit(index, kept);
+  const batches = [];
+  for (const lang of ['zh', 'en']) {
+    const mine = want.filter(x => (x.region === 'tw') === (lang === 'zh'));
+    for (let i = 0; i < mine.length; i += EDIT_EACH) batches.push({ lang, list: mine.slice(i, i + EDIT_EACH), imp: mine[i].imp });
+  }
+  const runs = batches.sort((a, b) => b.imp - a.imp).slice(0, EDIT_CALLS);
+  const answers = await Promise.all(runs.map(b => ask(env, ctx, 'news-edit', { lang: b.lang, stories: b.list.map(x => briefOf(x.s)) }, cap).catch(e => ({ error: String(e?.message || e) }))));
+  let edited = 0;
+  let junk = 0;
+  let capped = false;
+  answers.forEach((r, i) => {
+    if (r === null) return void (capped = true);
+    if (!r?.out) return;
+    for (const { s } of runs[i].list) {
+      const e = r.out[s.id];
+      if (!e) continue;
+      kept[s.id] = { k: s.items.length, at: now, ...(e.x ? { x: 1 } : { t: e.t, p: e.p }), m: r.model };
+      e.x ? junk++ : edited++;
+    }
+  });
+  // (Only the front's and the last few days' are kept.)
+  const on = new Set(['tw', 'intl'].flatMap(r => (index[r] || []).map(s => s.id)));
+  for (const [id, e] of Object.entries(kept)) if (!on.has(id) && now - e.at > EDIT_KEEP) delete kept[id];
+  await store.put(NEWS_EDIT, { at: now, edits: kept });
+  return { asked: runs.reduce((a, b) => a + b.list.length, 0), edited, junk, waiting: Math.max(0, want.length - runs.reduce((a, b) => a + b.list.length, 0)), ...(capped ? { capped: true } : {}), errors: answers.filter(r => r?.error).length };
+}

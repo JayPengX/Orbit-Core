@@ -250,6 +250,7 @@ export const DEV = {
   aiMoneyMore: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['money-say', 'money-ask', 'money-sort'], zh: '記帳 AI（Money）', en: 'Money AI', note: '用說的記帳、問我的帳、幫我分；0 = 暫停' },
   aiWords: { def: 1500, min: 0, max: 10000, unit: '次', group: 'ai', ai: ['words-check', 'words-photo', 'words-chat'], zh: '單字 AI（Words）', en: 'Words AI', note: '檢查句子、拍照、用新字聊天；0 = 暫停' },
   aiSports: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['sports-ask'], zh: '比賽 AI（Sports）', en: 'Sports AI', note: '問比賽；0 = 暫停' },
+  aiNewsEdit: { def: 120, min: 0, max: 2000, unit: '次', group: 'ai', ai: ['news-edit'], zh: '新聞 AI 編輯（News）', en: 'News AI editor', note: '每半小時把新的和長大的新聞寫成標題和重點，每次最多 15 則；0 = 暫停' },
   aiTransit: { def: 400, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['transit-say'], zh: '交通 AI（Transit）', en: 'Transit AI', note: '用說的查路線；0 = 暫停' },
   aiWeather: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['weather-ask'], zh: '天氣 AI（Weather）', en: 'Weather AI', note: '問天氣（程式讀不懂時）；0 = 暫停' },
   aiClassMore: { def: 400, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['class-ask', 'class-news'], zh: '課表 AI 其他（Class）', en: 'Class AI, more', note: '問課表、學校公告；0 = 暫停' },
