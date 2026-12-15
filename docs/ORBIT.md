@@ -69,3 +69,16 @@ Words used below:
   (`/push/subscribe` with `via: 'orbit'`, `o`, `apps`), `decorate`, `wanted`
   (`push.js`); the `push` and `notificationclick` handlers (`kit/sw.js`);
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
+## Stable and Development
+
+Orbit Pass → General → Development version switches all ten Orbit apps on this device.
+Stable is the default. The preference only matches the signed-in account and is cleared on
+sign-out. The two versions share the Pass and app data. Development changes must keep stored
+data readable on Stable. Use `/app/?stable=1` to clear the preference without loading Development.
+
+Run the manual **Orbit Development only** workflow on main to publish the reviewed
+`design/orbit-ui` branches together. It stages a complete kit and all ten apps under
+`/__dev/` in a separate static Worker. Only the normal release workflows publish Stable.
+The release switch checks both the selected kit and the apps before navigating. The outer
+window recreates its open frames. Playback stops. Editors can cancel the
+`orbit-before-release` event on their window while an edit or a save is pending.
