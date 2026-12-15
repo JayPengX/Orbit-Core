@@ -90,7 +90,9 @@ export const GUIDES = {
   law: [
     { say: ['法律、判決、立法院和地方議會，全部互相連結，用白話看懂。', 'Laws, rulings, the legislature and local councils, all linked, in plain words.'] },
     { tap: '.nv-topic', wait: 1500, say: ['從生活裡的事找法規，例如「勞動」', 'Find laws by what they’re about: work, say'] },
-    { tap: '.lw-quick-q', wait: 2500, say: ['問一個常見問題', 'A common question'] },
+    // (特休: its answer is the article itself; the first, 加班費, goes straight to 第 24 條 with no card to show,
+    // the guide's next step lost, Showcase scripts/demo/check.mjs 12-14.)
+    { tap: '.lw-quick-q:nth-child(3)', wait: 2500, say: ['問一個常見問題：特休有幾天？', 'A common question: how many days of leave?'] },
     { tap: '.lw-find-card', wait: 2500, say: ['直接找到答案在哪一條', 'Straight to the article that answers it'] },
     { tap: '.lw-rul', wait: 2500, say: ['這一條，法院怎麼判', 'How courts have ruled on it'] },
     { tap: 'dialog[open] .q-close', say: ['看完關掉', 'Close it'] },
