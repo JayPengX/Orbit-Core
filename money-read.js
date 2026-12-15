@@ -77,13 +77,14 @@ export const READ_SCHEMA = {
 // The model's answer, kept to what can be true: a real day, a whole positive
 // total, an invoice number's form, a category and way to pay from the
 // person's own lists (an income only under an income category); anything else dropped.
-export function cleanBuys(raw, today, { cats = [], pays = [] } = {}) {
+// `blank`: one with no amount said kept at 0, for the person to type (用說的記帳's, Jay 12-15).
+export function cleanBuys(raw, today, { cats = [], pays = [], blank = false } = {}) {
   const catK = new Map(cats.map(c => [c.id, c.k]));
   const payIds = new Set(pays.map(p => p.id));
   const out = [];
   for (const b of Array.isArray(raw?.buys) ? raw.buys.slice(0, READ_LIMITS.maxBuys) : []) {
     const total = Math.round(Number(b?.total));
-    if (!(total > 0 && total < 100_000_000)) continue;
+    if (!(total > 0 && total < 100_000_000) && !(blank && !total && String(b?.store || '').trim())) continue;
     const k = b.k === 'in' ? 'in' : 'out';
     // (A day that is on the calendar: Date.parse takes 2026-02-30 and 11-31.)
     const d = String(b.day || '');
