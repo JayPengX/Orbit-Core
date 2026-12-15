@@ -7203,7 +7203,7 @@ export function watchFit(selector, { roots = null } = {}) {
 // ---- 測試工具: the tester's tools (testtools.mjs), for the owner or a developer -----------------
 //
 // Hidden until unlocked on this device: seven taps on the Orbit Pass's
-// 除錯紀錄 heading within a few seconds, then a yes. Then a 測試工具 row under
+// 一般 heading within a few seconds, then a yes. Then a 測試工具 row under
 // it: a moved clock, a place, the network off or slow, test notices, the
 // app's own switches (globalThis.ORBIT_TEST_TOOLS). boot.js puts the clock,
 // the place and the network in place before the app starts; a pill on the

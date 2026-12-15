@@ -95,7 +95,7 @@ first screen's modules for modulepreload.
 | `passkey.mjs`, `pass-mail.mjs` | Passkeys in the browser (`passkeyHere()`); the recovery email's screens |
 | `news-outlets.mjs` | News' outlets: owner, place (藍綠, 統獨, left–right), sources (`BASIS`); `TOPICS`; `sideOf`, `partiesIn`, `topicsOf`, `namesRe` |
 | `ai.mjs`, `family.mjs`, `act.mjs` | AI (mark `icons.ai`, `--q-ai`; `.q-ai-ref` a name chip): `aiCall`, `aiFlow` (asks back), `pickList`/`picker`, `aiBar`, `aiPicture`, `aiAnswer`, `aiAnswerWait` (answers drawn), `aiThread` (a chat's turns); the family notebook (`tell`/`heard`); `act.mjs` `readAct`: a command in an ask box (a focus, a countdown, a team to follow) read by code |
-| `testtools.mjs` | 測試工具 (7 taps on 除錯紀錄 in 4 s): clock, place, a trip replayed (`playTrip`), network off/slow (`orbit.tester`), test notices (`pushTest`), app switches (`ORBIT_TEST_TOOLS`); a pill while on |
+| `testtools.mjs` | 測試工具 (7 quick taps on Pass › 一般): clock, place, a trip replayed (`playTrip`), network off/slow (`orbit.tester`), test notices (`pushTest`), app switches (`ORBIT_TEST_TOOLS`); a pill while on |
 | `suite.mjs` | Orbit (`site/app/`; `inSuite()`): each app a frame of `host`, kept running (`toClose`), tabs, the ⌄ switcher; behaviour: `docs/ORBIT.md` |
 | `notice-kinds.mjs`, `class-news.mjs` | Notice kinds; a school's posts that are a student's (`forMe`: Class, the 學校公告 notice) |
 | `orbit-mine.mjs` | An Orbit's setup (name, apps, look) as its icon's tag (`/app/?o=`), manifest, apps changed (Pass `orbits`) |
