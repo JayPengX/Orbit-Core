@@ -67,3 +67,9 @@ test('the asks: a Pass, our origin, a picture, the day’s cap', async () => {
   const bad = await ask(IMG, { session: { a: 'money', d: 'pass2' }, gemini: async () => new Response('{}', { status: 500 }) });
   assert.equal(bad.error, 'upstream');
 });
+
+test('用說的記帳 keeps a thing said with no amount, for the person to type; a photo’s read never does', () => {
+  const raw = { buys: [{ k: 'out', day: '2026-12-15', store: '午餐', total: 0 }, { k: 'out', day: '2026-12-15', store: '', total: 0 }, { k: 'out', day: '2026-12-15', store: '捷運', total: 30 }] };
+  assert.deepEqual(cleanBuys(raw, '2026-12-15', { blank: true }).map(b => [b.store, b.total]), [['午餐', 0], ['捷運', 30]]);
+  assert.deepEqual(cleanBuys(raw, '2026-12-15').map(b => [b.store, b.total]), [['捷運', 30]]);
+});

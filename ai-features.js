@@ -72,14 +72,14 @@ export const FEATURES = {
           cats.length ? `cat: the id of the one category below that fits best, "" when unsure. An "in" entry takes only an (income) category; an "out" entry never does. 早餐, 午餐 or 晚餐 only when the meal or the hour is said (早上, 中午, 晚上, 12點); food with neither (便當 110, 火鍋) gets the plain 餐飲 id, never a guessed meal. Categories ("id" = name; copy the id exactly as inside the quotes):\n${cats.map(c => `"${c.id}" = ${c.name}${c.hint ? `（${c.hint}）` : ''}${c.k === 'in' ? ' (income)' : ''}`).join('\n')}` : 'cat: "".',
           pays.length ? `pay: the id of the way they paid, only when they said it (a card, 現金, LINE Pay, 悠遊卡); "" otherwise. It belongs to the entry it was said with, or to all entries when they say 都/全部. Plain 刷卡 with exactly one card listed means that card. Ways to pay ("id" = name; copy the id exactly as inside the quotes, including any | at the end):\n${pays.map(p => `"${p.id}" = ${p.name}`).join('\n')}` : 'pay: "".',
           'invoice "" always.',
-          'Only what was said. Never guess an amount. Money not yet paid or received (明天要繳 3000) is not an entry. Nothing about money: an empty `buys`.',
-          `Ask back only when an amount (兩百多, 幾百塊, or money in another currency like 日幣 3000 — never convert it) or whether money came in or went out really can’t be told; a category, meal or way to pay they didn’t say is NOT a reason to ask: leave it as above. An ask-back is one short question with 2–4 tap options (for an unclear amount, ask for the exact number and use only numbers they said; never make up amounts as options), in ${en ? 'English' : '繁體中文（台灣用語，全形標點）'}.`,
+          'Only what was said. Never guess an amount: something bought with no amount said (午餐 在全家, 晚餐) is an entry with total 0, for them to type. Money not yet paid or received (明天要繳 3000) is not an entry. Nothing about money: an empty `buys`.',
+          `Ask back only when an amount was said but loosely (兩百多, 幾百塊) or in another currency (日幣 3000 — never convert it), or whether money came in or went out really can’t be told; no amount said, a category, a meal or a way to pay they didn’t say is NOT a reason to ask: leave it as above. An ask-back is one short question with 2–4 tap options (for an unclear amount, ask for the exact number and use only numbers they said; never make up amounts as options), in ${en ? 'English' : '繁體中文（台灣用語，全形標點）'}.`,
           `What they said: ${t}`
         ].join('\n')
       ),
     schema: obj({ buys: arr(obj({ k: { type: 'string', enum: ['out', 'in'] }, day: S, store: S, total: N, items: arr(obj({ name: S, amt: N })), cat: S, pay: S, invoice: S })) }),
     clean(raw, input) {
-      const buys = cleanBuys(raw, input.today, { cats: input.cats || [], pays: input.pays || [] }).map(b => ({ ...b, day: b.day || input.today }));
+      const buys = cleanBuys(raw, input.today, { cats: input.cats || [], pays: input.pays || [], blank: true }).map(b => ({ ...b, day: b.day || input.today }));
       return { buys };
     }
   },
