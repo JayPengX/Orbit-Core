@@ -328,6 +328,14 @@
   @media (max-width: 380px) { .looks { gap: 5px; } .looks button { font-size: 12px; padding-inline: 2px; } }
   @media (max-width: 420px) { .compose-two { grid-template-columns: 1fr; } }
   .cm-files { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  /* Keep the reading pane and the selected message on the same surface. */
+  .item[aria-current='true'] {
+    color: var(--q-label); background: color-mix(in srgb, var(--q-accent) 13%, var(--q-surface));
+    box-shadow: inset 3px 0 var(--q-accent);
+  }
+  .item[aria-current='true'] :is(.item-snip,.item-at,.badge,.tag) { color: var(--q-label-2); background: none; }
+  .item[aria-current='true'].unseen::before { background: var(--q-accent); }
+  .item:focus-visible { outline: 2px solid var(--q-accent); outline-offset: -2px; }
 </style>
 </head>
 <body>

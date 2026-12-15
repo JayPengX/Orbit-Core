@@ -334,7 +334,7 @@ export function landing(t, app, url, { tag = null, len = 0, id = () => Math.rand
 }
 
 // ---- What's drawn ----
-const en = () => /^en/i.test(document.documentElement.lang || '');
+const en = () => /^en/i.test(globalThis.document?.documentElement?.lang || '');
 const W = (zh, e) => (en() ? e : zh);
 const icons = new Map();
 const iconOf = id => {
@@ -383,12 +383,43 @@ function draw() {
 // in it as tabs, the latest first (Jay 2026-11-14: "tabs rather than backward
 // forward"): a tap shows that one as it was left; one with something under
 // way (a trip, a focus, a song) wears a green dot.
+// Transit keeps its current stop in its own live frame only. No place names
+// in local storage, notifications or sync. A stale frame falls back to Live.
+export function liveDetail(id, trip, timerEnd, now = Date.now()) {
+  const ride = id === 'transit' && trip && trip.at <= now && now - trip.at < 45_000;
+  const end = ride ? trip.end : id === 'orbit' ? timerEnd : null;
+  const minutes = Math.ceil((end - now) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 99) return null;
+  const compact = W(`${minutes} 分`, `${minutes}m`);
+  const time = W(`${minutes} 分後`, `in ${minutes} min`);
+  const detail = ride ? W(`${time}在${trip.stop}下車`, `Get off at ${trip.stop} ${time}`) : W(`專注剩 ${minutes} 分`, `Focus · ${minutes} min left`);
+  return { compact, detail, end };
+}
+
+const liveFirst = (a, b) => Number(b.live) - Number(a.live) || (a.detail?.end ?? Number.MAX_SAFE_INTEGER) - (b.detail?.end ?? Number.MAX_SAFE_INTEGER);
 const TABS_MAX = 3;
 function drawTabs(H) {
   // (Something under way first, as a small pill that says so: a minimized trip
   // or focus in sight from any app, a tap back to it. Jay 2026-11-14.)
-  const all = H.tabs().filter(x => x.app !== app);
-  const tabs = [...all.filter(x => x.live), ...all.filter(x => !x.live)];
+  const current = H.tabs();
+  // The host refreshes this bar every 15 seconds. Update the open sheet in
+  // place too, without moving a row underneath a finger or keyboard focus.
+  if (sheetOpen) {
+    for (const row of document.querySelectorAll('.q-suite-sheet .q-sw-row.live')) {
+      const x = current.find(t => t.app === row.dataset.sw);
+      if (!x) {
+        row.remove();
+        continue;
+      }
+      row.querySelector('small').textContent = x.live ? x.detail?.detail || W('進行中', 'Live') : x.app === app ? W('正在看', 'On screen') : W('開著', 'Open');
+      if (!x.live) {
+        row.classList.remove('live');
+        row.querySelector('.q-suite-dot')?.remove();
+      }
+    }
+  }
+  const all = current.filter(x => x.app !== app);
+  const tabs = all.sort(liveFirst);
   // (A one-app Orbit keeps its ⌄ alone: the way to put more apps in it,
   // Jay 2026-11-14 "I can no longer go back and select more". kit orbit-mine.mjs)
   const max = tabs.some(x => x.live) ? TABS_MAX - 1 : TABS_MAX;
@@ -396,7 +427,7 @@ function drawTabs(H) {
   bar.replaceChildren(
     el('button', { class: 'q-suite-btn q-suite-switch', type: 'button', 'aria-label': W(`切換 App（現在：${short(app)}）`, `Switch apps (now ${short(app)})`), onclick: () => switcher() }, [img(app), el('span', { class: 'q-suite-chev', html: svg(DOWN) })]),
     ...tabs.slice(0, max).map(x =>
-      el('button', { class: `q-suite-btn q-suite-tab${x.live ? ' q-suite-on' : ''}`, type: 'button', 'aria-label': W(`${short(x.app)}${x.live ? '（進行中）' : ''}`, `${short(x.app)}${x.live ? ' (under way)' : ''}`), onclick: () => (remember(), x.live && H.full ? H.full(x.app) : H.go(x.app)) }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null, x.live ? el('span', { class: 'q-suite-live', text: W('進行中', 'Live') }) : null])
+      el('button', { class: `q-suite-btn q-suite-tab${x.live ? ' q-suite-on' : ''}`, type: 'button', 'aria-label': x.detail ? `${short(x.app)} · ${x.detail.detail}` : W(`${short(x.app)}${x.live ? '（進行中）' : ''}`, `${short(x.app)}${x.live ? ' (under way)' : ''}`), onclick: () => (remember(), x.live && H.full ? H.full(x.app) : H.go(x.app)) }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null, x.live ? el('span', { class: 'q-suite-live', text: x.detail?.compact || W('進行中', 'Live') }) : null])
     )
   );
   place();
@@ -551,7 +582,7 @@ async function switcher() {
   // and ✕ on the app in front only loaded it again: that one has none, and
   // with nothing else open there's no tray.)
   let open = null;
-  const tabs = H?.tabs?.() || [];
+  const tabs = (H?.tabs?.() || []).slice().sort(liveFirst);
   if (tabs.some(x => x.app !== app || x.live)) {
     const rows = el('div', { class: 'q-sw-rows' });
     const shut = id => {
@@ -564,7 +595,7 @@ async function switcher() {
       const r = el('div', { class: `q-sw-row${now ? ' now' : ''}${x.live ? ' live' : ''}` }, [
         el('button', { class: 'q-sw-row-go', type: 'button', onclick: () => (close(), x.live && H.full ? H.full(x.app) : now ? null : H.go(x.app)) }, [
           el('span', { class: 'q-sw-icon' }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null]),
-          el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? W('進行中', 'Live') : now ? W('正在看', 'On screen') : W('開著', 'Open') })])
+          el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? x.detail?.detail || W('進行中', 'Live') : now ? W('正在看', 'On screen') : W('開著', 'Open') })])
         ]),
         // (Something under way isn't closed from here: it's ended in its app.)
         now || x.live ? null : el('button', { class: 'q-sw-x', type: 'button', 'aria-label': W(`關閉 ${short(x.app)}`, `Close ${short(x.app)}`), html: svg('M7 7l10 10M17 7L7 17'), onclick: e => (e.stopPropagation(), shut(x.app)) })
@@ -584,7 +615,7 @@ async function switcher() {
         ui.evenGrid(el('div', { class: 'q-sw-grid' }, rest.map(id => tile(id, { now: id === app, onClick: () => (close(), id === app ? null : go(id)) }))), { min: 56, max: 5 })
       ])
     : null;
-  // (The Orbit Pass first, Jay 11-14: its settings and signing out one tap
+  // (The Orbit Pass follows open apps, Jay 11-14: its settings and signing out one tap
   // away, not only through an app; the face worn, the account's number.)
   const me = (await import('./orbit.mjs').catch(() => null))?.passNow?.();
   const pass = me
@@ -602,7 +633,7 @@ async function switcher() {
   // (An Orbit of one app, Jay 11-14: that app alone, no other added here;
   // another Orbit, set up in Safari, for the rest.)
   const solo = rest.length === 1 && !H?.editApps ? soloCard(rest[0]) : null;
-  const s = ui.sheet({ title: setupOf().name || 'Orbit', cls: 'q-suite-sheet', body: (solo ? [pass, hops, solo] : [pass, hops, open, all, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
+  const s = ui.sheet({ title: setupOf().name || 'Orbit', cls: 'q-suite-sheet', body: (solo ? [pass, hops, solo] : [open, pass, hops, all, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
   sheetOpen = s;
   function close() {
     s.close?.();
@@ -1105,7 +1136,7 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
     // (Then it fades and settles in over the one left, as a switch always has.)
     const glide = () => {
       up();
-      if (token === raising && typeof f.el.animate === 'function' && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) f.el.animate([{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      if (token === raising && typeof f.el.animate === 'function' && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) f.el.animate([{ opacity: 0, transform: 'scale(0.989)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     };
     const twoFrames = () => requestAnimationFrame(() => requestAnimationFrame(glide));
     if (painted()) return twoFrames();
@@ -1173,9 +1204,21 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
     // The apps open here, the latest first, and which have something under way.
     tabs() {
       const on = liveSet();
-      const held = [...frames.values()].sort((a, b) => b.used - a.used).map(f => ({ app: f.app, live: on.has(f.app) }));
+      const timer = liveSaved().orbit?.until;
+      const held = [...frames.values()].sort((a, b) => b.used - a.used).map(f => {
+        const live = on.has(f.app);
+        let trip;
+        if (live && f.app === 'transit') {
+          try { trip = f.el.contentWindow?.orbitRide; } catch {}
+        }
+        const detail = live && liveDetail(f.app, trip, timer);
+        return { app: f.app, live, ...(detail ? { detail } : {}) };
+      });
       // (Under way but not open here, as after Orbit was closed: a tab all the same.)
-      return [...held, ...[...on].filter(id => BRANDS[id] && !frames.has(id)).map(id => ({ app: id, live: true }))];
+      return [...held, ...[...on].filter(id => BRANDS[id] && !frames.has(id)).map(id => {
+        const detail = liveDetail(id, null, timer);
+        return { app: id, live: true, ...(detail ? { detail } : {}) };
+      })];
     },
     // What's under way in that app, in full (its 進行中 tab): takeFull.
     full(id) {
