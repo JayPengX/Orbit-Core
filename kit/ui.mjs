@@ -19,7 +19,7 @@
 import { DASH, pct, price as fmtPrice, twDay, addDays as dayAdd } from './format.mjs';
 // (A live redraw never moves the page: the kit holds every scroller's place, hold-place.mjs.)
 export { scrollBusy, freshScreen } from './hold-place.mjs';
-import { letGo } from './hold-place.mjs';
+import { letGo, keepScroll } from './hold-place.mjs';
 
 const dataProps = (data = null) => Object.fromEntries(Object.entries(data || {}).filter(([, v]) => v != null && v !== false).map(([k, v]) => [`data-${String(k).replace(/[^a-z0-9-]/gi, '')}`, v === true ? '' : String(v)]));
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -322,9 +322,11 @@ export function daySwipe(panel, step, { can = null, page = true } = {}) {
     const fast = Math.abs(dx) > 30 && Date.now() - s.at < 250;
     const dir = Math.abs(dx) > 70 || fast ? (dx < 0 ? 1 : -1) : 0;
     // (Drawn while the drag still holds it, in the same moment: nothing painted between.)
+    const moved = placesOf(panel);
     if (!dir || !step(dir)) return settle(true);
     settle();
     slideIn(panel, dir);
+    glideMoved(panel, moved);
   };
   panel.addEventListener('touchstart', ev => begin(ev, 'panel'), { passive: true });
   panel.addEventListener('touchmove', ev => start?.src === 'panel' && move(ev), { passive: false });
@@ -366,9 +368,11 @@ export function daySwipe(panel, step, { can = null, page = true } = {}) {
     if (Math.abs(W.x) >= 110) {
       W.done = true;
       const d = W.x > 0 ? 1 : -1;
+      const moved = placesOf(panel);
       if (!step(d)) return settle(true);
       settle();
-      return slideIn(panel, d);
+      slideIn(panel, d);
+      return glideMoved(panel, moved);
     }
     if (!panel.classList.contains('swiping')) stopSlide(panel);
     panel.classList.remove('swipe-back');
@@ -459,6 +463,68 @@ function slideIn(panel, dir) {
     clearTimeout(timer);
     panel.slideStop = null;
   };
+}
+// What a new day kept but moved up or down glides there with the slide, never
+// a jump (Jay 12-15, Class: a holiday's one line where seven classes were,
+// and 待辦 and 倒數 under it leapt 500 px up in one frame). placesOf: where
+// each block of the panel sits (a few levels down, from the panel's top)
+// before the day is drawn; glideMoved: each block still there that moved,
+// the outermost only (its insides go with it), from its old place to its
+// new one, as long as the slide.
+const PLACE_DEPTH = 4;
+const PLACE_MAX = 400;
+function placesOf(panel) {
+  if (typeof panel?.animate !== 'function' || typeof panel.getBoundingClientRect !== 'function' || reduced()) return null;
+  const box = panel.getBoundingClientRect();
+  const top = box.top;
+  const out = new Map();
+  out.height = box.height;
+  out.keep = keepScroll(panel);
+  const walk = (el, depth) => {
+    for (const n of el.children) {
+      if (out.size >= PLACE_MAX) return;
+      if (n.matches?.(DAY_STILL)) continue;
+      const r = n.getBoundingClientRect();
+      if (!r.height) continue;
+      out.set(n, r.top - top);
+      if (depth < PLACE_DEPTH) walk(n, depth + 1);
+    }
+  };
+  walk(panel, 1);
+  return out;
+}
+function glideMoved(panel, was) {
+  if (!was?.size || !panel.isConnected) return;
+  const top = panel.getBoundingClientRect().top;
+  const shift = new Map();
+  for (const [n, y] of was) {
+    if (!n.isConnected || !panel.contains(n)) continue;
+    const r = n.getBoundingClientRect();
+    if (r.height) shift.set(n, y - (r.top - top));
+  }
+  const glides = [...shift].map(([n, dy]) => [n, dy - (shift.get(n.parentElement) ?? 0)]).filter(([, own]) => Math.abs(own) >= 1);
+  if (!glides.length) return;
+  // (A shorter day: the panel keeps its old height while the rest glides up,
+  // so the page isn't cut short under the reader mid-glide; let go after,
+  // the scroll kept where it was, hold-place.mjs keepScroll.)
+  const shorter = was.height - panel.getBoundingClientRect().height > 1;
+  if (shorter) {
+    panel.style.minHeight = `${was.height}px`;
+    let gone = false;
+    const free = () => {
+      if (gone) return;
+      gone = true;
+      clearTimeout(timer);
+      panel.style.removeProperty('min-height');
+      was.keep();
+    };
+    const timer = setTimeout(free, SWIPE_IN_MS + 20);
+    (panel.slides ||= []).push({ cancel: free });
+  }
+  for (const [n, own] of glides) {
+    const a = n.animate([{ transform: `translateY(${own}px)` }, { transform: 'none' }], { duration: SWIPE_IN_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', composite: 'add' });
+    (panel.slides ||= []).push(a);
+  }
 }
 // A day bar stuck under the status bar takes the page's colour (.stuck); at
 // rest it has none. Every .q-day-bar, nothing to call.
