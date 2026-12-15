@@ -904,14 +904,17 @@ export async function gpsRows(env, q, deps = {}) {
 }
 
 // The access token (a day long): kept in memory and KV, asked for again an
-// hour before it ends.
+// hour before it ends. Kept by which key it's for: a new TDX key (Jay 12-15, another
+// account) is used at once, never the old account's token for the rest of its day.
 let tdxToken = null;
 export const resetTdxToken = () => (tdxToken = null);
+const keyMark = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 export async function tdxAccess(env, fetchFn = fetch, now = Date.now()) {
   if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) return null;
-  if (tdxToken && tdxToken.exp - HOUR > now) return tdxToken.token;
-  const kept = await kvJson(env, 'transit:tdx:token');
-  if (kept?.token && kept.exp - HOUR > now) return (tdxToken = kept).token;
+  const mark = keyMark(env.TDX_CLIENT_ID);
+  if (tdxToken && tdxToken.mark === mark && tdxToken.exp - HOUR > now) return tdxToken.token;
+  const kept = await kvJson(env, `transit:tdx:token:${mark}`);
+  if (kept?.token && kept.exp - HOUR > now) return (tdxToken = { ...kept, mark }).token;
   const res = await fetchFn(TDX_AUTH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -921,8 +924,8 @@ export async function tdxAccess(env, fetchFn = fetch, now = Date.now()) {
   if (!res.ok) throw Object.assign(new Error(`TDX auth ${res.status}`), { status: res.status });
   const j = await res.json();
   if (!j.access_token) throw new Error('TDX auth: no token');
-  tdxToken = { token: j.access_token, exp: now + (Number(j.expires_in) || 86_400) * 1000 };
-  await kvPut(env, 'transit:tdx:token', tdxToken, Math.floor((tdxToken.exp - now) / 1000));
+  tdxToken = { token: j.access_token, exp: now + (Number(j.expires_in) || 86_400) * 1000, mark };
+  await kvPut(env, `transit:tdx:token:${mark}`, tdxToken, Math.floor((tdxToken.exp - now) / 1000));
   return tdxToken.token;
 }
 

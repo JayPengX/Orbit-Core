@@ -78,7 +78,11 @@ test('a TDX token is fetched once and kept', async () => {
   assert.equal(await tdxAccess(env, fetchFn, NOW + 60_000), 'T1');
   resetTdxToken();
   assert.equal(await tdxAccess(env, fetchFn, NOW + 120_000), 'T1', 'from KV');
-  assert.equal(calls, 1);
+  // A new TDX key (another account): its own token at once, never the old one's.
+  const asked = calls;
+  assert.equal(await tdxAccess({ ...env, TDX_CLIENT_ID: 'other' }, async (u, o) => (calls++, assert.match(o.body, /client_id=other/), json({ access_token: 'T2', expires_in: 86400 })), NOW + 180_000), 'T2');
+  assert.equal(calls, asked + 1);
+  assert.equal(asked, 1, 'the first key’s asked once');
   assert.equal(await tdxAccess({}, fetchFn, NOW), null, 'no key, no token');
 });
 
