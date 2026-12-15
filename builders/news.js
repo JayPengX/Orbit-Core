@@ -877,8 +877,10 @@ export const otherGame = (a, b) => {
 const kindOf = x => (x.startsWith(PLACE) ? PLACE : '');
 // Taiwan's cities and counties a headline names (as p:台北…), null none.
 const PLACE = 'p:';
-const PLACES_ZH = /新北|(?<!新)北市|台北|臺北|桃園|台中|臺中|台南|臺南|高雄|基隆|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|台東|臺東|澎湖|金門|連江|馬祖/g;
-const PLACE_SAME = { 北市: '台北', 臺北: '台北', 臺中: '台中', 臺南: '台南', 臺東: '台東', 馬祖: '連江' };
+// (And the press's short names, 12-15: 「宜縣下屆正副議長」 is 宜蘭's; 南市, 高市 and 中市
+// only before 議, 府 or 長, never 「拉高市占」.)
+const PLACES_ZH = /新北|(?<!新)北市|台北|臺北|桃園|台中|臺中|台南|臺南|高雄|基隆|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|台東|臺東|澎湖|金門|連江|馬祖|宜縣|竹縣|竹市|苗縣|彰縣|投縣|雲縣|嘉縣|嘉市|屏縣|花縣|東縣|(?<![台臺])(?:南|高|中)市(?=議|府|長)/g;
+const PLACE_SAME = { 北市: '台北', 臺北: '台北', 臺中: '台中', 臺南: '台南', 臺東: '台東', 馬祖: '連江', 宜縣: '宜蘭', 竹縣: '新竹', 竹市: '新竹', 苗縣: '苗栗', 彰縣: '彰化', 投縣: '南投', 雲縣: '雲林', 嘉縣: '嘉義', 嘉市: '嘉義', 屏縣: '屏東', 花縣: '花蓮', 東縣: '台東', 南市: '台南', 高市: '高雄', 中市: '台中' };
 export function placesOf(title, lang) {
   if (lang !== 'zh') return null;
   const found = String(title || '').match(PLACES_ZH);
@@ -919,6 +921,25 @@ export function placeHints(items, lang) {
     const [[x, top] = [], [, next = 0] = []] = [...votes].sort((a, b) => b[1] - a[1]);
     return top >= 2 && top >= 2 * next ? new Set([x]) : null;
   };
+}
+// One place's story (Jay 12-15: a story of the councils' 正副議長 races held
+// 宜蘭's, 新北's and 屏東's, the same words, three places' news): where two
+// places each have two headlines naming only them, and no headline names both
+// (北北基's 月票 is one story of three), the place named most keeps the story;
+// the other places' headlines are let go, to start their own. A headline
+// naming none goes with the place its names are seen with (placeHints).
+export function placeKeep(titles, lang, hint) {
+  const all = titles.map(() => true);
+  if (lang !== 'zh') return all;
+  const each = titles.map(t => placesOf(t, lang) || hint?.(t) || null);
+  const one = new Map();
+  for (const p of each) if (p?.size === 1) for (const x of p) one.set(x, (one.get(x) || 0) + 1);
+  const big = [...one].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
+  if (big.length < 2) return all;
+  const named = new Set(big.map(([x]) => x));
+  if (each.some(p => p && [...p].filter(x => named.has(x)).length >= 2)) return all;
+  const [top] = big[0];
+  return each.map(p => !p || p.has(top));
 }
 // A story's marks: every team it names, and the cities it names most (a
 // story of 新北's polls that one 台北 report slipped into is still 新北's,
@@ -1518,6 +1539,12 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
           r.items = r.items.filter(it => !otherReport(it.t, whose));
           if (!enough(new Set(r.items.map(it => it.o)), region)) return (r.items = []), null;
         }
+      }
+      // One place's news (placeKeep): the other places' let go, to start their own below.
+      const here = placeKeep(r.items.map(it => it.t), lang, hint);
+      if (here.some(k => !k)) {
+        freed.push(...r.items.filter((_, i) => !here[i]));
+        r.items = r.items.filter((_, i) => here[i]);
       }
       if (r.items.length > REC_ITEMS) r.items = [...r.items.slice(0, 10), ...r.items.slice(10 - REC_ITEMS)];
       // (What came in with this build's groups and drifted from the core, let go.)
