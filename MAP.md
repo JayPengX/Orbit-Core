@@ -81,7 +81,7 @@ first screen's modules for modulepreload.
 
 | Module | What |
 | --- | --- |
-| `orbit.mjs` | The core: the session, data reads, device storage (§5), the economy's tables, looks, milestones, notices, the frame (`tabBar`, `topActions`, `accountButton`, `ask`/`tell`), screens, fitting, live beats, break countdowns, picks (`rank`, `affinity`), 除錯紀錄 (`rec`), its own errors sent (`errSeen`); on import: no pinch zoom, sheets over the keys (`watchKeyboard`, `landField`), presses only when pressed; `switchGlide` |
+| `orbit.mjs` | The core: the session, data reads, device storage (§5), the economy's tables, looks, milestones, notices, the frame (`tabBar`, `topActions`, `accountButton`, `ask`/`tell`), screens, fitting, live beats, break countdowns, picks (`rank`, `affinity`), 除錯紀錄 (`rec`), its errors sent (`errSeen`); on import: no pinch zoom, sheets over the keys (`watchKeyboard`, `landField`), presses only when pressed; `switchGlide` |
 | `orbit.css` | The design system: iOS 27's tokens (colour, type, space, radius, Liquid Glass, springs) and every `q-` component; the apps' accents (`tools/accent-css.mjs`); at its end Orbit's own look (`data-look="native"`, DESIGN §11) |
 | `ui.mjs` | The builders (§3.3) and their HTML-string twins (`…Html`), `picViewer` (pictures full screen); loads `hold-place.mjs` |
 | `hold-place.mjs` | A redraw never moves page, sheet or panel; a tap holds the control under the finger; not a drawing (`loose`); a sized sheet keeps its height (`--q-sheet-floor`); `scrollBusy()` holds `everyDev`; `freshScreen()`: a new screen at the top; `letGo()`: a drag carries its grip away |
@@ -94,7 +94,7 @@ first screen's modules for modulepreload.
 | `pass.mjs`, `help.mjs`, `coach.mjs` | The Pass sheet (account, looks, apps, help; no money); each app's help (`#help=<app>[:topic]`), 帶我走一遍 (`GUIDES`); `contact.mjs` 聯絡 Orbit |
 | `passkey.mjs`, `pass-mail.mjs` | Passkeys in the browser (`passkeyHere()`); the recovery email's screens |
 | `news-outlets.mjs` | News' outlets: owner, place (藍綠, 統獨, left–right), sources (`BASIS`); `TOPICS`; `sideOf`, `partiesIn`, `topicsOf`, `namesRe` |
-| `ai.mjs`, `family.mjs`, `act.mjs` | AI (mark `icons.ai`, `--q-ai`; `.q-ai-ref` a name chip): `aiCall`, `aiFlow` (asks back), `pickList`/`picker`, `aiBar`, `aiPicture`, `aiAnswer`, `aiAnswerWait` (answers drawn), `aiThread` (a chat's turns); the family notebook (`tell`/`heard`); `act.mjs` `readAct`: a command in an ask box (a focus, a countdown, a team to follow) read by code |
+| `ai.mjs`, `family.mjs`, `act.mjs` | AI (mark `icons.ai`, `--q-ai`; `.q-ai-ref` a name chip): `aiCall`, `aiFlow` (asks back), `pickList`/`picker`, `aiBar`, `aiPicture`, `aiAnswer`, `aiAnswerWait` (drawn), `aiThread` (a chat's turns); the family notebook (`tell`/`heard`); `act.mjs` `readAct`: a command in an ask box (a focus, a countdown, a team to follow) read by code |
 | `testtools.mjs` | 測試工具 (7 quick taps on Pass › 一般): clock, place, a trip replayed (`playTrip`), network off/slow (`orbit.tester`), test notices (`pushTest`), app switches (`ORBIT_TEST_TOOLS`); a pill while on |
 | `suite.mjs` | Orbit (`site/app/`; `inSuite()`): each app a frame of `host`, kept running (`toClose`), tabs, the ⌄ switcher; behaviour: `docs/ORBIT.md` |
 | `notice-kinds.mjs`, `class-news.mjs` | Notice kinds; a school's posts that are a student's (`forMe`: Class, the 學校公告 notice) |
@@ -177,7 +177,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
 | `/weather…` | `weather.js`, `weather-skill.js`, `weather-stations.js`, `weather-towns.js`, `weather-radar.js`, `typhoon.js` | A ~1 km cell's blend (Google, CWA, MOENV, stations), bias-corrected, scored (`/weather/skill`); `radar`: 2 hours' rain; in a typhoon, `dayOff`: each county's 停班停課 or a fitted chance |
-| `/transit/…` | `transit.js`, `transit-free.js` | TDX (allowlist `TDX_RULES`; `tdxTrim`; YouBike, buses (but 金門, 馬祖; 高雄's: phones), 台鐵's day, fares, notices, boards, metros live: own sites; 高鐵's day, metros: `rail/`; slow lists: `tdx/`; `tdxf:*`), bus places (`gps`), map config, search, place, route (TDX's if `TDX_MAAS`), walk, book (高鐵), `gtfs` (bus build), `status` |
+| `/transit/…` | `transit.js`, `transit-free.js` | TDX (allowlist `TDX_RULES`; `tdxTrim`; YouBike, buses (but 金門, 馬祖; 高雄's: phones), 台鐵's day, fares, notices, boards, metros live: own sites; 高鐵's day, metros: `rail/`; slow lists: `tdx/`; `tdxf:*`), bus places (`gps`), map config, search, place, route (TDX's if `TDX_MAAS`), walk, book (高鐵, 臺鐵; `check=1`: ok?), `gtfs` (bus build), `status` |
 | `/sports-proxy` | `sports.js`, `asia-baseball.js`, `f1-live.js`, `f1-people.js`, `fund-nav.js`, `taifex.js` | The data proxy (§4.1): sports, quotes, F1, Asian baseball, SITCA's fund NAVs, TAIFEX |
 | `/sports-today` | `sports-today.js`, `kit/sports-espn.mjs` | Orbit Sports' day of scoreboards in one answer, built on demand (§4.1) |
 | `/gemini`, `/nl-edit` | `worker.js` | Orbit Class's photo import and plain-language edits (fixed prompts) |

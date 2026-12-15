@@ -1309,6 +1309,41 @@ test('高鐵 booking: TDX’s redirect followed to 高鐵’s own address; anyth
   assert.equal(await landing(ets, to('https://x')), ets, 'a 高鐵 link already: not asked');
 });
 
+// Jay 12-15: a new TDX account without 訂票導訂 yet; the buttons go while TDX refuses,
+// and come back on their own the day it allows (no switch to flip).
+test('訂票導訂 open or not: TDX’s 401/403 closes a railway, any other answer opens it, no answer leaves it open', async () => {
+  const { bookOpen } = await import('../transit.js');
+  const env = { TDX_CLIENT_ID: 'id', TDX_CLIENT_SECRET: 's', RATE_LIMIT_KV: memKv() };
+  const run = async (answer, cache = memCache()) => {
+    fresh();
+    const asked = [];
+    const fetchFn = async url => {
+      if (/openid-connect\/token$/.test(url)) return json({ access_token: 'T', expires_in: 86400 });
+      asked.push(url);
+      return answer(url);
+    };
+    return { out: await bookOpen(env, { fetchFn, now: NOW, cache }), asked, cache };
+  };
+  const closed = await run(url => json({ message: 'not allowed' }, /maas-tra/.test(url) ? 403 : 401));
+  assert.deepEqual(closed.out, { hsr: false, tra: false });
+  assert.ok(closed.asked.some(u => u.includes('maas-thsr/')) && closed.asked.some(u => u.includes('maas-tra/')), 'each railway asked');
+  assert.match(closed.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=1800/, 'kept half an hour');
+  // (Kept: a second ask in that time asks TDX nothing.)
+  const again = await bookOpen(env, { fetchFn: async () => assert.fail('asked again'), now: NOW, cache: closed.cache });
+  assert.deepEqual(again, { hsr: false, tra: false });
+  // 高鐵 enabled (a link), 臺鐵 still refused.
+  assert.deepEqual((await run(url => (/maas-thsr/.test(url) ? json({ data: { url: 'https://irs.thsrc.com.tw/x' } }) : json({}, 403)))).out, { hsr: true, tra: false });
+  // A trip TDX finds wrong still says the key may book.
+  assert.deepEqual((await run(() => json({ message: 'bad train' }, 400))).out, { hsr: true, tra: true });
+  // TDX down: open (as before), asked again in 5 minutes.
+  const down = await run(() => { throw new Error('timeout'); });
+  assert.deepEqual(down.out, { hsr: true, tra: true });
+  assert.match(down.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=300/);
+  // No key at all: closed.
+  fresh();
+  assert.deepEqual(await bookOpen({}, { fetchFn: async () => assert.fail(), now: NOW, cache: memCache() }), { hsr: false, tra: false });
+});
+
 test("TDX's API of each call (the month's count by it), and the plan: 銅級 till 2026-12-01, then the free tier's 3 points and 5 a minute", () => {
   assert.equal(tdxFamily('basic/v2/Bus/EstimatedTimeOfArrival/City/Hsinchu?$filter=x'), 'Bus/EstimatedTimeOfArrival/Hsinchu');
   assert.equal(tdxFamily('basic/v2/Bus/EstimatedTimeOfArrival/InterCity'), 'Bus/EstimatedTimeOfArrival/InterCity');
