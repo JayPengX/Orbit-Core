@@ -173,7 +173,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 
 | Route | File | What |
 | --- | --- | --- |
-| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links (sent from the mailbox); `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit (除錯紀錄 scrubbed by `rec-report.js`), into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors (admin App 錯誤) |
+| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit (除錯紀錄 scrubbed by `rec-report.js`), into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
 | `/weather…` | `weather.js`, `weather-skill.js`, `weather-stations.js`, `weather-towns.js`, `weather-radar.js`, `typhoon.js` | A ~1 km cell's blend (Google, CWA, MOENV, stations), bias-corrected, scored (`/weather/skill`); `radar`: 2 hours' rain; in a typhoon, `dayOff`: each county's 停班停課 or a fitted chance |
@@ -296,7 +296,7 @@ A read (`kit proxyJson`) goes down these until one answers:
 
 | Store | Binding | What's in it |
 | --- | --- | --- |
-| D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls, makers' day caps (`gemini-use.js`); `law_day`: day counts (AI caps, the showcase's); `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`), swept 6-hourly; `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day, app, kind, key (`usage.js`) |
+| D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls, makers' day caps (`gemini-use.js`); `law_day`: day counts (AI caps, the showcase's); `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`); `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day (`usage.js`) |
 | R2 `orbit-data` | `DATA` | Public: builders' packs (`sports/`, `winprob/`, `bus/`, `shape/`, `station/`, `rail/`, `tdx/`, `where.json`), kept reads (`mirror/`), `weather/`, `class-news/`, `flight/`. Never served: `private/` (backups, mail's files, Firestore's last copy) |
 | KV | `RATE_LIMIT_KV` | Few writes (Free: 1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the door's state (`door:state`); `ops:data-folders` |
 | Durable Objects | `F1_LOG`, `DOOR`, `RUNNER`, `CLOCK` | `F1Log`: F1's laps; `Door`: seats and the line; `Runner` (`runner.js`): heavy routes, crons by alarm, relays past 40 outside calls or when refused; `GuardClock`: the guard's alarm |
@@ -362,7 +362,7 @@ writing a file only when it changed (`builders/store.js`):
 | `tools/flight-pool.mjs` (`flight.yml`, started by the cron: `flight.js keepPool`) | `flight/` | 10 min |
 | `football.js` (`football.yml`) | `sports/<league>/stats.json`: footballers', clubs' seasons | 2× a day |
 | `tools/news-clips.mjs` (`news-clips.yml`) | `news/clips.json`: the clips in Taiwan's articles (those outlets refuse Cloudflare) for `news.js`; TPEx's 重大訊息 list too (`TPEX_COPY`) | started by `newsClips` (15 min) |
-| `filings.js` | 重大訊息 as rows: `stock/filings/`. Nothing AI is made ahead (the weekly 除錯紀錄週報 went 12-09). Words' cards (`words/cards/`) were made once and are kept as they are | :04 :34 |
+| `filings.js`, `news-edit.js` | 重大訊息 as rows: `stock/filings/`; News's editor (title, points, junk) of new and grown stories, ≤ 3 calls of 15 (`private/news/edit.json`, the desk's `ai`). Words' cards (`words/cards/`) are kept as made | :04 :34 |
 
 A season is kept until the next one's first game.
 

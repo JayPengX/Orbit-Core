@@ -1927,7 +1927,8 @@ export async function runNews({ store, now = Date.now(), fetchImpl = fetch, feed
   await store.put(NEWS_RECS, { at: now, recs: out.recs });
   // (Never an empty page over a good one: a build that read nothing keeps the last.)
   if (out.tw.length || out.intl.length) {
-    await store.put(NEWS_PATH, { built: now, tw: out.tw, intl: out.intl });
+    const edits = (await store.json(NEWS_EDIT).catch(() => null))?.edits || {};
+    await store.put(NEWS_PATH, { built: now, tw: withEdits(out.tw, edits), intl: withEdits(out.intl, edits) });
     await store.put(NEWS_PAST, { built: now, ...out.past });
   }
   // (A few feeds missing is a normal build. Only half or more of the stories' feeds asked
@@ -1940,6 +1941,22 @@ export async function runNews({ store, now = Date.now(), fetchImpl = fetch, feed
 // The desk, from what the last read kept (NEWS_STATE) and the stories it
 // laid before (NEWS_RECS): the front and the past written, the stories kept.
 // Run in GitHub Actions (tools/news-desk.mjs), where it has the CPU it needs.
+// Orbit News' editor's notes (builders/news-edit.js, Jay 12-15), by story id: its headline
+// and points (`t`, `p`), or `x` junk. Grown by EDIT_GROWN (and 3 headlines) a story is edited again.
+export const NEWS_EDIT = 'private/news/edit.json';
+export const EDIT_GROWN = 1.5;
+// Each story with its editor's headline and points (`ai`: the last written, till the next);
+// one called junk left off the page, unless it has grown since (then the editor looks again).
+export function withEdits(list, edits = {}) {
+  const out = [];
+  for (const s of list) {
+    const e = edits[s.id];
+    const n = s.items?.length || 0;
+    if (e?.x && !(n >= e.k * EDIT_GROWN && n - e.k >= 3)) continue;
+    out.push(e?.t ? { ...s, ai: { t: e.t, p: e.p } } : s);
+  }
+  return out;
+}
 export async function runDesk({ store, now = Date.now() } = {}) {
   const state = await store.json(NEWS_STATE).catch(() => null);
   if (!state?.items) return { off: 'nothing read yet' };
@@ -1951,7 +1968,8 @@ export async function runDesk({ store, now = Date.now() } = {}) {
   await store.put(NEWS_PAGE_KEEP, { at: now, urls: [...new Set(out.recs.flatMap(r => r.items.map(it => it.u)))].filter(u => pages[u]) });
   // (Never an empty page over a good one.)
   if (out.tw.length || out.intl.length) {
-    await store.put(NEWS_PATH, { built: now, tw: out.tw, intl: out.intl });
+    const edits = (await store.json(NEWS_EDIT).catch(() => null))?.edits || {};
+    await store.put(NEWS_PATH, { built: now, tw: withEdits(out.tw, edits), intl: withEdits(out.intl, edits) });
     await store.put(NEWS_PAST, { built: now, ...out.past });
   }
   return { items: state.items.length, kept: out.recs.length, tw: out.tw.length, intl: out.intl.length, past: out.past.tw.length + out.past.intl.length };
