@@ -2764,6 +2764,13 @@ input[type='checkbox'][switch] {
   color: var(--q-text-2);
   font: var(--q-t-subhead);
 }
+/* A name is never split over two lines (Jay 12-14, the Arsenal final's notice): the words wrap
+   only at their spaces, the lines evened; one too long for a line still breaks. */
+.q-banner :is(strong, span) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .q-banner.open {
   flex-wrap: wrap;
   align-items: flex-start;
