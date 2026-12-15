@@ -24,7 +24,8 @@
 //                         planner only with TDX_MAAS = "on"), made one shape
 //                         (the app's own planner does the rest)
 //   GET /transit/book     ?sys=hsr&from=&to=&date=&time=&no=[&app=1]: a link into
-//                         高鐵's own booking, the trip filled in (TDX 訂票導訂)
+//                         高鐵's own booking, the trip filled in (TDX 訂票導訂); ?check=1: { hsr, tra },
+//                         whether our TDX key may book each (bookOpen)
 //   GET /transit/gtfs     ?p=: TDX's GTFS zip streamed (0 points; the dev door)
 //   GET /transit/status   (open) this month's use against each cap, which
 //                         keys are set; never a key itself. ?sample=<name>:
@@ -2056,6 +2057,35 @@ async function book(env, q, { fetchFn, now }) {
   return [{ code: r.status === 401 || r.status === 403 ? 'NOT_ALLOWED' : 'TDX_FAILED', status: r.status, msg: String(j?.error?.msg || j?.message || '').slice(0, 200) }, 502];
 }
 
+// GET /transit/book?check=1 → { hsr, tra }: whether TDX lets our key book on each
+// railway, so Transit shows 高鐵訂票 / 台鐵訂票 only where it works (Jay 12-15: a new
+// TDX account without 訂票導訂 yet; "maybe just automatically start working when
+// those services are enabled"). A trip tomorrow is asked of each: TDX's 401 or 403
+// says not allowed; any other answer (a link, or what's wrong with the trip) says
+// allowed. No answer (a timeout, TDX down) leaves it open, asked again in 5 minutes;
+// a known answer is kept half an hour, so the day the services are enabled the
+// buttons come back on their own.
+const BOOK_OPEN = new Request('https://transit-cache.orbit/book-open');
+const BOOK_TRY = { hsr: ['台北', '左營'], tra: ['臺北', '高雄'] };
+export async function bookOpen(env, { fetchFn, now = Date.now(), cache } = {}) {
+  const hit = cache && (await cache.match(BOOK_OPEN).catch(() => null));
+  if (hit) return hit.json();
+  const token = await tdxAccess(env, fetchFn, now).catch(() => null);
+  const date = new Date(now + 8 * 3_600_000 + 86_400_000).toISOString().slice(0, 10);
+  const ask = async sys => {
+    if (!token) return false;
+    const [from, to] = BOOK_TRY[sys];
+    const path = bookPath(new URLSearchParams({ sys, from, to, date, time: '08:00', no: '1' }));
+    const r = await fetchFn(TDX_BASE + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, signal: timeout(8000) }).catch(() => null);
+    return r ? !(r.status === 401 || r.status === 403) : null;
+  };
+  const [hsr, tra] = await Promise.all([ask('hsr'), ask('tra')]);
+  const out = { hsr: hsr !== false, tra: tra !== false };
+  const keep = hsr == null || tra == null ? 300 : 1800;
+  if (cache) await cache.put(BOOK_OPEN, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${keep}` } })).catch(() => {});
+  return out;
+}
+
 // ---- Walks ----------------------------------------------------------------------------
 //
 // Walking from a spot to up to five others, by Google (it knows the lanes
@@ -2224,6 +2254,7 @@ async function transitRoute(request, env, headers, path, { session = null, limit
     const [body, status] = await walks(env, q, deps);
     return send(body, status);
   }
+  if (path === '/transit/book' && q.get('check') === '1') return send(await bookOpen(env, deps), 200);
   if (path === '/transit/book') {
     const [body, status] = await book(env, q, deps);
     return send(body, status);
