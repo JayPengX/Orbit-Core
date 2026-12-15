@@ -1,7 +1,7 @@
 // 測試工具: the tester's tools, for the owner or a developer, in every app.
 //
 // Hidden until unlocked on this device (orbit.mjs testerHead: seven taps on
-// the Orbit Pass's 除錯紀錄 heading, then a yes); loaded only when used. Kept
+// the Orbit Pass's 一般 heading, then a yes); loaded only when used. Kept
 // in localStorage 'orbit.tester' ({ on, clock: { off }, place: { lat, lng,
 // name }, net, flags }), which boot.js reads before the app's own code runs:
 //
