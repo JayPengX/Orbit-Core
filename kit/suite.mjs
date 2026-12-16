@@ -27,7 +27,7 @@
 //   sessionStorage orbit.suite     '1': this window is Orbit
 //   sessionStorage orbit.suite.trail { list: [{ app, url, y }], i }  the hops, for back and forward
 import { APP_ORDER, BRANDS, appIcon, pathOf } from './brand.mjs';
-import { appsOf, setupOf, encodeSetup } from './orbit-mine.mjs';
+import { appsOf, setupOf, encodeSetup, releasePath, takeReopen, devBase, development } from './orbit-mine.mjs';
 
 export const SUITE_KEY = 'orbit.suite.v1';
 export const SUITE_TAB = 'orbit.suite';
@@ -829,7 +829,7 @@ export function intoOrbit({ standalone = false, phone = false } = {}) {
   // (An app's own old icon, added before Orbit: an Orbit of that app alone,
   // nothing to switch to, Jay 11-15 "act like you only install one app".)
   const one = standalone ? encodeSetup({ apps: [appAt(location.pathname)] }) : '';
-  location.replace(`/app/?open=${encodeURIComponent(here())}${one ? `&o=${one}` : ''}`);
+  location.replace(`${development ? devBase : ''}/app/?open=${encodeURIComponent(here())}${one ? `&o=${one}` : ''}`);
   return true;
 }
 
@@ -864,7 +864,7 @@ export function start() {
     try {
       if (Date.now() - (Number(sessionStorage.getItem('orbit.into')) || 0) >= 8000) {
         sessionStorage.setItem('orbit.into', String(Date.now()));
-        location.replace(`/app/?open=${encodeURIComponent(here())}`);
+        location.replace(`${development ? devBase : ''}/app/?open=${encodeURIComponent(here())}`);
         return;
       }
     } catch {}
@@ -1023,6 +1023,7 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
   const make = (id, url, y) => {
     const live = liveNow(liveSaved()).some(x => x.app === id);
     const to = new URL(url || (live ? pathOf(id) : resumeOf(savedSuite(), id).url), location.href);
+    if (to.origin === location.origin) to.pathname = releasePath(to.pathname);
     if (y > 0) writeJson('sessionStorage', PLACE_KEY, { path: to.pathname, hash: to.hash, y, t: Date.now() });
     const el = document.createElement('iframe');
     el.className = 'q-suite-frame';
@@ -1415,6 +1416,13 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
     const t = readTrail();
     writeTrail(t.list[t.i]?.app === first.app ? t : arrive(t, first.app, first.url));
     show(first.app, first.url, first.y || 0);
+    for (const id of takeReopen()) {
+      if (!frames.has(id)) {
+        const f = make(id, pathOf(id), 0);
+        f.el.setAttribute('inert', '');
+        f.el.setAttribute('aria-hidden', 'true');
+      }
+    }
   }
   return api;
 }

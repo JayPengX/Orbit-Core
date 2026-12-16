@@ -33,7 +33,7 @@ for (const [name, text] of files) await writeFile(join(dest, name), text);
 // every push reloaded every open app.
 const listed = Object.fromEntries([...hashes].sort());
 const kitVersion = `k${createHash('sha256').update(JSON.stringify(listed)).digest('hex').slice(0, 12)}`;
-await writeFile(join(dest, 'version.json'), JSON.stringify({ version: kitVersion, commit: version, files: listed }) + '\n');
+await writeFile(join(dest, 'version.json'), JSON.stringify({ version: kitVersion, commit: version, channel: process.argv.includes('--development') ? 'development' : 'stable', files: listed }) + '\n');
 console.log('kit', kitVersion, `(${version})`, '->', dest, `(${hashes.size} files)`);
 
 // The family's own pages that load the kit (site/, copied into <out> before

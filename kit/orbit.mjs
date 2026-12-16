@@ -30,9 +30,9 @@
 // that one live; the one left behind stops refreshing and says so, with a
 // button to continue there. Links between the apps carry the sign-in along.
 
-import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
+import { BUILDS, BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
-import { encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { activeBuild, adoptBuild, changeRelease, releaseBusy, releaseWindow, watchRelease, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -1994,6 +1994,12 @@ function keepStatusStrip() {
 }
 if (typeof document !== 'undefined') document.body ? keepStatusStrip() : document.addEventListener('DOMContentLoaded', keepStatusStrip);
 
+let writing = 0;
+if (typeof window !== 'undefined') {
+  window.addEventListener?.('orbit-before-release', e => { if (writing) e.preventDefault(); });
+  watchRelease();
+}
+
 // The heartbeat (another device's changes, whether this is still the app's
 // live session) every 2 minutes: a read of the pass each time; back on screen it's
 // asked at once anyway (wake), and a write from an app no longer live is
@@ -2281,6 +2287,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     // The pass's notice switches (newer here: sent up).
     adoptNotifyPrefs(w);
     adoptLinkWay(w);
+    adoptBuild(w?.settings?.releaseBranch);
     adoptUsage(w);
     emit('wallet', w);
     setTimeout(() => syncPrefs(s), 0);
@@ -2603,7 +2610,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     });
   // (`base`: the updateTime this save was merged over; another version on
   // the Pass refuses it, ECO_DATA_CHANGED: read, merge, save again.)
-  s.write = ({ payload, wallet: patch, base } = {}) =>
+  const write = ({ payload, wallet: patch, base } = {}) =>
     withToken(async qt => {
       if (!s.canSave) {
         const error = new Error('not live');
@@ -2640,6 +2647,11 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       if (res.same) res.wallet = wallet;
       return res;
     });
+  s.write = async args => {
+    writing++;
+    try { return await write(args); }
+    finally { writing--; }
+  };
   // 急難紓困 (pay.mjs): the Worker checks and writes it.
   s.relief = () => withToken(qt => call('POST', '', { op: 'relief', qt })).then(res => (absorb(res), res));
   // The app's own data as it stood before (kept 30 days): with no `updated`
@@ -3722,7 +3734,7 @@ export function passAccount(s, { extra = null, close = () => {}, looks = () => {
     ...group(T('通知', 'Notifications'), notifyRows(s, note)),
     ...group(T('隱私', 'Privacy'), usageRows(s)),
     // (一般's label is 測試工具's door: seven taps, as 除錯紀錄's was.)
-    ...group('', [contactRow(s, act), inHomeApp() ? linkRows(s) : null, recRows(s, note), testerOn() ? act('wrench', 'var(--q-gray)', T('測試工具', 'Tester tools'), () => (close(), openTester(s))) : null], testerHead(s, T('一般', 'General'), close)),
+    ...group('', [releaseRow(s), contactRow(s, act), inHomeApp() ? linkRows(s) : null, recRows(s, note), testerOn() ? act('wrench', 'var(--q-gray)', T('測試工具', 'Tester tools'), () => (close(), openTester(s))) : null], testerHead(s, T('一般', 'General'), close)),
     node('div', { class: 'q-rows q-pass-group q-pass-out' }, [
       node('button', {
         class: 'q-row-btn danger',
@@ -4734,6 +4746,53 @@ if (typeof document !== 'undefined' && !document.__orbitLinks) {
     leave(to, a.href);
   });
 }
+// One switch in the Pass shared by all ten Orbit apps.
+function releaseRow(s) {
+  if (!releaseWindow()) return null;
+  const T = (zh, en) => s.lang === 'en' ? en : zh;
+  const title = T('開發者模式', 'Developer mode');
+  const stable = T('穩定版', 'Stable');
+  const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App', 'Applies to all apps on this Pass') });
+  const choice = node('select', { 'aria-label': title, 'data-release': 'branch', style: {
+    font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
+  } }, ['', ...Object.keys(BUILDS)].map(name => node('option', { value: name, text: name || stable })));
+  const selected = s.wallet?.settings?.releaseBranch?.value;
+  choice.value = activeBuild;
+  // A withdrawn build can still be cleared on the Pass while on Stable.
+  if (!activeBuild && selected) {
+    sub.textContent = T('目前使用穩定版，選擇穩定版可清除之前的設定', 'Running Stable. Choose Stable to clear the saved branch.');
+    choice.prepend(node('option', { value: '-', text: stable + ' · ' + T('已回復', 'Fallback'), disabled: true }));
+    choice.value = '-';
+  }
+  const previous = choice.value;
+  choice.addEventListener('change', async () => {
+    const next = choice.value;
+    choice.disabled = true;
+    try {
+      const busy = T('請先在各 App 儲存或完成編輯', 'Finish editing or saving in open apps first');
+      if (releaseBusy(releaseWindow())) { sub.textContent = busy; return; }
+      if (!await ask({
+        lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
+        title: T(`切換到${next || stable}？`, `Switch to ${next || stable}?`),
+        body: T('此通行證的所有 App 會重新載入，播放會暫停。開發中的功能可能會變更。', 'All apps on this Pass will reload. Playback will stop. Features in development may change.'),
+        ok: T('儲存並重新載入', 'Save and reload')
+      })) return;
+      sub.textContent = T('正在檢查版本…', 'Checking availability…');
+      const result = await changeRelease(next, () => choice.isConnected && choice.closest('dialog')?.open, async name => {
+        const patch = settingPatch('releaseBranch', name);
+        await s.write({ wallet: patch });
+        return patch.settings.releaseBranch.t;
+      });
+      if (result === 'ok') return;
+      sub.textContent = result === 'busy' ? busy : result === 'storage' ? T('無法儲存設定', 'Couldn’t save the setting') : result === 'account' ? T('請重新開啟 Orbit Pass', 'Reopen Orbit Pass') : T('目前無法使用這個版本', 'This build is unavailable');
+    } finally { choice.disabled = false; choice.value = previous; }
+  });
+  return node('div', { class: 'q-cell' }, [
+    node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.grid }),
+    node('span', { class: 'q-cell-text' }, [node('span', { text: title }), choice, sub])
+  ]);
+}
+
 // The Pass sheet's row: the switch, with what it does now.
 function linkRows(s) {
   const en = s.lang === 'en';
