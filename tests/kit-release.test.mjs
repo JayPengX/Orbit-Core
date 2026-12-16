@@ -126,3 +126,10 @@ test('a deleted or merged member retires the whole published branch', async () =
       ? Response.json({ ...manifest, channel: 'development', active: true, ...override }) : reply(path, design)), false);
   }
 });
+
+test('temporary rate limits preserve the published build unless another member retired', async () => {
+  for (const [status, expected] of [[503,true],[404,false]]) {
+    assert.equal(await available({branch: adaptive, commits}, url =>
+      new Response('', {status: url.includes('Orbit-Transit') ? status : 429})), expected);
+  }
+});

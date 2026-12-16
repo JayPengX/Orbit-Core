@@ -9,11 +9,11 @@ export async function available(manifest, request = fetch) {
       headers: { 'User-Agent': 'Orbit-Development', Accept: 'application/vnd.github+json' },
       cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 1800, '404': 300, '500-599': 0 } }
     });
-    if (response.status === 404) return false;
-    if (!response.ok) throw Error('GitHub unavailable');
+    if (response.status === 404 || response.status === 410) return false;
+    if (!response.ok) return true; // CI verified the published snapshot. Retry on next check.
     const data = await response.json();
     return data.ahead_by > 0;
-  }));
+  }).map(check => check.catch(() => true)));
   return checks.every(Boolean);
 }
 export default {
