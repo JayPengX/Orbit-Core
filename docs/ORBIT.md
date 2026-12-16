@@ -77,6 +77,7 @@ copy is scoped to the current account. Use `/app/?stable=1` to stay on Stable fo
 then choose Stable in Pass to clear the saved choice. Preview changes must keep data readable
 by Stable. The branches share app data.
 
+Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild both previews.
 The **Orbit Development only** workflow assembles disposable checkouts including fixes from
 main. It publishes only under `/__dev/` and `/__dev/b/adaptive/`. The manifest Worker checks
 that every branch still exists and has commits ahead of main. GitHub results may be cached
