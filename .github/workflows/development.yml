@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'kit/orbit-mine.mjs'
+      # Preview price watches share activation and session rules with the live Worker.
+      - 'kit/stock-account.mjs'
       - 'deploy/collect-development.sh'
       - 'deploy/development.mjs'
       - 'deploy/release-worker.mjs'
