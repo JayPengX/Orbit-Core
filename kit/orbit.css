@@ -8975,10 +8975,4 @@ html:not(.q-desk) .q-suite-desk {
 
 /* Hold cached content until this Pass has selected a release. */
 html[data-release-pending] body { visibility: hidden; pointer-events: none; }
-html[data-release-pending]::after {
-  content: ""; position: fixed; inset: 0; margin: auto; width: 30px; height: 30px;
-  border: 3px solid var(--q-fill-3); border-top-color: var(--q-indigo);
-  border-radius: 50%; animation: q-release-wait .9s linear infinite;
-}
-@keyframes q-release-wait { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { html[data-release-pending]::after { animation: none; } }
+html[data-release-pending] #loading:not([hidden]) { visibility: visible; }

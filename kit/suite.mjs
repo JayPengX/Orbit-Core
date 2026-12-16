@@ -1140,6 +1140,13 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
       // Keep the current frame painted while the next checks its Pass.
       const win = f.el.contentWindow;
       try {
+        const previous = [...frames.values()].find(g => g.el.classList.contains('q-suite-shown'));
+        const pending = previous?.el.contentWindow?.__orbitFlushPrefs?.();
+        if (pending) {
+          // Storage is already current. Bound the network wait when offline.
+          await Promise.race([pending, new Promise(resolve => setTimeout(resolve, 1200))]);
+          if (token !== raising || globalThis.__orbitLeaving) return;
+        }
         await win?.__orbitBeforeShow?.();
         if (token !== raising || globalThis.__orbitLeaving) return;
         if (win) win.__orbitRaising = true;

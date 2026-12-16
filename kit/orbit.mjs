@@ -4234,7 +4234,7 @@ async function pushPost(s, path, body) {
   const token = await s.ensureToken?.().catch(() => s.token || '');
   if (!token) return null;
   // text/plain: no preflight request.
-  return fetch(`${PUSH_URL}/${path}?qt=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
+  return fetch(`${PUSH_URL}/${path}?qt=${encodeURIComponent(token)}`, { keepalive: path === 'prefs', method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
 }
@@ -4379,7 +4379,7 @@ export function notifyPrefs() {
 }
 const samePrefs = (a, b) => a.on === b.on && Boolean(a.quiet) === Boolean(b.quiet) && a.off.join() === b.off.join();
 function savePrefs(next, s) {
-  const prefs = { ...cleanPrefs(next), t: Date.now() };
+  const prefs = { ...cleanPrefs(next), t: Math.max(Date.now(), notifyPrefs().t + 1) };
   writeStore(PREFS_KEY, JSON.stringify(prefs));
   if (s) syncPrefs(s);
   return prefs;
@@ -4402,15 +4402,23 @@ export const setNotifyOn = (on, s = null) => savePrefs({ ...notifyPrefs(), on: B
 // never uploaded) copy here goes up when this app may write; the Worker's
 // copy (for notices sent while the app is closed) follows.
 let syncingPrefs = null;
+if (typeof window !== 'undefined') {
+  const repaintPrefs = () => document.querySelectorAll('.q-notice-kinds').forEach(el => el.refreshPrefs?.());
+  window.addEventListener?.('storage', event => { if (event.key === PREFS_KEY) repaintPrefs(); });
+  window.__orbitFlushPrefs = () => syncingPrefs;
+  window.addEventListener?.('orbit-prefs', repaintPrefs);
+}
 export function adoptNotifyPrefs(wallet) {
   const held = wallet?.settings?.notify;
   const mine = notifyPrefs();
   if (!held?.value || !(Number(held.t) > mine.t)) return false;
   writeStore(PREFS_KEY, JSON.stringify({ ...cleanPrefs(held.value), t: Number(held.t) }));
+  globalThis.window?.dispatchEvent?.(new Event("orbit-prefs"));
   return true;
 }
 export async function syncPrefs(s) {
-  if (!s?.wallet || syncingPrefs) return;
+  if (syncingPrefs) return syncingPrefs;
+  if (!s?.wallet) return;
   let at = 0;
   syncingPrefs = (async () => {
     adoptNotifyPrefs(s.wallet);
@@ -4418,7 +4426,7 @@ export async function syncPrefs(s) {
     at = mine.t;
     const held = s.wallet.settings?.notify;
     const heldPrefs = held?.value ? cleanPrefs(held.value) : null;
-    const worth = mine.on !== undefined || mine.off.length;
+    const worth = mine.t > 0 || mine.on !== undefined || mine.off.length;
     if (s.active && worth && (!heldPrefs || (mine.t > (Number(held.t) || 0) && !samePrefs(mine, heldPrefs)))) {
       const t = mine.t || Date.now();
       const { t: _, ...value } = mine;
@@ -4427,13 +4435,14 @@ export async function syncPrefs(s) {
     // The Worker's copy, once per change.
     const now = notifyPrefs();
     const text = JSON.stringify({ on: now.on !== false, off: now.off });
-    if (readStore('orbit.push.prefs') !== text && (await pushPost(s, 'prefs', JSON.parse(text)))) writeStore('orbit.push.prefs', text);
+    const key = 'orbit.push.prefs.' + storedAccount();
+    if (readStore(key) !== text && (await pushPost(s, 'prefs', JSON.parse(text)))) writeStore(key, text);
   })().finally(() => {
     syncingPrefs = null;
     // (A switch moved while this was on its way, several turned off in a row: it goes up too. The last ones
     // stayed on this device until the app was next opened: the Pass and the Worker, which sends the notices
     // while the app is closed, still had them on, 11-17.)
-    if (notifyPrefs().t !== at) syncPrefs(s);
+    if (notifyPrefs().t !== at) return syncPrefs(s);
   });
   return syncingPrefs;
 }
@@ -4661,6 +4670,17 @@ function notifyRows(s, note) {
     kinds.hidden = !kinds.hidden;
     fold.setAttribute('aria-expanded', String(!kinds.hidden));
   });
+  // A retained app can still have its Pass open when another app edits it.
+  kinds.refreshPrefs = () => {
+    master.querySelector('[role=switch]')?.setAttribute('aria-checked', String(notifyOn()));
+    sub.textContent = state();
+    [...kinds.children].forEach((group, i) => {
+      const app = order[i];
+      group.querySelectorAll('[role=switch]').forEach((control, j) =>
+        control.setAttribute('aria-checked', String(kindOn(app, j ? NOTICE_KINDS[app][j - 1][0] : 'all'))));
+    });
+    paintCount();
+  };
   return [master, fold, kinds];
 }
 
@@ -4811,6 +4831,7 @@ function releaseRow(s) {
     choice.disabled = true;
     try {
       const busy = T('請先在各 App 儲存或完成編輯', 'Finish editing or saving in open apps first');
+      if (syncingPrefs) await syncingPrefs;
       if (releaseBusy(releaseWindow())) { sub.textContent = busy; return; }
       if (!await ask({
         lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
@@ -4821,6 +4842,7 @@ function releaseRow(s) {
       sub.textContent = T('正在檢查版本…', 'Checking availability…');
       const result = await changeRelease(next, () => choice.isConnected && choice.closest('dialog')?.open, async name => {
         const patch = settingPatch('releaseBranch', name);
+        patch.settings.releaseBranch.t = Math.max(patch.settings.releaseBranch.t, (Number(s.wallet?.settings?.releaseBranch?.t) || 0) + 1);
         await s.write({ wallet: patch });
         return patch.settings.releaseBranch.t;
       });

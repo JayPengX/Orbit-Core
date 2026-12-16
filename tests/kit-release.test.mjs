@@ -133,3 +133,10 @@ test('temporary rate limits preserve the published build unless another member r
       new Response('', {status: url.includes('Orbit-Transit') ? status : 429})), expected);
   }
 });
+
+test('manifest, shell and versions begin together before a switch', async () => {
+  const started = [];
+  const ready = releaseReady(adaptive, async path => { started.push(path); return reply(path, adaptive); });
+  assert.equal(started.length, 13);
+  assert.equal(await ready, true);
+});
