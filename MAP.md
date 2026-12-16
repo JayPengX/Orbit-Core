@@ -474,3 +474,5 @@ Every tool: `tools/README.md`; everyday commands: `CLAUDE.md`.
 ## Adaptive preview
 
 Keep the nearest live activity beside the phone launcher. All installed apps stay in the switcher, with a separate ETA and stop instruction. Wide layouts retain the navigation rail. The app boot screen covers initial Pass checks.
+
+In Adaptive, the app switcher puts active trips and timers in their own section above the launcher grid. Other open apps sit below the grid.

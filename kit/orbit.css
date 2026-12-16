@@ -9103,3 +9103,30 @@ html[data-release-pending="launch"] #loading { display:grid !important; opacity:
 
 .q-suite-sheet .q-sw-who small { white-space:normal; overflow-wrap:anywhere; }
 .q-suite-sheet .q-sw-pass { min-height:68px; }
+
+/* Adaptive launcher: show an active task as a destination in its own right. */
+.q-suite-sheet .q-sw-activities { margin-block: 8px 16px; }
+.q-suite-sheet .q-sw-activities .q-sw-live-rows { grid-template-columns: 1fr; }
+.q-suite-sheet .q-sw-activities .q-sw-row.live {
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 88% 0%, color-mix(in srgb,var(--app) 30%,transparent), transparent 74%),
+    color-mix(in srgb,var(--app) 14%,var(--q-surface));
+  box-shadow: var(--a-rim),var(--a-lift);
+}
+.q-suite-sheet .q-sw-activities .q-sw-row-go {
+  min-height: 96px; gap: 12px; padding: 15px; align-items: center;
+}
+.q-suite-sheet .q-sw-activities .q-sw-icon,
+.q-suite-sheet .q-sw-activities .q-sw-icon img { width: 44px; height: 44px; }
+.q-suite-sheet .q-sw-activities .q-sw-eta { font-size: clamp(16px, 5vw, 26px); }
+.q-suite-sheet .q-sw-library {
+  border-radius: 24px; padding: 12px 8px 14px;
+  background: var(--q-surface); box-shadow: var(--a-rim),var(--a-lift);
+}
+.q-suite-sheet .q-sw-library .q-sw-head { padding-inline: 8px; }
+.q-suite-sheet .q-sw-library .q-sw-grid { gap: 13px 0; padding-block: 12px 0; }
+.q-suite-sheet .q-sw-library .q-sw-go { min-height: 65px; gap: 6px; }
+.q-suite-sheet .q-sw-library .q-sw-tile.now .q-sw-go {
+  background: color-mix(in srgb,var(--app) 14%,var(--q-surface));
+}
+.q-suite-sheet .q-sw-recent + .q-sw-pass { margin-block-start: 10px; }

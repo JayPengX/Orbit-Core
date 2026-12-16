@@ -408,17 +408,16 @@ function drawTabs(H) {
   if (sheetOpen) {
     for (const row of document.querySelectorAll('.q-suite-sheet .q-sw-row.live')) {
       const x = current.find(t => t.app === row.dataset.sw);
-      if (!x) {
+      if (!x || !x.live) {
+        const activity = row.closest('.q-sw-activities');
         row.remove();
+        if (!activity?.querySelector('.q-sw-row.live')) activity?.remove();
         continue;
       }
-      row.querySelector('small').textContent = x.live ? x.detail?.action || x.detail?.detail || W('進行中', 'Live') : x.app === app ? W('正在看', 'On screen') : W('開著', 'Open');
+      row.querySelector('small').textContent = x.detail?.action || x.detail?.detail || W('進行中', 'Live');
+      row.querySelector('.q-sw-row-go').setAttribute('aria-label', `${short(x.app)} · ${x.detail?.detail || W('進行中', 'Live')}`);
       const eta = row.querySelector('.q-sw-eta');
       if (eta) eta.textContent = x.live ? x.detail?.compact || '' : '';
-      if (!x.live) {
-        row.classList.remove('live');
-        row.querySelector('.q-suite-dot')?.remove();
-      }
     }
   }
   const all = current.filter(x => x.app !== app);
@@ -582,7 +581,7 @@ async function switcher() {
   // then the others as a grid of icons, each app once.)
   const tile = (id, { now = false, onClick }) =>
     el('div', { class: `q-sw-tile${now ? ' now' : ''}`, style: `--app:${BRANDS[id].color}` }, [
-      el('button', { class: 'q-sw-go', type: 'button', 'aria-label': short(id), onclick: onClick }, [
+      el('button', { class: 'q-sw-go', type: 'button', 'aria-label': short(id), 'aria-current': now ? 'true' : null, onclick: onClick }, [
         el('span', { class: 'q-sw-icon' }, [img(id)]),
         el('span', { class: 'q-sw-name', text: short(id) })
       ])
@@ -593,18 +592,20 @@ async function switcher() {
   // and ✕ on the app in front only loaded it again: that one has none, and
   // with nothing else open there's no tray.)
   let open = null;
+  let activities = null;
   const tabs = (H?.tabs?.() || []).slice().sort(liveFirst);
   if (tabs.some(x => x.app !== app || x.live)) {
     const rows = el('div', { class: 'q-sw-rows' });
+    const liveRows = el('div', { class: 'q-sw-rows q-sw-live-rows' });
     const shut = id => {
       H.close(id);
       rows.querySelector(`[data-sw="${id}"]`)?.remove();
-      if (![...rows.children].some(r => r.dataset.sw !== app || r.classList.contains('live'))) open.hidden = true;
+      if (![...rows.children].some(r => r.dataset.sw !== app)) open.hidden = true;
     };
     for (const x of tabs) {
       const now = x.app === app;
       const r = el('div', { style: `--app:${BRANDS[x.app].color}`, class: `q-sw-row${now ? ' now' : ''}${x.live ? ' live' : ''}` }, [
-        el('button', { class: 'q-sw-row-go', type: 'button', onclick: () => (close(), x.live && H.full ? H.full(x.app) : now ? null : H.go(x.app)) }, [
+        el('button', { class: 'q-sw-row-go', type: 'button', 'aria-label': x.live ? `${short(x.app)} · ${x.detail?.detail || W('進行中', 'Live')}` : null, onclick: () => (close(), x.live && H.full ? H.full(x.app) : now ? null : H.go(x.app)) }, [
           el('span', { class: 'q-sw-icon' }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null]),
           el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? x.detail?.action || x.detail?.detail || W('進行中', 'Live') : now ? [W('正在看', 'On screen'), x.tab].filter(Boolean).join(' · ') : x.tab || W('開著', 'Open') })]),
           x.live ? el('span', { class: 'q-sw-eta', 'aria-hidden': 'true', text: x.detail?.compact || '' }) : null
@@ -614,16 +615,17 @@ async function switcher() {
       ]);
       r.dataset.sw = x.app;
       if (x.live) r.querySelector('.q-sw-row-go').append(el('span', {class:'q-sw-resume', 'aria-hidden':'true', html:svg('M9 5l7 7-7 7')}));
-      rows.append(r);
+      (x.live ? liveRows : rows).append(r);
     }
-    open = el('div', { class: 'q-sw-sec' }, [head(W('開著的 App', 'Open apps')), rows]);
+    if (rows.childElementCount) open = el('section', { class: 'q-sw-sec q-sw-recent' }, [head(W('開著的 App', 'Open apps')), rows]);
+    if (liveRows.childElementCount) activities = el('section', { class: 'q-sw-sec q-sw-activities' }, [head(W('進行中', 'In progress')), liveRows]);
   }
   // (Every app of this Orbit under Apps, five by two for all ten: the open ones
   // left out made rows of four, four and one, Jay 11-14 "don't like the three
   // line when we have exactly 10". This Orbit's apps: kit orbit-mine.mjs.)
   const rest = appsOf();
   const all = rest.length
-    ? el('div', { class: 'q-sw-sec' }, [
+    ? el('div', { class: 'q-sw-sec q-sw-library' }, [
         head(W('所有 App', 'All apps')),
         ui.evenGrid(el('div', { class: 'q-sw-grid' }, rest.map(id => tile(id, { now: id === app, onClick: () => (close(), id === app ? null : go(id)) }))), { min: 56, max: 5 })
       ])
@@ -646,7 +648,7 @@ async function switcher() {
   // (An Orbit of one app, Jay 11-14: that app alone, no other added here;
   // another Orbit, set up in Safari, for the rest.)
   const solo = rest.length === 1 && !H?.editApps ? soloCard(rest[0]) : null;
-  const s = ui.sheet({ title: setupOf().name || W('切換 App','Switch apps'), cls: 'q-suite-sheet', body: (solo ? [pass, hops, solo] : [open, all, hops, pass, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
+  const s = ui.sheet({ title: setupOf().name || W('切換 App','Switch apps'), cls: 'q-suite-sheet', body: (solo ? [activities, pass, hops, solo] : [activities, all, open, hops, pass, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
   sheetOpen = s;
   // Keys follow the actual order of the chosen apps, including a custom Orbit.
   const targets = Array.from(s.el.querySelectorAll('.q-sw-go'));
