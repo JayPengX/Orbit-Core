@@ -140,3 +140,24 @@ test('manifest, shell and versions begin together before a switch', async () => 
   assert.equal(started.length, 13);
   assert.equal(await ready, true);
 });
+
+test('startup joins a storage event and retries a short save without another visit', async ctx => {
+  const map = new Map([['orbit.account','1234567812345678'],['orbit.refresh','yes'],[RELEASE_KEY,'1234567812345678'],['orbit.release.branch',adaptive]]);
+  const storage = {getItem:k=>map.get(k), setItem:(k,v)=>map.set(k,v)};
+  let dest, busy = false;
+  const location = {origin:'https://orbit.example',pathname:'/money/',href:'https://orbit.example/money/',replace:u=>{dest=u;}};
+  for (const [key,value] of Object.entries({top:globalThis, location, document:{readyState:'complete',querySelectorAll:()=>[],querySelector:()=>null},
+    addEventListener:()=>{}, dispatchEvent:()=>!busy, localStorage:storage, sessionStorage:storage, fetch:async path=>reply(path,adaptive)})) {
+    const original = Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    ctx.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
+  }
+  ctx.after(()=>{for(const k of ['__orbitFollow','__orbitReleaseWatch','__orbitLeaving']) delete globalThis[k];});
+  const {watchRelease} = await import('../kit/orbit-mine.mjs');
+  watchRelease();
+  const first = globalThis.__orbitFollow(false);
+  busy = true;
+  setTimeout(()=>{busy=false;},30);
+  await Promise.all([first, globalThis.__orbitFollow(true)]);
+  assert.match(dest, /__dev\/b\/adaptive/);
+});

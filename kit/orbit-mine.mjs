@@ -394,9 +394,20 @@ export function watchRelease() {
   const follow = initial => {
     if (running) return running;
     running = (async () => {
+      // Opening a wallet may start a background write while versions are in
+      // flight. Allow that write to finish, without overriding a real edit.
+      const settled = async () => {
+        for (let i = 0; i < 10; i++) {
+          if (!releaseBusy(w)) return true;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        return !releaseBusy(w);
+      };
       while (!w.__orbitSwitching && !w.__orbitLeaving) {
         const wanted = requested();
-        if ((!wanted && !development) || (!initial && releaseBusy(w))) return;
+        if (!wanted && !development) return;
+        const id = owner();
+        if (!initial && !(await settled())) return;
         const from = location.href;
         let next = wanted;
         if (next && !(await (next === activeBuild && !initial ? stillPublished(next) : releaseReady(next)))) {
@@ -405,7 +416,9 @@ export function watchRelease() {
           next = '';
         }
         if (requested() !== wanted) continue;
-        if (next === activeBuild || location.href !== from || (!initial && releaseBusy(w))) return;
+        if (next === activeBuild || (!initial && !(await settled()))) return;
+        if (w.__orbitLeaving || w.__orbitSwitching || owner() !== id) return;
+        if (location.href !== from || requested() !== wanted) continue;
         move(w, next);
       }
     })().catch(() => {}).finally(() => { running = null; });
@@ -428,7 +441,7 @@ export function releaseGate(win, read, initial = false) {
   const root = win.document.documentElement;
   const ticket = {};
   win.__orbitGate = ticket;
-  if (initial) root.setAttribute('data-release-pending', '');
+  if (initial) root.setAttribute('data-release-pending', 'launch');
   const reveal = () => {
     if (win.__orbitGate === ticket && !host.__orbitLeaving) root.removeAttribute('data-release-pending');
   };
