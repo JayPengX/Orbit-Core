@@ -646,7 +646,7 @@ async function switcher() {
   // (An Orbit of one app, Jay 11-14: that app alone, no other added here;
   // another Orbit, set up in Safari, for the rest.)
   const solo = rest.length === 1 && !H?.editApps ? soloCard(rest[0]) : null;
-  const s = ui.sheet({ title: setupOf().name || 'Orbit', cls: 'q-suite-sheet', body: (solo ? [pass, hops, solo] : [open, all, hops, pass, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
+  const s = ui.sheet({ title: setupOf().name || W('切換 App','Switch apps'), cls: 'q-suite-sheet', body: (solo ? [pass, hops, solo] : [open, all, hops, pass, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
   sheetOpen = s;
   // Keys follow the actual order of the chosen apps, including a custom Orbit.
   const targets = Array.from(s.el.querySelectorAll('.q-sw-go'));
