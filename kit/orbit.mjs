@@ -1312,13 +1312,8 @@ export function haptic() {
 // Also as a global, for ui.mjs's tick (which doesn't import this file).
 if (typeof globalThis !== 'undefined') globalThis.orbitHaptic = haptic;
 
-// A sheet closing slides to the foot as its dimming fades, as iOS's (its ✕,
-// a tap outside, a swipe): it leaves at the finger's own speed (`speed`,
-// px/ms) and eases out to the foot over 0.38 to 0.5 s (a ✕ 0.45 s from an
-// even start), the way UIKit's
-// sheet does (a flick had been gone in a sixth of a second, the ✕'s in a
-// quarter: too quick for iOS). One asked for no motion (or a page that
-// can't read a transform, as the tests' DOM) just closes.
+// A swipe keeps its velocity. Taps use the shorter return path, with a
+// distinct timing for the switcher. Reduced motion closes immediately.
 export function closeSheet(d, speed = 0) {
   if (!d?.open || d.classList.contains('q-leaving')) return;
   if (typeof DOMMatrixReadOnly !== 'function' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return d.close();
@@ -1328,7 +1323,7 @@ export function closeSheet(d, speed = 0) {
   const now = new DOMMatrixReadOnly(getComputedStyle(d).transform === 'none' ? undefined : getComputedStyle(d).transform).m42 || 0;
   const foot = Math.ceil(innerHeight - (d.getBoundingClientRect().top - now) + 40);
   const rest = Math.max(1, foot - now);
-  const ms = speed > 0 ? Math.round(Math.min(500, Math.max(380, 380 + rest / 8 - speed * 60))) : 450;
+  const ms = speed > 0 ? Math.round(Math.min(500, Math.max(380, 380 + rest / 8 - speed * 60))) : d.classList.contains('q-suite-sheet') ? 270 : 300;
   // The curve starts as fast as the finger moved (its first handle's slope is
   // the speed, in the curve's units); without a finger, an even start (iOS's
   // ✕ doesn't throw the sheet: half the way gone in a tenth of a second read as too quick).
