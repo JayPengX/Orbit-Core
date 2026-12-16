@@ -237,7 +237,7 @@ export function cleanItems(items, now = Date.now()) {
       // Orbit Class's 學校公告: the school's site, the student's grade, what they've seen up to (ms), the school's short name.
       const n = c?.news;
       if (n && schoolSite(n.site) && /^(|[123]|j[123])$/.test(String(n.grade ?? '')) && Number.isFinite(n.since) && n.since >= 0) item.check = { news: { site: schoolSite(n.site), grade: String(n.grade || ''), since: Math.round(n.since), name: cleanText(n.name, 20) } };
-      if (c?.yahoo && /^[\w.^=-]{1,20}$/.test(c.yahoo) && ['above', 'below'].includes(c.op) && Number.isFinite(c.price)) item.check = { yahoo: c.yahoo, op: c.op, price: c.price };
+      if (c?.yahoo && /^[\w.^=-]{1,20}$/.test(c.yahoo) && ['above', 'below'].includes(c.op) && Number.isFinite(c.price)) item.check = { yahoo: c.yahoo, op: c.op, price: c.price, ...(item.kind === 'alert' ? { since: item.at } : {}) };
       return item;
     })
     .filter(x => x.title || x.check)
@@ -705,10 +705,18 @@ export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {
   if (check.yahoo) {
     const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(check.yahoo)}?range=1d&interval=5m`, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }, signal: AbortSignal.timeout(UPSTREAM_MS) });
     if (!res.ok) return null;
-    const price = (await res.json())?.chart?.result?.[0]?.meta?.regularMarketPrice;
-    if (!Number.isFinite(price)) return null;
-    const hit = check.op === 'above' ? price >= check.price : price <= check.price;
-    return hit ? { price } : null;
+    const chart = (await res.json())?.chart?.result?.[0];
+    const price = chart?.meta?.regularMarketPrice;
+    const above = check.op === 'above';
+    const crossed = value => Number.isFinite(value) && (above ? value >= check.price : value <= check.price);
+    if (crossed(price) && (!check.since || chart.meta.regularMarketTime * 1000 >= check.since)) return { price };
+    // A brief crossing may be gone at the next poll. Only use candles
+    // starting after activation. Orders retain their live quote semantics.
+    if (check.since) {
+      const bars = chart?.indicators?.quote?.[0]?.[above ? 'high' : 'low'];
+      if (chart?.timestamp?.some((t, i) => t * 1000 >= check.since && crossed(bars?.[i]))) return { price: check.price };
+    }
+    return null;
   }
   return null;
 }
