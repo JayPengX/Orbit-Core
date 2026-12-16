@@ -575,3 +575,12 @@ test('with no rate read, US$ cash is valued at the last exchange, never NT$0', a
   assert.equal(usd.twd, 32_000);
   assert.deepEqual(v.missingRates, ['USD']);
 });
+
+test('closed sessions and pre-activation quotes leave price watches armed', async () => {
+  const {checkAlerts} = await import('../kit/stock-account.mjs');
+  const alert = {on:true, id:'a', symbol:'TEST', op:'above', price:10, since:500};
+  const run = (now, marketTime) => checkAlerts({alerts:{a:alert}},new Map([['TEST',{price:11, marketTime, session:{start:100,end:1000}}]]),now);
+  assert.equal(run(1000,900).account.alerts.a.on,true);
+  assert.equal(run(900,499).account.alerts.a.on,true);
+  assert.equal(run(900,800).hits.length,1);
+});

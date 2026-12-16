@@ -2667,6 +2667,8 @@ export function checkAlerts(account, quotes, now = Date.now()) {
   for (const a of activeAlerts(account)) {
     const q = quotes.get(a.symbol);
     if (!q || !Number.isFinite(q.price) || !crossed(a, q.price)) continue;
+    if (q.session && !isOpen(q, now)) continue;
+    if (q.marketTime != null && q.marketTime < Math.max(a.since, q.session?.start ?? 0)) continue;
     const hit = { ...a, on: false, t: now, hit: { t: now, price: q.price } };
     alerts = { ...alerts, [a.id]: hit };
     hits.push(hit);
