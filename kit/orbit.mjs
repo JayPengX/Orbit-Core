@@ -30,9 +30,9 @@
 // that one live; the one left behind stops refreshing and says so, with a
 // button to continue there. Links between the apps carry the sign-in along.
 
-import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
+import { BUILDS, BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
-import { changeRelease, development, releaseBusy, releaseWindow, watchRelease, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { activeBuild, adoptBuild, changeRelease, releaseBusy, releaseWindow, watchRelease, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -2292,6 +2292,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     // The pass's notice switches (newer here: sent up).
     adoptNotifyPrefs(w);
     adoptLinkWay(w);
+    adoptBuild(w?.settings?.releaseBranch);
     adoptUsage(w);
     emit('wallet', w);
     setTimeout(() => syncPrefs(s), 0);
@@ -4754,35 +4755,46 @@ if (typeof document !== 'undefined' && !document.__orbitLinks) {
 function releaseRow(s) {
   if (!releaseWindow()) return null;
   const T = (zh, en) => s.lang === 'en' ? en : zh;
-  const title = T('開發版', 'Development version');
-  const sub = node('small', { role: 'status', text: development ? T('這台裝置正在使用開發版', 'Development on this device') : T('這台裝置正在使用穩定版', 'Stable on this device') });
-  const button = toggle(development, title, async next => {
-    if (button.disabled) return false;
-    button.disabled = true;
+  const title = T('開發者模式', 'Developer mode');
+  const stable = T('穩定版', 'Stable');
+  const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App', 'Applies to all apps on this Pass') });
+  const choice = node('select', { 'aria-label': title, 'data-release': 'branch', style: {
+    font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
+  } }, ['', ...Object.keys(BUILDS)].map(name => node('option', { value: name, text: name || stable })));
+  const selected = s.wallet?.settings?.releaseBranch?.value;
+  choice.value = activeBuild;
+  // A withdrawn build can still be cleared on the Pass while on Stable.
+  if (!activeBuild && selected) {
+    sub.textContent = T('目前使用穩定版，選擇穩定版可清除之前的設定', 'Running Stable. Choose Stable to clear the saved branch.');
+    choice.prepend(node('option', { value: '-', text: stable + ' · ' + T('已回復', 'Fallback'), disabled: true }));
+    choice.value = '-';
+  }
+  const previous = choice.value;
+  choice.addEventListener('change', async () => {
+    const next = choice.value;
+    choice.disabled = true;
     try {
-      const w = releaseWindow();
       const busy = T('請先在各 App 儲存或完成編輯', 'Finish editing or saving in open apps first');
-      if (releaseBusy(w)) { sub.textContent = busy; return false; }
-      const yes = await ask({
+      if (releaseBusy(releaseWindow())) { sub.textContent = busy; return; }
+      if (!await ask({
         lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
-        title: next ? T('切換到開發版？', 'Switch to Development?') : T('回到穩定版？', 'Return to Stable?'),
-        body: next
-          ? T('這台裝置上的 Orbit App 都會重新載入，播放中的音樂會暫停。新功能還在測試，隨時可以切回。', 'All open Orbit apps on this device will reload. Playback will stop. New features may change. You can switch back here.')
-          : T('這台裝置上的 Orbit App 都會重新載入，播放中的音樂會暫停。', 'All open Orbit apps on this device will reload. Playback will stop.'),
-        ok: T('重新載入', 'Reload apps')
-      });
-      if (!yes) return false;
+        title: T(`切換到${next || stable}？`, `Switch to ${next || stable}?`),
+        body: T('此通行證的所有 App 會重新載入，播放會暫停。開發中的功能可能會變更。', 'All apps on this Pass will reload. Playback will stop. Features in development may change.'),
+        ok: T('儲存並重新載入', 'Save and reload')
+      })) return;
       sub.textContent = T('正在檢查版本…', 'Checking availability…');
-      const result = await changeRelease(next, () => button.isConnected && button.closest('dialog')?.open);
-      if (result === 'ok') return true;
-      sub.textContent = result === 'busy' ? busy : result === 'storage' ? T('無法儲存設定，版本未變更', 'Couldn’t save. Version unchanged.') : result === 'account' ? T('請重新開啟 Orbit Pass', 'Reopen Orbit Pass') : T('暫時無法切換，請稍後再試', 'Version unavailable. Try again later.');
-      return false;
-    } finally { button.disabled = false; }
+      const result = await changeRelease(next, () => choice.isConnected && choice.closest('dialog')?.open, async name => {
+        const patch = settingPatch('releaseBranch', name);
+        await s.write({ wallet: patch });
+        return patch.settings.releaseBranch.t;
+      });
+      if (result === 'ok') return;
+      sub.textContent = result === 'busy' ? busy : result === 'storage' ? T('無法儲存設定', 'Couldn’t save the setting') : result === 'account' ? T('請重新開啟 Orbit Pass', 'Reopen Orbit Pass') : T('目前無法使用這個版本', 'This build is unavailable');
+    } finally { choice.disabled = false; choice.value = previous; }
   });
-  button.dataset.release = 'switch';
   return node('div', { class: 'q-cell' }, [
     node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.grid }),
-    node('span', { class: 'q-cell-text' }, [node('span', { text: title }), sub]), button
+    node('span', { class: 'q-cell-text' }, [node('span', { text: title }), choice, sub])
   ]);
 }
 
