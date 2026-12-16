@@ -1315,7 +1315,7 @@ test('高鐵 booking: TDX’s redirect followed to 高鐵’s own address; anyth
 
 // Jay 12-15: a new TDX account without 訂票導訂 yet; the buttons go while TDX refuses,
 // and come back on their own the day it allows (no switch to flip).
-test('訂票導訂 open or not: TDX’s 401/403 closes a railway, any other answer opens it, no answer leaves it open', async () => {
+test('訂票導訂 open or not: TDX’s 401/403 closes a railway, busy, unavailable and unrecognized results stay closed', async () => {
   const { bookOpen } = await import('../transit.js');
   const env = { TDX_CLIENT_ID: 'id', TDX_CLIENT_SECRET: 's', RATE_LIMIT_KV: memKv() };
   const run = async (answer, cache = memCache()) => {
@@ -1331,22 +1331,27 @@ test('訂票導訂 open or not: TDX’s 401/403 closes a railway, any other answ
   const closed = await run(url => json({ message: 'not allowed' }, /maas-tra/.test(url) ? 403 : 401));
   assert.deepEqual(closed.out, { hsr: false, tra: false });
   assert.ok(closed.asked.some(u => u.includes('maas-thsr/')) && closed.asked.some(u => u.includes('maas-tra/')), 'each railway asked');
-  assert.match(closed.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=1800/, 'kept half an hour');
+  assert.match(closed.cache.store.values().next().value.headers['cache-control'], /max-age=1800/, 'kept half an hour');
   // (Kept: a second ask in that time asks TDX nothing.)
   const again = await bookOpen(env, { fetchFn: async () => assert.fail('asked again'), now: NOW, cache: closed.cache });
   assert.deepEqual(again, { hsr: false, tra: false });
+  const allowed = await run(() => json({ data: {} }));
+  const changed = await bookOpen({ ...env, TDX_CLIENT_ID: 'another' }, { fetchFn: async () => json({}, 403), now: NOW, cache: allowed.cache });
+  assert.deepEqual(changed, { hsr: false, tra: false }, 'a different key never inherits a grant');
   // 高鐵 enabled (a link), 臺鐵 still refused.
   assert.deepEqual((await run(url => (/maas-thsr/.test(url) ? json({ data: { url: 'https://irs.thsrc.com.tw/x' } }) : json({}, 403)))).out, { hsr: true, tra: false });
   // A trip TDX finds wrong still says the key may book.
   assert.deepEqual((await run(() => json({ message: 'bad train' }, 400))).out, { hsr: true, tra: true });
-  // TDX down: open (as before), asked again in 5 minutes.
+  assert.deepEqual((await run(() => json([], 404))).out, { hsr: false, tra: false }, 'preview fixture miss');
+  assert.deepEqual((await run(url => json({}, /maas-tra/.test(url) ? 200 : 429))).out, { hsr: false, tra: true });
+  // TDX down: closed, asked again in 5 minutes.
   const down = await run(() => { throw new Error('timeout'); });
-  assert.deepEqual(down.out, { hsr: true, tra: true });
-  assert.match(down.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=300/);
+  assert.deepEqual(down.out, { hsr: false, tra: false });
+  assert.match(down.cache.store.values().next().value.headers['cache-control'], /max-age=300/);
   // Busy (429) or TDX's error: not known either.
   const busy = await run(url => json({}, /maas-tra/.test(url) ? 429 : 503));
-  assert.deepEqual(busy.out, { hsr: true, tra: true });
-  assert.match(busy.cache.store.get('https://transit-cache.orbit/book-open').headers['cache-control'], /max-age=300/);
+  assert.deepEqual(busy.out, { hsr: false, tra: false });
+  assert.match(busy.cache.store.values().next().value.headers['cache-control'], /max-age=300/);
   // No key at all: closed.
   fresh();
   assert.deepEqual(await bookOpen({}, { fetchFn: async () => assert.fail(), now: NOW, cache: memCache() }), { hsr: false, tra: false });
