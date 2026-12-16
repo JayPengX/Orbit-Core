@@ -226,10 +226,13 @@ export async function releaseReady(next, fetcher = fetch) {
   };
   try {
     const folders = APP_ORDER.map(id => pathOf(id).slice(devBase.length));
-    const versions = await Promise.all(['/Orbit-Core/kit/', ...folders].map(async folder => (await read(folder + 'version.json')).json()));
+    const [versions, manifest, door] = await Promise.all([
+      Promise.all(['/Orbit-Core/kit/', ...folders].map(async folder => (await read(folder + 'version.json')).json())),
+      next ? read('/release.json').then(r => r.json()) : null,
+      read('/app/').then(r => r.text())
+    ]);
     if (versions.some(v => !v || typeof v.version !== 'string' || !v.version)) return false;
     if (next) {
-      const manifest = await (await read('/release.json')).json();
       if (manifest.branch !== next || manifest.channel !== 'development' || manifest.active !== true) return false;
       const repos = ['Orbit-Core', ...APP_ORDER.map(id => BRANDS[id].repo)];
       if (repos.some((repo, i) => {
@@ -239,7 +242,6 @@ export async function releaseReady(next, fetcher = fetch) {
       })) return false;
     }
     if (versions[0].channel !== (next ? 'development' : 'stable')) return false;
-    const door = await (await read('/app/')).text();
     return door.includes('ORBIT_KIT') && door.includes('orbit-release-' + (next ? 'development' : 'stable'));
   } catch { return false; }
   finally { clearTimeout(timer); controller.abort(); }

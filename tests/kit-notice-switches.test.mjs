@@ -50,3 +50,18 @@ test('three switches turned off in a row: the Pass and the Worker end with all t
   await sleep(150);
   assert.deepEqual([writes.length, posts.length], n);
 });
+
+test('immediate handoff waits for the last change including the final kind re-enabled', async () => {
+  localStorage.removeItem('orbit.notify.prefs');
+  const s = {active:true, wallet:{settings:{}}, ensureToken:async()=> 'T',
+    async write({wallet}) { await sleep(10); s.wallet = wallet; }};
+  const sent = [];
+  globalThis.fetch = async (_,init) => { sent.push(JSON.parse(init.body)); return Response.json({ok:true}); };
+  kit.setKind('stock','alert',false,s);
+  const first = kit.notifyPrefs().t;
+  kit.setKind('stock','alert',true,s);
+  await kit.syncPrefs(s);
+  assert.ok(kit.notifyPrefs().t > first);
+  assert.deepEqual(s.wallet.settings.notify.value.off, []);
+  assert.deepEqual(sent.at(-1).off, []);
+});
