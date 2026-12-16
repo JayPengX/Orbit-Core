@@ -146,6 +146,7 @@ async function notices() {
   const what = x => `${APP[x.app] || x.app} 的${KIND[x.kind] || ''}通知`;
   for (const x of r.body.late)
     if (x.dropped) bad('通知沒送出', `${what(x)}（${tw(x.due)} 該送）沒送：手機後來給的通知清單裡沒有它了。`, `${x.app} ${x.kind} ${x.tag}`);
+    else if (x.kind === 'end' && !x.ended) bad('終場時間待確認', `${what(x)}於 ${tw(x.at)} 送出，預估時間為 ${tw(x.due)}。資料來源未提供終場時間，無法確認延遲多久。`, `${x.app} ${x.kind} ${x.tag}`);
     else bad('通知晚送', `${what(x)}晚了 ${Math.round((x.by ?? x.at - x.due) / 60_000)} 分鐘（${tw(x.at)} 才送）。偶爾一次沒關係；天天都有，請 Claude 看看。`, `${x.app} ${x.kind} ${x.tag}, due ${tw(x.due)}${x.runs != null ? `, ${x.runs} runs looked since ${tw(x.since)}` : ''}`);
   notes.push(`notices: ${r.body.late.length} late or dropped in the last day`);
 }

@@ -616,7 +616,7 @@ test('a checked notice sent at its next look is on time; one whose look came 14 
   const { pushLate } = await import('../push.js');
   const realFetch = globalThis.fetch;
   let price = 90;
-  globalThis.fetch = async url => (String(url).includes('yahoo.com') ? new Response(JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: price } }] } }), { status: 200 }) : new Response(null, { status: 201 }));
+  globalThis.fetch = async url => (String(url).includes('yahoo.com') ? new Response(JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: price, regularMarketTime: now/1000, currentTradingPeriod: {regular: {start: now/1000-1,end: now/1000+4000}} } }] } }), { status: 200 }) : new Response(null, { status: 201 }));
   const now = Date.now();
   const alert = { at: now, title: '2330 到價', body: '漲到 100', tag: 'price:2330.TW', kind: 'price', check: { yahoo: '2330.TW', op: 'above', price: 100 } };
   const setUp = async () => {
@@ -654,4 +654,18 @@ test("Weather's morning brief keeps the day's 我的行程 places, cleaned (Jay 
   // A rain watch never carries places; one place is the place's own brief.
   assert.equal(cleanItems([{ ...item, check: { weather: { ...item.check.weather, kind: 'rain' } } }])[0].check.weather.stops, undefined);
   assert.equal(cleanItems([{ ...item, check: { weather: { ...item.check.weather, stops: [stop('家', 0)] } } }])[0].check.weather.stops, undefined);
+});
+
+test('stock notices catch a brief crossing but exclude pre-alert bars and stale quotes', async t => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const chart = { meta: { regularMarketPrice: 99, regularMarketTime: 900, currentTradingPeriod: {regular: {start: 300,end: 1200}} }, timestamp: [300, 600, 900], indicators: { quote: [{ high: [110, 102, 99], low: [80, 96, 98] }] } };
+  globalThis.fetch = async () => Response.json({ chart: { result: [chart] } });
+  const check = (op, price, since) => runCheck({ yahoo: 'TEST', op, price, since }, 'en', {}, {now: 900000});
+  for (const now of [299000,1200000]) assert.equal(await runCheck({yahoo:'TEST', op:'above', price:90}, 'en', {}, {now}), null);
+  assert.equal((await runCheck({yahoo:"TEST", op:"above", price:90}, "en", {}, {now:1195000})).ttl, 5);
+  assert.ok(await check('above', 100, 500000));
+  assert.ok(await check('below', 97, 500000));
+  assert.equal(await check('above', 100, 610000), null);
+  assert.equal(await check('below', 100, 950000), null);
 });

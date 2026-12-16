@@ -70,6 +70,8 @@
 // The message is encrypted for the device (RFC 8291, aes128gcm) and signed
 // for the push service (RFC 8292, VAPID): WebCrypto only, no library.
 
+import { isOpen, sessionEnd } from './kit/stock-markets.mjs';
+import { quoteFromMeta } from './kit/stock-quotes.mjs';
 import { weatherCheck } from './weather.js';
 import { tdxGet, tdxRequest } from './transit.js';
 import { bodyText } from './http.js';
@@ -170,7 +172,7 @@ export async function sendPush(env, sub, message) {
   if (!pushEndpoint(sub?.endpoint)) return 'gone';
   const res = await fetch(sub.endpoint, {
     method: 'POST',
-    headers: { Authorization: await vapidHeader(env, sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '14400', Urgency: 'high' },
+    headers: { Authorization: await vapidHeader(env, sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(message.ttl ?? 14400), Urgency: 'high' },
     body: await encryptPush(sub, JSON.stringify(message)),
     signal: AbortSignal.timeout(UPSTREAM_MS)
   });
@@ -237,7 +239,7 @@ export function cleanItems(items, now = Date.now()) {
       // Orbit Class's 學校公告: the school's site, the student's grade, what they've seen up to (ms), the school's short name.
       const n = c?.news;
       if (n && schoolSite(n.site) && /^(|[123]|j[123])$/.test(String(n.grade ?? '')) && Number.isFinite(n.since) && n.since >= 0) item.check = { news: { site: schoolSite(n.site), grade: String(n.grade || ''), since: Math.round(n.since), name: cleanText(n.name, 20) } };
-      if (c?.yahoo && /^[\w.^=-]{1,20}$/.test(c.yahoo) && ['above', 'below'].includes(c.op) && Number.isFinite(c.price)) item.check = { yahoo: c.yahoo, op: c.op, price: c.price };
+      if (c?.yahoo && /^[\w.^=-]{1,20}$/.test(c.yahoo) && ['above', 'below'].includes(c.op) && Number.isFinite(c.price)) item.check = { yahoo: c.yahoo, op: c.op, price: c.price, ...(item.kind === 'alert' ? { since: item.at } : {}) };
       return item;
     })
     .filter(x => x.title || x.check)
@@ -617,7 +619,7 @@ export async function pushLate(env, { since = Date.now() - 24 * 3_600_000, late 
 
 // ---- Checks: news the Worker finds out itself --------------------------------
 
-export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {}) {
+export async function runCheck(check, lang, env, { now = Date.now(), newsCap = async () => 0 } = {}) {
   if (check.news) return newsCheck(env, check.news, { cap: await newsCap(), lang: lang === 'en' ? 'en' : 'zh' });
   if (check.weather) return weatherCheck(env, check.weather, { lang: lang === 'en' ? 'en' : 'zh' });
   if (check.bus) {
@@ -705,10 +707,23 @@ export async function runCheck(check, lang, env, { newsCap = async () => 0 } = {
   if (check.yahoo) {
     const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(check.yahoo)}?range=1d&interval=5m`, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }, signal: AbortSignal.timeout(UPSTREAM_MS) });
     if (!res.ok) return null;
-    const price = (await res.json())?.chart?.result?.[0]?.meta?.regularMarketPrice;
-    if (!Number.isFinite(price)) return null;
-    const hit = check.op === 'above' ? price >= check.price : price <= check.price;
-    return hit ? { price } : null;
+    const chart = (await res.json())?.chart?.result?.[0];
+    const quote = chart?.meta && quoteFromMeta({ symbol: check.yahoo, ...chart.meta });
+    if (!isOpen(quote, now)) return null;
+    const start = quote.session?.start ?? now - 86400000;
+    const since = Math.max(start, check.since || 0);
+    const price = chart?.meta?.regularMarketPrice;
+    const above = check.op === 'above';
+    const crossed = value => Number.isFinite(value) && (above ? value >= check.price : value <= check.price);
+    const ttl = Math.max(0, Math.min(120, Math.floor(((sessionEnd(quote) ?? now + 120000) - now) / 1000)));
+    if (crossed(price) && quote.marketTime >= since) return { price, ttl };
+    // A brief crossing may be gone at the next poll. Only use candles
+    // starting after activation. Orders retain their live quote semantics.
+    if (check.since) {
+      const bars = chart?.indicators?.quote?.[0]?.[above ? 'high' : 'low'];
+      if (chart?.timestamp?.some((t, i) => t * 1000 >= since && t * 1000 <= now && crossed(bars?.[i]))) return { price: check.price, ttl };
+    }
+    return null;
   }
   return null;
 }
@@ -751,7 +766,7 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
   const asked = new Map();
   const ask = (check, lang) => {
     const k = `${lang}|${JSON.stringify(check)}`;
-    if (!asked.has(k)) asked.set(k, runCheck(check, lang, env, { newsCap }).catch(() => null));
+    if (!asked.has(k)) asked.set(k, runCheck(check, lang, env, { newsCap, now }).catch(() => null));
     return asked.get(k);
   };
   for (const [key, next] of await dueLists(kv)) {
@@ -786,13 +801,14 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
         if (!found) {
           const k = `${key}|${item.tag}`;
           looked.set(k, { n: (looked.get(k)?.n || 0) + 1, first: looked.get(k)?.first || now, last: now });
-          if (now < (item.until || item.firstAt || item.at) + (item.until ? 0 : HOLD_MS)) keep.push({ ...item, firstAt: item.firstAt || item.at, at: item.check.espn || item.check.tsdb ? item.at : now + (item.check.bus ? BUS_EVERY : item.check.news ? NEWS_EVERY : CHECK_EVERY) });
+          if (now < (item.until || item.firstAt || item.at) + (item.until ? 0 : HOLD_MS)) keep.push({ ...item, firstAt: item.firstAt || item.at, at: item.check.espn || item.check.tsdb ? item.at : now + (item.check.bus ? BUS_EVERY : item.check.news ? NEWS_EVERY : item.check.yahoo ? 5 * 60_000 : CHECK_EVERY) });
           continue;
         }
         // (A check's title can hold the app's own: "{title}" keeps "家 今天天氣".)
         const own = placedTitle(item.title, found.place);
         message = { ...message, title: found.title ? found.title.replace('{title}', own) : own, body: (item.body || found.body || '').replace('{result}', found.result || ''), tag: found.tag || item.tag };
       }
+      if (item.check?.yahoo) message.ttl = found.ttl;
       const answers = await Promise.all(subs.map(x => sendPush(env, x, decorate(app, x, message)).catch(e => `failed ${e?.message || e}`)));
       const r = answers.includes('sent') ? 'sent' : answers.find(a => a !== 'gone') || 'gone';
       record.last = { at: now, r };
