@@ -9100,3 +9100,6 @@ html[data-app] dialog.q-suite-sheet.q-sheet {
 }
 html[data-release-pending] #loading { visibility: visible; }
 html[data-release-pending="launch"] #loading { display:grid !important; opacity:1 !important; }
+
+.q-suite-sheet .q-sw-who small { white-space:normal; overflow-wrap:anywhere; }
+.q-suite-sheet .q-sw-pass { min-height:68px; }

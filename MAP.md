@@ -470,3 +470,7 @@ Every tool: `tools/README.md`; everyday commands: `CLAUDE.md`.
 | `orbit.css`, `ui.mjs` or the frame | Every app (`tools/shots.mjs` on each, `tools/live-scroll.mjs`), light and dark |
 | A new kit export | Its users read it with a fallback (§3.1) |
 | `brand.mjs` | `node brand/generate.mjs` |
+
+## Adaptive preview
+
+Keep the nearest live activity beside the phone launcher. All installed apps stay in the switcher, with a separate ETA and stop instruction. Wide layouts retain the navigation rail. The app boot screen covers initial Pass checks.
