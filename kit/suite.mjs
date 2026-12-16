@@ -393,7 +393,8 @@ export function liveDetail(id, trip, timerEnd, now = Date.now()) {
   const compact = W(`${minutes} 分`, `${minutes}m`);
   const time = W(`${minutes} 分後`, `in ${minutes} min`);
   const detail = ride ? W(`${time}在${trip.stop}下車`, `Get off at ${trip.stop} ${time}`) : W(`專注剩 ${minutes} 分`, `Focus · ${minutes} min left`);
-  return { compact, detail, end };
+  const action = ride ? W(`在${trip.stop}下車`, `Get off at ${trip.stop}`) : W('專注中','Focusing');
+  return { compact, detail, action, end };
 }
 
 const liveFirst = (a, b) => Number(b.live) - Number(a.live) || (a.detail?.end ?? Number.MAX_SAFE_INTEGER) - (b.detail?.end ?? Number.MAX_SAFE_INTEGER);
@@ -411,7 +412,9 @@ function drawTabs(H) {
         row.remove();
         continue;
       }
-      row.querySelector('small').textContent = x.live ? x.detail?.detail || W('進行中', 'Live') : x.app === app ? W('正在看', 'On screen') : W('開著', 'Open');
+      row.querySelector('small').textContent = x.live ? x.detail?.action || x.detail?.detail || W('進行中', 'Live') : x.app === app ? W('正在看', 'On screen') : W('開著', 'Open');
+      const eta = row.querySelector('.q-sw-eta');
+      if (eta) eta.textContent = x.live ? x.detail?.compact || '' : '';
       if (!x.live) {
         row.classList.remove('live');
         row.querySelector('.q-suite-dot')?.remove();
@@ -422,12 +425,15 @@ function drawTabs(H) {
   const tabs = all.sort(liveFirst);
   // (A one-app Orbit keeps its ⌄ alone: the way to put more apps in it,
   // Jay 2026-11-14 "I can no longer go back and select more". kit orbit-mine.mjs)
-  const max = tabs.some(x => x.live) ? TABS_MAX - 1 : TABS_MAX;
+  const active = tabs.filter(x => x.live);
+  const compact = globalThis.matchMedia?.('(max-width: 580px)')?.matches;
+  const max = compact ? (active.length ? 1 : 0) : active.length ? TABS_MAX - 1 : TABS_MAX;
+  const extra = Math.max(0, active.length - max);
   bar ||= el('div', { class: 'q-suite', role: 'group', 'aria-label': 'Orbit' });
   bar.replaceChildren(
     el('button', { class: 'q-suite-btn q-suite-switch', type: 'button', 'aria-label': W(`切換 App（現在：${short(app)}）`, `Switch apps (now ${short(app)})`), onclick: () => switcher() }, [img(app), el('span', { class: 'q-suite-chev', html: svg(DOWN) })]),
     ...tabs.slice(0, max).map(x =>
-      el('button', { class: `q-suite-btn q-suite-tab${x.live ? ' q-suite-on' : ''}`, type: 'button', 'aria-label': x.detail ? `${short(x.app)} · ${x.detail.detail}` : W(`${short(x.app)}${x.live ? '（進行中）' : ''}`, `${short(x.app)}${x.live ? ' (under way)' : ''}`), onclick: () => (remember(), x.live && H.full ? H.full(x.app) : H.go(x.app)) }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null, x.live ? el('span', { class: 'q-suite-live', text: x.detail?.compact || W('進行中', 'Live') }) : null])
+      el('button', { class: `q-suite-btn q-suite-tab${x.live ? ' q-suite-on' : ''}`, type: 'button', 'aria-label': x.detail ? `${short(x.app)} · ${x.detail.detail}` : W(`${short(x.app)}${x.live ? '（進行中）' : ''}`, `${short(x.app)}${x.live ? ' (under way)' : ''}`), onclick: () => (remember(), x.live && H.full ? H.full(x.app) : H.go(x.app)) }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null, x.live ? el('span', { class: 'q-suite-live', text: (x.detail?.compact || W('進行中', 'Live')) + (extra && x === active[0] ? ' +'+extra : '') }) : null])
     )
   );
   place();
@@ -600,12 +606,14 @@ async function switcher() {
       const r = el('div', { style: `--app:${BRANDS[x.app].color}`, class: `q-sw-row${now ? ' now' : ''}${x.live ? ' live' : ''}` }, [
         el('button', { class: 'q-sw-row-go', type: 'button', onclick: () => (close(), x.live && H.full ? H.full(x.app) : now ? null : H.go(x.app)) }, [
           el('span', { class: 'q-sw-icon' }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null]),
-          el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? x.detail?.detail || W('進行中', 'Live') : now ? [W('正在看', 'On screen'), x.tab].filter(Boolean).join(' · ') : x.tab || W('開著', 'Open') })])
+          el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? x.detail?.action || x.detail?.detail || W('進行中', 'Live') : now ? [W('正在看', 'On screen'), x.tab].filter(Boolean).join(' · ') : x.tab || W('開著', 'Open') })]),
+          x.live ? el('span', { class: 'q-sw-eta', 'aria-hidden': 'true', text: x.detail?.compact || '' }) : null
         ]),
         // (Something under way isn't closed from here: it's ended in its app.)
         now || x.live ? null : el('button', { class: 'q-sw-x', type: 'button', 'aria-label': W(`關閉 ${short(x.app)}`, `Close ${short(x.app)}`), html: svg('M7 7l10 10M17 7L7 17'), onclick: e => (e.stopPropagation(), shut(x.app)) })
       ]);
       r.dataset.sw = x.app;
+      if (x.live) r.querySelector('.q-sw-row-go').append(el('span', {class:'q-sw-resume', 'aria-hidden':'true', html:svg('M9 5l7 7-7 7')}));
       rows.append(r);
     }
     open = el('div', { class: 'q-sw-sec' }, [head(W('開著的 App', 'Open apps')), rows]);

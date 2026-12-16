@@ -9034,3 +9034,68 @@ html:not(.q-desk) .q-suite-desk {
 /* Hold cached content until this Pass has selected a release. */
 html[data-release-pending] body { visibility: hidden; pointer-events: none; }
 html[data-release-pending] #loading:not([hidden]) { visibility: visible; }
+
+/* Adaptive: keep the content opaque. Light catches the surfaces above it. */
+html[data-app] {
+  --a-rim: inset 0 1px 0 rgb(255 255 255 / .31), inset 0 0 0 1px color-mix(in srgb,var(--q-label) 7%, transparent);
+  --a-lift: 0 3px 9px -4px #09132630, 0 20px 44px -18px #09132650;
+  --a-frost: linear-gradient(140deg, color-mix(in srgb,var(--q-accent) 10%, transparent), transparent 67%), var(--q-glass-strong);
+}
+html[data-app] :is(.q-rowcard,.q-rows,.q-list) {
+  box-shadow: inset 0 0 0 1px var(--a-line), 0 4px 12px -9px #0b122932;
+}
+html[data-app] dialog.q-sheet:not(.q-full) {
+  box-shadow: var(--a-rim), 0 24px 72px -12px #0006;
+  background-image: linear-gradient(to bottom,color-mix(in srgb,var(--q-accent) 6%,transparent),transparent 156px);
+}
+html[data-app] dialog.q-sheet .q-sheet-head {
+  background: color-mix(in srgb,var(--q-sheet) 94%,var(--q-accent));
+  border-bottom-color: var(--a-line);
+}
+html[data-app] .q-sheet-head .q-close { box-shadow: var(--a-rim); }
+html[data-app] .q-sheet-foot .q-btn.primary { box-shadow: var(--a-depth); }
+html[data-app] .q-sheet-foot { padding-block-start: 10px; }
+html[data-app] :is(.q-btn,.q-switch,.q-tab,.q-sw-go):focus-visible {
+  outline: 3px solid var(--q-accent); outline-offset: 2px;
+}
+html[data-app] .q-tabbar .q-tab[aria-selected=true] .q-tab-icon {
+  filter: drop-shadow(0 3px 5px color-mix(in srgb,var(--q-accent) 30%,transparent));
+}
+@media (max-width: 580px) {
+  html[data-app]:not(.q-tabrail) .q-suite .q-suite-switch { padding-inline: 5px 8px; gap: 4px; }
+  html[data-app]:not(.q-tabrail) .q-suite-tab.q-suite-on {
+    background: color-mix(in srgb,var(--q-green) 12%,transparent);
+    border-radius: 999px; padding-inline: 4px 8px;
+  }
+}
+html[data-app] dialog.q-suite-sheet.q-sheet {
+  background: var(--a-frost);
+  box-shadow: var(--a-rim), var(--a-lift);
+}
+.q-suite-sheet .q-sw-head { letter-spacing: .02em; }
+.q-suite-sheet .q-sw-row.live .q-sw-row-go { min-height: 76px; padding-block: 12px; }
+.q-suite-sheet .q-sw-row.live .q-sw-row-text strong { font-size: 13px; color: var(--q-label-2); }
+.q-suite-sheet .q-sw-row.live .q-sw-row-text small { color: var(--q-label); font: 600 16px/1.35 var(--q-font); }
+.q-sw-eta { margin-inline-start:auto; flex:none; font: 700 19px/1.2 var(--q-font-rounded); font-variant-numeric:tabular-nums; }
+.q-sw-resume { display:flex; flex:none; color:var(--q-label-2); }
+.q-sw-resume svg { width:16px; height:16px; }
+.q-sw-row:not(.live) .q-sw-resume, .q-sw-eta:empty { display:none; }
+.q-suite-sheet .q-sw-pass { background:var(--q-surface); border:1px solid var(--a-line); border-radius:18px; }
+.q-suite-sheet .q-sw-grid { padding-block: 8px; }
+.q-suite-sheet .q-sw-go { border-radius:16px; }
+@media (max-width:360px) { .q-sw-eta { font-size:15px; } .q-sw-resume { display:none; } }
+@media (min-width: 820px) {
+  html[data-app] dialog.q-suite-sheet.q-sheet { --q-sheet-w: min(620px, 86vw); }
+  .q-suite-sheet .q-sw-pass { padding:14px; }
+  html.q-tabrail[data-app] .q-tabbar .q-tab[aria-selected=true] {
+    background:var(--a-tint); box-shadow:var(--a-depth); border-radius:16px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-app] dialog.q-sheet:not(.q-full) { --q-enter: 265ms; }
+  html[data-app] .q-sheet[open]::backdrop { animation-duration: 160ms; }
+  html[data-app] :is(.q-sw-row,.q-switch,.q-tab-label) { transition: background-color .16s, color .16s; }
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  html[data-app] dialog.q-suite-sheet.q-sheet { background:var(--q-sheet); backdrop-filter:none; -webkit-backdrop-filter:none; }
+}
