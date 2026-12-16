@@ -188,7 +188,8 @@ const ESCAPE = 'orbit.release.stable';
 export const devBase = buildRoot(globalThis.location?.pathname);
 export const activeBuild = Object.keys(BUILDS).find(key => BUILDS[key] === devBase) || '';
 export const development = !!activeBuild;
-const baseFor = name => Object.hasOwn(BUILDS, name) ? BUILDS[name] : '';
+export const previews = ['demo/orbit-adaptive'];
+const baseFor = name => previews.includes(name) ? BUILDS[name] : '';
 export function releasePath(path, next = activeBuild) {
   const p = String(path || '');
   if (!/^\/(?!\/)/.test(p) || /[\\\r\n]/.test(p)) return '/app/';
@@ -317,6 +318,7 @@ function move(w, next) {
   }
   if (apps.length) w.sessionStorage.setItem(REOPEN, JSON.stringify({ apps, next, at: Date.now() }));
   w.location.replace(to);
+  w.__orbitLeaving = true;
 }
 export function takeReopen() {
   try {
@@ -357,6 +359,19 @@ export async function changeRelease(next, stillOpen, save) {
   finally { w.__orbitSwitching = false; }
 }
 
+// Returning to an already loaded preview needs only its live status.
+async function stillPublished(branch) {
+  try {
+    const res = await fetch(baseFor(branch) + '/release.json', {
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3500)
+    });
+    if (res.status === 404 || res.status === 410) return false;
+    if (!res.ok) return true;
+    const manifest = await res.json();
+    return manifest.branch === branch && manifest.active === true;
+  } catch { return true; }
+}
+
 // A cold launch, a return from back/forward cache, or another open window.
 // A direct link never opts anyone in. /app/?stable=1 is the escape hatch.
 export function watchRelease() {
@@ -373,29 +388,53 @@ export function watchRelease() {
       history.replaceState(history.state, '', url);
     }
   } catch {}
-  let checking = false;
-  const follow = async initial => {
-    if (checking || w.__orbitSwitching) return;
-    checking = true;
-    try {
-      const wanted = requested();
-      if ((!wanted && !development) || (!initial && releaseBusy(w))) return;
-      const from = location.href;
-      let next = wanted;
-      if (next && !(await releaseReady(next))) {
-        // A withdrawn or incomplete preview must never strand its users.
-        if (!development || !(await releaseReady(''))) return;
-        next = '';
+  let running;
+  const follow = initial => {
+    if (running) return running;
+    running = (async () => {
+      while (!w.__orbitSwitching && !w.__orbitLeaving) {
+        const wanted = requested();
+        if ((!wanted && !development) || (!initial && releaseBusy(w))) return;
+        const from = location.href;
+        let next = wanted;
+        if (next && !(await (next === activeBuild && !initial ? stillPublished(next) : releaseReady(next)))) {
+          if (requested() !== wanted) continue;
+          if (!development || !(await releaseReady(''))) return;
+          next = '';
+        }
+        if (requested() !== wanted) continue;
+        if (next === activeBuild || location.href !== from || (!initial && releaseBusy(w))) return;
+        move(w, next);
       }
-      if (next === activeBuild || location.href !== from || requested() !== wanted || (!initial && releaseBusy(w))) return;
-      move(w, next);
-    } catch { /* unavailable storage leaves Stable in place */ }
-    finally { checking = false; }
+    })().catch(() => {}).finally(() => { running = null; });
+    return running;
   };
   w.__orbitFollow = follow;
-  w.addEventListener('storage', e => { if ([CHOICE, RELEASE_KEY, 'orbit.account', 'orbit.refresh'].includes(e.key)) follow(false); });
-  w.addEventListener('pageshow', e => { if (e.persisted) follow(false); });
-  w.addEventListener('focus', () => follow(false));
+  w.addEventListener('storage', e => { if ([CHOICE, RELEASE_KEY, 'orbit.account'].includes(e.key)) follow(false); });
+  w.addEventListener('pageshow', e => { if (e.persisted) { w.__orbitLeaving = false; follow(false); } });
   if (development) w.setInterval(() => { if (!document.hidden) follow(false); }, 15 * 60_000);
-  return follow(true);
+  // A local choice may have changed on another device. The first Pass
+  // response decides where to go, before the app is revealed.
+  try { if (!owner() || !previews.includes(activeBuild) && development) return follow(true); } catch {}
+}
+
+// Keep the initial frame covered until its existing session request and
+// encrypted settings have settled. No second login or heartbeat.
+export function releaseGate(win, read, initial = false) {
+  const host = releaseWindow();
+  if (!host) return read();
+  const root = win.document.documentElement;
+  const ticket = {};
+  win.__orbitGate = ticket;
+  if (initial) root.setAttribute('data-release-pending', '');
+  const reveal = () => {
+    if (win.__orbitGate === ticket && !host.__orbitLeaving) root.removeAttribute('data-release-pending');
+  };
+  let timer;
+  const limit = new Promise(resolve => { timer = setTimeout(resolve, 4500); });
+  const check = Promise.resolve().then(read).catch(() => {}).then(() => host.__orbitFollow?.(initial));
+  return Promise.race([check, limit]).finally(() => {
+    clearTimeout(timer);
+    reveal();
+  });
 }

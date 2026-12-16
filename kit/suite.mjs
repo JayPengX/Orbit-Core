@@ -1135,8 +1135,18 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
       }
     };
     // (Then it fades and settles in over the one left, as a switch always has.)
-    const glide = () => {
-      up();
+    const glide = async () => {
+      if (token !== raising) return;
+      // Keep the current frame painted while the next checks its Pass.
+      const win = f.el.contentWindow;
+      try {
+        await win?.__orbitBeforeShow?.();
+        if (token !== raising || globalThis.__orbitLeaving) return;
+        if (win) win.__orbitRaising = true;
+        up();
+      } finally {
+        if (win) win.__orbitRaising = false;
+      }
       if (token === raising && typeof f.el.animate === 'function' && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) f.el.animate([{ opacity: 0, transform: 'scale(0.989)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     };
     const twoFrames = () => requestAnimationFrame(() => requestAnimationFrame(glide));
