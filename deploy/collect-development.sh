@@ -4,7 +4,7 @@
 set -eu
 branch=$1
 dest=$2
-case "$branch" in design/orbit-ui|demo/orbit-adaptive) ;; *) exit 1 ;; esac
+case "$branch" in demo/orbit-adaptive) ;; *) exit 1 ;; esac
 mkdir "$dest"
 for app in Core Beats Class Law Money News Securities Sports Transit Weather Words; do
   repo="Orbit-$app"
