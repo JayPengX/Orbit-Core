@@ -1,5 +1,13 @@
 name: Orbit Development only
 on:
+  # Keep the two preview loaders compatible with Pass when its contract changes.
+  push:
+    branches: [main]
+    paths:
+      - 'kit/orbit-mine.mjs'
+      - 'deploy/collect-development.sh'
+      - 'deploy/development.mjs'
+      - 'deploy/release-worker.mjs'
   workflow_dispatch:
 permissions:
   contents: read
