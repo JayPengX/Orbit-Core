@@ -221,3 +221,14 @@ test("Orbit's own window is never started as an app's page, whatever its address
     for (const [k, v] of [['document', was.document], ['location', was.location], ['ORBIT_HOST', was.host]]) v === undefined ? delete globalThis[k] : (globalThis[k] = v);
   }
 });
+
+test('only fresh rides and short running focus timers add a countdown to a live tab', () => {
+  const now = 100_000;
+  const ride = { at: now, end: now + 360_000, stop: '市政府' };
+  assert.match(S.liveDetail('transit', ride, null, now).detail, /市政府/);
+  assert.match(S.liveDetail('orbit', null, now + 10_000, now).compact, /^1/);
+  assert.equal(S.liveDetail('transit', ride, null, now + 46_000), null);
+  assert.equal(S.liveDetail('transit', null, now + 60_000, now), null);
+  assert.equal(S.liveDetail('orbit', null, now, now), null);
+  assert.equal(S.liveDetail('money', ride, ride.end, now), null);
+});

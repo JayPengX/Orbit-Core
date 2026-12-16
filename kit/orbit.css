@@ -398,7 +398,7 @@ html[data-look='native'][data-look='native'] {
   --nv-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, 'PingFang TC', sans-serif;
   --q-r-card: 20px;
   --nv-edge: rgba(0, 0, 0, 0.06);
-  --nv-lift: 0 1px 1px rgba(0, 0, 0, 0.03), 0 8px 24px -16px rgba(0, 0, 0, 0.2);
+  --nv-lift: 0 1px 1px rgba(0, 0, 0, 0.03), 0 10px 24px -16px rgba(19, 28, 48, 0.24);
   --nv-card: #ffffff;
   --nv-card-up: #ffffff;
   --nv-edge-up: rgba(0, 0, 0, 0.06);
@@ -415,9 +415,9 @@ html[data-look='native'][data-look='native'] {
     --q-elevated: #1d1d20;
     --q-sep: rgba(255, 255, 255, 0.08);
     --nv-edge: rgba(255, 255, 255, 0.1);
-    --nv-lift: none;
-    --nv-card: linear-gradient(180deg, #1a1a1d, #151518);
-    --nv-card-up: linear-gradient(180deg, #252528, #202023);
+    --nv-lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px -14px rgb(0 0 0 / 60%);
+    --nv-card: linear-gradient(180deg, #202125, #16171a);
+    --nv-card-up: linear-gradient(180deg, #2b2c31, #212226);
     --nv-edge-up: rgba(255, 255, 255, 0.11);
     --nv-glyph: #ffffff;
     --nv-glyph-a: 80%;
@@ -431,9 +431,9 @@ html[data-look='native'][data-look='native'][data-theme='dark'] {
   --q-elevated: #1d1d20;
   --q-sep: rgba(255, 255, 255, 0.08);
   --nv-edge: rgba(255, 255, 255, 0.1);
-  --nv-lift: none;
-  --nv-card: linear-gradient(180deg, #1a1a1d, #151518);
-  --nv-card-up: linear-gradient(180deg, #252528, #202023);
+  --nv-lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px -14px rgb(0 0 0 / 60%);
+  --nv-card: linear-gradient(180deg, #202125, #16171a);
+  --nv-card-up: linear-gradient(180deg, #2b2c31, #212226);
   --nv-edge-up: rgba(255, 255, 255, 0.11);
   --nv-glyph: #ffffff;
   --nv-glyph-a: 80%;
@@ -446,6 +446,15 @@ html[data-look='native'][data-look='native'][data-theme='dark'] {
 html[data-look='native'] :is(.q-sheet, .q-raised) {
   --nv-card: var(--nv-card-up);
   --nv-edge: var(--nv-edge-up);
+}
+
+/* The same control edges remain visible when the OS asks for solid surfaces. */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root:root:root {
+    --q-glass: var(--q-elevated);
+    --q-glass-strong: var(--q-elevated);
+    --q-glass-blur: none;
+  }
 }
 
 /* The page: San Francisco, smoothed as iOS draws it, on the grouped background. */
@@ -729,7 +738,7 @@ button,
 }
 .q-btn:is(:active, [data-q-press]):not(:disabled) {
   transform: scale(0.96);
-  transition-duration: 0.12s;
+  transition-duration: 100ms;
   opacity: 0.85;
 }
 .q-btn.primary {
@@ -1272,7 +1281,7 @@ dialog.q-sheet.q-full {
    Once (.q-risen, orbit.mjs): a drag turns the animation off, and turned
    back on it played again, so a sheet let go of dropped and rose anew. */
 .q-sheet[open]:not(.q-risen) {
-  animation: q-sheet-up 0.42s var(--q-ease);
+  animation: q-sheet-up var(--q-enter, 340ms) var(--q-ease);
 }
 /* Its own layer all the while it's open: made at the touch, it cost a
    dropped frame or two as the finger started the drag. */
@@ -1280,7 +1289,7 @@ dialog.q-sheet.q-full {
   will-change: transform;
 }
 .q-sheet[open]::backdrop {
-  animation: q-fade-in 0.3s ease-out;
+  animation: q-fade-in 190ms ease-out;
 }
 .q-sheet.q-settle {
   transition: transform 0.36s var(--q-spring-snappy);
@@ -1294,12 +1303,12 @@ dialog.q-sheet.q-full {
 /* Closing (orbit.mjs closeSheet): down to the foot from the finger's own speed, easing out, the dimming fading with it. */
 .q-sheet.q-leaving {
   animation: none;
-  transition: transform var(--q-leave, 0.45s) var(--q-leave-ease, cubic-bezier(0.3, 0.3, 0.2, 1));
+  transition: transform var(--q-leave, 300ms) var(--q-leave-ease, cubic-bezier(0.3, 0.3, 0.2, 1));
   will-change: transform;
   pointer-events: none;
 }
 .q-sheet.q-leaving::backdrop {
-  animation: q-fade-out var(--q-leave, 0.45s) ease forwards;
+  animation: q-fade-out var(--q-leave, 300ms) ease forwards;
 }
 @keyframes q-fade-out {
   to {
@@ -1739,7 +1748,7 @@ dialog.q-sheet.q-full {
 }
 .q-chip:is(:active, [data-q-press]) {
   transform: scale(0.95);
-  transition-duration: 0.12s;
+  transition-duration: 100ms;
 }
 .q-chip:is([aria-pressed='true'], [aria-selected='true'], .on) {
   background: color-mix(in srgb, var(--q-accent) 14%, transparent);
@@ -5296,7 +5305,7 @@ div.q-ritem {
 }
 .q-press:active {
   transform: scale(0.97);
-  transition-duration: 0.12s;
+  transition-duration: 100ms;
 }
 @keyframes q-rise {
   from {
@@ -7792,7 +7801,7 @@ dialog[open] .q-menu { background: var(--q-sheet); }
 .q-more:is(:active, [data-q-press]) {
   transform: scale(0.98);
   background: var(--q-fill-3);
-  transition-duration: 0.12s;
+  transition-duration: 100ms;
 }
 @media (hover: hover) {
   .q-more:hover {
@@ -8751,7 +8760,14 @@ html.q-tabrail .q-suite-dot {
   color: var(--q-label-2);
   font: 400 13px/18px var(--q-font);
 }
+.q-suite-sheet {
+  --q-enter: 310ms;
+}
+.q-sw-row.live {
+  background: color-mix(in srgb, var(--q-green) 8%, transparent);
+}
 .q-sw-row.live .q-sw-row-text small {
+  overflow-wrap: anywhere;
   color: var(--q-green);
 }
 .q-sw-x {
