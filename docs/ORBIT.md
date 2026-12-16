@@ -69,3 +69,21 @@ Words used below:
   (`/push/subscribe` with `via: 'orbit'`, `o`, `apps`), `decorate`, `wanted`
   (`push.js`); the `push` and `notificationclick` handlers (`kit/sw.js`);
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
+## Stable and Development
+
+Orbit Pass → General → Developer mode offers Stable, design/orbit-ui, and demo/orbit-adaptive.
+Stable is the default. The Pass setting `releaseBranch` follows the signed-in user. The local
+copy is scoped to the current account. Use `/app/?stable=1` to stay on Stable for this session,
+then choose Stable in Pass to clear the saved choice. Preview changes must keep data readable
+by Stable. The branches share app data.
+
+Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild both previews.
+The **Orbit Development only** workflow assembles disposable checkouts including fixes from
+main. It publishes only under `/__dev/` and `/__dev/b/adaptive/`. The manifest Worker checks
+that every branch still exists and has commits ahead of main. GitHub results may be cached
+for 30 minutes. A missing, merged or incomplete build sends the window to Stable when safe.
+A temporary check failure leaves an offline session alone. The saved preference can be cleared
+even if its branch is unavailable.
+The release switch checks both the selected kit and the apps before navigating. The outer
+window recreates its open frames. Playback stops. Editors can cancel the
+`orbit-before-release` event on their window while an edit or a save is pending.

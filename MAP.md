@@ -1,12 +1,7 @@
 # Orbit: the family's map
 
-The family's architecture: system, apps, kit, Workers' routes, data and sync,
-the Pass, notices, the bill, deploying. Read the part your task touches
-(the kit's §3 before writing UI; §4–§5 before a route or a read). An
-architecture change (a kit module or pattern, a route, a Worker, a binding, a
-table, an R2 prefix or KV family, a sync layer, a cron's work, a workflow) updates this file in the same push; `npm test` fails locally when
-one isn't (`tests/claude-map.test.mjs`). An app's own structure is in
-its own `MAP.md`; rules are in `docs/RULEBOOK.md`.
+Read §3 for UI, §4–5 for routes and data. Keep architecture changes here in the same commit
+(`tests/claude-map.test.mjs`). Each app has its own `MAP.md`. See `docs/RULEBOOK.md` for rules.
 
 ## 1. The system
 
@@ -422,6 +417,9 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 10. Deploying, secrets and the domain
 
+- `development.yml` assembles both reviewed builds of the ten apps and kit under `/__dev/`
+  (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
+  checks branch status. Pass syncs the selected build in `orbit-mine.mjs`. See `docs/ORBIT.md`.
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
   - `deploy-guard.yml`: the guard, when its files change;

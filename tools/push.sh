@@ -19,7 +19,7 @@ log=$(mktemp)
 no() { echo "push: $1, nothing pushed." >&2; [ -s "$log" ] && grep -E '^not ok|FAIL|Error|error' "$log" | head -15 >&2; rm -f "$log"; exit 1; }
 
 git -C "$repo" fetch -q origin main || no "fetch failed"
-git -C "$repo" rebase -q origin/main || no "rebase onto origin/main stopped (resolve it, then run this again)"
+git -C "$repo" merge-base --is-ancestor origin/main HEAD || git -C "$repo" rebase -q origin/main || no "rebase onto origin/main stopped (resolve it, then run this again)"
 
 if [ "$name" != Orbit-Core ] && [ -z "$(git -C "$core" status --porcelain)" ]; then
   git -C "$core" fetch -q origin main 2>/dev/null && git -C "$core" merge -q --ff-only origin/main >/dev/null 2>&1
@@ -63,7 +63,7 @@ for try in 1 2 3; do
   grep -qE 'rejected|fetch first|non-fast-forward' "$log" || { cat "$log" >&2; no "the push failed"; }
   echo "push: main moved meanwhile; rebasing and testing again…" >&2
   git -C "$repo" fetch -q origin main || no "fetch failed"
-  git -C "$repo" rebase -q origin/main || no "rebase onto origin/main stopped (resolve it, then run this again)"
+  git -C "$repo" merge-base --is-ancestor origin/main HEAD || git -C "$repo" rebase -q origin/main || no "rebase onto origin/main stopped (resolve it, then run this again)"
   npm test >"$log" 2>&1 || no "npm test failed after the rebase"
 done
 no "main kept moving"

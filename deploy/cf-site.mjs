@@ -73,6 +73,7 @@ export function siteFor(repo, domain = DOMAIN) {
       routes: [`mail.${d}/*`]
     };
   }
+  if (repo === 'Orbit-Development') return { name: 'orbit-development', put: [['', '/__dev']], routes: [`${orbit}/__dev/*`] };
   if (repo === 'Orbit-Showcase') {
     // (The homepage's folder, 大學選系 at /apply/ in it, only at the root: not a second copy under /showcase/.)
     return { name: 'orbit-home', put: [['', '/showcase'], ['home', '/']], skip: ['home'], routes: [`${d}/*`] };
@@ -171,6 +172,12 @@ async function main() {
     assets: { directory: './site', html_handling: 'none', not_found_handling: 'none' },
     routes: site.routes.map(pattern => ({ pattern, zone_name: zone }))
   };
+  if (repo === 'Orbit-Development') {
+    config.main = 'release-worker.mjs';
+    config.assets.binding = 'ASSETS';
+    config.assets.run_worker_first = ['/__dev/release.json', '/__dev/b/adaptive/release.json'];
+    await cp(new URL('./release-worker.mjs', import.meta.url), join(stage, config.main));
+  }
   await writeFile(join(stage, 'wrangler.json'), JSON.stringify(config, null, 2));
   console.log(`${repo} → ${site.name}: ${files.length} files, ${redirects.length} redirects, routes ${site.routes.join(' ')}`);
   if (flags.includes('--dry')) return console.log('staged at', stage);

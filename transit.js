@@ -2064,13 +2064,14 @@ async function book(env, q, { fetchFn, now }) {
 // railway, so Transit shows 高鐵訂票 / 台鐵訂票 only where it works (Jay 12-15: a new
 // TDX account without 訂票導訂 yet; "maybe just automatically start working when
 // those services are enabled"). A trip tomorrow is asked of each: TDX's 401 or 403
-// says not allowed; any other answer (a link, or what's wrong with the trip) says
-// allowed. No answer (a timeout, 429, TDX down) leaves it open, asked again in 5 minutes;
+// says not allowed. Only success or validation of the dummy trip says allowed.
+// Unknown (including a busy TDX or a missing endpoint) stays closed for 5 minutes;
 // a known answer is kept half an hour, so the day the services are enabled the
 // buttons come back on their own.
-const BOOK_OPEN = new Request('https://transit-cache.orbit/book-open');
+
 const BOOK_TRY = { hsr: ['台北', '左營'], tra: ['臺北', '高雄'] };
 export async function bookOpen(env, { fetchFn, now = Date.now(), cache } = {}) {
+  const BOOK_OPEN = new Request('https://transit-cache.orbit/book-open-v2/' + keyMark(env.TDX_CLIENT_ID));
   const hit = cache && (await cache.match(BOOK_OPEN).catch(() => null));
   if (hit) return hit.json();
   const token = await tdxAccess(env, fetchFn, now).catch(() => null);
@@ -2081,10 +2082,11 @@ export async function bookOpen(env, { fetchFn, now = Date.now(), cache } = {}) {
     const path = bookPath(new URLSearchParams({ sys, from, to, date, time: '08:00', no: '1' }));
     const r = await fetchFn(TDX_BASE + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, signal: timeout(8000) }).catch(() => null);
     // (Busy or down, 429 or 5xx: not known, asked again soon.)
-    return !r || r.status === 429 || r.status >= 500 ? null : !(r.status === 401 || r.status === 403);
+    if (r?.status === 401 || r?.status === 403) return false;
+    return r?.ok || r?.status === 400 ? true : null;
   };
   const [hsr, tra] = await Promise.all([ask('hsr'), ask('tra')]);
-  const out = { hsr: hsr !== false, tra: tra !== false };
+  const out = { hsr: hsr === true, tra: tra === true };
   const keep = hsr == null || tra == null ? 300 : 1800;
   if (cache) await cache.put(BOOK_OPEN, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${keep}` } })).catch(() => {});
   return out;
