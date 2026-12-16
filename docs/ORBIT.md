@@ -90,3 +90,9 @@ even if its branch is unavailable.
 The release switch checks both the selected kit and the apps before navigating. The outer
 window recreates its open frames. Playback stops. Editors can cancel the
 `orbit-before-release` event on their window while an edit or a save is pending.
+
+During launch the release check keeps the original app boot artwork. A returning
+frame keeps the previous frame visible while it opens the Pass. Notification
+changes write locally first and the outgoing frame gives queued Pass and push
+writes up to 1.2 seconds before handing off. Retained notification controls also
+respond to storage events. Offline saves reconcile on the next connected sync.

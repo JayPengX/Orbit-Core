@@ -8975,4 +8975,5 @@ html:not(.q-desk) .q-suite-desk {
 
 /* Hold cached content until this Pass has selected a release. */
 html[data-release-pending] body { visibility: hidden; pointer-events: none; }
-html[data-release-pending] #loading:not([hidden]) { visibility: visible; }
+html[data-release-pending] #loading { visibility: visible; }
+html[data-release-pending="launch"] #loading { display:grid !important; opacity:1 !important; }
