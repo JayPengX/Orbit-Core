@@ -1,6 +1,6 @@
 name: Orbit Development only
 on:
-  # Keep the two preview loaders compatible with Pass when its contract changes.
+  # Keep the preview loader compatible with Pass when its contract changes.
   push:
     branches: [main]
     paths:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Build both reviewed branches with the current Pass and stable fixes
+      - name: Build Adaptive with the current Pass and stable fixes
         run: |
           build() {
             sh deploy/collect-development.sh "$1" "$2"
@@ -36,7 +36,6 @@ jobs:
             node deploy/development.mjs "$2" "$3" "$1"
             cat "$3/release.json"
           }
-          build design/orbit-ui .design _development
           build demo/orbit-adaptive .adaptive _development/b/adaptive
       - name: Publish under /__dev/ only
         run: node deploy/cf-site.mjs Orbit-Development _development
