@@ -417,7 +417,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 10. Deploying, secrets and the domain
 
-- `development.yml` assembles both reviewed builds of the ten apps and kit under `/__dev/`
+- `development.yml` assembles Adaptive for the ten apps and kit under `/__dev/b/adaptive/`
   (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
   checks branch status. Pass syncs the selected build in `orbit-mine.mjs`. See `docs/ORBIT.md`.
 - `main` deploys:

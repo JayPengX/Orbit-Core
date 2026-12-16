@@ -30,9 +30,9 @@
 // that one live; the one left behind stops refreshing and says so, with a
 // button to continue there. Links between the apps carry the sign-in along.
 
-import { BUILDS, BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
+import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
-import { activeBuild, adoptBuild, changeRelease, releaseBusy, releaseWindow, watchRelease, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { previews, releaseGate, activeBuild, adoptBuild, changeRelease, releaseBusy, releaseWindow, watchRelease, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -2264,13 +2264,13 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   // The wallet's own parts (settings, figures) locked as the data is: opened
   // here for the apps (kit vault.mjs openParts), each locked string once.
   const parts = new Map();
-  let rawWallet = null;
+  let rawWallet = null, openingSettings = null;
   function setWallet(w) {
     if (!w) return;
     rawWallet = w;
     const { wallet: opened, missing } = V.openParts(w, parts);
     if (missing.length && vaultable())
-      keyNow()
+      openingSettings = keyNow()
         .then(key => V.unlockParts(missing, key, parts))
         .then(() => rawWallet === w && setWallet(w))
         .catch(() => null);
@@ -2682,7 +2682,25 @@ function makeSession(app, { lang, heartbeat, side = false }) {
 
   // Sign in (the gate, when this device isn't), take a sign-in handed over
   // by a link, and make this app live.
-  s.start = async ({ data = true } = {}) => {
+  // Installed before an app can paint its cached content. The suite can
+  // await this same check when raising a kept frame, including a music app.
+  const guarded = !side && typeof window !== 'undefined' && releaseWindow() && !window.ORBIT_WINDOW;
+  let opening, finishOpening;
+  if (guarded && storedAccount()) {
+    const startedPass = new Promise(resolve => { finishOpening = resolve; });
+    opening = releaseGate(window, () => startedPass, true).finally(() => { opening = null; });
+  }
+  if (guarded) window.__orbitBeforeShow = () => opening || wake(true);
+  s.start = opts => {
+    const start = startSession(opts);
+    if (finishOpening) {
+      const done = finishOpening;
+      finishOpening = null;
+      start.then(() => openingSettings, () => null).then(done, done);
+    }
+    return start;
+  };
+  const startSession = async ({ data = true } = {}) => {
     if (started) return s.first || {};
     // Every app behind the same two doors (Jay, 2026-10-18): on a phone, the
     // home screen only (installGate, its page covered and nothing started),
@@ -2735,8 +2753,26 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   function loop() {
     clearInterval(timer);
     timer = setInterval(beat, heartbeat);
-    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (globalThis.__orbitRaising) takeTab();
+        else wake();
+      } else if (guarded && storedAccount() && !document.__orbitAway) {
+        document.documentElement.setAttribute('data-release-pending', '');
+      }
+    });
     globalThis.addEventListener?.('pageshow', event => event.persisted && wake());
+    // A desktop window can lose focus without becoming hidden. Internal
+    // focus moves between frames must not request another refresh.
+    if (guarded) {
+      let away = false;
+      const host = releaseWindow();
+      window.addEventListener?.('blur', () => { away = !host?.document.hasFocus(); });
+      window.addEventListener?.('focus', () => {
+        if (away && !document.hidden && !opening && !waking && !globalThis.__orbitRaising) wake();
+        away = false;
+      });
+    }
     globalThis.addEventListener?.('online', wake);
   }
   // Back on screen: live again if this tab gave way to another tab here;
@@ -2744,12 +2780,17 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   // 在這裡繼續 takes it back: a screen left on never takes it from the one
   // in use). Hidden (back online in the background), nothing.
   let waking = null;
-  function wake() {
-    if (!storedAccount() || waking || document.visibilityState === 'hidden') return;
+  function wake(beforeShow = false) {
+    if (waking) return waking;
+    if (!storedAccount()) {
+      if (guarded) document.documentElement.removeAttribute('data-release-pending');
+      return;
+    }
+    if (beforeShow !== true && document.visibilityState === 'hidden') return;
     takeTab();
-    waking = refresh({ claim: false })
-      .catch(() => {})
-      .finally(() => (waking = null));
+    const read = () => refresh({ claim: false }).then(() => openingSettings).catch(() => {});
+    waking = (guarded ? releaseGate(window, read) : read()).finally(() => { waking = null; });
+    return waking;
   }
   function beat() {
     if (document.visibilityState === 'hidden' || !storedAccount() || !active) return;
@@ -4755,7 +4796,7 @@ function releaseRow(s) {
   const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App', 'Applies to all apps on this Pass') });
   const choice = node('select', { 'aria-label': title, 'data-release': 'branch', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
-  } }, ['', ...Object.keys(BUILDS)].map(name => node('option', { value: name, text: name || stable })));
+  } }, ['', ...previews].map(name => node('option', { value: name, text: name ? 'Adaptive' : stable })));
   const selected = s.wallet?.settings?.releaseBranch?.value;
   choice.value = activeBuild;
   // A withdrawn build can still be cleared on the Pass while on Stable.
@@ -4773,7 +4814,7 @@ function releaseRow(s) {
       if (releaseBusy(releaseWindow())) { sub.textContent = busy; return; }
       if (!await ask({
         lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
-        title: T(`切換到${next || stable}？`, `Switch to ${next || stable}?`),
+        title: T(`切換到${next ? 'Adaptive' : stable}？`, `Switch to ${next ? 'Adaptive' : stable}?`),
         body: T('此通行證的所有 App 會重新載入，播放會暫停。開發中的功能可能會變更。', 'All apps on this Pass will reload. Playback will stop. Features in development may change.'),
         ok: T('儲存並重新載入', 'Save and reload')
       })) return;
