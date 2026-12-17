@@ -102,3 +102,36 @@ test('Weather tiles fit two to a row with no dots; Class shows blocks, not dots'
     await browser.close();
   }
 });
+
+// Sports on Adaptive (Jay 12-17, "notice them yourself"): 完賽 a small word beside the score, a team's
+// head solid on its colour (no wash), a game's leaders on the box score's own card, no team stripes.
+const sportsCss = new URL('../../Orbit-Sports/public/styles.css', import.meta.url);
+test('Sports: small 完賽, solid team heads, one card colour in a game sheet, no stripes', { skip: (!chromium && 'no browser here') || (!existsSync(sportsCss) && 'no Sports beside this repo') }, async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const scheme of ['dark', 'light']) {
+      const page = await browser.newPage({ colorScheme: scheme });
+      await page.setContent(`<!doctype html><html lang="zh-Hant" data-app="match" data-look="native"><body>
+        <span class="event-status post">完賽</span>
+        <div class="team-hero tinted" style="--hero:#552583"><h3>湖人</h3><p class="muted">西區</p></div>
+        <dialog class="q-sheet" open><table class="linescore"><tr><td>1</td></tr></table><div class="live-panel">得分王</div></dialog>
+        <div class="tm-row" style="--tc:#552583">湖人</div></body></html>`);
+      await page.addStyleTag({ content: kit });
+      await page.addStyleTag({ content: readFileSync(sportsCss, 'utf8') });
+      await page.addStyleTag({ content: readFileSync(look, 'utf8') });
+      const got = await page.evaluate(() => {
+        const st = (s, p) => getComputedStyle(document.querySelector(s), p);
+        return { done: parseFloat(st('.event-status.post').fontSize), head: st('.team-hero').backgroundImage, headFill: st('.team-hero').backgroundColor, name: st('.team-hero h3').color, panel: st('.live-panel').backgroundColor, box: st('.linescore').backgroundColor, stripe: st('.tm-row', '::after').display };
+      });
+      assert.ok(got.done <= 13, `完賽 is small (${got.done}px, ${scheme})`);
+      assert.equal(got.head, 'none', `a team's head is no wash (${scheme})`);
+      assert.match(got.headFill, /^(rgb|color|oklab)\([^/]*\)$/, `a team's head is one solid colour (${scheme})`);
+      assert.equal(got.name, 'rgb(255, 255, 255)', `white over it (${scheme})`);
+      assert.equal(got.panel, got.box, `the leaders sit on the box score's own card colour (${scheme})`);
+      assert.equal(got.stripe, 'none', `no team stripe (${scheme})`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
