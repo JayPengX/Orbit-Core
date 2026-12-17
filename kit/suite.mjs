@@ -26,8 +26,8 @@
 //                                  (read by /app/'s first lines too: site/app/index.html)
 //   sessionStorage orbit.suite     '1': this window is Orbit
 //   sessionStorage orbit.suite.trail { list: [{ app, url, y }], i }  the hops, for back and forward
-import { APP_ORDER, BRANDS, appIcon, pathOf } from './brand.mjs';
-import { appsOf, setupOf, encodeSetup, releasePath, takeReopen, devBase, development } from './orbit-mine.mjs';
+import { APP_ORDER, BRANDS, appIcon, pathOf, buildRoot } from './brand.mjs';
+import { appsOf, setupOf, encodeSetup, appPath, takeReopen } from './orbit-mine.mjs';
 
 export const SUITE_KEY = 'orbit.suite.v1';
 export const SUITE_TAB = 'orbit.suite';
@@ -42,9 +42,14 @@ export const RESUME_MS = 4 * 3_600_000;
 
 // The app an address is in, by its folder (/sports/ on the domain,
 // /Orbit-Sports/ on a computer's preview), or null (the Pass's page, /app/).
+// (Whichever build it is in: each app's frame opens from its own, kit orbit-mine.mjs.)
 export function appAt(pathname, paths = Object.fromEntries(APP_ORDER.map(id => [id, pathOf(id)]))) {
-  const p = String(pathname || '');
-  for (const [id, path] of Object.entries(paths)) if (p === path || p.startsWith(path) || `${p}/` === path) return id;
+  const strip = x => x.slice(buildRoot(x).length);
+  const p = strip(String(pathname || ''));
+  for (const [id, full] of Object.entries(paths)) {
+    const path = strip(full);
+    if (p === path || p.startsWith(path) || `${p}/` === path) return id;
+  }
   return null;
 }
 // An address as a page of this site, { pathname, url } (the url by its path), or null: Orbit's window holds
@@ -858,7 +863,7 @@ export function intoOrbit({ standalone = false, phone = false } = {}) {
   // (An app's own old icon, added before Orbit: an Orbit of that app alone,
   // nothing to switch to, Jay 11-15 "act like you only install one app".)
   const one = standalone ? encodeSetup({ apps: [appAt(location.pathname)] }) : '';
-  location.replace(`${development ? devBase : ''}/app/?open=${encodeURIComponent(here())}${one ? `&o=${one}` : ''}`);
+  location.replace(`${appPath('/app/')}?open=${encodeURIComponent(here())}${one ? `&o=${one}` : ''}`);
   return true;
 }
 
@@ -893,7 +898,7 @@ export function start() {
     try {
       if (Date.now() - (Number(sessionStorage.getItem('orbit.into')) || 0) >= 8000) {
         sessionStorage.setItem('orbit.into', String(Date.now()));
-        location.replace(`${development ? devBase : ''}/app/?open=${encodeURIComponent(here())}`);
+        location.replace(`${appPath('/app/')}?open=${encodeURIComponent(here())}`);
         return;
       }
     } catch {}
@@ -1052,7 +1057,7 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
   const make = (id, url, y) => {
     const live = liveNow(liveSaved()).some(x => x.app === id);
     const to = new URL(url || (live ? pathOf(id) : resumeOf(savedSuite(), id).url), location.href);
-    if (to.origin === location.origin) to.pathname = releasePath(to.pathname);
+    if (to.origin === location.origin) to.pathname = appPath(to.pathname);
     if (y > 0) writeJson('sessionStorage', PLACE_KEY, { path: to.pathname, hash: to.hash, y, t: Date.now() });
     const el = document.createElement('iframe');
     el.className = 'q-suite-frame';
@@ -1075,7 +1080,7 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
       const there = appAt(w.location.pathname);
       if (there && there !== id) {
         const url = keepable(`${w.location.pathname}${w.location.search}${w.location.hash}`);
-        el.src = resumeOf(savedSuite(), id).url;
+        el.src = appPath(resumeOf(savedSuite(), id).url);
         api.go(there, url);
         return;
       }
@@ -1203,11 +1208,12 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
       try {
         const w = f.el.contentWindow;
         const to = new URL(url, location.href);
+        to.pathname = appPath(to.pathname);
         if (to.pathname === w.location.pathname && to.search === w.location.search) {
           if (to.hash !== w.location.hash) w.location.hash = to.hash;
         } else w.location.assign(to.href);
       } catch {
-        f.el.src = url;
+        f.el.src = appPath(url);
       }
     }
     const was = shown;

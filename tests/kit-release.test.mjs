@@ -2,13 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHORT } from '../kit/brand.mjs';
 import { available } from '../deploy/release-worker.mjs';
-import { releaseGate, adoptBuild, releasePath, releaseReady, releaseBusy, changeRelease, takeReopen, RELEASE_KEY } from '../kit/orbit-mine.mjs';
+import { releaseGate, releasePath, releaseReady, releaseBusy, changeRelease, takeReopen, appPath, devApps, RELEASE_KEY, DEV_APPS_KEY } from '../kit/orbit-mine.mjs';
 import { siteFor } from '../deploy/cf-site.mjs';
 
 const design = 'design/orbit-ui';
 const preview = 'development';
 const commits = Object.fromEntries(['Orbit-Core', ...Object.values(SHORT)].map(repo => [repo, 'a'.repeat(40)]));
-const save = async () => Date.now();
 
 test('development publication cannot replace a regular app, homepage, API or the stable kit', () => {
   const target = siteFor('Orbit-Development', 'example.org');
@@ -48,14 +47,14 @@ test('each side must have the matching door, kit and all ten builds', async () =
   }
 });
 
-test('an unfinished save, signed-out, blocked storage or closed Pass never opts a user in', async ctx => {
+test('開發版 is chosen app by app on this device; an unfinished save, signed-out, blocked storage or closed Pass never opts a user in', async ctx => {
   const values = new Map();
   const store = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) };
   let dest = '', busy = false;
   const win = {
     document: { readyState: 'complete', querySelectorAll: () => [], querySelector: () => null },
     location: { origin: 'https://orbit.example', pathname: '/weather/', href: 'https://orbit.example/weather/', replace: u => { dest = u; } },
-    Event, dispatchEvent: () => !busy, sessionStorage: store, ORBIT_HOST: { held: () => ['weather', 'money'], shown: () => 'weather' }
+    Event, dispatchEvent: () => !busy, sessionStorage: store, ORBIT_WINDOW: true, ORBIT_HOST: { held: () => ['weather', 'money'], shown: () => 'weather' }
   };
   let next = preview;
   for (const [k,v] of Object.entries({ top: win, location: win.location, sessionStorage: store, localStorage: store, fetch: async p => reply(p, next) })) {
@@ -63,7 +62,7 @@ test('an unfinished save, signed-out, blocked storage or closed Pass never opts 
     Object.defineProperty(globalThis,k,{ value:v, configurable:true });
     ctx.after(() => was ? Object.defineProperty(globalThis,k,was) : delete globalThis[k]);
   }
-  assert.equal(await changeRelease(preview, () => true, save), 'account');
+  assert.equal(await changeRelease('weather', true, () => true), 'account');
   values.set('orbit.account', '1234567812345678');
   values.set('orbit.refresh', 'local');
   let held = false, finish;
@@ -83,34 +82,39 @@ test('an unfinished save, signed-out, blocked storage or closed Pass never opts 
   assert.equal(await releaseReady(design), false);
   busy = true;
   assert.equal(releaseBusy(win), true);
-  assert.equal(await changeRelease(preview, () => true, save), 'busy');
+  assert.equal(await changeRelease('weather', true, () => true), 'busy');
   busy = false;
-  assert.equal(await changeRelease(preview, () => false, save), 'account');
+  assert.equal(await changeRelease('weather', true, () => false), 'account');
+  assert.equal(await changeRelease('showcase', true, () => true), 'unavailable');
   const write = store.setItem;
   store.setItem = () => { throw Error('storage'); };
-  assert.equal(await changeRelease(preview, () => true, save), 'storage');
+  assert.equal(await changeRelease('weather', true, () => true), 'storage');
   assert.equal(values.has(RELEASE_KEY), false);
   assert.equal(dest, '');
   store.setItem = write;
-  assert.equal(await changeRelease(preview, () => true, async () => { throw Error('Pass offline'); }), 'storage');
-  assert.equal(dest, '');
-  assert.equal(values.has(RELEASE_KEY), false);
-  assert.equal(await changeRelease(preview, () => true, save), 'ok');
-  assert.match(dest, /^\/__dev\/b\/development\/app\//);
+  // One app on 開發版: Orbit's window stays on Stable and opens that app's frame from the development build.
+  assert.equal(await changeRelease('weather', true, () => true), 'ok');
+  assert.deepEqual(devApps(), ['weather']);
   assert.equal(values.get(RELEASE_KEY), '1234567812345678');
+  assert.match(dest, /^\/app\/\?open=%2F__dev%2Fb%2Fdevelopment%2F/);
+  assert.equal(appPath('/weather/?unit=c#hour=9'), '/__dev/b/development/weather/?unit=c#hour=9');
+  assert.equal(appPath('/money/'), '/money/');
+  assert.equal(appPath('/__dev/b/development/money/'), '/money/');
+  // Back to Stable: nothing left on the list, nothing kept.
   next = '';
-  assert.equal(await changeRelease('', () => true, save), 'ok');
-  assert.match(dest, /^\/app\//);
+  assert.equal(await changeRelease('weather', false, () => true), 'ok');
+  assert.match(dest, /^\/app\/\?open=%2F(?!__dev)/);
   assert.equal(values.has(RELEASE_KEY), false);
+  assert.equal(values.has(DEV_APPS_KEY), false);
   assert.deepEqual(takeReopen().sort(), ['money','weather']);
   assert.deepEqual(takeReopen(), []);
-  const t = Date.now() + 100;
-  adoptBuild({ value: preview, t });
-  assert.equal(values.get('orbit.release.branch'), preview);
-  adoptBuild({ value: '', t: t - 1 });
-  assert.equal(values.get('orbit.release.branch'), preview);
-  adoptBuild({ value: 'untrusted', t: t + 1 });
-  assert.equal(values.has(RELEASE_KEY), false);
+  // Orbit's home is a choice of its own.
+  next = preview;
+  assert.equal(await changeRelease('app', true, () => true), 'ok');
+  assert.match(dest, /^\/__dev\/b\/development\/app\//);
+  // Another account signed in here: the list is not theirs.
+  values.set('orbit.account', '8765432187654321');
+  assert.deepEqual(devApps(), []);
 });
 
 test('the development build stays while any repo still has something on it, and retires once none does', async () => {
@@ -145,8 +149,8 @@ test('manifest, shell and versions begin together before a switch', async () => 
 });
 
 test('startup joins a storage event and retries a short save without another visit', async ctx => {
-  const map = new Map([['orbit.account','1234567812345678'],['orbit.refresh','yes'],[RELEASE_KEY,'1234567812345678'],['orbit.release.branch',preview]]);
-  const storage = {getItem:k=>map.get(k), setItem:(k,v)=>map.set(k,v)};
+  const map = new Map([['orbit.account','1234567812345678'],['orbit.refresh','yes'],[RELEASE_KEY,'1234567812345678'],[DEV_APPS_KEY,'["money"]']]);
+  const storage = {getItem:k=>map.get(k) ?? null, setItem:(k,v)=>map.set(k,v), removeItem:k=>map.delete(k)};
   let dest, busy = false;
   const location = {origin:'https://orbit.example',pathname:'/money/',href:'https://orbit.example/money/',replace:u=>{dest=u;}};
   for (const [key,value] of Object.entries({top:globalThis, location, document:{readyState:'complete',querySelectorAll:()=>[],querySelector:()=>null},
