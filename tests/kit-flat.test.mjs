@@ -179,3 +179,36 @@ test('Money 記一筆 keeps one layout: amount and category in one row, so the s
   // A tall amount card over its own tray pushed 常用 under 儲存 on a phone.
   for (const f of [moneyCss, moneyEntry]) assert.doesNotMatch(readFileSync(f, 'utf8'), /mn-adaptive-entry|收起分類/, f.pathname);
 });
+
+// Weather's 今日數據 (Jay 12-17: the grey tiles were "ugly and a bit plain"): each reading a solid
+// tile in its own colour with white over it, UV and air in their level's colour, and a last tile
+// alone on its row takes the whole row (no hole beside it).
+test('Weather readings are coloured tiles, white text, no hole at the end', { skip: (!chromium && 'no browser here') || (!existsSync(weather) && 'no Weather beside this repo') }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 1200 } });
+    const tile = (kind, c = 'red') => `<div class="ot-g k-${kind}"><span class="ot-g-ic"></span><span class="ot-g-name">x</span><b class="ot-g-v">3</b><small class="ot-g-sub">y</small><span class="ot-gt" style="--c:var(--q-${c})"><i></i><b></b></span></div>`;
+    await page.setContent(`<!doctype html><html lang="zh-Hant" data-app="weather" data-look="native"><body style="margin:0;padding:0 16px">
+      <section class="ot-part ot-reads"><div class="ot-card" id="a">${tile('rain')}${tile('uv', 'green')}${tile('air', 'red')}${tile('humidity')}${tile('wind')}${tile('sun')}${tile('feels')}${tile('vis')}</div></section>
+      <section class="ot-part ot-reads"><div class="ot-card" id="b">${tile('humidity')}${tile('wind')}${tile('feels')}</div></section></body></html>`);
+    await page.addStyleTag({ content: kit });
+    await page.addStyleTag({ content: readFileSync(weather, 'utf8') });
+    const got = await page.evaluate(() => {
+      const w = s => Math.round(document.querySelector(s).getBoundingClientRect().width);
+      const bg = s => getComputedStyle(document.querySelector(s)).backgroundColor;
+      return {
+        card: w('#a'), lastA: w('#a > :last-child'), lastB: w('#b > :last-child'), cardB: w('#b'),
+        colours: new Set([...document.querySelectorAll('#a > .ot-g')].map(t => getComputedStyle(t).backgroundColor)).size,
+        uv: bg('#a .k-uv'), air: bg('#a .k-air'),
+        text: getComputedStyle(document.querySelector('#a .k-wind .ot-g-v')).color
+      };
+    });
+    assert.equal(got.lastA, got.card, 'after 降雨, a seventh tile alone takes the whole row');
+    assert.equal(got.lastB, got.cardB, 'a third tile alone takes the whole row');
+    assert.ok(got.colours >= 6, `each reading its own colour (${got.colours})`);
+    assert.notEqual(got.uv, got.air, 'UV and air take their level’s colour');
+    assert.equal(got.text, 'rgb(255, 255, 255)', 'white over the tile');
+  } finally {
+    await browser.close();
+  }
+});
