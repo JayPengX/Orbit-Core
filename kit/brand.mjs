@@ -45,7 +45,7 @@ export const repoPathOf = id => (BRANDS[id] ? `/${BRANDS[id].repo}/` : '/');
 export const shortPathOf = id => (BRANDS[id] ? `/${BRANDS[id].slug}/` : '/');
 // Only the separately built development kit uses the alternate app folders.
 // Only reviewed builds can run with a Pass. A wallet value is never a URL.
-export const BUILDS = Object.freeze({ 'design/orbit-ui': '/__dev', 'demo/orbit-adaptive': '/__dev/b/adaptive' });
+export const BUILDS = Object.freeze({ 'design/orbit-ui': '/__dev', 'development': '/__dev/b/development' });
 export const buildRoot = path => Object.values(BUILDS).findLast(base => path?.startsWith(base + '/')) || '';
 const currentRoot = buildRoot(globalThis.location?.pathname);
 export const pathOf = id => currentRoot + (onDomain ? shortPathOf(id) : repoPathOf(id));

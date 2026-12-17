@@ -6,7 +6,7 @@ import { releaseGate, adoptBuild, releasePath, releaseReady, releaseBusy, change
 import { siteFor } from '../deploy/cf-site.mjs';
 
 const design = 'design/orbit-ui';
-const adaptive = 'demo/orbit-adaptive';
+const preview = 'development';
 const commits = Object.fromEntries(['Orbit-Core', ...Object.values(SHORT)].map(repo => [repo, 'a'.repeat(40)]));
 const save = async () => Date.now();
 
@@ -22,8 +22,8 @@ test('changing releases is reversible and never sends an open link to another or
   assert.equal(releasePath(p, design), p);
   assert.equal(releasePath('/__dev' + p, design), p);
   assert.equal(releasePath('/__dev' + p, ''), p);
-  assert.equal(releasePath('/__dev' + p, adaptive), '/__dev/b/adaptive' + p);
-  assert.equal(releasePath('/__dev/b/adaptive' + p, ''), p);
+  assert.equal(releasePath('/__dev' + p, preview), '/__dev/b/development' + p);
+  assert.equal(releasePath('/__dev/b/development' + p, ''), p);
   assert.equal(releasePath(p, 'https://example.org'), p);
   for (const target of ['//other.example', '/__dev//other.example', '/app/../../api/', '/app/%2e%2e/admin/', 'https://other.example', '/api/pass', '/showcase/']) {
     assert.equal(releasePath(target, design), '/app/');
@@ -36,7 +36,7 @@ const reply = (path, next) => {
   return new Response(path.endsWith('version.json') ? JSON.stringify({ channel, version: 'aaaaaaa', commit: commits['Orbit-Core'] }) : 'ORBIT_KIT orbit-release-' + channel);
 };
 test('each side must have the matching door, kit and all ten builds', async () => {
-  for (const next of [adaptive, '']) {
+  for (const next of [preview, '']) {
     const urls = new Set();
     assert.equal(await releaseReady(next, async path => { urls.add(path); return reply(path, next); }), true);
     assert.equal(urls.size, next ? 13 : 12);
@@ -57,13 +57,13 @@ test('an unfinished save, signed-out, blocked storage or closed Pass never opts 
     location: { origin: 'https://orbit.example', pathname: '/weather/', href: 'https://orbit.example/weather/', replace: u => { dest = u; } },
     Event, dispatchEvent: () => !busy, sessionStorage: store, ORBIT_HOST: { held: () => ['weather', 'money'], shown: () => 'weather' }
   };
-  let next = adaptive;
+  let next = preview;
   for (const [k,v] of Object.entries({ top: win, location: win.location, sessionStorage: store, localStorage: store, fetch: async p => reply(p, next) })) {
     const was = Object.getOwnPropertyDescriptor(globalThis,k);
     Object.defineProperty(globalThis,k,{ value:v, configurable:true });
     ctx.after(() => was ? Object.defineProperty(globalThis,k,was) : delete globalThis[k]);
   }
-  assert.equal(await changeRelease(adaptive, () => true, save), 'account');
+  assert.equal(await changeRelease(preview, () => true, save), 'account');
   values.set('orbit.account', '1234567812345678');
   values.set('orbit.refresh', 'local');
   let held = false, finish;
@@ -83,20 +83,20 @@ test('an unfinished save, signed-out, blocked storage or closed Pass never opts 
   assert.equal(await releaseReady(design), false);
   busy = true;
   assert.equal(releaseBusy(win), true);
-  assert.equal(await changeRelease(adaptive, () => true, save), 'busy');
+  assert.equal(await changeRelease(preview, () => true, save), 'busy');
   busy = false;
-  assert.equal(await changeRelease(adaptive, () => false, save), 'account');
+  assert.equal(await changeRelease(preview, () => false, save), 'account');
   const write = store.setItem;
   store.setItem = () => { throw Error('storage'); };
-  assert.equal(await changeRelease(adaptive, () => true, save), 'storage');
+  assert.equal(await changeRelease(preview, () => true, save), 'storage');
   assert.equal(values.has(RELEASE_KEY), false);
   assert.equal(dest, '');
   store.setItem = write;
-  assert.equal(await changeRelease(adaptive, () => true, async () => { throw Error('Pass offline'); }), 'storage');
+  assert.equal(await changeRelease(preview, () => true, async () => { throw Error('Pass offline'); }), 'storage');
   assert.equal(dest, '');
   assert.equal(values.has(RELEASE_KEY), false);
-  assert.equal(await changeRelease(adaptive, () => true, save), 'ok');
-  assert.match(dest, /^\/__dev\/b\/adaptive\/app\//);
+  assert.equal(await changeRelease(preview, () => true, save), 'ok');
+  assert.match(dest, /^\/__dev\/b\/development\/app\//);
   assert.equal(values.get(RELEASE_KEY), '1234567812345678');
   next = '';
   assert.equal(await changeRelease('', () => true, save), 'ok');
@@ -105,49 +105,52 @@ test('an unfinished save, signed-out, blocked storage or closed Pass never opts 
   assert.deepEqual(takeReopen().sort(), ['money','weather']);
   assert.deepEqual(takeReopen(), []);
   const t = Date.now() + 100;
-  adoptBuild({ value: adaptive, t });
-  assert.equal(values.get('orbit.release.branch'), adaptive);
+  adoptBuild({ value: preview, t });
+  assert.equal(values.get('orbit.release.branch'), preview);
   adoptBuild({ value: '', t: t - 1 });
-  assert.equal(values.get('orbit.release.branch'), adaptive);
+  assert.equal(values.get('orbit.release.branch'), preview);
   adoptBuild({ value: 'untrusted', t: t + 1 });
   assert.equal(values.has(RELEASE_KEY), false);
 });
 
-test('a deleted or merged member retires the whole published branch', async () => {
-  const manifest = { branch: adaptive, commits };
-  const active = () => Response.json({ ahead_by: 1 });
-  assert.equal(await available(manifest, active), true);
-  for (const retired of [Response.json({ ahead_by: 0 }), new Response('', { status: 404 })]) {
-    assert.equal(await available(manifest, url => url.includes('Orbit-Transit') ? retired : active()), false);
+test('the development build stays while any repo still has something on it, and retires once none does', async () => {
+  const manifest = { branch: preview, commits };
+  const ahead = () => Response.json({ ahead_by: 1 });
+  assert.equal(await available(manifest, ahead), true);
+  for (const merged of [() => Response.json({ ahead_by: 0 }), () => new Response('', { status: 404 })]) {
+    // One app with something to try keeps it; the rest are main as it is.
+    assert.equal(await available(manifest, url => url.includes('Orbit-Transit') ? ahead() : merged()), true);
+    assert.equal(await available(manifest, merged), false);
   }
-  assert.equal(await available({ ...manifest, branch: '../other' }, active), false);
+  assert.equal(await available({ ...manifest, branch: '../other' }, ahead), false);
+  assert.equal(await available({ ...manifest, branch: 'demo/orbit-preview' }, ahead), false);
   for (const override of [{ branch: design }, { active: false }, { commits: { ...commits, 'Orbit-Transit': 'b'.repeat(40) } }]) {
-    assert.equal(await releaseReady(adaptive, path => path.endsWith('/release.json')
+    assert.equal(await releaseReady(preview, path => path.endsWith('/release.json')
       ? Response.json({ ...manifest, channel: 'development', active: true, ...override }) : reply(path, design)), false);
   }
 });
 
-test('temporary rate limits preserve the published build unless another member retired', async () => {
-  for (const [status, expected] of [[503,true],[404,false]]) {
-    assert.equal(await available({branch: adaptive, commits}, url =>
-      new Response('', {status: url.includes('Orbit-Transit') ? status : 429})), expected);
+test('temporary rate limits preserve the published build', async () => {
+  for (const status of [503, 404]) {
+    assert.equal(await available({branch: preview, commits}, url =>
+      new Response('', {status: url.includes('Orbit-Transit') ? status : 429})), true);
   }
 });
 
 test('manifest, shell and versions begin together before a switch', async () => {
   const started = [];
-  const ready = releaseReady(adaptive, async path => { started.push(path); return reply(path, adaptive); });
+  const ready = releaseReady(preview, async path => { started.push(path); return reply(path, preview); });
   assert.equal(started.length, 13);
   assert.equal(await ready, true);
 });
 
 test('startup joins a storage event and retries a short save without another visit', async ctx => {
-  const map = new Map([['orbit.account','1234567812345678'],['orbit.refresh','yes'],[RELEASE_KEY,'1234567812345678'],['orbit.release.branch',adaptive]]);
+  const map = new Map([['orbit.account','1234567812345678'],['orbit.refresh','yes'],[RELEASE_KEY,'1234567812345678'],['orbit.release.branch',preview]]);
   const storage = {getItem:k=>map.get(k), setItem:(k,v)=>map.set(k,v)};
   let dest, busy = false;
   const location = {origin:'https://orbit.example',pathname:'/money/',href:'https://orbit.example/money/',replace:u=>{dest=u;}};
   for (const [key,value] of Object.entries({top:globalThis, location, document:{readyState:'complete',querySelectorAll:()=>[],querySelector:()=>null},
-    addEventListener:()=>{}, dispatchEvent:()=>!busy, localStorage:storage, sessionStorage:storage, fetch:async path=>reply(path,adaptive)})) {
+    addEventListener:()=>{}, dispatchEvent:()=>!busy, localStorage:storage, sessionStorage:storage, fetch:async path=>reply(path,preview)})) {
     const original = Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
     ctx.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
@@ -159,5 +162,5 @@ test('startup joins a storage event and retries a short save without another vis
   busy = true;
   setTimeout(()=>{busy=false;},30);
   await Promise.all([first, globalThis.__orbitFollow(true)]);
-  assert.match(dest, /__dev\/b\/adaptive/);
+  assert.match(dest, /__dev\/b\/development/);
 });

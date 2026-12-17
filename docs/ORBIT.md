@@ -71,8 +71,9 @@ Words used below:
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
 ## Stable and Development
 
-Orbit Pass → General → Developer mode offers Stable and Adaptive (`demo/orbit-adaptive`).
-The old `design/orbit-ui` build is part of Stable. Each app checks the Pass on
+Orbit Pass → General → Developer mode offers 穩定版 (Stable) and 開發版 (Development):
+each repo's `development` branch, where experiments go before main. Adaptive, the bold flat
+look, was tried there and merged into main on 12-17; the old `design/orbit-ui` build is part of Stable. Each app checks the Pass on
 launch and return. The suite keeps the previous frame painted while the next one
 refreshes and unlocks its settings. A timeout lets offline users keep working.
 Stable is the default. The Pass setting `releaseBranch` follows the signed-in user. The local
@@ -80,10 +81,12 @@ copy is scoped to the current account. Use `/app/?stable=1` to stay on Stable fo
 then choose Stable in Pass to clear the saved choice. Preview changes must keep data readable
 by Stable. The branches share app data.
 
-Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild Adaptive.
+Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild 開發版; after a push to a
+`development` branch, run the workflow by hand.
 The **Orbit Development only** workflow assembles disposable checkouts including fixes from
-main. It publishes only under `/__dev/b/adaptive/`. The manifest Worker checks
-that every branch still exists and has commits ahead of main. GitHub results may be cached
+main: a repo with nothing on `development` is main as it is, and with nothing on it anywhere
+nothing is published. It publishes only under `/__dev/b/development/`. The manifest Worker
+keeps the build while any repo's `development` is still ahead of main. GitHub results may be cached
 for 30 minutes. A missing, merged or incomplete build sends the window to Stable when safe.
 A temporary check failure leaves an offline session alone. The saved preference can be cleared
 even if its branch is unavailable.
