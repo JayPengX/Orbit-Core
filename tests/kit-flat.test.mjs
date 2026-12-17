@@ -172,3 +172,10 @@ test('Securities rows have no edge stripe; Law has no outlined key', { skip: (!c
     await browser.close();
   }
 });
+
+const moneyCss = new URL('../../Orbit-Money/public/money.css', import.meta.url);
+const moneyEntry = new URL('../../Orbit-Money/public/views/entry.mjs', import.meta.url);
+test('Money 記一筆 keeps one layout: amount and category in one row, so the sheet fits one screen', { skip: !existsSync(moneyEntry) && 'no Money beside this repo' }, () => {
+  // A tall amount card over its own tray pushed 常用 under 儲存 on a phone.
+  for (const f of [moneyCss, moneyEntry]) assert.doesNotMatch(readFileSync(f, 'utf8'), /mn-adaptive-entry|收起分類/, f.pathname);
+});
