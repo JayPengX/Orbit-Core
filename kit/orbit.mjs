@@ -4818,14 +4818,8 @@ function releaseRow(s) {
   const choice = node('select', { 'aria-label': title, 'data-release': 'branch', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
   } }, ['', ...previews].map(name => node('option', { value: name, text: name ? preview : stable })));
-  const selected = s.wallet?.settings?.releaseBranch?.value;
+  // (A build withdrawn or merged reads plain 穩定版, Jay 12-17: not 「穩定版 · 已回復」 with a note.)
   choice.value = activeBuild;
-  // A withdrawn build can still be cleared on the Pass while on Stable.
-  if (!activeBuild && selected) {
-    sub.textContent = T('目前使用穩定版，選擇穩定版可清除之前的設定', 'Running Stable. Choose Stable to clear the saved branch.');
-    choice.prepend(node('option', { value: '-', text: stable + ' · ' + T('已回復', 'Fallback'), disabled: true }));
-    choice.value = '-';
-  }
   const previous = choice.value;
   choice.addEventListener('change', async () => {
     const next = choice.value;

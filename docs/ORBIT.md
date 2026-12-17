@@ -88,8 +88,8 @@ main: a repo with nothing on `development` is main as it is, and with nothing on
 nothing is published. It publishes only under `/__dev/b/development/`. The manifest Worker
 keeps the build while any repo's `development` is still ahead of main. GitHub results may be cached
 for 30 minutes. A missing, merged or incomplete build sends the window to Stable when safe.
-A temporary check failure leaves an offline session alone. The saved preference can be cleared
-even if its branch is unavailable.
+A temporary check failure leaves an offline session alone. A withdrawn or merged build reads
+plain 穩定版 in the Pass (no 「已回復」 note); its saved choice does nothing.
 The release switch checks both the selected kit and the apps before navigating. The outer
 window recreates its open frames. Playback stops. Editors can cancel the
 `orbit-before-release` event on their window while an edit or a save is pending.
