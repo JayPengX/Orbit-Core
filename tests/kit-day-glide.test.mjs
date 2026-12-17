@@ -57,3 +57,33 @@ test('a shorter day swiped to: what is under it glides up, the reader stays put'
     await browser.close();
   }
 });
+
+test('a known redraw that gets shorter preserves the scroll offset before paint', { skip: !chromium && 'no browser here' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: PAGE });
+      const file = new URL(url.pathname.replace(/^\/Orbit-Core\//, ''), root);
+      return route.fulfill({ contentType: TYPES[url.pathname.split('.').pop()] || 'text/plain', body: readFileSync(file) });
+    });
+    await page.goto('http://kit.test/');
+    const offset = await page.evaluate(async () => {
+      const { preserveScrollPosition } = await import('/Orbit-Core/kit/ui.mjs');
+      const scroller = document.scrollingElement;
+      const list = document.querySelector('#list');
+      list.style.height = '1100px';
+      scroller.scrollTop = 360;
+      preserveScrollPosition(scroller, () => {
+        list.style.height = '160px';
+        // Simulate a browser clamping the position during synchronous layout.
+        void list.offsetHeight;
+      });
+      return scroller.scrollTop;
+    });
+    assert.equal(offset, 360);
+  } finally {
+    await browser.close();
+  }
+});
