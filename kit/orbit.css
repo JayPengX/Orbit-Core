@@ -8973,7 +8973,366 @@ html:not(.q-desk) .q-suite-desk {
 .q-coach.up .q-coach-tip { bottom: -6px; display: block; box-shadow: 0.5px 0.5px 0 0 var(--q-sep); }
 @media (prefers-reduced-motion: reduce) { .q-coach, .q-coach-ring { transition: none; } }
 
+/* Adaptive */
+
+/* Raised navigation, an opaque reading plane, and one accent per app. */
+:root[data-app] {
+  --a-tint: color-mix(in srgb, var(--q-accent) 9%, var(--q-surface));
+  --a-line: color-mix(in srgb, var(--q-label) 9%, transparent);
+  --a-depth: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(15 21 41 / .06), 0 12px 32px -18px rgb(15 21 41 / .34);
+}
+:root[data-app] .q-card { box-shadow: var(--a-depth); }
+:root[data-app] .q-tabbar.q-tabbar {
+  --q-glass-pick: color-mix(in srgb, var(--q-accent) 16%, transparent);
+  --q-glass-drop: 0 1px 1px rgb(0 0 0 / .11), 0 10px 30px -8px rgb(0 0 0 / .24);
+}
+:root[data-app] .q-tabbar .q-tab[aria-selected=true] .q-tab-label { font-weight: 700; }
+:root[data-app] .q-sheet-head { border-bottom: 1px solid var(--a-line); }
+:root[data-app] .q-sheet-head h2 { letter-spacing: -.015em; }
+:root[data-app] .q-sheet::backdrop { background: rgb(8 12 25 / .38); }
+:root[data-app] .q-suite-sheet {
+  background: radial-gradient(ellipse at 90% 0, color-mix(in srgb, var(--q-accent) 14%, transparent), transparent 55%), var(--q-glass-strong);
+  backdrop-filter: var(--q-glass-blur); -webkit-backdrop-filter: var(--q-glass-blur);
+  box-shadow: var(--q-glass-rim), 0 20px 70px rgb(0 0 0 / .24);
+}
+.q-suite-sheet .q-sw-rows { display: grid; gap: 8px; background: none; border-radius: 0; overflow: visible; }
+.q-suite-sheet .q-sw-row {
+  min-width: 0; border-radius: 18px; background: var(--q-surface); box-shadow: var(--a-depth);
+  border: 1px solid var(--a-line);
+}
+.q-suite-sheet .q-sw-row.live {
+  grid-column: 1 / -1;
+  background: linear-gradient(112deg,color-mix(in srgb,var(--app) 19%,var(--q-surface)),var(--q-surface));
+  border-color: color-mix(in srgb,var(--app) 35%,transparent);
+}
+.q-suite-sheet .q-sw-row.live small { white-space: normal; overflow-wrap: anywhere; }
+.q-suite-sheet .q-sw-row.now:not(.live) { background: color-mix(in srgb,var(--app) 10%,var(--q-surface)); }
+.q-suite-sheet .q-sw-row-go { border-radius: inherit; }
+.q-suite-sheet .q-sw-grid { row-gap: 10px; }
+.q-suite-sheet .q-sw-tile.now .q-sw-icon > img { outline-color: var(--app); }
+.q-suite-sheet .q-sw-icon img { box-shadow: 0 6px 14px -7px var(--app); }
+.q-sw-go kbd { display: none; }
+.q-suite-sheet .q-sw-pass { border: 1px solid var(--a-line); background: var(--q-glass); }
+.q-suite-sheet button:focus-visible { outline: 2px solid var(--q-accent); outline-offset: -2px; }
+@media (min-width: 660px) {
+  .q-suite-sheet .q-sw-rows { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .q-suite-sheet .q-sw-row:only-child { grid-column: 1 / -1; }
+}
+@media (hover:hover) and (pointer:fine) {
+  .q-sw-go kbd { display: block; font: 500 11px/16px var(--q-font); color: var(--q-label-2); min-width: 20px; border: 1px solid var(--a-line); border-radius: 5px; }
+  .q-suite-sheet :is(.q-sw-go,.q-sw-row-go):hover { background: color-mix(in srgb,var(--app) 10%,transparent); }
+  :root.q-desk .q-tab[aria-selected=true] .q-tab-icon { filter: drop-shadow(0 2px 6px color-mix(in srgb,var(--q-accent) 30%,transparent)); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .q-sw-go .q-sw-icon,.q-tab .q-tab-icon { transition: scale .19s cubic-bezier(.22,.8,.3,1); }
+  .q-sw-go:active .q-sw-icon,.q-tab:active .q-tab-icon { scale: .91; }
+  .q-sw-go:focus-visible .q-sw-icon,.q-tab[aria-selected=true] .q-tab-icon { scale: 1.06; }
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  :root[data-app] :is(.q-suite-sheet,.q-tabbar.q-tabbar) { background: var(--q-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 /* Hold cached content until this Pass has selected a release. */
 html[data-release-pending] body { visibility: hidden; pointer-events: none; }
+
+/* Adaptive: keep the content opaque. Light catches the surfaces above it. */
+html[data-app] {
+  --a-rim: inset 0 1px 0 rgb(255 255 255 / .31), inset 0 0 0 1px color-mix(in srgb,var(--q-label) 7%, transparent);
+  --a-lift: 0 3px 9px -4px #09132630, 0 20px 44px -18px #09132650;
+  --a-frost: linear-gradient(140deg, color-mix(in srgb,var(--q-accent) 10%, transparent), transparent 67%), var(--q-glass-strong);
+}
+html[data-app] :is(.q-rowcard,.q-rows,.q-list) {
+  box-shadow: inset 0 0 0 1px var(--a-line), 0 4px 12px -9px #0b122932;
+}
+html[data-app] dialog.q-sheet:not(.q-full) {
+  box-shadow: var(--a-rim), 0 24px 72px -12px #0006;
+  background-image: linear-gradient(to bottom,color-mix(in srgb,var(--q-accent) 6%,transparent),transparent 156px);
+}
+html[data-app] dialog.q-sheet .q-sheet-head {
+  background: color-mix(in srgb,var(--q-sheet) 94%,var(--q-accent));
+  border-bottom-color: var(--a-line);
+}
+html[data-app] .q-sheet-head .q-close { box-shadow: var(--a-rim); }
+html[data-app] .q-sheet-foot .q-btn.primary { box-shadow: var(--a-depth); }
+html[data-app] .q-sheet-foot { padding-block-start: 10px; }
+html[data-app] :is(.q-btn,.q-switch,.q-tab,.q-sw-go):focus-visible {
+  outline: 3px solid var(--q-accent); outline-offset: 2px;
+}
+html[data-app] .q-tabbar .q-tab[aria-selected=true] .q-tab-icon {
+  filter: drop-shadow(0 3px 5px color-mix(in srgb,var(--q-accent) 30%,transparent));
+}
+@media (max-width: 580px) {
+  html[data-app]:not(.q-tabrail) .q-suite .q-suite-switch { padding-inline: 5px 8px; gap: 4px; }
+  html[data-app]:not(.q-tabrail) .q-suite-tab.q-suite-on {
+    background: color-mix(in srgb,var(--q-green) 12%,transparent);
+    border-radius: 999px; padding-inline: 4px 8px;
+  }
+}
+html[data-app] dialog.q-suite-sheet.q-sheet {
+  background: var(--a-frost);
+  box-shadow: var(--a-rim), var(--a-lift);
+}
+.q-suite-sheet .q-sw-head { letter-spacing: .02em; }
+.q-suite-sheet .q-sw-row.live .q-sw-row-go { min-height: 76px; padding-block: 12px; }
+.q-suite-sheet .q-sw-row.live .q-sw-row-text strong { font-size: 13px; color: var(--q-label-2); }
+.q-suite-sheet .q-sw-row.live .q-sw-row-text small { color: var(--q-label); font: 600 16px/1.35 var(--q-font); }
+.q-sw-eta { margin-inline-start:auto; flex:none; font: 700 19px/1.2 var(--q-font-rounded); font-variant-numeric:tabular-nums; }
+.q-sw-resume { display:flex; flex:none; color:var(--q-label-2); }
+.q-sw-resume svg { width:16px; height:16px; }
+.q-sw-row:not(.live) .q-sw-resume, .q-sw-eta:empty { display:none; }
+.q-suite-sheet .q-sw-pass { background:var(--q-surface); border:1px solid var(--a-line); border-radius:18px; }
+.q-suite-sheet .q-sw-grid { padding-block: 8px; }
+.q-suite-sheet .q-sw-go { border-radius:16px; }
+@media (max-width:360px) { .q-sw-eta { font-size:15px; } .q-sw-resume { display:none; } }
+@media (min-width: 820px) {
+  html[data-app] dialog.q-suite-sheet.q-sheet { --q-sheet-w: min(620px, 86vw); }
+  .q-suite-sheet .q-sw-pass { padding:14px; }
+  html.q-tabrail[data-app] .q-tabbar .q-tab[aria-selected=true] {
+    background:var(--a-tint); box-shadow:var(--a-depth); border-radius:16px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-app] dialog.q-sheet:not(.q-full) { --q-enter: 265ms; }
+  html[data-app] .q-sheet[open]::backdrop { animation-duration: 160ms; }
+  html[data-app] :is(.q-sw-row,.q-switch,.q-tab-label) { transition: background-color .16s, color .16s; }
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  html[data-app] dialog.q-suite-sheet.q-sheet { background:var(--q-sheet); backdrop-filter:none; -webkit-backdrop-filter:none; }
+}
 html[data-release-pending] #loading { visibility: visible; }
 html[data-release-pending="launch"] #loading { display:grid !important; opacity:1 !important; }
+
+.q-suite-sheet .q-sw-who small { white-space:normal; overflow-wrap:anywhere; }
+.q-suite-sheet .q-sw-pass { min-height:68px; }
+
+/* Adaptive launcher: show an active task as a destination in its own right. */
+.q-suite-sheet .q-sw-activities { margin-block: 8px 16px; }
+.q-suite-sheet .q-sw-activities .q-sw-live-rows { grid-template-columns: 1fr; }
+.q-suite-sheet .q-sw-activities .q-sw-row.live {
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 88% 0%, color-mix(in srgb,var(--app) 30%,transparent), transparent 74%),
+    color-mix(in srgb,var(--app) 14%,var(--q-surface));
+  box-shadow: var(--a-rim),var(--a-lift);
+}
+.q-suite-sheet .q-sw-activities .q-sw-row-go {
+  min-height: 96px; gap: 12px; padding: 15px; align-items: center;
+}
+.q-suite-sheet .q-sw-activities .q-sw-icon,
+.q-suite-sheet .q-sw-activities .q-sw-icon img { width: 44px; height: 44px; }
+.q-suite-sheet .q-sw-activities .q-sw-eta { font-size: clamp(16px, 5vw, 26px); }
+.q-suite-sheet .q-sw-library {
+  border-radius: 24px; padding: 12px 8px 14px;
+  background: var(--q-surface); box-shadow: var(--a-rim),var(--a-lift);
+}
+.q-suite-sheet .q-sw-library .q-sw-head { padding-inline: 8px; }
+.q-suite-sheet .q-sw-library .q-sw-grid { gap: 13px 0; padding-block: 12px 0; }
+.q-suite-sheet .q-sw-library .q-sw-go { min-height: 65px; gap: 6px; }
+.q-suite-sheet .q-sw-library .q-sw-tile.now .q-sw-go {
+  background: color-mix(in srgb,var(--app) 14%,var(--q-surface));
+}
+.q-suite-sheet .q-sw-recent + .q-sw-pass { margin-block-start: 10px; }
+
+/* Adaptive surfaces. Separate layers with opaque color and a keyline.
+   Only primary actions have a physical edge. (As strong as the dark theme's
+   own tokens, :root[data-theme='dark'], or a dark phone kept the glass.) */
+:root[data-app][data-app][data-app][data-app] {
+  --q-glass: var(--q-surface);
+  --q-glass-strong: var(--q-elevated, var(--q-surface));
+  --q-glass-blur: none;
+  --q-glass-rim: none;
+  --q-glass-drop: none;
+  --q-glass-edge: var(--q-sep);
+  --a-depth: none;
+  --a-rim: none;
+  --a-lift: none;
+  --a-line: transparent;
+  --a-frost: var(--q-sheet);
+  --nv-lift: none;
+}
+html[data-app] :is(.q-card,.q-rowcard,.q-rows,.q-list,.q-raised,.q-hero-card) {
+  box-shadow: inset 0 0 0 1px var(--a-line, var(--q-sep));
+}
+html[data-app] dialog.q-sheet.q-sheet {
+  background: var(--q-sheet);
+  box-shadow: 0 0 0 1px var(--q-sep);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .q-tabbar.q-tabbar {
+  --q-glass-drop: none;
+  border: 1px solid var(--a-line, var(--q-sep));
+}
+html[data-app] .q-tabbar.q-tabbar::before {
+  box-shadow: none;
+}
+/* Cards are one solid fill. Dark's native card is a gradient, so stripping
+   images alone left them with no fill at all (Jay 12-17: Sports' 下一場 card
+   "lost its background"). These outrank the native look's dark tokens. */
+:root[data-app][data-app][data-app][data-app] {
+  --nv-card: #ffffff;
+  --nv-card-up: #ffffff;
+  --nv-lift: none;
+}
+html[data-app] :is(.q-rowcard, .q-rows, .q-list) { box-shadow: none; }
+@media (prefers-color-scheme: dark) {
+  :root[data-app][data-app][data-app][data-app]:not([data-theme='light']) {
+    --nv-card: #1c1c1f;
+    --nv-card-up: #26272b;
+  }
+}
+:root[data-app][data-app][data-app][data-app][data-theme='dark'] {
+  --nv-card: #1c1c1f;
+  --nv-card-up: #26272b;
+}
+/* A coloured row (a team, a bus line, a category) is one flat colour, not a sweep. */
+html[data-app][data-look][data-look] .q-band {
+  background: color-mix(in srgb, var(--band, var(--q-gray)) 80%, var(--nv-deep, #000));
+}
+html[data-app][data-look][data-look][data-look] .hero-game .hc-side {
+  background: color-mix(in srgb, var(--tc, #3a3a3c) 80%, #000);
+}
+/* Floating layers (a toast, a menu, a banner) are opaque too: no blur behind. */
+html[data-app] :is(.q-ask, .q-banner, .q-toast, .q-net, .q-menu, .q-moved) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .q-moved { background: var(--q-page); }
+html[data-app] :is(.mn-entry .mn-amount, .sym-hero, .ot-plan.on, .nv-now),
+html[data-app][data-look] .hero-game {
+  background-image: none;
+}
+html[data-app] .q-suite-sheet .q-sw-activities .q-sw-row.live {
+  background: color-mix(in srgb, var(--app) 12%, var(--q-surface));
+  box-shadow: none;
+}
+html[data-app] .q-suite-sheet .q-sw-library {
+  box-shadow: inset 0 0 0 1px var(--a-line, var(--q-sep));
+}
+html[data-app] .q-suite-sheet .q-sw-icon img,
+html[data-app] .q-tabbar .q-tab[aria-selected=true] .q-tab-icon {
+  box-shadow: none;
+  filter: none;
+}
+html[data-app] .q-sheet-head .q-close,
+html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg) { box-shadow: none; }
+html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action) {
+  --action-edge: color-mix(in srgb, var(--q-accent) 63%, #000);
+  box-shadow: inset 0 1px color-mix(in srgb, white 23%, transparent), 0 3px var(--action-edge);
+}
+html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):enabled:active {
+  translate: 0 2px;
+  box-shadow: 0 1px var(--action-edge);
+}
+html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):disabled { box-shadow: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):active { translate: none; }
+}
+
+/* Adaptive, the bold flat turn (Jay 12-17: "mostly flat and only 3D on
+   buttons, lower tier buttons still flat; glassy is out of fashion").
+   Layers part by fill alone: no hairline, no glow, no blur. The one thing
+   to press is a chunky key with a solid edge under it that sinks when
+   pressed; every other control is a flat tint. Bigger corners, heavier heads. */
+:root[data-app][data-app][data-app][data-app] {
+  --q-r-card: 24px;
+  --nv-edge: transparent;
+  --nv-edge-up: transparent;
+  --key-r: 16px;
+  --key-edge: 4px;
+}
+html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card, .q-action, .q-hero-card, .q-focus),
+html[data-app][data-look] .q-hero-card.hero-game,
+html[data-app][data-look][data-look] .home-board .hb-low .tm-row {
+  box-shadow: none;
+}
+html[data-app] .q-section-head h2 { font-weight: 700; letter-spacing: -0.02em; }
+
+/* The key: a primary action. */
+html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action) {
+  --action-edge: color-mix(in srgb, var(--q-accent) 62%, #000);
+  font-weight: 700;
+  box-shadow: 0 var(--key-edge) 0 var(--action-edge);
+  transition: translate 0.08s ease-out, box-shadow 0.08s ease-out, background-color 0.2s, opacity 0.2s;
+}
+html[data-app] .q-btn.primary { border-radius: var(--key-r); }
+html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action):enabled:active {
+  translate: 0 var(--key-edge);
+  box-shadow: 0 0 0 var(--action-edge);
+}
+html[data-app] :is(.q-btn.primary, .q-tab-action):disabled { box-shadow: none; translate: none; }
+
+/* Everything below the key: flat, a tint at most. */
+html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg, .q-seg button, .q-close, .q-sheet-head .q-close) {
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .q-btn.glass { background: var(--q-fill-2); }
+
+/* The tab bar: a solid slab, the chosen tab a flat tint. */
+html[data-app] .q-tabbar.q-tabbar.q-tabbar {
+  border: 0;
+  box-shadow: none;
+  background: var(--nv-card-up, var(--q-elevated));
+}
+html[data-app] .q-tabbar .q-tab[aria-selected='true'] .q-tab-icon { filter: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-app] :is(.q-btn.primary, .q-tab-action):active { translate: none; }
+}
+
+/* The day strip: the days sit in one flat track, the chosen day a solid tile
+   of the app's colour, today in that colour, 📅 a tile at the track's end. */
+html[data-app] .q-day-strip-wrap {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--nv-card, var(--q-surface));
+}
+html[data-app] .q-day-bar.stuck::before { box-shadow: none; }
+html[data-app] .q-day-bar .q-day-strip {
+  gap: 2px;
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day {
+  gap: 1px;
+  min-height: 50px;
+  padding: 6px 4px;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day > span {
+  color: var(--q-label-2);
+  font: 600 11px/1.2 var(--q-font);
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day small {
+  color: var(--q-label);
+  font: 700 17px/1.15 var(--q-font);
+  letter-spacing: -0.02em;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
+  color: var(--accent, var(--q-accent));
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
+  background: var(--accent, var(--q-accent));
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
+  color: #ffffff;
+}
+html[data-app][data-look] .q-day-bar .q-day-pick {
+  align-self: stretch;
+  min-width: 48px;
+  min-height: 50px;
+  border-radius: 16px;
+  background: var(--q-fill-3);
+  box-shadow: none;
+}
+
+/* A sheet is one colour top to bottom: its head is the sheet's own, no tint
+   of the app's colour and no line under it (Jay 12-17: "the top is a bit
+   grey, weird"). */
+html[data-app] dialog.q-sheet.q-sheet { background-image: none; }
+html[data-app] dialog.q-sheet.q-sheet .q-sheet-head {
+  background: var(--q-sheet);
+  border-bottom: 0;
+}
