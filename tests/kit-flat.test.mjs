@@ -212,3 +212,32 @@ test('Weather readings are coloured tiles, white text, no hole at the end', { sk
     await browser.close();
   }
 });
+
+// The last stripes and tracks (Jay 12-17, "abandon the line design or dot"): a Transit trip's way is
+// two names, not a dot, a line and a pin; Law's topic rows have no colour bar and its 為你推薦 covers
+// no band on top; Class's 倒數 is a solid block in its event's colour, no band on top.
+const transitCss = new URL('../../Orbit-Transit/public/transit.css', import.meta.url);
+const classCss = new URL('../../Orbit-Class/css/look.css', import.meta.url);
+test('no stripes or tracks: Transit trip, Law topics and covers, Class countdown', { skip: (!chromium && 'no browser here') || ([transitCss, lawCss, classCss].some(f => !existsSync(f)) && 'an app is missing beside this repo') }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html data-app="law" data-look="native"><body>
+      <span class="ot-tl"><span class="ot-tl-route"><i class="ot-tl-line"></i></span><span class="ot-tl-names"><span>目前位置</span><span>Big City遠東巨城購物中心</span></span></span>
+      <a class="nv-topic" style="--t:red"><i></i><span>勞動</span></a><a class="lw-cover" style="--t:#c50"><span class="lw-cover-art"><b>勞退條例</b></span></a>
+      <button class="cx-cd" style="--subject:#06c"><strong>116 學測</strong></button></body></html>`);
+    await page.addStyleTag({ content: kit });
+    for (const f of ['Orbit-Transit/public/board.css', 'Orbit-Transit/public/transit.css', 'Orbit-Law/public/look.css', 'Orbit-Law/public/law.css', 'Orbit-Class/css/look.css']) await page.addStyleTag({ content: readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8') });
+    const got = await page.evaluate(() => {
+      const cs = (s, p) => getComputedStyle(document.querySelector(s), p);
+      return { route: cs('.ot-tl-route').display, bar: cs('.nv-topic i').display, cover: cs('.lw-cover-art').boxShadow, cd: cs('.cx-cd', '::before').display, cdBg: cs('.cx-cd').backgroundColor };
+    });
+    assert.equal(got.route, 'none', 'a trip is two names, no track');
+    assert.equal(got.bar, 'none', 'no colour bar on a topic');
+    assert.equal(got.cover, 'none', 'no band on a cover');
+    assert.equal(got.cd, 'none', 'no band on a countdown');
+    assert.notEqual(got.cdBg, 'rgba(0, 0, 0, 0)', 'a countdown is a solid block');
+  } finally {
+    await browser.close();
+  }
+});
