@@ -417,9 +417,9 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 10. Deploying, secrets and the domain
 
-- `development.yml` assembles Adaptive for the ten apps and kit under `/__dev/b/adaptive/`
+- `development.yml` builds 開發版, each repo's `development` branch over main, under `/__dev/b/development/`
   (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
-  checks branch status. Pass syncs the selected build in `orbit-mine.mjs`. See `docs/ORBIT.md`. Its flat
+  checks branch status. Pass syncs the selected build in `orbit-mine.mjs`. See `docs/ORBIT.md`. The flat
   look: the end of `kit/orbit.css` (`tests/kit-flat.test.mjs`).
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);

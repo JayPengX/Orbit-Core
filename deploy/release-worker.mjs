@@ -1,8 +1,10 @@
 // Only release manifests enter this Worker. GitHub never receives a Pass,
-// cookie or user-selected URL. Check the published branch in each repo.
+// cookie or user-selected URL. The development build stays on while any repo's
+// `development` branch is still ahead of main; once every one is merged or
+// gone it retires and phones on it go back to Stable.
 export async function available(manifest, request = fetch) {
   const { branch, commits } = manifest;
-  if (branch !== 'demo/orbit-adaptive' || Object.keys(commits || {}).length !== 11) return false;
+  if (branch !== 'development' || Object.keys(commits || {}).length !== 11) return false;
   for (const name of Object.keys(commits)) if (!/^Orbit-[A-Za-z]+$/.test(name)) return false;
   const checks = await Promise.all(Object.keys(commits).map(async repo => {
     const response = await request('https://api.github.com/repos/JayPengX/' + repo + '/compare/main...' + encodeURIComponent(branch) + '?per_page=1', {
@@ -14,12 +16,12 @@ export async function available(manifest, request = fetch) {
     const data = await response.json();
     return data.ahead_by > 0;
   }).map(check => check.catch(() => true)));
-  return checks.every(Boolean);
+  return checks.some(Boolean);
 }
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/__dev/') && !url.pathname.startsWith('/__dev/b/adaptive/') && request.mode === 'navigate') {
+    if (url.pathname.startsWith('/__dev/') && !url.pathname.startsWith('/__dev/b/development/') && request.mode === 'navigate') {
       url.pathname = '/app/';
       return Response.redirect(url.href, 302);
     }

@@ -188,7 +188,7 @@ const ESCAPE = 'orbit.release.stable';
 export const devBase = buildRoot(globalThis.location?.pathname);
 export const activeBuild = Object.keys(BUILDS).find(key => BUILDS[key] === devBase) || '';
 export const development = !!activeBuild;
-export const previews = ['demo/orbit-adaptive'];
+export const previews = ['development'];
 const baseFor = name => previews.includes(name) ? BUILDS[name] : '';
 export function releasePath(path, next = activeBuild) {
   const p = String(path || '');
@@ -206,7 +206,7 @@ function owner() {
 export function releaseWindow() {
   try {
     const w = globalThis.top;
-    if (!w || w.location.origin !== location.origin || !w.ORBIT_WINDOW && !/^\/(?:__dev\/(?:b\/adaptive\/)?)?(?:app|sports|transit|weather|class|money|news|words|beats|law|securities|Orbit-[A-Za-z]+)\//.test(location.pathname)) return null;
+    if (!w || w.location.origin !== location.origin || !w.ORBIT_WINDOW && !/^\/(?:__dev\/(?:b\/development\/)?)?(?:app|sports|transit|weather|class|money|news|words|beats|law|securities|Orbit-[A-Za-z]+)\//.test(location.pathname)) return null;
     if (w !== globalThis && !w.ORBIT_HOST) return null;
     return w;
   } catch { return null; }

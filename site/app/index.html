@@ -318,7 +318,7 @@ try {
     // (This site's own pages only, whoever asked: never another site's in Orbit's window, never a script.)
     const to = new URL(first.url, location.href);
     if (to.origin !== location.origin) return void (showList(), addressOf(null));
-    if (mine?.releasePath && /^\/(?:__dev\/(?:b\/adaptive\/)?)?(?:Orbit-|sports\/|weather\/|transit\/|class\/|news\/|beats\/|law\/|money\/|securities\/|words\/)/.test(to.pathname)) {
+    if (mine?.releasePath && /^\/(?:__dev\/(?:b\/development\/)?)?(?:Orbit-|sports\/|weather\/|transit\/|class\/|news\/|beats\/|law\/|money\/|securities\/|words\/)/.test(to.pathname)) {
       to.pathname = mine.releasePath(to.pathname);
       first = { ...first, url: to.pathname + to.search + to.hash };
     }

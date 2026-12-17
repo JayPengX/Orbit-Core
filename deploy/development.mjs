@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import { BUILDS, SHORT } from '../kit/brand.mjs';
 import { stampApp } from '../kit/stamp-app.mjs';
 
-const [source, target, branch = 'demo/orbit-adaptive'] = process.argv.slice(2);
+const [source, target, branch = 'development'] = process.argv.slice(2);
 if (!Object.hasOwn(BUILDS, branch)) throw Error('Unreviewed build');
 const base = BUILDS[branch];
-const slot = base === '/__dev' ? 'dev' : 'adaptive';
+const slot = base === '/__dev' ? 'dev' : 'development';
 if (!source || !target) throw Error('usage: node deploy/development.mjs <repo parent> <new output directory>');
 const root = resolve(source);
 const out = resolve(target);

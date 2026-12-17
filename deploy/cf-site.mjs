@@ -175,7 +175,7 @@ async function main() {
   if (repo === 'Orbit-Development') {
     config.main = 'release-worker.mjs';
     config.assets.binding = 'ASSETS';
-    config.assets.run_worker_first = ['/__dev/release.json', '/__dev/b/adaptive/release.json'];
+    config.assets.run_worker_first = ['/__dev/release.json', '/__dev/b/development/release.json'];
     await cp(new URL('./release-worker.mjs', import.meta.url), join(stage, config.main));
   }
   await writeFile(join(stage, 'wrangler.json'), JSON.stringify(config, null, 2));

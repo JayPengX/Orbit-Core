@@ -1,26 +1,32 @@
 #!/bin/sh
-# Assemble only in disposable CI checkouts. Carry main fixes into a preview
-# without updating either ref. Core owns the shared release controls. App conflicts stop publication.
+# Assemble only in disposable CI checkouts. Carry main's fixes into the
+# development build without updating either ref. A repo whose `development`
+# branch is missing or holds nothing beyond main is main as it is; one that
+# holds more is main with the branch merged in (a conflict stops publication).
+# Writes $dest/.ahead when at least one repo has something to try.
 set -eu
 branch=$1
 dest=$2
-case "$branch" in demo/orbit-adaptive) ;; *) exit 1 ;; esac
+case "$branch" in development) ;; *) exit 1 ;; esac
 mkdir "$dest"
 for app in Core Beats Class Law Money News Securities Sports Transit Weather Words; do
   repo="Orbit-$app"
-  git clone -q --filter=blob:none --branch "$branch" "https://github.com/JayPengX/$repo.git" "$dest/$repo"
+  url="https://github.com/JayPengX/$repo.git"
+  ref=main
+  git ls-remote --exit-code --heads "$url" "$branch" >/dev/null 2>&1 && ref=$branch
+  git clone -q --filter=blob:none --branch "$ref" "$url" "$dest/$repo"
   (
     cd "$dest/$repo"
     base=origin/main
-    set --
-    if [ "$app" = Core ]; then
-      base=$GITHUB_SHA
-      # Both early prototypes added their own Pass switch. Keep main's
-      # implementation for overlapping changes and retain the design edits.
-      set -- -Xtheirs
+    [ "$app" = Core ] && base=$GITHUB_SHA
+    if [ "$ref" = main ] || git merge-base --is-ancestor HEAD "$base"; then
+      git checkout -q --detach "$base"
+      echo "$repo: main"
+      exit 0
     fi
-    if git merge-base --is-ancestor HEAD "$base"; then echo "$repo: already merged"; exit 1; fi
-    git -c user.email=ci@localhost -c user.name=Orbit merge -q --no-commit --no-ff "$@" "$base"
+    git -c user.email=ci@localhost -c user.name=Orbit merge -q --no-commit --no-ff "$base"
     git diff --cached --check
+    echo "$repo: $branch"
+    touch "../.ahead"
   )
 done

@@ -4813,10 +4813,11 @@ function releaseRow(s) {
   const T = (zh, en) => s.lang === 'en' ? en : zh;
   const title = T('開發者模式', 'Developer mode');
   const stable = T('穩定版', 'Stable');
+  const preview = T('開發版', 'Development');
   const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App', 'Applies to all apps on this Pass') });
   const choice = node('select', { 'aria-label': title, 'data-release': 'branch', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
-  } }, ['', ...previews].map(name => node('option', { value: name, text: name ? 'Adaptive' : stable })));
+  } }, ['', ...previews].map(name => node('option', { value: name, text: name ? preview : stable })));
   const selected = s.wallet?.settings?.releaseBranch?.value;
   choice.value = activeBuild;
   // A withdrawn build can still be cleared on the Pass while on Stable.
@@ -4835,7 +4836,7 @@ function releaseRow(s) {
       if (releaseBusy(releaseWindow())) { sub.textContent = busy; return; }
       if (!await ask({
         lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
-        title: T(`切換到${next ? 'Adaptive' : stable}？`, `Switch to ${next ? 'Adaptive' : stable}?`),
+        title: T(`切換到${next ? preview : stable}？`, `Switch to ${next ? preview : stable}?`),
         body: T('此通行證的所有 App 會重新載入，播放會暫停。開發中的功能可能會變更。', 'All apps on this Pass will reload. Playback will stop. Features in development may change.'),
         ok: T('儲存並重新載入', 'Save and reload')
       })) return;
