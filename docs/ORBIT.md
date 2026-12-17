@@ -71,15 +71,15 @@ Words used below:
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
 ## Stable and Development
 
-Orbit Pass → General → Developer mode offers 穩定版 (Stable) and 開發版 (Development):
-each repo's `development` branch, where experiments go before main. Adaptive, the bold flat
-look, was tried there and merged into main on 12-17; the old `design/orbit-ui` build is part of Stable. Each app checks the Pass on
-launch and return. The suite keeps the previous frame painted while the next one
-refreshes and unlocks its settings. A timeout lets offline users keep working.
-Stable is the default. The Pass setting `releaseBranch` follows the signed-in user. The local
-copy is scoped to the current account. Use `/app/?stable=1` to stay on Stable for this session,
-then choose Stable in Pass to clear the saved choice. Preview changes must keep data readable
-by Stable. The branches share app data.
+Orbit Pass → General → Developer mode offers 穩定版 (Stable) and 開發版 (Development) for
+the app it's opened in, on this device only (Jay 12-17: "local and per app"); opened on
+Orbit's home, it's for the home itself (`app`). 開發版 is each repo's `development` branch,
+where experiments go before main. The choice is a list in this device's storage
+(`orbit.release.apps`), kept for the account signed in here, never in the Pass. Orbit's
+window opens each app's frame from that app's build; an app opened alone moves to its build.
+The suite keeps the previous frame painted while the next one refreshes. A timeout lets
+offline users keep working. Stable is the default. Use `/app/?stable=1` to drop the list.
+Preview changes must keep data readable by Stable. The branches share app data.
 
 Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild 開發版; after a push to a
 `development` branch, run the workflow by hand.
@@ -88,8 +88,8 @@ main: a repo with nothing on `development` is main as it is, and with nothing on
 nothing is published. It publishes only under `/__dev/b/development/`. The manifest Worker
 keeps the build while any repo's `development` is still ahead of main. GitHub results may be cached
 for 30 minutes. A missing, merged or incomplete build sends the window to Stable when safe.
-A temporary check failure leaves an offline session alone. A withdrawn or merged build reads
-plain 穩定版 in the Pass (no 「已回復」 note); its saved choice does nothing.
+A temporary check failure leaves an offline session alone. A withdrawn or merged build clears
+the list: every app reads plain 穩定版 in the Pass (no 「已回復」 note).
 The release switch checks both the selected kit and the apps before navigating. The outer
 window recreates its open frames. Playback stops. Editors can cancel the
 `orbit-before-release` event on their window while an edit or a save is pending.

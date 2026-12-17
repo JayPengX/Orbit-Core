@@ -17,7 +17,7 @@
 // and a phone's hold the apps each was set to (Jay 12-03: the plain Orbit's
 // change on one followed to every device). The name and icon are the phone's:
 // fixed when it was added.
-import { BUILDS, buildRoot, APP_ORDER, BRANDS, pathOf, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
+import { BUILDS, buildRoot, APP_ORDER, BRANDS, pathOf, shortPathOf, repoPathOf, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
 
 export const MINE_KEY = 'orbit.mine.v1';
 // This window's Orbit (sessionStorage): its tag, kept for a reload.
@@ -179,12 +179,17 @@ export function setApps(tag, apps, now = Date.now()) {
   return true;
 }
 
-// The Pass chooses a published build. Local storage mirrors the last synced choice. The normal path is always Stable.
-// Only the outer Orbit window navigates. An embedded app never switches on its own.
+// 開發版 is chosen app by app, on this device only (Jay 12-17: "local and per app"): a list
+// in local storage, never in the Pass, kept for the account signed in here. Orbit's home
+// (/app/) is one more choice, 'app'. Everything else is Stable. Only the outer Orbit window
+// navigates; in it each app's frame opens from its own build. An embedded app never switches on its own.
 export const RELEASE_KEY = 'orbit.release.account';
+export const DEV_APPS_KEY = 'orbit.release.apps';
+export const ORBIT_HOME = 'app';
 const REOPEN = 'orbit.release.reopen';
-const CHOICE = 'orbit.release.branch';
 const ESCAPE = 'orbit.release.stable';
+// (The one switch for every app, synced through the Pass, before 12-17: its copy goes.)
+try { globalThis.localStorage?.removeItem('orbit.release.branch'); } catch {}
 export const devBase = buildRoot(globalThis.location?.pathname);
 export const activeBuild = Object.keys(BUILDS).find(key => BUILDS[key] === devBase) || '';
 export const development = !!activeBuild;
@@ -198,6 +203,12 @@ export function releasePath(path, next = activeBuild) {
   const url = new URL(clean, 'https://orbit.invalid');
   if (url.pathname !== clean.split(/[?#]/)[0]) return '/app/';
   return baseFor(next) + clean;
+}
+// Which app a path is (its key in the dev list): an app's folder, else Orbit's home.
+export function appOfPath(path) {
+  const p = String(path || '');
+  const clean = p.slice(buildRoot(p).length);
+  return APP_ORDER.find(id => clean.startsWith(shortPathOf(id)) || clean.startsWith(repoPathOf(id))) || (/^\/app(?:\/|$)/.test(clean) ? ORBIT_HOME : '');
 }
 function owner() {
   const id = localStorage.getItem('orbit.account');
@@ -271,36 +282,41 @@ export function releaseBusy(w) {
   } catch { return true; }
 }
 
-function requested() {
-  const id = owner();
-  if (!id || localStorage.getItem(RELEASE_KEY) !== id) return '';
-  const branch = localStorage.getItem(CHOICE);
-  return baseFor(branch) ? branch : '';
+// The apps on 開發版 on this device, for the account signed in here.
+export function devApps() {
+  try {
+    const id = owner();
+    if (!id || localStorage.getItem(RELEASE_KEY) !== id) return [];
+    const list = JSON.parse(localStorage.getItem(DEV_APPS_KEY) || '[]');
+    return Array.isArray(list) ? [...new Set(list.filter(k => k === ORBIT_HOME || APP_ORDER.includes(k)))] : [];
+  } catch { return []; }
 }
-function remember(id, branch) {
-  if (branch) {
-    localStorage.setItem(CHOICE, branch);
+// The build one app opens from: 'development' when it's on the list, else Stable ('').
+export const buildFor = app => (app && devApps().includes(app) ? previews[0] : '');
+// An app's path in the build chosen for that app (a suite frame, a link into it).
+export const appPath = path => releasePath(path, buildFor(appOfPath(path)));
+// The build this window (an app on its own, or Orbit's home) should be on.
+const windowApp = w => (w.ORBIT_WINDOW ? ORBIT_HOME : appOfPath(w.location.pathname));
+function requested() {
+  try { return buildFor(windowApp(releaseWindow() || globalThis)); } catch { return ''; }
+}
+function remember(id, apps) {
+  if (apps.length) {
+    localStorage.setItem(DEV_APPS_KEY, JSON.stringify(apps));
     localStorage.setItem(RELEASE_KEY, id);
   } else {
     localStorage.removeItem(RELEASE_KEY);
-    localStorage.removeItem(CHOICE);
+    localStorage.removeItem(DEV_APPS_KEY);
   }
 }
-// Runs in each app after the Pass has been opened. The host alone navigates.
-export function adoptBuild(setting) {
+// Orbit's window: an open frame on another build than its app's choice.
+function framesOff(w) {
   try {
-    const w = releaseWindow(), id = owner();
-    if (!w || !id || w.__orbitSwitching || !setting || setting.locked || !Number.isFinite(setting.t)) return;
-    const key = 'orbit.release.time.' + id;
-    if (setting.t < Number(localStorage.getItem(key))) return;
-    localStorage.setItem(key, String(setting.t));
-    const next = baseFor(setting.value) ? setting.value : '';
-    if (sessionStorage.getItem(ESCAPE) === id && next) return;
-    if (next === requested()) return;
-    remember(id, next);
-    w.__orbitFollow?.(false);
-  } catch {}
-
+    return Array.from(w.document.querySelectorAll('iframe.q-suite-frame'), f => f.contentWindow?.location.pathname).some(p => {
+      const app = p && appOfPath(p);
+      return app && buildRoot(p) !== (baseFor(buildFor(app)) || '');
+    });
+  } catch { return false; }
 }
 function move(w, next) {
   const apps = w.ORBIT_HOST?.held?.() || [];
@@ -314,7 +330,7 @@ function move(w, next) {
     to = url.pathname + url.search + url.hash;
   }
   if (current && BRANDS[current]) {
-    const params = new URLSearchParams({ open: releasePath(pathOf(current), next) });
+    const params = new URLSearchParams({ open: appPath(pathOf(current)) });
     if (tag) params.set('o', tag);
     to = baseFor(next) + '/app/?' + params;
   }
@@ -330,7 +346,9 @@ export function takeReopen() {
   } catch {}
   return [];
 }
-export async function changeRelease(next, stillOpen, save) {
+// One app (or Orbit's home, 'app') to 開發版 or back, on this device: checked that the whole
+// build is there first, then the window moves (Orbit's window opens again with each frame on its build).
+export async function changeRelease(app, on, stillOpen) {
   const w = releaseWindow();
   if (!w || w.__orbitSwitching) return 'busy';
   w.__orbitSwitching = true;
@@ -338,22 +356,21 @@ export async function changeRelease(next, stillOpen, save) {
   try {
     id = owner();
     if (!id) return 'account';
+    if (app !== ORBIT_HOME && !APP_ORDER.includes(app)) return 'unavailable';
     if (releaseBusy(w)) return 'busy';
-    if (!(await releaseReady(next))) return 'unavailable';
+    if (on && !(await releaseReady(previews[0]))) return 'unavailable';
     if (!stillOpen() || owner() !== id) return 'account';
     if (releaseBusy(w)) return 'busy';
-    const old = requested();
+    const old = devApps();
+    const apps = on ? [...new Set([...old, app])] : old.filter(k => k !== app);
     try {
-      const stamp = await save(next);
-      if (owner() !== id) return 'account';
-      localStorage.setItem('orbit.release.time.' + id, String(stamp));
       sessionStorage.removeItem(ESCAPE);
-      remember(id, next);
-      if (requested() !== next) throw Error('storage');
+      remember(id, apps);
+      if (devApps().join() !== apps.join()) throw Error('storage');
       if (releaseBusy(w)) return 'busy';
-      move(w, next);
+      move(w, requested());
     } catch {
-      if (owner() === id && requested() !== old) remember(id, old);
+      if (owner() === id && devApps().join() !== old.join()) remember(id, old);
       return 'storage';
     }
     return 'ok';
@@ -384,7 +401,7 @@ export function watchRelease() {
     const url = new URL(location.href);
     if (url.searchParams.get('stable') === '1') {
       sessionStorage.setItem(ESCAPE, owner());
-      remember(owner(), '');
+      remember(owner(), []);
       sessionStorage.removeItem(REOPEN);
       url.searchParams.delete('stable');
       history.replaceState(history.state, '', url);
@@ -405,32 +422,35 @@ export function watchRelease() {
       };
       while (!w.__orbitSwitching && !w.__orbitLeaving) {
         const wanted = requested();
-        if (!wanted && !development) return;
+        const listed = devApps().join();
+        if (!wanted && !development && !framesOff(w)) return;
         const id = owner();
         if (!initial && !(await settled())) return;
         const from = location.href;
         let next = wanted;
-        if (next && !(await (next === activeBuild && !initial ? stillPublished(next) : releaseReady(next)))) {
-          if (requested() !== wanted) continue;
-          if (!development || !(await releaseReady(''))) return;
+        // (A withdrawn or merged build: every app's choice of it does nothing any more, so it goes.)
+        if (listed && !(await (activeBuild && !initial ? stillPublished(previews[0]) : releaseReady(previews[0])))) {
+          if (devApps().join() !== listed) continue;
+          if (!(await releaseReady(''))) return;
+          remember(id, []);
           next = '';
         }
-        if (requested() !== wanted) continue;
-        if (next === activeBuild || (!initial && !(await settled()))) return;
+        if (requested() !== next) continue;
+        if ((next === activeBuild && !framesOff(w)) || (!initial && !(await settled()))) return;
         if (w.__orbitLeaving || w.__orbitSwitching || owner() !== id) return;
-        if (location.href !== from || requested() !== wanted) continue;
+        if (location.href !== from || requested() !== next) continue;
         move(w, next);
       }
     })().catch(() => {}).finally(() => { running = null; });
     return running;
   };
   w.__orbitFollow = follow;
-  w.addEventListener('storage', e => { if ([CHOICE, RELEASE_KEY, 'orbit.account'].includes(e.key)) follow(false); });
+  w.addEventListener('storage', e => { if ([DEV_APPS_KEY, RELEASE_KEY, 'orbit.account'].includes(e.key)) follow(false); });
   w.addEventListener('pageshow', e => { if (e.persisted) { w.__orbitLeaving = false; follow(false); } });
-  if (development) w.setInterval(() => { if (!document.hidden) follow(false); }, 15 * 60_000);
-  // A local choice may have changed on another device. The first Pass
-  // response decides where to go, before the app is revealed.
-  try { if (!owner() || !previews.includes(activeBuild) && development) return follow(true); } catch {}
+  // (Every 15 minutes while any app is on 開發版: is the build still there. A timer that never keeps a test's process alive.)
+  if (development || devApps().length) w.setInterval(() => { if (!document.hidden) follow(false); }, 15 * 60_000)?.unref?.();
+  // (The choice is this device's: read at once, nothing waits on the Pass.)
+  try { follow(true); } catch {}
 }
 
 // Keep the initial frame covered until its existing session request and

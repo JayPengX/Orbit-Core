@@ -24,7 +24,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - An Orbit's apps changed inside it (from home or the ⌄ sheet, two at least; a one-app Orbit's sheet shows its app and the way to set up another in Safari), kept per Orbit on this device only — `kit/orbit-mine.mjs`, `kit/suite.mjs`, `kit/orbit.css`, `site/app/index.html`: `export function setApps`, `function editApps`, `editApps: edit ?`, `q-sw-edit`, `function soloCard`, `o-solo-app`, `o-locked`
 - An Orbit of one app (or wearing an app's icon) shares with that app's card and name — `site/app/index.html`: `share/' + (i ? 'square' : 'og')`
 - The ⌄ sheet's open apps, one row each with ✕ (none on the app in front), shown only with another open — `kit/suite.mjs`, `kit/orbit.css`: `q-sw-rows`, `q-sw-row-go`
-- No separate apps: an app's address, a notice or an old home-screen icon opens Orbit at that app (Jay 11-15) — `kit/suite.mjs`: `const alone`, `/app/?open=`
+- No separate apps: an app's address, a notice or an old home-screen icon opens Orbit at that app (Jay 11-15) — `kit/suite.mjs`: `const alone`, `appPath('/app/')}?open=`
 - Orbit's address shows the app on screen (`/sports/`), and a reload comes back into Orbit — `site/app/index.html`, `kit/suite.mjs`: `function addressOf`, `const alone`
 - Every Orbit icon and app icon in the moon style: the family's ten app-colour moons, each app's own moon lit in its ring — `kit/brand.mjs`: `export function orbitIcon`, `const moonRing`
 - Orbit's home: the app to go on with as one card (something under way first, 進行中), then this Orbit's apps as a home screen's icons in even rows, and a button to choose them — `site/app/index.html`: `door-hero`, `door-tile`, `door-edit`

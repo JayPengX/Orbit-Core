@@ -321,7 +321,8 @@ try {
     const to = new URL(first.url, location.href);
     if (to.origin !== location.origin) return void (showList(), addressOf(null));
     if (mine?.releasePath && /^\/(?:__dev\/(?:b\/development\/)?)?(?:Orbit-|sports\/|weather\/|transit\/|class\/|news\/|beats\/|law\/|money\/|securities\/|words\/)/.test(to.pathname)) {
-      to.pathname = mine.releasePath(to.pathname);
+      // (Each app from its own build: 開發版 is chosen app by app, kit orbit-mine.mjs.)
+      to.pathname = (mine.appPath || mine.releasePath)(to.pathname);
       first = { ...first, url: to.pathname + to.search + to.hash };
     }
     const app = suite.appAt?.(to.pathname);
