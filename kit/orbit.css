@@ -9144,6 +9144,7 @@ html[data-release-pending="launch"] #loading { display:grid !important; opacity:
   --a-depth: none;
   --a-rim: none;
   --a-lift: none;
+  --a-line: transparent;
   --a-frost: var(--q-sheet);
   --nv-lift: none;
 }
@@ -9171,6 +9172,7 @@ html[data-app] .q-tabbar.q-tabbar::before {
   --nv-card-up: #ffffff;
   --nv-lift: none;
 }
+html[data-app] :is(.q-rowcard, .q-rows, .q-list) { box-shadow: none; }
 @media (prefers-color-scheme: dark) {
   :root[data-app][data-app][data-app][data-app]:not([data-theme='light']) {
     --nv-card: #1c1c1f;

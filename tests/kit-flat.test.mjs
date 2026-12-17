@@ -135,3 +135,22 @@ test('Sports: small 完賽, solid team heads, one card colour in a game sheet, n
     await browser.close();
   }
 });
+
+// Every app's Adaptive rules (Jay 12-17: "glassy is out", no lines, dots or orbits): no wash of a tint
+// fading into the card, no glow, no ring drawn with a conic gradient; the shared depth and rim are none.
+const adaptiveCss = ['Orbit-Sports/public/look.css', 'Orbit-Transit/public/transit.css', 'Orbit-Money/public/money.css', 'Orbit-News/public/news.css', 'Orbit-Words/public/styles.css', 'Orbit-Beats/public/look.css', 'Orbit-Law/public/law.css', 'Orbit-Securities/public/styles.css', 'Orbit-Class/css/look.css', 'Orbit-Weather/public/weather.css'];
+test('no app washes, glows or rings on Adaptive', () => {
+  const kitTokens = /--a-depth: none;[\s\S]*?--a-rim: none;[\s\S]*?--a-line: transparent;/.test(kit);
+  assert.ok(kitTokens, 'the kit sets the shared depth, rim and hairline to none');
+  for (const f of adaptiveCss) {
+    const file = new URL(`../../${f}`, import.meta.url);
+    if (!existsSync(file)) continue;
+    const css = readFileSync(file, 'utf8');
+    const at = css.indexOf('/* Adaptive */');
+    if (at < 0) continue;
+    const body = css.slice(at).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(body, /radial-gradient|linear-gradient\([^;{}]*(--a-tint|var\(--q-surface\)( \d+%)?\))/, `${f}: no tint washed into the card, no glow`);
+    assert.doesNotMatch(body, /conic-gradient/, `${f}: no ring`);
+    assert.doesNotMatch(body, /box-shadow:[^;{}]*-?\d+px -\d+px[^;{}]*(#0|rgb|var\(--(accent|subject|q-accent)\))/, `${f}: no glow under anything`);
+  }
+});
