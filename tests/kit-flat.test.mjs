@@ -151,6 +151,24 @@ test('no app washes, glows or rings on Adaptive', () => {
     const body = css.slice(at).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(body, /radial-gradient|linear-gradient\([^;{}]*(--a-tint|var\(--q-surface\)( \d+%)?\))/, `${f}: no tint washed into the card, no glow`);
     assert.doesNotMatch(body, /conic-gradient/, `${f}: no ring`);
+    assert.doesNotMatch(body, /border:[^;{}]*dashed/, `${f}: no dashed outline`);
     assert.doesNotMatch(body, /box-shadow:[^;{}]*-?\d+px -\d+px[^;{}]*(#0|rgb|var\(--(accent|subject|q-accent)\))/, `${f}: no glow under anything`);
+  }
+});
+
+const lawCss = new URL('../../Orbit-Law/public/look.css', import.meta.url);
+const secCss = new URL('../../Orbit-Securities/public/look.css', import.meta.url);
+test('Securities rows have no edge stripe; Law has no outlined key', { skip: (!chromium && 'no browser here') || ((!existsSync(lawCss) || !existsSync(secCss)) && 'no Law or Securities beside this repo') }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html data-app="law" data-look="native"><body><div class="sc-row up">台積電</div><button class="nv-way is-contract">拍合約幫你看</button></body></html>`);
+    await page.addStyleTag({ content: kit });
+    for (const f of ['Orbit-Securities/public/look.css', 'Orbit-Securities/public/styles.css', 'Orbit-Law/public/look.css', 'Orbit-Law/public/law.css']) await page.addStyleTag({ content: readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8') });
+    const got = await page.evaluate(() => ({ stripe: getComputedStyle(document.querySelector('.sc-row'), '::after').display, key: getComputedStyle(document.querySelector('.is-contract')).boxShadow }));
+    assert.equal(got.stripe, 'none', 'no stripe on a holding');
+    assert.equal(got.key, 'none', '拍合約幫你看 is filled, not outlined');
+  } finally {
+    await browser.close();
   }
 });
