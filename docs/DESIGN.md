@@ -347,6 +347,10 @@ pass may fold the layer into the kit's own rules and drop the mark.
 - **Adding is the plus alone.** An add row is a `+` and its words in the
   row's own colours (`.q-add`), never a filled pill; icon and close buttons
   sit flat inside sheets and cards (glass only over a map).
+- **Flat, bold, no slab.** Every button is a solid fill that gives a little
+  when pressed: no edge or shadow under it, no shine, no gradient (Jay
+  12-17: "I don't like this kind of fat button"); no stripe along a card's
+  edge, no line-and-dot track ("abandon the line or dot or orbit design").
 - **A card on a sheet** is a shade lifted from the sheet in dark, with a
   stronger edge, so it never blends into it.
 - **Switches move like a switch** (`.q-switch`): the knob glides on a

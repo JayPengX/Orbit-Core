@@ -9131,8 +9131,8 @@ html[data-release-pending="launch"] #loading { display:grid !important; opacity:
 }
 .q-suite-sheet .q-sw-recent + .q-sw-pass { margin-block-start: 10px; }
 
-/* Adaptive surfaces. Separate layers with opaque color and a keyline.
-   Only primary actions have a physical edge. (As strong as the dark theme's
+/* Flat surfaces. Separate layers with opaque color and a keyline.
+   Nothing has a physical edge (Jay 12-17). (As strong as the dark theme's
    own tokens, :root[data-theme='dark'], or a dark phone kept the glass.) */
 :root[data-app][data-app][data-app][data-app] {
   --q-glass: var(--q-surface);
@@ -9214,30 +9214,17 @@ html[data-app] .q-tabbar .q-tab[aria-selected=true] .q-tab-icon {
 }
 html[data-app] .q-sheet-head .q-close,
 html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg) { box-shadow: none; }
-html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action) {
-  --action-edge: color-mix(in srgb, var(--q-accent) 63%, #000);
-  box-shadow: inset 0 1px color-mix(in srgb, white 23%, transparent), 0 3px var(--action-edge);
-}
-html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):enabled:active {
-  translate: 0 2px;
-  box-shadow: 0 1px var(--action-edge);
-}
-html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):disabled { box-shadow: none; }
-@media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):active { translate: none; }
-}
 
-/* Adaptive, the bold flat turn (Jay 12-17: "mostly flat and only 3D on
-   buttons, lower tier buttons still flat; glassy is out of fashion").
-   Layers part by fill alone: no hairline, no glow, no blur. The one thing
-   to press is a chunky key with a solid edge under it that sinks when
-   pressed; every other control is a flat tint. Bigger corners, heavier heads. */
+/* The bold flat look (Jay 12-17: "mostly flat … glassy is out of fashion"; then "I don't like this
+   kind of fat button": the primary key lost its edge too). Layers part by fill alone: no hairline,
+   no glow, no blur, no slab under a button. The one thing to press is a solid key in the app's
+   colour that gives a little when pressed; every other control is a flat tint. Bigger corners,
+   heavier heads. */
 :root[data-app][data-app][data-app][data-app] {
   --q-r-card: 24px;
   --nv-edge: transparent;
   --nv-edge-up: transparent;
   --key-r: 16px;
-  --key-edge: 4px;
 }
 html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card, .q-action, .q-hero-card, .q-focus),
 html[data-app][data-look] .q-hero-card.hero-game,
@@ -9245,20 +9232,24 @@ html[data-app][data-look][data-look] .home-board .hb-low .tm-row {
   box-shadow: none;
 }
 html[data-app] .q-section-head h2 { font-weight: 700; letter-spacing: -0.02em; }
+/* The app you're in, in Orbit's sheet: its tile filled with its colour, no ring round the icon
+   (Jay 12-17: the outline read as a focus ring). */
+html[data-app] .q-sw-tile.now .q-sw-icon > img { outline: none; }
+html[data-app] .q-suite-sheet .q-sw-library .q-sw-tile.now .q-sw-go {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--app) 26%, var(--q-surface));
+}
+html[data-app] .q-sw-tile.now .q-sw-name { font-weight: 700; }
 
-/* The key: a primary action. */
+/* The key: a primary action, solid and flat. */
 html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action) {
-  --action-edge: color-mix(in srgb, var(--q-accent) 62%, #000);
   font-weight: 700;
-  box-shadow: 0 var(--key-edge) 0 var(--action-edge);
-  transition: translate 0.08s ease-out, box-shadow 0.08s ease-out, background-color 0.2s, opacity 0.2s;
+  box-shadow: none;
+  transition: scale 0.1s ease-out, background-color 0.2s, opacity 0.2s;
 }
 html[data-app] .q-btn.primary { border-radius: var(--key-r); }
-html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action):enabled:active {
-  translate: 0 var(--key-edge);
-  box-shadow: 0 0 0 var(--action-edge);
-}
-html[data-app] :is(.q-btn.primary, .q-tab-action):disabled { box-shadow: none; translate: none; }
+html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action):enabled:active { scale: 0.96; }
+html[data-app] .q-tab-action[aria-pressed='true'] { box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 55%, transparent); }
 
 /* Everything below the key: flat, a tint at most. */
 html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg, .q-seg button, .q-close, .q-sheet-head .q-close) {
@@ -9276,7 +9267,7 @@ html[data-app] .q-tabbar.q-tabbar.q-tabbar {
 }
 html[data-app] .q-tabbar .q-tab[aria-selected='true'] .q-tab-icon { filter: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  html[data-app] :is(.q-btn.primary, .q-tab-action):active { translate: none; }
+  html[data-app] :is(.q-btn.primary, .q-tab-action):active { scale: none; }
 }
 
 /* The day strip: the days sit in one flat track, the chosen day a solid tile
