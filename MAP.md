@@ -419,7 +419,8 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 - `development.yml` assembles Adaptive for the ten apps and kit under `/__dev/b/adaptive/`
   (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
-  checks branch status. Pass syncs the selected build in `orbit-mine.mjs`. See `docs/ORBIT.md`.
+  checks branch status. Pass syncs the selected build in `orbit-mine.mjs`. See `docs/ORBIT.md`. Its flat
+  look: the end of `kit/orbit.css` (`tests/kit-flat.test.mjs`).
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
   - `deploy-guard.yml`: the guard, when its files change;
@@ -470,11 +471,3 @@ Every tool: `tools/README.md`; everyday commands: `CLAUDE.md`.
 | `orbit.css`, `ui.mjs` or the frame | Every app (`tools/shots.mjs` on each, `tools/live-scroll.mjs`), light and dark |
 | A new kit export | Its users read it with a fallback (§3.1) |
 | `brand.mjs` | `node brand/generate.mjs` |
-
-## Adaptive preview
-
-Keep the nearest live activity beside the phone launcher. All installed apps stay in the switcher, with a separate ETA and stop instruction. Wide layouts retain the navigation rail. The app boot screen covers initial Pass checks.
-
-In Adaptive, the app switcher puts active trips and timers in their own section above the launcher grid. Other open apps sit below the grid.
-
-Adaptive uses opaque surfaces and dividers. Primary action buttons have a short raised edge that compresses when pressed. Secondary buttons, navigation and filters use flat emphasis.
