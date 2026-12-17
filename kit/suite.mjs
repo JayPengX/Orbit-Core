@@ -393,7 +393,8 @@ export function liveDetail(id, trip, timerEnd, now = Date.now()) {
   const compact = W(`${minutes} 分`, `${minutes}m`);
   const time = W(`${minutes} 分後`, `in ${minutes} min`);
   const detail = ride ? W(`${time}在${trip.stop}下車`, `Get off at ${trip.stop} ${time}`) : W(`專注剩 ${minutes} 分`, `Focus · ${minutes} min left`);
-  return { compact, detail, end };
+  const action = ride ? W(`在${trip.stop}下車`, `Get off at ${trip.stop}`) : W('專注中','Focusing');
+  return { compact, detail, action, end };
 }
 
 const liveFirst = (a, b) => Number(b.live) - Number(a.live) || (a.detail?.end ?? Number.MAX_SAFE_INTEGER) - (b.detail?.end ?? Number.MAX_SAFE_INTEGER);
@@ -407,27 +408,31 @@ function drawTabs(H) {
   if (sheetOpen) {
     for (const row of document.querySelectorAll('.q-suite-sheet .q-sw-row.live')) {
       const x = current.find(t => t.app === row.dataset.sw);
-      if (!x) {
+      if (!x || !x.live) {
+        const activity = row.closest('.q-sw-activities');
         row.remove();
+        if (!activity?.querySelector('.q-sw-row.live')) activity?.remove();
         continue;
       }
-      row.querySelector('small').textContent = x.live ? x.detail?.detail || W('進行中', 'Live') : x.app === app ? W('正在看', 'On screen') : W('開著', 'Open');
-      if (!x.live) {
-        row.classList.remove('live');
-        row.querySelector('.q-suite-dot')?.remove();
-      }
+      row.querySelector('small').textContent = x.detail?.action || x.detail?.detail || W('進行中', 'Live');
+      row.querySelector('.q-sw-row-go').setAttribute('aria-label', `${short(x.app)} · ${x.detail?.detail || W('進行中', 'Live')}`);
+      const eta = row.querySelector('.q-sw-eta');
+      if (eta) eta.textContent = x.live ? x.detail?.compact || '' : '';
     }
   }
   const all = current.filter(x => x.app !== app);
   const tabs = all.sort(liveFirst);
   // (A one-app Orbit keeps its ⌄ alone: the way to put more apps in it,
   // Jay 2026-11-14 "I can no longer go back and select more". kit orbit-mine.mjs)
-  const max = tabs.some(x => x.live) ? TABS_MAX - 1 : TABS_MAX;
+  const active = tabs.filter(x => x.live);
+  const compact = globalThis.matchMedia?.('(max-width: 580px)')?.matches;
+  const max = compact ? (active.length ? 1 : 0) : active.length ? TABS_MAX - 1 : TABS_MAX;
+  const extra = Math.max(0, active.length - max);
   bar ||= el('div', { class: 'q-suite', role: 'group', 'aria-label': 'Orbit' });
   bar.replaceChildren(
     el('button', { class: 'q-suite-btn q-suite-switch', type: 'button', 'aria-label': W(`切換 App（現在：${short(app)}）`, `Switch apps (now ${short(app)})`), onclick: () => switcher() }, [img(app), el('span', { class: 'q-suite-chev', html: svg(DOWN) })]),
     ...tabs.slice(0, max).map(x =>
-      el('button', { class: `q-suite-btn q-suite-tab${x.live ? ' q-suite-on' : ''}`, type: 'button', 'aria-label': x.detail ? `${short(x.app)} · ${x.detail.detail}` : W(`${short(x.app)}${x.live ? '（進行中）' : ''}`, `${short(x.app)}${x.live ? ' (under way)' : ''}`), onclick: () => (remember(), x.live && H.full ? H.full(x.app) : H.go(x.app)) }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null, x.live ? el('span', { class: 'q-suite-live', text: x.detail?.compact || W('進行中', 'Live') }) : null])
+      el('button', { class: `q-suite-btn q-suite-tab${x.live ? ' q-suite-on' : ''}`, type: 'button', 'aria-label': x.detail ? `${short(x.app)} · ${x.detail.detail}` : W(`${short(x.app)}${x.live ? '（進行中）' : ''}`, `${short(x.app)}${x.live ? ' (under way)' : ''}`), onclick: () => (remember(), x.live && H.full ? H.full(x.app) : H.go(x.app)) }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null, x.live ? el('span', { class: 'q-suite-live', text: (x.detail?.compact || W('進行中', 'Live')) + (extra && x === active[0] ? ' +'+extra : '') }) : null])
     )
   );
   place();
@@ -558,6 +563,11 @@ export function newOrbitCard() {
       el('a', { class: 'q-btn block', href: ios ? `x-safari-${page}` : page, target: ios || android ? null : '_blank', rel: 'noopener', 'data-q-quick': '', text: W(ios ? '在 Safari 設定新的 Orbit' : android ? '在 Chrome 設定新的 Orbit' : '設定新的 Orbit', ios ? 'Set up a new Orbit in Safari' : android ? 'Set up a new Orbit in Chrome' : 'Set up a new Orbit'), onclick: ios ? e => (e.preventDefault(), (topWin().location.href = `x-safari-${page}`)) : android ? e => (e.preventDefault(), (topWin().location.href = page)) : null })
   ]);
 }
+export function appShortcut(key, count) {
+  if (!/^[0-9]$/.test(key)) return -1;
+  const index = (Number(key) + 9) % 10;
+  return index < count ? index : -1;
+}
 async function switcher() {
   if (sheetOpen) return;
   const ui = await import('./ui.mjs');
@@ -570,8 +580,8 @@ async function switcher() {
   // twice. Now as a home screen: the open apps in a tray, each with its ✕,
   // then the others as a grid of icons, each app once.)
   const tile = (id, { now = false, onClick }) =>
-    el('div', { class: `q-sw-tile${now ? ' now' : ''}` }, [
-      el('button', { class: 'q-sw-go', type: 'button', 'aria-label': short(id), onclick: onClick }, [
+    el('div', { class: `q-sw-tile${now ? ' now' : ''}`, style: `--app:${BRANDS[id].color}` }, [
+      el('button', { class: 'q-sw-go', type: 'button', 'aria-label': short(id), 'aria-current': now ? 'true' : null, onclick: onClick }, [
         el('span', { class: 'q-sw-icon' }, [img(id)]),
         el('span', { class: 'q-sw-name', text: short(id) })
       ])
@@ -582,40 +592,45 @@ async function switcher() {
   // and ✕ on the app in front only loaded it again: that one has none, and
   // with nothing else open there's no tray.)
   let open = null;
+  let activities = null;
   const tabs = (H?.tabs?.() || []).slice().sort(liveFirst);
   if (tabs.some(x => x.app !== app || x.live)) {
     const rows = el('div', { class: 'q-sw-rows' });
+    const liveRows = el('div', { class: 'q-sw-rows q-sw-live-rows' });
     const shut = id => {
       H.close(id);
       rows.querySelector(`[data-sw="${id}"]`)?.remove();
-      if (![...rows.children].some(r => r.dataset.sw !== app || r.classList.contains('live'))) open.hidden = true;
+      if (![...rows.children].some(r => r.dataset.sw !== app)) open.hidden = true;
     };
     for (const x of tabs) {
       const now = x.app === app;
-      const r = el('div', { class: `q-sw-row${now ? ' now' : ''}${x.live ? ' live' : ''}` }, [
-        el('button', { class: 'q-sw-row-go', type: 'button', onclick: () => (close(), x.live && H.full ? H.full(x.app) : now ? null : H.go(x.app)) }, [
+      const r = el('div', { style: `--app:${BRANDS[x.app].color}`, class: `q-sw-row${now ? ' now' : ''}${x.live ? ' live' : ''}` }, [
+        el('button', { class: 'q-sw-row-go', type: 'button', 'aria-label': x.live ? `${short(x.app)} · ${x.detail?.detail || W('進行中', 'Live')}` : null, onclick: () => (close(), x.live && H.full ? H.full(x.app) : now ? null : H.go(x.app)) }, [
           el('span', { class: 'q-sw-icon' }, [img(x.app), x.live ? el('span', { class: 'q-suite-dot', 'aria-hidden': 'true' }) : null]),
-          el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? x.detail?.detail || W('進行中', 'Live') : now ? W('正在看', 'On screen') : W('開著', 'Open') })])
+          el('span', { class: 'q-sw-row-text' }, [el('strong', { text: short(x.app) }), el('small', { text: x.live ? x.detail?.action || x.detail?.detail || W('進行中', 'Live') : now ? [W('正在看', 'On screen'), x.tab].filter(Boolean).join(' · ') : x.tab || W('開著', 'Open') })]),
+          x.live ? el('span', { class: 'q-sw-eta', 'aria-hidden': 'true', text: x.detail?.compact || '' }) : null
         ]),
         // (Something under way isn't closed from here: it's ended in its app.)
         now || x.live ? null : el('button', { class: 'q-sw-x', type: 'button', 'aria-label': W(`關閉 ${short(x.app)}`, `Close ${short(x.app)}`), html: svg('M7 7l10 10M17 7L7 17'), onclick: e => (e.stopPropagation(), shut(x.app)) })
       ]);
       r.dataset.sw = x.app;
-      rows.append(r);
+      if (x.live) r.querySelector('.q-sw-row-go').append(el('span', {class:'q-sw-resume', 'aria-hidden':'true', html:svg('M9 5l7 7-7 7')}));
+      (x.live ? liveRows : rows).append(r);
     }
-    open = el('div', { class: 'q-sw-sec' }, [head(W('開著的 App', 'Open apps')), rows]);
+    if (rows.childElementCount) open = el('section', { class: 'q-sw-sec q-sw-recent' }, [head(W('開著的 App', 'Open apps')), rows]);
+    if (liveRows.childElementCount) activities = el('section', { class: 'q-sw-sec q-sw-activities' }, [head(W('進行中', 'In progress')), liveRows]);
   }
   // (Every app of this Orbit under Apps, five by two for all ten: the open ones
   // left out made rows of four, four and one, Jay 11-14 "don't like the three
   // line when we have exactly 10". This Orbit's apps: kit orbit-mine.mjs.)
   const rest = appsOf();
   const all = rest.length
-    ? el('div', { class: 'q-sw-sec' }, [
-        open ? head('Apps') : null,
+    ? el('div', { class: 'q-sw-sec q-sw-library' }, [
+        head(W('所有 App', 'All apps')),
         ui.evenGrid(el('div', { class: 'q-sw-grid' }, rest.map(id => tile(id, { now: id === app, onClick: () => (close(), id === app ? null : go(id)) }))), { min: 56, max: 5 })
       ])
     : null;
-  // (The Orbit Pass follows open apps, Jay 11-14: its settings and signing out one tap
+  // (The Orbit Pass follows the app grid, Jay 11-14: its settings and signing out one tap
   // away, not only through an app; the face worn, the account's number.)
   const me = (await import('./orbit.mjs').catch(() => null))?.passNow?.();
   const pass = me
@@ -633,8 +648,22 @@ async function switcher() {
   // (An Orbit of one app, Jay 11-14: that app alone, no other added here;
   // another Orbit, set up in Safari, for the rest.)
   const solo = rest.length === 1 && !H?.editApps ? soloCard(rest[0]) : null;
-  const s = ui.sheet({ title: setupOf().name || 'Orbit', cls: 'q-suite-sheet', body: (solo ? [pass, hops, solo] : [open, pass, hops, all, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
+  const s = ui.sheet({ title: setupOf().name || W('切換 App','Switch apps'), cls: 'q-suite-sheet', body: (solo ? [activities, pass, hops, solo] : [activities, all, open, hops, pass, edit]).filter(Boolean), onClose: () => (sheetOpen = null) });
   sheetOpen = s;
+  // Keys follow the actual order of the chosen apps, including a custom Orbit.
+  const targets = Array.from(s.el.querySelectorAll('.q-sw-go'));
+  targets.forEach((button, index) => {
+    const key = String((index + 1) % 10);
+    button.setAttribute('aria-keyshortcuts', key);
+    button.append(el('kbd', { text: key, 'aria-hidden': 'true' }));
+  });
+  s.el.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.isComposing) return;
+    if (event.target.closest('input,textarea,select,[contenteditable]')) return;
+    const index = appShortcut(event.key, targets.length);
+    const button = targets[index];
+    if (button) { event.preventDefault(); button.click(); }
+  });
   function close() {
     s.close?.();
     sheetOpen = null;
@@ -1230,7 +1259,12 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
           try { trip = f.el.contentWindow?.orbitRide; } catch {}
         }
         const detail = live && liveDetail(f.app, trip, timer);
-        return { app: f.app, live, ...(detail ? { detail } : {}) };
+        // Keep the current tab in this window. Never persist screen text.
+        let tab = '';
+        try {
+          tab = f.el.contentDocument?.querySelector('.q-tab[aria-selected="true"] .q-tab-label')?.textContent.trim() || '';
+        } catch {}
+        return { app: f.app, live, tab, ...(detail ? { detail } : {}) };
       });
       // (Under way but not open here, as after Orbit was closed: a tab all the same.)
       return [...held, ...[...on].filter(id => BRANDS[id] && !frames.has(id)).map(id => {

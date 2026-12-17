@@ -67,8 +67,8 @@ export function tick() {
 //   mark: its date says 11/1, and a line at its edge showed beside 📅 as a stray divider);
 //   clamp(day): the day 📅's date becomes (unless given: the first shown
 //   on or after it, else the last); bounds {from, to}: 📅's limits (the
-//   days' ends unless given; null: none); follow: every new day to the middle, a tapped
-//   one too; pickLabel: 📅's name; lang: 'zh' | 'en' (the page's).
+//   days' ends unless given; null: none); the chosen day, however it came, in
+//   its one place (daySlotLeft); pickLabel: 📅's name; lang: 'zh' | 'en' (the page's).
 // Returns the strip (.q-day-strip-wrap) to put in the bar.
 // (The page's lang, else the Orbit language saved by any app: the kit's own words follow it.)
 const pageLang = () => {
@@ -119,7 +119,7 @@ export function dayBar(s, { flat = false, ...opts } = {}) {
   return s.bar;
 }
 const CAL_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>';
-export function dayStrip(s, { days = [], current = null, onPick = () => {}, label = null, sub = null, today = dayToday(), cls = null, clamp = null, bounds, follow = false, pickLabel = '', lang } = {}) {
+export function dayStrip(s, { days = [], current = null, onPick = () => {}, label = null, sub = null, today = dayToday(), cls = null, clamp = null, bounds, pickLabel = '', lang } = {}) {
   label ??= d => dayTop(d, { today, lang });
   sub ??= d => dayNum(d, { today });
   cls ??= () => '';
@@ -170,7 +170,7 @@ export function dayStrip(s, { days = [], current = null, onPick = () => {}, labe
         // (Every chip a new width: the scroll that centred the chosen day is
         // stale (a computer's wide row left it half out of view). Centred again.)
         const chip = r.querySelector('[aria-pressed="true"]');
-        if (chip) r.scrollLeft = chip.offsetLeft - r.offsetLeft - r.clientWidth / 2 + chip.clientWidth / 2;
+        if (chip) r.scrollLeft = daySlotLeft(r, chip);
       }
       s.edges();
     };
@@ -193,10 +193,10 @@ export function dayStrip(s, { days = [], current = null, onPick = () => {}, labe
     else s.reveal ??= 'jump';
   }
   for (const chip of s.row.children) chip.setAttribute('aria-pressed', String(chip.dataset.day === current));
-  // A day chosen elsewhere (📅, a swipe): brought into view; one tapped on the
-  // strip is in view already and stays where it is, unless `follow`.
+  // A day chosen (a tap, 📅, a swipe): brought to its place.
   if (current !== s.current) {
-    if (s.current !== undefined && (!s.tapped || follow)) s.reveal ??= 'center';
+    // (A tapped day moves to its place too: the chosen day never sits anywhere else.)
+    if (s.current !== undefined) s.reveal ??= 'center';
     s.current = current;
   }
   s.tapped = false;
@@ -230,6 +230,16 @@ function daySync(s) {
   if (s.input.value !== v) s.input.value = v;
   for (const [k, b] of [['min', s.bounds?.from], ['max', s.bounds?.to]]) b ? s.input.setAttribute(k, b) : s.input.removeAttribute(k);
 }
+// The chosen day always in the same place (Jay 12-17: "sometimes the
+// highlight is in the middle, sometimes the side"): the second chip, the day
+// before it beside it; the first only at the start of the days. (A middle of
+// four chips has no chip in it: the snap dropped it left or right.)
+export function daySlotLeft(row, chip) {
+  const kids = [...row.children];
+  const i = kids.indexOf(chip);
+  const lead = kids[Math.max(0, i - 1)] || chip;
+  return lead.offsetLeft - row.offsetLeft - (parseFloat(getComputedStyle(row).paddingLeft) || 0);
+}
 function firstDayInView(row) {
   const left = row.getBoundingClientRect().left;
   const chip = [...row.children].find(c => c.getBoundingClientRect().right > left + 1);
@@ -242,7 +252,7 @@ function dayReveal(s) {
   const go = () => {
     const chip = s.row.querySelector('[aria-pressed="true"]');
     if (!chip || !s.row.isConnected || !s.row.clientWidth) return false;
-    s.row.scrollTo({ left: chip.offsetLeft - s.row.offsetLeft - s.row.clientWidth / 2 + chip.clientWidth / 2, behavior: s.shown && s.reveal !== 'jump' ? 'smooth' : 'auto' });
+    s.row.scrollTo({ left: daySlotLeft(s.row, chip), behavior: s.shown && s.reveal !== 'jump' ? 'smooth' : 'auto' });
     s.reveal = null;
     s.shown = true;
     return true;

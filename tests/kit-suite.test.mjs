@@ -232,3 +232,11 @@ test('only fresh rides and short running focus timers add a countdown to a live 
   assert.equal(S.liveDetail('orbit', null, now, now), null);
   assert.equal(S.liveDetail('money', ride, ride.end, now), null);
 });
+
+test('app grid keys follow a custom Orbit and only 0 reaches its tenth app', () => {
+  assert.equal(S.appShortcut('1', 1), 0);
+  assert.equal(S.appShortcut('2', 1), -1);
+  assert.equal(S.appShortcut('0', 9), -1);
+  assert.equal(S.appShortcut('0', 10), 9);
+  assert.equal(S.appShortcut('Enter', 10), -1);
+});
