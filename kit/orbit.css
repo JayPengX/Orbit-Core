@@ -9325,3 +9325,12 @@ html[data-app][data-look] .q-day-bar .q-day-pick {
   background: var(--q-fill-3);
   box-shadow: none;
 }
+
+/* A sheet is one colour top to bottom: its head is the sheet's own, no tint
+   of the app's colour and no line under it (Jay 12-17: "the top is a bit
+   grey, weird"). */
+html[data-app] dialog.q-sheet.q-sheet { background-image: none; }
+html[data-app] dialog.q-sheet.q-sheet .q-sheet-head {
+  background: var(--q-sheet);
+  border-bottom: 0;
+}

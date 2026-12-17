@@ -24,7 +24,7 @@ test('Adaptive cards are opaque and flat, toasts never blur, primary buttons kee
       await page.setContent(`<!doctype html><html lang="zh-Hant" data-app="match" data-look="native"${theme ? ` data-theme="${theme}"` : ''}><body>
         <button class="q-hero-card hero-game"><div class="hc-side" style="--tc:#c8102e">湖人</div></button>
         <div class="q-card">卡</div><div class="q-band" style="--band:#1d428a">線</div>
-        <dialog class="q-sheet" open><div class="q-card">卡</div></dialog>
+        <dialog class="q-sheet" open><div class="q-sheet-head"><h2>NBA</h2></div><div class="q-card">卡</div></dialog>
         <div class="q-toast">好</div><nav class="q-tabbar"></nav><div class="q-day-bar"><div class="q-day-strip-wrap"><div class="q-chips q-day-strip"><button class="q-chip day" aria-pressed="true"><span>明天</span><small>12/18</small></button></div></div></div><button class="q-btn primary">記一筆</button><button class="q-btn">取消</button></body></html>`);
       await page.addStyleTag({ content: kit });
       if (existsSync(look)) await page.addStyleTag({ content: readFileSync(look, 'utf8') });
@@ -34,7 +34,7 @@ test('Adaptive cards are opaque and flat, toasts never blur, primary buttons kee
         return {
           hero: card('.hero-game'), card: card('body > .q-card'), onSheet: card('.q-sheet .q-card'),
           side: card('.hc-side'), track: card('.q-day-strip-wrap'), day: card('.q-chip.day'), band: card('.q-band'),
-          toast: st('.q-toast').backdropFilter, cardEdge: st('body > .q-card').boxShadow, heroEdge: st('.hero-game').boxShadow, tabbar: st('.q-tabbar').backdropFilter, primary: st('.q-btn.primary').boxShadow, plain: st('.q-btn:not(.primary)').boxShadow
+          toast: st('.q-toast').backdropFilter, cardEdge: st('body > .q-card').boxShadow, heroEdge: st('.hero-game').boxShadow, tabbar: st('.q-tabbar').backdropFilter, sheet: st('.q-sheet').backgroundColor, sheetImg: st('.q-sheet').backgroundImage, head: st('.q-sheet-head').backgroundColor, headLine: st('.q-sheet-head').borderBottomWidth, primary: st('.q-btn.primary').boxShadow, plain: st('.q-btn:not(.primary)').boxShadow
         };
       });
       const where = `${scheme}, theme ${theme || 'from the system'}`;
@@ -46,10 +46,57 @@ test('Adaptive cards are opaque and flat, toasts never blur, primary buttons kee
       assert.equal(got.cardEdge, 'none', `a card has no rim or glow (${where})`);
       assert.equal(got.heroEdge, 'none', `the lead card has no rim or glow (${where})`);
       assert.equal(got.tabbar, 'none', `the tab bar does not blur (${where})`);
+      assert.equal(got.head, got.sheet, `a sheet's head is the sheet's own colour (${where})`);
+      assert.equal(got.sheetImg, 'none', `a sheet has no tint (${where})`);
+      assert.equal(got.headLine, '0px', `no line under a sheet's head (${where})`);
       assert.equal(got.toast, 'none', `a toast does not blur (${where})`);
       assert.notEqual(got.primary, 'none', `a primary button keeps its edge (${where})`);
       assert.equal(got.plain, 'none', `a plain button is flat (${where})`);
       await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+// Weather's 今日數據 and Class's day row (Jay 12-17: "abandon the line design or
+// dot"): readings are tiles two to a row that never pass the card's edge (a
+// <div> tile once grew by its padding), with no track or knob; the sky card's
+// next hours have no line or dots; Class's classes are blocks, not dots.
+const weather = new URL('../../Orbit-Weather/public/weather.css', import.meta.url);
+const classLook = new URL('../../Orbit-Class/css/look.css', import.meta.url);
+test('Weather tiles fit two to a row with no dots; Class shows blocks, not dots', { skip: (!chromium && 'no browser here') || (!existsSync(weather) && 'no Weather beside this repo') }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 }, colorScheme: 'dark' });
+    const tile = (tag, kind, sub) => `<${tag} class="ot-g k-${kind}"><span class="ot-g-ic"></span><span class="ot-g-name">風</span><b class="ot-g-v">3<small>級</small></b><small class="ot-g-sub">${sub}</small><span class="ot-gt" style="--a:0%;--p:40%;--c:red"><i></i><b></b></span></${tag}>`;
+    await page.setContent(`<!doctype html><html lang="zh-Hant" data-app="weather" data-look="native"><body style="margin:0;padding:0 16px">
+      <section class="ot-part ot-reads"><div class="ot-card">${tile('button', 'uv', '13時最高')}${tile('div', 'humidity', '露點 18°')}${tile('div', 'wind', '東北風 14 km/h · 陣風 27 · 很長的一行字')}${tile('div', 'feels', '氣溫 21°')}</div></section>
+      <ol class="ot-day" style="--n:2"><li class="ot-stop is-now"><i class="ot-dot"></i><small>現在</small></li><li class="ot-stop"><i class="ot-dot"></i><small>17:07</small></li></ol>
+      <div class="nv-line"><button class="nv-stop" style="--subject:#e04040"><i class="nv-dot"></i><small>國文</small></button><i class="nv-seg"></i><button class="nv-stop is-now" style="--subject:#4060e0"><i class="nv-dot"></i><small>數學</small></button></div></body></html>`);
+    await page.addStyleTag({ content: kit });
+    await page.addStyleTag({ content: readFileSync(weather, 'utf8') });
+    if (existsSync(classLook)) await page.addStyleTag({ content: readFileSync(classLook, 'utf8') });
+    const got = await page.evaluate(() => {
+      const card = document.querySelector('.ot-reads > .ot-card').getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('.ot-g')].map(t => t.getBoundingClientRect());
+      const shown = s => [...document.querySelectorAll(s)].some(x => x.getClientRects().length && getComputedStyle(x).display !== 'none');
+      const stop = document.querySelector('.nv-stop');
+      return {
+        inside: tiles.every(r => r.left >= card.left - 0.5 && r.right <= card.right + 0.5),
+        widths: [...new Set(tiles.map(r => Math.round(r.width)))],
+        perRow: new Set(tiles.map(r => Math.round(r.top))).size,
+        track: shown('.ot-gt'), dot: shown('.ot-dot'), classDot: shown('.nv-dot'),
+        block: getComputedStyle(stop).backgroundColor
+      };
+    });
+    assert.ok(got.inside, 'every tile inside the card');
+    assert.equal(got.widths.length, 1, `the tiles are one width (${got.widths})`);
+    assert.equal(got.perRow, 2, 'four tiles, two rows');
+    assert.ok(!got.track && !got.dot, 'no tracks, knobs or dots in Weather');
+    if (existsSync(classLook)) {
+      assert.ok(!got.classDot, 'no dots in Class’s day row');
+      assert.notEqual(got.block, 'rgba(0, 0, 0, 0)', 'a class is a solid block');
     }
   } finally {
     await browser.close();
