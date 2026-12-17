@@ -1,7 +1,7 @@
 // Adaptive's flat look (Jay 12-17: "glassy is a bit out of fashion"; then the
 // Sports 下一場 card "lost its background" in dark). Every card is one opaque
 // fill, light and dark, set by the system or by the person; nothing floating
-// blurs what is behind it; only a primary button keeps a raised edge.
+// blurs what is behind it; the days sit in a flat track, the chosen one a solid tile; only a primary button keeps a raised edge.
 // Drawn in a real page (Chromium) with the kit's stylesheet and Sports' look.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ test('Adaptive cards are opaque and flat, toasts never blur, primary buttons kee
         <button class="q-hero-card hero-game"><div class="hc-side" style="--tc:#c8102e">湖人</div></button>
         <div class="q-card">卡</div><div class="q-band" style="--band:#1d428a">線</div>
         <dialog class="q-sheet" open><div class="q-card">卡</div></dialog>
-        <div class="q-toast">好</div><nav class="q-tabbar"></nav><button class="q-btn primary">記一筆</button><button class="q-btn">取消</button></body></html>`);
+        <div class="q-toast">好</div><nav class="q-tabbar"></nav><div class="q-day-bar"><div class="q-day-strip-wrap"><div class="q-chips q-day-strip"><button class="q-chip day" aria-pressed="true"><span>明天</span><small>12/18</small></button></div></div></div><button class="q-btn primary">記一筆</button><button class="q-btn">取消</button></body></html>`);
       await page.addStyleTag({ content: kit });
       if (existsSync(look)) await page.addStyleTag({ content: readFileSync(look, 'utf8') });
       const got = await page.evaluate(() => {
@@ -33,12 +33,12 @@ test('Adaptive cards are opaque and flat, toasts never blur, primary buttons kee
         const card = s => ({ color: st(s).backgroundColor, image: st(s).backgroundImage });
         return {
           hero: card('.hero-game'), card: card('body > .q-card'), onSheet: card('.q-sheet .q-card'),
-          side: card('.hc-side'), band: card('.q-band'),
+          side: card('.hc-side'), track: card('.q-day-strip-wrap'), day: card('.q-chip.day'), band: card('.q-band'),
           toast: st('.q-toast').backdropFilter, cardEdge: st('body > .q-card').boxShadow, heroEdge: st('.hero-game').boxShadow, tabbar: st('.q-tabbar').backdropFilter, primary: st('.q-btn.primary').boxShadow, plain: st('.q-btn:not(.primary)').boxShadow
         };
       });
       const where = `${scheme}, theme ${theme || 'from the system'}`;
-      for (const k of ['hero', 'card', 'onSheet', 'side', 'band']) {
+      for (const k of ['hero', 'card', 'onSheet', 'side', 'band', 'track', 'day']) {
         assert.equal(got[k].image, 'none', `${k} is one flat colour (${where})`);
         assert.match(got[k].color, /^(rgb\([^/]*\)|color\(srgb [\d. ]+\))$/, `${k} has an opaque fill, not ${got[k].color} (${where})`);
       }
