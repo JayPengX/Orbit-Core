@@ -9276,3 +9276,52 @@ html[data-app] .q-tabbar .q-tab[aria-selected='true'] .q-tab-icon { filter: none
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   html[data-app] :is(.q-btn.primary, .q-tab-action):active { translate: none; }
 }
+
+/* The day strip: the days sit in one flat track, the chosen day a solid tile
+   of the app's colour, today in that colour, 📅 a tile at the track's end. */
+html[data-app] .q-day-strip-wrap {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--nv-card, var(--q-surface));
+}
+html[data-app] .q-day-bar.stuck::before { box-shadow: none; }
+html[data-app] .q-day-bar .q-day-strip {
+  gap: 2px;
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day {
+  gap: 1px;
+  min-height: 50px;
+  padding: 6px 4px;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day > span {
+  color: var(--q-label-2);
+  font: 600 11px/1.2 var(--q-font);
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day small {
+  color: var(--q-label);
+  font: 700 17px/1.15 var(--q-font);
+  letter-spacing: -0.02em;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
+  color: var(--accent, var(--q-accent));
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
+  background: var(--accent, var(--q-accent));
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
+  color: #ffffff;
+}
+html[data-app][data-look] .q-day-bar .q-day-pick {
+  align-self: stretch;
+  min-width: 48px;
+  min-height: 50px;
+  border-radius: 16px;
+  background: var(--q-fill-3);
+  box-shadow: none;
+}
