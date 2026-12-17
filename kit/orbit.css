@@ -9132,8 +9132,9 @@ html[data-release-pending="launch"] #loading { display:grid !important; opacity:
 .q-suite-sheet .q-sw-recent + .q-sw-pass { margin-block-start: 10px; }
 
 /* Adaptive surfaces. Separate layers with opaque color and a keyline.
-   Only primary actions have a physical edge. */
-html[data-app] {
+   Only primary actions have a physical edge. (As strong as the dark theme's
+   own tokens, :root[data-theme='dark'], or a dark phone kept the glass.) */
+:root[data-app][data-app][data-app][data-app] {
   --q-glass: var(--q-surface);
   --q-glass-strong: var(--q-elevated, var(--q-surface));
   --q-glass-blur: none;
@@ -9162,6 +9163,37 @@ html[data-app] .q-tabbar.q-tabbar {
 html[data-app] .q-tabbar.q-tabbar::before {
   box-shadow: none;
 }
+/* Cards are one solid fill. Dark's native card is a gradient, so stripping
+   images alone left them with no fill at all (Jay 12-17: Sports' 下一場 card
+   "lost its background"). These outrank the native look's dark tokens. */
+:root[data-app][data-app][data-app][data-app] {
+  --nv-card: #ffffff;
+  --nv-card-up: #ffffff;
+  --nv-lift: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-app][data-app][data-app][data-app]:not([data-theme='light']) {
+    --nv-card: #1c1c1f;
+    --nv-card-up: #26272b;
+  }
+}
+:root[data-app][data-app][data-app][data-app][data-theme='dark'] {
+  --nv-card: #1c1c1f;
+  --nv-card-up: #26272b;
+}
+/* A coloured row (a team, a bus line, a category) is one flat colour, not a sweep. */
+html[data-app][data-look][data-look] .q-band {
+  background: color-mix(in srgb, var(--band, var(--q-gray)) 80%, var(--nv-deep, #000));
+}
+html[data-app][data-look][data-look][data-look] .hero-game .hc-side {
+  background: color-mix(in srgb, var(--tc, #3a3a3c) 80%, #000);
+}
+/* Floating layers (a toast, a menu, a banner) are opaque too: no blur behind. */
+html[data-app] :is(.q-ask, .q-banner, .q-toast, .q-net, .q-menu, .q-moved) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .q-moved { background: var(--q-page); }
 html[data-app] :is(.mn-entry .mn-amount, .sym-hero, .ot-plan.on, .nv-now),
 html[data-app][data-look] .hero-game {
   background-image: none;
@@ -9191,4 +9223,56 @@ html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):
 html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):disabled { box-shadow: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):active { translate: none; }
+}
+
+/* Adaptive, the bold flat turn (Jay 12-17: "mostly flat and only 3D on
+   buttons, lower tier buttons still flat; glassy is out of fashion").
+   Layers part by fill alone: no hairline, no glow, no blur. The one thing
+   to press is a chunky key with a solid edge under it that sinks when
+   pressed; every other control is a flat tint. Bigger corners, heavier heads. */
+:root[data-app][data-app][data-app][data-app] {
+  --q-r-card: 24px;
+  --nv-edge: transparent;
+  --nv-edge-up: transparent;
+  --key-r: 16px;
+  --key-edge: 4px;
+}
+html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card, .q-action, .q-hero-card, .q-focus),
+html[data-app][data-look] .q-hero-card.hero-game,
+html[data-app][data-look][data-look] .home-board .hb-low .tm-row {
+  box-shadow: none;
+}
+html[data-app] .q-section-head h2 { font-weight: 700; letter-spacing: -0.02em; }
+
+/* The key: a primary action. */
+html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action) {
+  --action-edge: color-mix(in srgb, var(--q-accent) 62%, #000);
+  font-weight: 700;
+  box-shadow: 0 var(--key-edge) 0 var(--action-edge);
+  transition: translate 0.08s ease-out, box-shadow 0.08s ease-out, background-color 0.2s, opacity 0.2s;
+}
+html[data-app] .q-btn.primary { border-radius: var(--key-r); }
+html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action):enabled:active {
+  translate: 0 var(--key-edge);
+  box-shadow: 0 0 0 var(--action-edge);
+}
+html[data-app] :is(.q-btn.primary, .q-tab-action):disabled { box-shadow: none; translate: none; }
+
+/* Everything below the key: flat, a tint at most. */
+html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg, .q-seg button, .q-close, .q-sheet-head .q-close) {
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .q-btn.glass { background: var(--q-fill-2); }
+
+/* The tab bar: a solid slab, the chosen tab a flat tint. */
+html[data-app] .q-tabbar.q-tabbar.q-tabbar {
+  border: 0;
+  box-shadow: none;
+  background: var(--nv-card-up, var(--q-elevated));
+}
+html[data-app] .q-tabbar .q-tab[aria-selected='true'] .q-tab-icon { filter: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-app] :is(.q-btn.primary, .q-tab-action):active { translate: none; }
 }
