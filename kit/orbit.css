@@ -9130,3 +9130,65 @@ html[data-release-pending="launch"] #loading { display:grid !important; opacity:
   background: color-mix(in srgb,var(--app) 14%,var(--q-surface));
 }
 .q-suite-sheet .q-sw-recent + .q-sw-pass { margin-block-start: 10px; }
+
+/* Adaptive surfaces. Separate layers with opaque color and a keyline.
+   Only primary actions have a physical edge. */
+html[data-app] {
+  --q-glass: var(--q-surface);
+  --q-glass-strong: var(--q-elevated, var(--q-surface));
+  --q-glass-blur: none;
+  --q-glass-rim: none;
+  --q-glass-drop: none;
+  --q-glass-edge: var(--q-sep);
+  --a-depth: none;
+  --a-rim: none;
+  --a-lift: none;
+  --a-frost: var(--q-sheet);
+  --nv-lift: none;
+}
+html[data-app] :is(.q-card,.q-rowcard,.q-rows,.q-list,.q-raised,.q-hero-card) {
+  box-shadow: inset 0 0 0 1px var(--a-line, var(--q-sep));
+}
+html[data-app] dialog.q-sheet.q-sheet {
+  background: var(--q-sheet);
+  box-shadow: 0 0 0 1px var(--q-sep);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .q-tabbar.q-tabbar {
+  --q-glass-drop: none;
+  border: 1px solid var(--a-line, var(--q-sep));
+}
+html[data-app] .q-tabbar.q-tabbar::before {
+  box-shadow: none;
+}
+html[data-app] :is(.mn-entry .mn-amount, .sym-hero, .ot-plan.on, .nv-now),
+html[data-app][data-look] .hero-game {
+  background-image: none;
+}
+html[data-app] .q-suite-sheet .q-sw-activities .q-sw-row.live {
+  background: color-mix(in srgb, var(--app) 12%, var(--q-surface));
+  box-shadow: none;
+}
+html[data-app] .q-suite-sheet .q-sw-library {
+  box-shadow: inset 0 0 0 1px var(--a-line, var(--q-sep));
+}
+html[data-app] .q-suite-sheet .q-sw-icon img,
+html[data-app] .q-tabbar .q-tab[aria-selected=true] .q-tab-icon {
+  box-shadow: none;
+  filter: none;
+}
+html[data-app] .q-sheet-head .q-close,
+html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg) { box-shadow: none; }
+html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action) {
+  --action-edge: color-mix(in srgb, var(--q-accent) 63%, #000);
+  box-shadow: inset 0 1px color-mix(in srgb, white 23%, transparent), 0 3px var(--action-edge);
+}
+html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):enabled:active {
+  translate: 0 2px;
+  box-shadow: 0 1px var(--action-edge);
+}
+html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):disabled { box-shadow: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-app] :is(.q-sheet-foot .q-btn.primary, .q-btn.primary, .q-tab-action):active { translate: none; }
+}
