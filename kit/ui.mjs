@@ -18,7 +18,7 @@
 // (By path, not #kit/: a page whose import map predates format.mjs still loads ui.mjs.)
 import { DASH, pct, price as fmtPrice, twDay, addDays as dayAdd } from './format.mjs';
 // (A live redraw never moves the page: the kit holds every scroller's place, hold-place.mjs.)
-export { scrollBusy, freshScreen } from './hold-place.mjs';
+export { scrollBusy, freshScreen, preserveScrollPosition } from './hold-place.mjs';
 import { letGo, keepScroll } from './hold-place.mjs';
 
 const dataProps = (data = null) => Object.fromEntries(Object.entries(data || {}).filter(([, v]) => v != null && v !== false).map(([k, v]) => [`data-${String(k).replace(/[^a-z0-9-]/gi, '')}`, v === true ? '' : String(v)]));
@@ -479,7 +479,6 @@ function placesOf(panel) {
   const top = box.top;
   const out = new Map();
   out.height = box.height;
-  out.keep = keepScroll(panel);
   const walk = (el, depth) => {
     for (const n of el.children) {
       if (out.size >= PLACE_MAX) return;
@@ -515,8 +514,9 @@ function glideMoved(panel, was) {
       if (gone) return;
       gone = true;
       clearTimeout(timer);
+      const keepCurrent = keepScroll(panel);
       panel.style.removeProperty('min-height');
-      was.keep();
+      keepCurrent();
     };
     const timer = setTimeout(free, SWIPE_IN_MS + 20);
     (panel.slides ||= []).push({ cancel: free });
