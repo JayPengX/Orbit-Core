@@ -357,6 +357,20 @@ export function keepScroll(box) {
   return () => s.isConnected && top > 0 && place(s, top);
 }
 
+// A known redraw can replace an anchor with different content or briefly
+// shorten the scroller. Keep its offset before the browser paints.
+export function preserveScrollPosition(scroller, draw) {
+  const top = scroller.scrollTop;
+  if (tap?.s === scroller) tap = null;
+  held.delete(scroller);
+  try {
+    return draw();
+  } finally {
+    place(scroller, top);
+    if (top > 0) anchor(scroller);
+  }
+}
+
 // ---- A sheet keeps its height while open ----
 // The tallest it has been (--q-sheet-floor, its min-height in orbit.css,
 // never past the screen); a sheet with a detent has its own height. Reset
