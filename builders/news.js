@@ -551,7 +551,7 @@ export function fillerOf(it, lang) {
 // report (deskOf): the same words in politics ("Power Rankings" of 2028) are another kind.
 const FAN = {
   en: [
-    /\b(?:power rankings?|mailbag|staff picks|pro picks|bold (?:predictions?|take)|predictions?|predicted|projected|player ratings|PFF grades|grades? (?:from|for)|grading|report card|podcast|winners and losers|overreactions?|mock draft|season review|minor league review|of all time|under-the-radar|sleepers?|odds|keys to (?:a |the )?\w+ (?:victory|win)|key matchups|things to (?:know|watch|look out for)|questions? (?:facing|for)|burning questions|ranking (?:the|every)|best and worst|fans (?:react|laugh|slam|blast|rip)|reacts? to|reaction to|(?:hot|candid|strong|grim) (?:take|prediction)|should have on (?:their|its) radar|must watch|should (?:trade|sign|target|pursue|consider|keep|let)|must keep|(?:transfer|trade) (?:rumou?rs|ideas?|targets?)|What's (?:Real|Next)|Reality Check|How the .{1,40} world reacted|Submit your|deep dive|Time, TV)\b/i,
+    /\b(?:power rankings?|mailbag|staff picks|pro picks|bold (?:predictions?|take)|predictions?|predicted|projected|player ratings|PFF grades|grades? (?:from|for)|grading|report card|podcast|winners and losers|overreactions?|mock draft|season review|minor league review|of all time|under-the-radar|sleepers?|odds|keys to (?:a |the )?\w+ (?:victory|win)|key matchups|things to (?:know|watch|look out for)|questions? (?:facing|for)|burning questions|ranking (?:the|every)|best and worst|fans (?:react|laugh|slam|blast|rip)|reacts? to|reaction to|(?:hot|candid|strong|grim) (?:take|prediction)|should have on (?:their|its) radar|must watch|should (?:trade|sign|target|pursue|consider|keep|let)|must keep|(?:transfer|trade) (?:rumou?rs|ideas?|targets?)|What's (?:Real|Next)|Reality Check|How the .{1,40} world reacted|Submit your|deep dive|Time, TV|rankings|All-(?:State|America|Conference|Pro) teams?|Team Nos?\. \d+)\b/i,
     // (A day's scores and a schedule's release are lists, no news: "High school basketball: Wednesday's scores", "2027 Michigan football schedule".)
     /\b(?:\w+day['’]s|weekend|today['’]s) (?:scores|results)$|^\d{4} [\w .&'’-]{2,40} schedule$|\bschedule (?:reveal(?:ed)?|released?|announced)\b/i,
     /\b(?:Week \d+|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Estimated)\b.{0,30}\binjury report\b|^[\w'’ ]{2,24} Injury Report:|\binjury report (?:for|vs\.?|against)\b/i,
@@ -1454,7 +1454,7 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
       if (v === undefined) deskOf_.set(it.u, (v = SPORTS_OUTLETS.has(it.o) || ((k => k[0] === 'sport' || (k.includes('sport') && lang === 'zh' && NATIONAL.test(it.t)))(topicsOf([it.t], lang)))));
       return v;
     };
-    const mine = items.filter(it => OUTLETS[it.o]?.region === region && now - (it.at || now) <= WINDOW[region] && !fillerOf(it, lang) && !(sporty(it) && fanOf(it.t, lang)));
+    const mine = items.filter(it => OUTLETS[it.o]?.region === region && now - (it.at || now) <= WINDOW[region] && !fillerOf(it, lang) && !(fanOf(it.t, lang) && (sporty(it) || topicsOf([it.t], lang).includes('sport'))));
     const vecOf = weigh(mine, lang, { loose: sporty });
     const hint = placeHints(mine, lang);
     const twoDesks = list => [...groupStories(list.filter(sporty), lang, { loose: () => true, hint: null }).map(g => Object.assign(g, { sp: true })), ...groupStories(list.filter(it => !sporty(it)), lang, { hint }).map(g => Object.assign(g, { sp: false }))];

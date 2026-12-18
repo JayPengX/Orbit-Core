@@ -1227,6 +1227,9 @@ test('運動 is sport’s news: a team’s week of fan posts is no story, a team
     item('si', 'Odds Detroit Lions Beat Minnesota Vikings in Week 15', T + 180_000),
     item('yahoosports', 'Saints power rankings: NFL Week 15', T + 240_000),
     item('si', '3 Bold Predictions for Panthers’ Pivotal Matchup with Bengals', T + 300_000),
+    // (A school's scores list is sport's though 社會 names it first.)
+    item('latimes', 'High school basketball: Wednesday’s scores', T + 320_000),
+    item('deseret', 'High school football: Deseret News 2026 6A All-State team', T + 325_000),
     item('si', 'Lockout en la MLB: el legado de Aaron Judge y las consecuencias deportivas del paro', T + 330_000),
     // (A team's name, its city too, is no two words: two Cardinals' news, two stories, none.)
     item('si', 'Reality of Arizona Cardinals quarterback room as Kedon Slovis gets the start', T + 360_000),
@@ -1239,7 +1242,7 @@ test('運動 is sport’s news: a team’s week of fan posts is no story, a team
     item('espn', 'Chiefs fall to Bengals as Kelce fumbles late', T + 660_000)
   ], [], NOW).intl;
   const heads = desk.flatMap(s => s.items.map(i => i[1]));
-  assert.ok(!heads.some(t => /mailbag|PFF|Injury Report|Odds|power rankings|Bold Predictions|Lockout en la/.test(t)), heads.join(' | '));
+  assert.ok(!heads.some(t => /mailbag|PFF|Injury Report|Odds|power rankings|Bold Predictions|Lockout en la|scores|All-State/.test(t)), heads.join(' | '));
   assert.ok(!desk.some(s => s.items.some(i => /Cardinals/.test(i[1]))), 'no Cardinals story of two news');
   assert.ok(desk.some(s => s.items.length === 2 && s.items.every(i => /Bucky Irving/.test(i[1]))), 'Bucky Irving one story');
   assert.ok(desk.some(s => s.items.length === 2 && s.items.every(i => /Chiefs/.test(i[1]))), 'the game one story');
