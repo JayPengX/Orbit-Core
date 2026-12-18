@@ -267,7 +267,10 @@ and `--q-col-r` (beside it), `--q-mid` (its middle); never `100vw`.
   (a list read later) want `.q-flow-refit`: dealt again when that would move
   one, never while typing (Class's 今天 left one class on the left beside a
   long right column: Jay's iPad 2026-11-11). A fixed two-column split of a
-  page's sections is the same mistake: deal them.
+  page's sections is the same mistake: deal them. Drawn again (a live
+  game's every few seconds): `flowPut(f, parts)`, so a part that is the same
+  stays where it is and a new one takes its place; dealt again only when a
+  part would move (Jay 12-18: a game's sheet jumped every few seconds).
 - **A phone on its side shows more**: heads, day strips and rows a size
   tighter so the first cards are on the first screen; nothing a hero.
 - **A sheet** stays a phone's width (600 at most, one column), except one
