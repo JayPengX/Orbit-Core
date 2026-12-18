@@ -72,6 +72,7 @@ import { applyScale } from './capacity.js';
 import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings } from './sports.js';
 import { handleToday } from './sports-today.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
+import { handleMcp, isMcpPath } from './mcp.js';
 import { handleData } from './data.js';
 import { handleStock, moveBook } from './stock-fill.js';
 import { runBuilders, SLOTS as BUILD_SLOTS } from './builders/run.js';
@@ -1476,6 +1477,9 @@ async function route(request, env, ctx, headers, origin) {
   // One Orbit's manifest, read from its tag (orbit-manifest.js): its name and icon at Add to Home Screen.
   if (path === '/orbit-manifest') return handleOrbitManifest(request, headers);
   if (path === '/eco') return handleEcoRequest(request, env, headers, ip, ECO_DEPS, p => ctx.waitUntil(p));
+  // The door to a person's Orbit Pass for the AI apps they use (mcp.js): the MCP server at api.<domain>/mcp and its
+  // OAuth sign-in (`/mcp/…`, `/.well-known/oauth-…`), the Pass's page site/mcp/ approving it.
+  if (isMcpPath(path)) return handleMcp(request, env, headers, ip, ECO_DEPS);
   // The data proxy for Sports and Securities (sports.js): its own
   // session gate and per-app limits.
   if (path === '/sports-proxy') return handleSports(request, env, ctx, headers, ip);
