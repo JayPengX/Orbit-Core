@@ -553,7 +553,7 @@ const FAN = {
   en: [
     /\b(?:power rankings?|mailbag|staff picks|pro picks|bold (?:predictions?|take)|predictions?|predicted|projected|player ratings|PFF grades|grades? (?:from|for)|grading|report card|podcast|winners and losers|overreactions?|mock draft|season review|minor league review|of all time|under-the-radar|sleepers?|odds|keys to (?:a |the )?\w+ (?:victory|win)|key matchups|things to (?:know|watch|look out for)|questions? (?:facing|for)|burning questions|ranking (?:the|every)|best and worst|fans (?:react|laugh|slam|blast|rip)|reacts? to|reaction to|(?:hot|candid|strong|grim) (?:take|prediction)|should have on (?:their|its) radar|must watch|should (?:trade|sign|target|pursue|consider|keep|let)|must keep|(?:transfer|trade) (?:rumou?rs|ideas?|targets?)|What's (?:Real|Next)|Reality Check|How the .{1,40} world reacted|Submit your|deep dive|Time, TV)\b/i,
     // (A day's scores and a schedule's release are lists, no news: "High school basketball: Wednesday's scores", "2027 Michigan football schedule".)
-    /\b(?:\w+day's|weekend|today's) (?:scores|results)$|^\d{4} [\w .&'’-]{2,40} schedule$|\bschedule (?:revealed|released|announced)\b/i,
+    /\b(?:\w+day['’]s|weekend|today['’]s) (?:scores|results)$|^\d{4} [\w .&'’-]{2,40} schedule$|\bschedule (?:reveal(?:ed)?|released?|announced)\b/i,
     /\b(?:Week \d+|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Estimated)\b.{0,30}\binjury report\b|^[\w'’ ]{2,24} Injury Report:|\binjury report (?:for|vs\.?|against)\b/i,
     /^\d+\s+(?:[A-Z][\w'’-]*\s+){0,4}(?:Things|Ways|Reasons|Keys|Takeaways|Players|Prospects|Moves|Teams|Questions|Bright Spots|Bold|Under|Positions|Free Agents|Candidates|Storylines|Trade|Options|Observations|Most)\b|^(?:Top|The) \d+ /
   ],

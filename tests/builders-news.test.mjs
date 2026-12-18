@@ -3,7 +3,7 @@
 // outlets' places (kit/news-outlets.mjs), kept across builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { piecesOf, teamsOf, otherGame, placesOf, placeHints, marksAll, gameOf, unboiled, ALTS, CLIPS_SHOWN, CLIP_LOOSE, CLIP_NEAR, bing, laOffset, frontOf, TOPIC_MIN, TOPIC_MIN_OF, parseFeed, feedsDue, FEEDS, cleanTitle, newsUrl, cleanUrl, groupStories, storyOf, storiesOf, deskOf, runNews, runDesk, NEWS_PATH, NEWS_PAST, NEWS_STATE, NEWS_RECS, idOf, undated, fillerOf, softOf, pageOf, sameOf, bigPicture, isVideo, pagesToRead, CLIPS_AT, CLIPS_HERE, CLIP_READS, PAGE_READS, clipsToRead, withClips, newsClips, NEWS_CLIPS, newsSite, NEWS_SITE, CHANNELS, parseChannel, clipTitle, ytFeed, reportOf, reportsOwner, otherReport, BURST, LIVE_NEW, LIVE_TURN, blindOf, oneSidedOf, coreKeep, twoWords, weigh, oneTitle, pairsKept } from '../builders/news.js';
+import { piecesOf, teamsOf, otherGame, placesOf, placeHints, marksAll, gameOf, unboiled, ALTS, CLIPS_SHOWN, CLIP_LOOSE, CLIP_NEAR, bing, laOffset, frontOf, TOPIC_MIN, TOPIC_MIN_OF, parseFeed, feedsDue, FEEDS, cleanTitle, newsUrl, cleanUrl, groupStories, storyOf, storiesOf, deskOf, runNews, runDesk, NEWS_PATH, NEWS_PAST, NEWS_STATE, NEWS_RECS, idOf, undated, fillerOf, fanOf, softOf, pageOf, sameOf, bigPicture, isVideo, pagesToRead, CLIPS_AT, CLIPS_HERE, CLIP_READS, PAGE_READS, clipsToRead, withClips, newsClips, NEWS_CLIPS, newsSite, NEWS_SITE, CHANNELS, parseChannel, clipTitle, ytFeed, reportOf, reportsOwner, otherReport, BURST, LIVE_NEW, LIVE_TURN, blindOf, oneSidedOf, coreKeep, twoWords, weigh, oneTitle, pairsKept } from '../builders/news.js';
 import { OUTLETS, sideOf, partiesIn, topicsOf, TOPICS, SPORTS_OUTLETS } from '../kit/news-outlets.mjs';
 
 const H = 3_600_000;
@@ -1243,5 +1243,6 @@ test('運動 is sport’s news: a team’s week of fan posts is no story, a team
   assert.ok(!desk.some(s => s.items.some(i => /Cardinals/.test(i[1]))), 'no Cardinals story of two news');
   assert.ok(desk.some(s => s.items.length === 2 && s.items.every(i => /Bucky Irving/.test(i[1]))), 'Bucky Irving one story');
   assert.ok(desk.some(s => s.items.length === 2 && s.items.every(i => /Chiefs/.test(i[1]))), 'the game one story');
+  assert.ok(['High school basketball: Wednesday’s scores', 'Takeaways From the 2027 Texas Longhorns Football Schedule Reveal'].every(t => fanOf(t, 'en')));
   assert.equal(fillerOf(item('newsweek', '2028 Presidential Power Rankings: AOC’s Senate Decision Shakes Things Up', T), 'en'), '');
 });
