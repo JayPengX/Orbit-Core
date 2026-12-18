@@ -1755,6 +1755,41 @@ function watchFlow(f) {
     partSeen.observe(it);
   }
 }
+// The flow's parts as they stand, in the phone's order: as last dealt (its
+// columns read across, not down), or its own children.
+const flowItemsNow = f => {
+  const all = [...f.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c]));
+  const dealt = f.__qItems;
+  return dealt?.length === all.length && dealt.every(i => all.includes(i)) ? dealt : all;
+};
+// Whether the flow already stands as dealing it now would put it: the same
+// parts in the same order, one column; or each in the column it would go to.
+function dealtSo(f, items, n) {
+  const kids = [...f.children];
+  if (n < 2 || items.length < 2) return !f.classList.contains('q-flow-laid') && kids.length === items.length && kids.every((k, i) => k === items[i]);
+  const m = Math.min(n, items.length);
+  if (!f.classList.contains('q-flow-laid') || !kids.every(k => k.classList.contains('q-flow-col'))) return false;
+  const margins = f.__qMargins?.length === items.length ? f.__qMargins : items.map(() => 0);
+  const want = dealParts(items.map((it, i) => it.getBoundingClientRect().height + margins[i]), m).filter(c => c.kids.length);
+  return want.length === kids.length && want.every((c, k) => c.kids.length === kids[k].children.length && c.kids.every((i, j) => kids[k].children[j] === items[i]));
+}
+// flowPut(f, parts): a flow's parts drawn again (a live game's every few
+// seconds) with the least change: a part that is the same node stays where it
+// is, untouched; a new one takes the old one's place, in its column; the flow
+// dealt again only when a part would move. Anything else: put in and dealt.
+export function flowPut(f, parts) {
+  const now = flowItemsNow(f);
+  const inPlace = now.length === parts.length && parts.every((p, i) => p === now[i] || !now.includes(p));
+  if (inPlace) {
+    parts.forEach((p, i) => p !== now[i] && now[i].replaceWith(p));
+    f.__qItems = parts;
+  } else {
+    f.classList.remove('q-flow-laid', 'q-flow-measure');
+    f.replaceChildren(...parts);
+    f.__qItems = null;
+  }
+  flowColumns(f);
+}
 export function flowColumns(root = document) {
   if (typeof document === 'undefined') return;
   const list = root?.classList?.contains('q-flow') ? [root] : [...(root?.querySelectorAll?.('.q-flow') || [])];
@@ -1764,9 +1799,17 @@ export function flowColumns(root = document) {
     const n = flowCount(f.clientWidth, f.classList.contains('q-flow-2'));
     f.__qFlowN = n;
     f.__qFlowFull = n;
-    const items = f.__qItems?.every(i => i.parentNode?.parentNode === f || i.parentNode === f) ? f.__qItems : [...f.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c]));
+    const items = flowItemsNow(f);
     f.__qItems = items;
     watchFlow(f);
+    // (Already dealt so: nothing taken out and put back. A live game's sheet
+    // dealt its cards every beat, each one out of the page and in again: its
+    // fade played again, the page a moment shorter, and Safari's sheet jumped
+    // every few seconds (Jay 12-18, "fix it for good").)
+    if (dealtSo(f, items, n)) {
+      if (n > 1 && items.length > 1) f.__qFlowN = Math.min(n, items.length);
+      continue;
+    }
     // (Dealt again while read (a live game every few seconds): the page and its
     // sheet stay where they were scrolled. The columns' height is held while
     // they're taken apart, so the box never shrinks and drops the reader to the
