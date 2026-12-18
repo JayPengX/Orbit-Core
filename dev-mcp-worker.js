@@ -25,10 +25,20 @@ const rateLimitResponse = (env, ip, feature, limit, headers) => {
   tries.set(k, n);
   return n > (limit?.max ?? limit ?? 10) ? json({ error: { code: 'RATE_LIMITED' } }, 429, headers) : null;
 };
+// Prices for the Securities tools (mcp-apps.js quoteFor): Yahoo's and TWSE's own, read straight
+// (this Worker has no data proxy; the live one reads them through its own).
+const stockRead = async (env, url) => {
+  const host = new URL(url).hostname;
+  if (!/(^|\.)finance\.yahoo\.com$|^mis\.twse\.com\.tw$/.test(host)) throw new Error('not read here');
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OrbitPass/1.0)', Accept: 'application/json' }, cf: { cacheTtl: 20 } });
+  if (!res.ok) throw new Error(`prices ${res.status}`);
+  return res.json();
+};
 const DEPS = {
   json,
   errorJson: (code, status, headers) => json({ error: { code, message: code } }, status, headers),
   rateLimitResponse,
+  stockRead,
   fsGet: DOCS.get,
   fsWrite: DOCS.write,
   fsDelete: DOCS.delete,

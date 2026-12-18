@@ -159,7 +159,9 @@ back; a code goes only to an https address, the computer's own loopback or an ap
 PKCE always. The app then reads that one account's app data opened with the account's vault, as
 the owner's own data request does (`openText`), and changes it sealed again (`sealText`, the
 app's own packed form) over the version it read, each version replaced kept (`orbit_history`,
-`orbit_restore`); Securities is read only. This is the second place, after the recovery email
+`orbit_restore`). Each app also has tools of its own (`mcp-apps.js`, such as 記一筆 or 新增待辦), which change
+the same data the same way; Securities' are its play money (模擬資金), an order placed through
+the app's own rules and filled by the Worker as one placed on the phone is. This is the second place, after the recovery email
 and the owner's own copy, where the Worker opens an account's data, and only on that account's
 owner's own yes. What the app reads is then the app's to keep, under its own policy: Orbit can't
 take it back, so the page and the row say to connect only an app the person trusts. Tokens carry

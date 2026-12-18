@@ -99,7 +99,7 @@
       el('ul', {}, [
         el('li', {}, [el('span', { textContent: '👀' }), el('span', { textContent: '讀取你在各個 Orbit App 存的資料（課表、記帳、公車、天氣地點、單字…）' })]),
         el('li', {}, [el('span', { textContent: '✏️' }), el('span', { textContent: '在你要求時幫你修改，每次修改都能復原' })]),
-        el('li', {}, [el('span', { textContent: '🔒' }), el('span', { textContent: '只有這個帳戶的資料；Orbit 證券只能看不能改' })])
+        el('li', {}, [el('span', { textContent: '🔒' }), el('span', { textContent: '只有這個帳戶的資料；證券用的是 App 裡的模擬資金' })])
       ]),
       ...(backText ? [el('p', { className: 'note', textContent: `允許後會回到「${backText}」。` + (ask?.v ? '' : 'App 的名稱是它自己填的，只在你認得這個網址、信任這個 App 時才按允許。') })] : []),
       el('div', { className: 'row' }, [allowBtn, el('button', { className: 'q-btn', type: 'button', textContent: '不要', onclick: () => post({ deny: true }).then(go, () => say('已取消', '可以關掉這一頁。')) })]),

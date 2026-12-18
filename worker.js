@@ -1288,6 +1288,8 @@ const ECO_DEPS = {
   geminiCheck: env => geminiCheck(env),
   build: (env, job) => runBuilders(env, { proxy: builderProxy(env), aiCap: builderCap(env), now: Date.now(), ...(job === 'watch-full' ? { job: 'watch', full: true } : ['watch', 'cutouts', 'buses'].includes(job) ? { job } : { only: job }), log: () => {} }),
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
+  // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
+  stockRead: (env, url) => stockReads(env)(url),
   checkStock: (env, docId, payload, wallet) => checkStock(env, docId, payload, wallet, { read: url => stockReads(env)(url), fsGet: DOCS.get, fsWrite: DOCS.write }, LOCK_SINCE),
   // What this Worker keeps under an account's id beside its documents, to the id it goes on under. A pass merged
   // into another: Securities' order book (the fills it issued), and the bill's notices if they go to it (ops.js). A new pass for the same account (`whole`, eco.js
