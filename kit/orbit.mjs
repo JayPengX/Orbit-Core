@@ -7722,7 +7722,7 @@ function openConnector(s) {
   sheet({
     title: T('接到 AI 助理', 'Connect an AI assistant'),
     body: [
-      node('p', { class: 'q-sheet-note', text: T('AI 可以讀取、修改你的 Orbit 資料。改了都能復原，證券只能看。', 'The AI can read and change your Orbit data. Every change can be undone; Securities is read only.') }),
+      node('p', { class: 'q-sheet-note', text: T('AI 可以讀取、修改你的 Orbit 資料，每次修改都能復原。', 'The AI can read and change your Orbit data; every change can be undone.') }),
       node('h3', { class: 'q-sheet-h', text: T('怎麼接', 'How') }),
       node('div', { class: 'q-rows q-pass-group' }, [
         step(1, T('新增自訂連接器', 'Add a custom connector'), node('small', { text: T('Claude 網頁版：自訂 › 連接器 › ＋', 'Claude on the web: Customize › Connectors › +') })),

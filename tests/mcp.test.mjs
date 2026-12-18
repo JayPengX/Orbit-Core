@@ -173,7 +173,7 @@ test('A connected app reads an app’s locked data opened, changes it sealed in 
   assert.deepEqual((await c.call('orbit_read', { app: 'weather' })).out.data, { places: [{ name: '板橋' }], unit: 'c' });
 });
 
-test('Securities is read only, and signing out everywhere cuts the app off', async () => {
+test('Securities changes only through its own tools (never a patch), and signing out everywhere cuts the app off', async () => {
   const t = setup();
   const c = await connect(t);
   const stock = await c.call('orbit_change', { app: 'stock', savedVersion: '', patch: { cash: 1e9 } });
@@ -250,4 +250,38 @@ test('mcp.<domain> is the door itself, the same address before and after it goes
   assert.equal(res.status, 401);
   assert.match(res.headers.get('WWW-Authenticate'), new RegExp(`https://${MCP_HOST.replace(/\./g, '\\.')}/\\.well-known`));
   assert.equal((await dev.fetch(new Request(`https://${MCP_HOST}/eco`, { method: 'POST' }), env)).status, 404);
+});
+
+test('the AI apps see every app’s own tools beside the general ones', async () => {
+  const t = setup();
+  const c = await connect(t);
+  const res = await t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${c.tokens.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
+  const names = (await res.json()).result.tools.map(x => x.name);
+  for (const n of ['orbit_read', 'money_add', 'class_todo_add', 'transit_trip_add', 'weather_pin_add', 'news_follow', 'words_bookmark', 'sports_leagues', 'beats_list_save', 'law_follow', 'securities_order']) assert.ok(names.includes(n), n);
+  // Nothing saved yet: a tool says so, and nothing is written.
+  const none = await c.call('money_add', { kind: 'out', amount: 50, account: '現金' });
+  assert.equal(none.error, true);
+  assert.match(none.out, /open it once/);
+});
+
+test('limits as the Pass counts them: a network an hour before sign-in, an account a minute after, no lock', async () => {
+  const t = setup();
+  const seen = [];
+  t.deps.rateLimitResponse = async (env, ip, feature, limit) => (seen.push([feature, limit]), feature === 'mcp:register' && seen.filter(s => s[0] === feature).length > limit ? { status: 429 } : null);
+  const c = await connect(t);
+  assert.deepEqual(seen.find(s => s[0] === 'mcp:register'), ['mcp:register', 20]);
+  assert.ok(seen.some(s => s[0] === 'mcp:token') && seen.some(s => s[0] === 'mcp:authorize'));
+  for (let i = 0; i < 19; i++) await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CALLBACK] }) });
+  assert.equal((await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CALLBACK] }) })).status, 429);
+  // A batch over 20 calls: refused whole.
+  const many = Array.from({ length: 21 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'ping' }));
+  const big = await t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${c.tokens.access_token}` }, body: JSON.stringify(many) });
+  assert.equal(big.status, 400);
+  // Each call in a batch counts toward the 60 a minute (one minute held still).
+  const still = Math.floor(t.deps.now() / 60_000 + 30) * 60_000;
+  t.deps.now = () => still;
+  const twenty = Array.from({ length: 20 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'ping' }));
+  const codes = [];
+  for (let i = 0; i < 4; i++) codes.push((await t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${c.tokens.access_token}` }, body: JSON.stringify(twenty) })).status);
+  assert.deepEqual(codes, [200, 200, 200, 429]);
 });

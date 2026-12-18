@@ -34,11 +34,14 @@
 // data request is: docs/PRIVACY.md), change it (a JSON merge patch, sealed again in
 // the app's own packed form, over the version it read only), and list or put back
 // earlier versions (doc-store.js history), so every change can be undone.
-// Securities' account is read only (the Worker counts its money: stock-check.js).
+// Each app also has tools of its own, named for what a person does in it (mcp-apps.js: 記一筆,
+// 新增待辦, 釘選地點…); Securities' (play money, Jay 12-18: "證券開放改反正那是模擬資金") places,
+// cancels and watches through the app's own rules, the Worker still counting its money (stock-check.js).
 
 import { tokenSecret, signToken, readToken, sessionLimited } from './orbit-token.js';
 import { ECO_APPS, WALLET_COLLECTION, PAIR_COLLECTION, parseWallet, gen, isSealed, openText, sealText, vaultOfAccount, proven, savable } from './eco.js';
 import { unpack, classNamed } from './privacy-mail.js';
+import { makeAppTools } from './mcp-apps.js';
 import { isAllowedOrigin } from './http.js';
 import { DOMAIN } from './kit/domain.mjs';
 import { BRANDS } from './kit/brand.mjs';
@@ -64,10 +67,24 @@ export const REFRESH_MS = 60 * 86_400_000;
 const CLIENT_MS = 10 * 365 * 86_400_000;
 // What a tool's answer carries at most (the app reads more with `path`).
 export const READ_MAX = 60_000;
-// The apps a connected app may change: every app's data but Securities' (read only).
+// Securities' account, kept unsealed (the Worker counts its money: stock-check.js) and changed
+// only through its own tools (securities_order, securities_cancel, securities_watch), never by a
+// patch: an order is the kit's placeOrder or nothing. (Put back like any app's: orbit_restore.)
 export const READ_ONLY = new Set(['stock']);
-// Calls a minute an account (an assistant's tool calls are few; a loop is stopped).
+const UNSEALED = new Set(['stock']);
+// Limits, as the rest of the Pass counts them (Jay 12-18: "限流應該就夠保護了，我原本的app應該就有限流"):
+// eco.js's own, an hour a network (worker.js rateLimitResponse, an IPv6 /64 one network) where no one is
+// signed in yet, a minute an account (orbit-token.js sessionLimited) where someone is. No account is
+// ever locked: a guessed pass is a sign-in's try, ECO_LIMITS.login (30) an hour a network (eco.js proven).
+//   register    20 an hour a network (a new pass's own, ECO_LIMITS.create)
+//   authorize   120 an hour a network      token   120 an hour a network (an app renews hourly)
+//   approve     10 a minute a session, and the pass's tries as above
+//   calls       60 a minute an account, each call in a batch counted; a batch at most 20
+//   changes     20 a minute an account (a loop of writes stops before it can bury the versions kept)
+export const MCP_LIMITS = { register: 20, authorize: 120, token: 120 };
 const CALLS_A_MINUTE = 60;
+const BATCH_MAX = 20;
+const WRITES_A_MINUTE = 20;
 
 // ---- Where a client may be sent back to ------------------------------------------
 // Any app (Jay 12-18: "開放接給所有外部來源"), so the code goes only where OAuth for apps
@@ -179,6 +196,12 @@ export async function handleMcp(request, env, headers, ip, deps) {
   if (path.startsWith('/.well-known/')) return answer({ error: 'not_found' }, 404, open);
   const secret = await tokenSecret(env);
   if (!secret) return answer({ error: 'off' }, 503, headers);
+  // (An hour a network, before anything is read: eco.js's own counter, MCP_LIMITS.)
+  const kind = { '/mcp/register': 'register', '/mcp/authorize': 'authorize', '/mcp/token': 'token' }[path];
+  if (kind && deps.rateLimitResponse) {
+    const hit = await deps.rateLimitResponse(env, ip, `mcp:${kind}`, MCP_LIMITS[kind], kind === 'authorize' ? headers : open, request);
+    if (hit) return hit;
+  }
   if (path === '/mcp/register' && request.method === 'POST') return register(request, open, secret, deps);
   if (path === '/mcp/authorize' && request.method === 'GET') return authorize(request, env, headers, secret, deps);
   if (path === '/mcp/approve' && request.method === 'POST') return approve(request, env, headers, ip, secret, deps);
@@ -296,7 +319,11 @@ async function rpc(request, env, headers, secret, deps) {
       return { jsonrpc: '2.0', id: m.id, error: { code: error.rpc || -32603, message: String(error.message || error).slice(0, 300) } };
     }
   };
-  if (sessionLimited(`mcp:${claims.d}`, CALLS_A_MINUTE, 60_000, deps.now())) return answer({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32000, message: 'Too many calls this minute.' } }, 429, headers);
+  if (Array.isArray(msg) && msg.length > BATCH_MAX) return answer({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `At most ${BATCH_MAX} calls in one batch.` } }, 400, headers);
+  // (Each call counts: a batch is as many calls as it holds.)
+  let over = false;
+  for (let i = 0; i < (Array.isArray(msg) ? Math.max(1, msg.length) : 1); i++) over = sessionLimited(`mcp:${claims.d}`, CALLS_A_MINUTE, 60_000, deps.now()) || over;
+  if (over) return answer({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32000, message: 'Too many calls this minute.' } }, 429, headers);
   const out = Array.isArray(msg) ? (await Promise.all(msg.map(one))).filter(Boolean) : await one(msg);
   if (!out || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202, headers });
   return answer(out, 200, headers);
@@ -430,7 +457,8 @@ async function sealFor(ctx, text) {
 async function writeApp(ctx, app, doc, text) {
   const { env, deps, docId } = ctx;
   const { collection, maxPayload } = appOf(app);
-  const payload = READ_ONLY.has(app) ? text : await sealFor(ctx, text);
+  if (sessionLimited(`mcpw:${docId}`, WRITES_A_MINUTE, 60_000, deps.now())) throw new Error(`That’s ${WRITES_A_MINUTE} changes this minute; wait a minute and go on.`);
+  const payload = UNSEALED.has(app) ? text : await sealFor(ctx, text);
   if (payload.length > maxPayload) throw new Error(`Too big for ${appName(app)} (${payload.length} of ${maxPayload} characters).`);
   if (!savable(doc, payload)) throw new Error('That would break the app’s data; nothing was saved.');
   try {
@@ -444,7 +472,7 @@ async function writeApp(ctx, app, doc, text) {
 // ---- The tools ---------------------------------------------------------------------
 const APP_ENUM = Object.keys(ECO_APPS);
 const APP_LIST = APP_ENUM.map(id => `${id} (${appName(id)})`).join(', ');
-export const TOOLS = [
+const CORE_TOOLS = [
   {
     name: 'orbit_overview',
     title: 'What’s on the Orbit Pass',
@@ -456,7 +484,7 @@ export const TOOLS = [
       for (const id of APP_ENUM) {
         const doc = await ctx.deps.fsGet(ctx.env, ECO_APPS[id].collection, ctx.docId);
         const seen = ctx.wallet.apps?.[id];
-        apps.push({ app: id, name: appName(id), hasData: Boolean(doc.exists), size: doc.exists ? doc.payload.length : 0, savedVersion: doc.exists ? doc.updateTime : null, lastOpened: seen?.last ? new Date(seen.last).toISOString() : null, canChange: !READ_ONLY.has(id) });
+        apps.push({ app: id, name: appName(id), hasData: Boolean(doc.exists), size: doc.exists ? doc.payload.length : 0, savedVersion: doc.exists ? doc.updateTime : null, lastOpened: seen?.last ? new Date(seen.last).toISOString() : null, canChange: true, ...(READ_ONLY.has(id) ? { changeWith: 'securities_* tools' } : {}) });
       }
       return { pass: ctx.wallet.sec?.name || null, apps };
     }
@@ -482,7 +510,7 @@ export const TOOLS = [
   {
     name: 'orbit_change',
     title: 'Change an app’s data',
-    description: 'Change one app’s data on the Orbit Pass with a JSON merge patch (RFC 7386: keys set, null removes a key, arrays and values replace whole), applied to the stored shape (orbit_read; for Orbit Class with raw: true). Give the savedVersion you read: if the app saved since, nothing changes and you read again. The app opens with the change; it can be undone with orbit_restore. Securities (stock) is read only.',
+    description: 'Change one app’s data on the Orbit Pass with a JSON merge patch (RFC 7386: keys set, null removes a key, arrays and values replace whole), applied to the stored shape (orbit_read; for Orbit Class with raw: true). Give the savedVersion you read: if the app saved since, nothing changes and you read again. The app opens with the change; it can be undone with orbit_restore. Prefer an app’s own tools (money_add, class_todo_add…) where one fits. Securities (stock) changes only through its securities_* tools.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -495,7 +523,7 @@ export const TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     async run({ app, savedVersion, patch }, ctx) {
-      if (READ_ONLY.has(app)) throw new Error(`${appName(app)} is read only here.`);
+      if (READ_ONLY.has(app)) throw new Error(`${appName(app)} changes through its own tools: securities_order, securities_cancel, securities_watch.`);
       if (patch === undefined) throw new Error('No patch given.');
       const { doc, text, value } = await readApp(ctx, app);
       if ((doc.exists ? doc.updateTime : '') !== (savedVersion || '')) throw new Error(`The app saved a newer version (${doc.updateTime || 'none'}); read it again and redo the change.`);
@@ -523,10 +551,9 @@ export const TOOLS = [
     name: 'orbit_restore',
     title: 'Put back an earlier version',
     description: 'Put back one kept version of an app’s data (from orbit_history), for instance to undo a change. What it replaces is kept too.',
-    inputSchema: { type: 'object', properties: { app: { type: 'string', enum: APP_ENUM.filter(a => !READ_ONLY.has(a)) }, version: { type: 'string' } }, required: ['app', 'version'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { app: { type: 'string', enum: APP_ENUM }, version: { type: 'string' } }, required: ['app', 'version'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ app, version }, ctx) {
-      if (READ_ONLY.has(app)) throw new Error(`${appName(app)} is read only here.`);
       if (!ctx.deps.store?.version) throw new Error('Versions aren’t kept here.');
       const old = await ctx.deps.store.version(ctx.env, appOf(app).collection, ctx.docId, str(version, 64));
       if (old == null) throw new Error('No such version.');
@@ -538,3 +565,5 @@ export const TOOLS = [
     }
   }
 ];
+// Every app's own tools beside these (mcp-apps.js), made from this file's readers and writers.
+export const TOOLS = [...CORE_TOOLS, ...makeAppTools({ readApp, writeApp, pack, formatOf, appName })];

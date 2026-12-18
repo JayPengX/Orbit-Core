@@ -1,0 +1,204 @@
+// Each Orbit app's own tools for the AI apps (Jay 12-18: "支援所有10個app的眾多功能", mcp-apps.js):
+// each change made the way the app itself makes it, so a phone merging the Pass's copy keeps it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeAppTools } from '../mcp-apps.js';
+import { pack, formatOf } from '../mcp.js';
+import { unpack } from '../privacy-mail.js';
+import { newAccount } from '../kit/stock-account.mjs';
+import { pack as stockPack } from '../kit/stock-codec.mjs';
+
+// The apps' data as plain packed text (mcp.js seals and versions it; its own tests cover that).
+function rig(seed = {}) {
+  const docs = new Map(Object.entries(seed));
+  let clock = Date.parse('2026-12-18T02:00:00Z');
+  let v = 0;
+  const h = {
+    appName: id => id,
+    pack,
+    formatOf,
+    readApp: async (ctx, app) => {
+      const text = docs.get(app);
+      if (text == null) return { doc: { exists: false }, text: '', value: null };
+      return { doc: { exists: true, updateTime: `u${v}` }, text, value: await unpack(text) };
+    },
+    writeApp: async (ctx, app, doc, text) => {
+      docs.set(app, text);
+      return `u${++v}`;
+    }
+  };
+  const tools = makeAppTools(h);
+  const ctx = { env: {}, deps: { now: () => (clock += 1000) } };
+  const call = async (name, args = {}) => {
+    const tool = tools.find(t => t.name === name);
+    assert.ok(tool, name);
+    try {
+      return { out: await tool.run(args, ctx) };
+    } catch (error) {
+      return { error: error.message };
+    }
+  };
+  const value = async app => unpack(docs.get(app));
+  return { tools, call, value, docs, ctx };
+}
+
+test('every tool says what it does, in a schema an app can check', () => {
+  const { tools } = rig();
+  const names = new Set();
+  for (const t of tools) {
+    assert.match(t.name, /^(money|class|transit|weather|news|words|sports|beats|law|securities)_[a-z_]+$/);
+    assert.ok(!names.has(t.name), t.name);
+    names.add(t.name);
+    assert.ok(t.description.length > 40, t.name);
+    assert.equal(t.inputSchema.type, 'object');
+    assert.equal(typeof t.annotations.readOnlyHint, 'boolean');
+  }
+  for (const app of ['money', 'class', 'transit', 'weather', 'news', 'words', 'sports', 'beats', 'law', 'securities']) assert.ok([...names].filter(n => n.startsWith(`${app}_`)).length >= 2, app);
+  assert.ok(tools.filter(t => t.name.startsWith('securities_')).every(t => /simulated|play money|模擬/.test(t.description)));
+});
+
+test('Money: an entry logged, changed and removed as the app keeps records (newest u, a tombstone)', async () => {
+  const books = { v: 1, accts: { a1: { id: 'a1', name: '現金', kind: 'cash', open: 1000, u: 1 }, a2: { id: 'a2', name: '悠遊卡', kind: 'ticket', open: 0, u: 1 } }, cards: {}, entries: {}, budgets: {}, recur: {}, cats: {} };
+  const r = rig({ money: await pack({ kind: 'gzip', mark: 'm1:' }, books) });
+  const add = await r.call('money_add', { kind: 'out', amount: 85, account: '現金', category: '餐飲', sub: '午餐', note: '便當' });
+  assert.ok(!add.error, add.error);
+  assert.equal(add.out.logged.categoryName, '餐飲');
+  assert.equal(add.out.logged.sub, 'food:lunch');
+  assert.match(r.docs.get('money'), /^m1:H4sI/);
+  const move = await r.call('money_add', { kind: 'move', amount: 200, account: '現金', to: '悠遊卡' });
+  assert.ok(!move.error, move.error);
+  const acc = await r.call('money_accounts');
+  assert.deepEqual(acc.out.accounts.map(a => a.balance), [715, 200]);
+  assert.equal(acc.out.total.net, 915);
+  const id = add.out.logged.id;
+  assert.ok(!(await r.call('money_edit', { id, amount: 90 })).error);
+  const sum = await r.call('money_summary', { month: '2026-12' });
+  assert.equal(sum.out.spending, 90);
+  assert.ok((await r.call('money_add', { kind: 'out', amount: 10, account: '不存在' })).error);
+  assert.ok((await r.call('money_add', { kind: 'in', amount: 10, account: '現金', category: '餐飲' })).error);
+  await r.call('money_budget_set', { category: 'food', amount: 3000 });
+  assert.equal((await r.call('money_summary')).out.budgets[0].left, 2910);
+  await r.call('money_delete', { id });
+  const after = await r.value('money');
+  assert.equal(after.entries[id].del, 1);
+  assert.ok(after.entries[id].u > 0);
+  assert.equal((await r.call('money_entries')).out.count, 1);
+});
+
+test('Class: today’s lessons with a swap, and to-dos added, finished and removed in its own rows', async () => {
+  const tt = [[], [['M', '數學', '王老師', '201'], ['E', '英文']], [[], ['M', 'E'], ['E', 'M']], [['08:10', '09:00'], ['09:10', '10:00']], [], [], 0, '', '', [], 0, [['2026-12-21', 0, '2026-12-22', 0]], [], [], [], '示範高中'];
+  const r = rig({ orbit: await pack({ kind: 'orbit' }, tt) });
+  const mon = await r.call('class_timetable', { date: '2026-12-21' });
+  assert.equal(mon.out.weekday, '星期一');
+  assert.deepEqual(mon.out.lessons.map(l => l.subject), ['英文', '英文']);
+  assert.equal(mon.out.lessons[0].time, '08:10–09:00');
+  const add = await r.call('class_todo_add', { text: '習作 p.30', kind: 'hw', subject: '數學', due: '2026-12-21' });
+  assert.ok(!add.error, add.error);
+  assert.match(r.docs.get('orbit'), /^\[ORBIT\]/);
+  const id = add.out.added.id;
+  assert.ok(id.length <= 16);
+  await r.call('class_todo_update', { id, done: true });
+  const v = await r.value('orbit');
+  assert.equal(v[14][0][5], 1);
+  assert.equal(v[14][0][2], 'M');
+  assert.equal((await r.call('class_todos')).out.todos.length, 0);
+  assert.ok((await r.call('class_todo_add', { text: 'x', subject: '體育' })).error);
+  await r.call('class_lesson_set', { weekday: 1, period: 2, subject: 'M' });
+  assert.deepEqual((await r.value('orbit'))[2][1], ['M', 'M']);
+  await r.call('class_todo_delete', { id });
+  assert.equal((await r.value('orbit'))[14].length, 0);
+});
+
+test('Transit and Weather: places and pins in Taiwan, the copy’s time moved on so the app takes it', async () => {
+  const r = rig({ transit: `t1:${JSON.stringify({ v: 1, groups: [], places: [], saved: [], prefs: {}, t: 5 })}`, weather: `w1:${JSON.stringify({ pins: [{ id: 'pold01', name: '家', lat: 25.0, lon: 121.5, t: 5 }], t: 5 })}` });
+  assert.ok((await r.call('transit_place_add', { name: '學校', lat: 0, lon: 0 })).error);
+  const p = await r.call('transit_place_add', { name: '學校', lat: 25.04, lon: 121.56, icon: 'school' });
+  assert.ok(!p.error, p.error);
+  const trip = await r.call('transit_trip_add', { to: '學校', time: '09:30', by: 'arrive', days: [1, 2, 3, 4, 5] });
+  assert.ok(!trip.error, trip.error);
+  const t = await r.value('transit');
+  assert.ok(t.t > 5);
+  assert.equal(t.saved[0].to.name, '學校');
+  assert.equal(t.saved[0].from, null);
+  const pin = await r.call('weather_pin_add', { name: '學校', lat: 25.04, lon: 121.56, county: '臺北市', town: '信義區', days: [1, 2, 3, 4, 5] });
+  assert.ok(!pin.error, pin.error);
+  await r.call('weather_pin_remove', { pin: '家' });
+  const w = await r.value('weather');
+  assert.ok(w.gone.pold01 >= 5);
+  assert.deepEqual((await r.call('weather_pins')).out.pins.map(x => x.name), ['學校']);
+});
+
+test('News, Words, Sports, Beats and Law: follows and bookmarks the way each merges', async () => {
+  const r = rig({
+    news: JSON.stringify({ v: 1, days: {}, read: {}, follow: {} }),
+    vocab: await pack({ kind: 'gzip', mark: 'z3:' }, { v: 3, w: { apple: [5, 0, 6, 6, 100], brave: [2, 99999, 3, 1, 100, 0, 0, [], null, null, 2] }, marks: {} }),
+    match: JSON.stringify({ v: 4, leagues: ['mlb'], follows: [{ league: 'mlb', id: '1', name: 'Dodgers' }], games: [], t: 5 }),
+    beats: JSON.stringify({ v: 1, songs: { s1: { n: 'A', t: 1, u: 1, r: {}, i: {} } }, lists: {} }),
+    law: JSON.stringify({ v: 1, t: 5, laws: {}, items: {}, people: {}, cc: {} })
+  });
+  await r.call('news_follow', { kind: 'words', id: '學測', on: true });
+  assert.ok((await r.call('news_follow', { kind: 'topic', id: 'nope', on: true })).error);
+  assert.deepEqual((await r.call('news_follows')).out.following, [{ kind: 'words', id: '學測', name: '學測' }]);
+  await r.call('news_follow', { kind: 'words', id: '學測', on: false });
+  assert.ok((await r.value('news')).follow['w:學測'] < 0);
+  const prog = await r.call('words_progress');
+  assert.equal(prog.out.mastered, 1);
+  assert.equal(prog.out.missedLastTime, 1);
+  await r.call('words_bookmark', { word: 'Brave', on: true });
+  assert.equal((await r.value('vocab')).marks.brave[0], 1);
+  assert.deepEqual((await r.call('words_list', { group: 'marked' })).out.words.map(w => w.word), ['brave']);
+  await r.call('sports_leagues', { add: ['cpbl'], remove: ['mlb'] });
+  assert.deepEqual((await r.value('match')).leagues, ['cpbl']);
+  assert.ok((await r.call('sports_leagues', { add: ['nope'] })).error);
+  await r.call('sports_unfollow', { league: 'mlb', id: '1' });
+  assert.equal((await r.value('match')).follows.length, 0);
+  const list = await r.call('beats_list_save', { name: '讀書', songs: ['s1'] });
+  assert.ok(!list.error, list.error);
+  assert.ok((await r.call('beats_list_save', { name: 'x', songs: ['zz'] })).error);
+  await r.call('beats_song_delete', { id: 's1' });
+  const b = await r.value('beats');
+  assert.ok(b.songs.s1.g > 0);
+  assert.deepEqual(b.lists[list.out.playlist.id].s, []);
+  assert.ok((await r.call('law_follow', { kind: 'law', id: 'civil', on: true })).error);
+  await r.call('law_follow', { kind: 'law', id: 'B0000001', on: true });
+  const l = await r.value('law');
+  assert.equal(l.laws.B0000001, '2026-12-18');
+  assert.ok(l.t > 5);
+});
+
+test('Securities (play money): the watchlist and a cancel go through the app’s own account rules', async () => {
+  const acct = newAccount(100_000, Date.parse('2026-01-01T00:00:00Z'), 'acc1');
+  acct.orders = [{ id: 'o1', symbol: '2330.TW', name: '台積電', kind: 'stock', market: 'TW', currency: 'TWD', side: 'buy', type: 'limit', limit: 500, qty: 1000, t: 1, status: 'open', rev: 1 }];
+  const r = rig({ stock: await stockPack(acct) });
+  const w = await r.call('securities_watch', { symbol: '2330', on: true });
+  assert.ok(!w.error, w.error);
+  assert.deepEqual(w.out.watchlist, ['2330.TW']);
+  const open = await r.call('securities_orders');
+  assert.equal(open.out.open[0].id, 'o1');
+  const c = await r.call('securities_cancel', { id: 'o1' });
+  assert.ok(!c.error, c.error);
+  assert.equal((await r.value('stock')).orders[0].status, 'cancelled');
+  assert.ok((await r.call('securities_cancel', { id: 'o1' })).error);
+  assert.match(r.docs.get('stock'), /^gz1:/);
+  const a = await r.call('securities_account');
+  assert.equal(a.out.simulated, true);
+  // No price reader here: an order is refused, nothing saved.
+  const before = r.docs.get('stock');
+  assert.ok((await r.call('securities_order', { symbol: '2330', side: 'buy', qty: 1 })).error);
+  assert.equal(r.docs.get('stock'), before);
+});
+
+test('Securities: a buy is the app’s own placeOrder, held for a fresh price, filled later by the Worker', async () => {
+  const acct = newAccount(100_000, Date.parse('2026-01-01T00:00:00Z'), 'acc2');
+  const r = rig({ stock: await stockPack(acct) });
+  const t = Date.parse('2026-12-18T02:00:00Z');
+  const spark = { spark: { result: [{ symbol: '2330.TW', response: [{ meta: { symbol: '2330.TW', currency: 'TWD', regularMarketPrice: 50, chartPreviousClose: 49, exchangeName: 'TAI', instrumentType: 'EQUITY', regularMarketTime: t / 1000 }, timestamp: [t / 1000], indicators: { quote: [{ close: [50] }] } }] }] } };
+  r.ctx.deps.stockRead = async (env, url) => (url.includes('spark') ? spark : { msgArray: [] });
+  const out = await r.call('securities_order', { symbol: '2330', side: 'buy', qty: 100, type: 'limit', limit: 50 });
+  if (out.error) assert.fail(out.error);
+  const a = await r.value('stock');
+  assert.equal(a.orders.length, 1);
+  assert.equal(a.orders[0].status, 'open');
+  assert.ok(a.orders[0].waitFresh);
+  assert.equal(a.events.filter(e => e.type === 'fill').length, 0);
+});
