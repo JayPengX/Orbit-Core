@@ -1,0 +1,48 @@
+// ---- dev-mcp-worker.js: the development build's own server for the AI apps' door (Jay 12-18) ----
+//
+// Jay: "如果開發版需要一個worker就給他". The door (mcp.js) on a Worker of its own,
+// orbit-mcp-dev on workers.dev (wrangler.mcp-dev.toml, deployed from the `development`
+// branch by mcp-dev.yml), so the development build can be tried with a real AI app
+// before main has it. Only the door: no other route, no crons, no Durable Objects.
+// The same D1 (the Pass's own data) and the same ECO_TOKEN_SECRET (a Pass's sign-in
+// is the one the apps already have), so it changes what the door changes and nothing
+// else. Its page is the development build's (site/app/mcp/ under /__dev/b/development/),
+// and while Jay tries it only the first account to allow it is let in (MCP_ONE).
+import { handleMcp, isMcpPath } from './mcp.js';
+import { corsHeaders, sha256Hex } from './http.js';
+import { docStore } from './doc-store.js';
+import { WALLET_COLLECTION, ECO_APPS } from './eco.js';
+
+const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, ...Object.values(ECO_APPS).map(a => a.collection)]) });
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
+// A pass typed on the page counts as a sign-in's try (eco.js proven): a few an hour a network, in memory.
+const tries = new Map();
+const rateLimitResponse = (env, ip, feature, limit, headers) => {
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const k = `${feature}|${ip}|${hour}`;
+  if (tries.size > 5000) tries.clear();
+  const n = (tries.get(k) || 0) + 1;
+  tries.set(k, n);
+  return n > (limit?.max ?? limit ?? 10) ? json({ error: { code: 'RATE_LIMITED' } }, 429, headers) : null;
+};
+const DEPS = {
+  json,
+  errorJson: (code, status, headers) => json({ error: { code, message: code } }, status, headers),
+  rateLimitResponse,
+  fsGet: DOCS.get,
+  fsWrite: DOCS.write,
+  fsDelete: DOCS.delete,
+  store: DOCS,
+  sha256Hex,
+  now: () => Date.now()
+};
+
+export default {
+  async fetch(request, env) {
+    const headers = corsHeaders(request.headers.get('Origin') || '', request.cf?.colo);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    const path = new URL(request.url).pathname;
+    if (!isMcpPath(path)) return json({ error: { code: 'NOT_FOUND' } }, 404, headers);
+    return handleMcp(request, env, headers, request.headers.get('CF-Connecting-IP') || '', DEPS);
+  }
+};

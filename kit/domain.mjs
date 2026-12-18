@@ -11,6 +11,8 @@
 export const DOMAIN = 'jaypengx.com';
 
 export const WORKERS_DEV = 'https://orbit-workers-proxy.pengzjay.workers.dev';
+// The development build's own server for the AI apps' door (dev-mcp-worker.js, Jay 12-18).
+export const MCP_DEV = 'https://orbit-mcp-dev.pengzjay.workers.dev';
 
 // The addresses for a domain, as seen from a page on `host`.
 export function homes(domain, host) {

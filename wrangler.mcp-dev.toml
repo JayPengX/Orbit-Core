@@ -1,0 +1,16 @@
+# The development build's own server for the AI apps' door (dev-mcp-worker.js, Jay 12-18:
+# "如果開發版需要一個worker就給他"). Deployed from the `development` branch by mcp-dev.yml,
+# never from main and never over orbit-workers-proxy. workers.dev only, no routes, no crons.
+# The [[d1_databases]] binding STORE (the same orbit-store) and ECO_TOKEN_SECRET are added
+# by mcp-dev.yml, as deploy.yml adds them to the proxy.
+name = "orbit-mcp-dev"
+main = "dev-mcp-worker.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_als"]
+workers_dev = true
+
+[vars]
+MCP_ORIGIN = "https://orbit-mcp-dev.pengzjay.workers.dev"
+MCP_APPROVE = "https://orbit.jaypengx.com/__dev/b/development/app/mcp/"
+# While Jay tries it: only the first account to allow it (mcp.js firstOnly).
+MCP_ONE = "1"

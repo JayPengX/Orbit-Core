@@ -152,7 +152,7 @@ school) and the chat's last turns. Only on a tap; Orbit keeps none of it, only t
 Jay: "你其實可以直接開門給自己" (Claude, which runs Orbit, let in to their own data for their
 everyday needs), then "開放給大家，放在Orbit Pass的選項" and "開放接給所有外部來源". `mcp.js`: a
 person adds Orbit to Claude or any app that takes an MCP connector (`https://api.<DOMAIN>/mcp`,
-the Pass's 接到 AI 助理 row), signs in on the Pass's own page (`site/mcp/`, the kit's sign-in) and
+the Pass's 接到 AI 助理 row), signs in on the Pass's own page (`site/app/mcp/`, the kit's sign-in) and
 taps 允許, proved as for a new pass (`proven`: Face ID or the pass). The page shows the app's name
 as the app gave it (only Claude's own callbacks are named by Orbit) and where it sends the person
 back; a code goes only to an https address, the computer's own loopback or an app's own scheme,
@@ -165,3 +165,9 @@ owner's own yes. What the app reads is then the app's to keep, under its own pol
 take it back, so the page and the row say to connect only an app the person trusts. Tokens carry
 the account's generation: 登出所有裝置 or a new pass cut every connected app off (access an hour,
 refresh 60 days). Nothing of the data is kept by the door. `MCP=off` (a Worker var) closes it.
+
+開發版's door (Jay: "如果開發版需要一個worker就給他") is its own Worker, `orbit-mcp-dev`
+(`dev-mcp-worker.js`, deployed from the `development` branch by `mcp-dev.yml`), at its own
+workers.dev address. It reads and changes the same accounts' data in the same D1 with the same
+signing secret, so it is held to the same rules, and while it is tried only the first account to
+tap 允許 there may connect (`MCP_ONE`, the claim kept in `eco-pairs`).
