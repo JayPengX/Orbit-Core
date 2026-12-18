@@ -11,6 +11,8 @@
 export const DOMAIN = 'jaypengx.com';
 
 export const WORKERS_DEV = 'https://api.jaypengx.com';
+// The development build's own server for the AI apps' door (dev-mcp-worker.js, Jay 12-18).
+export const MCP_DEV = 'https://mcp-dev.jaypengx.com';
 
 // The addresses for a domain, as seen from a page on `host`.
 export function homes(domain, host) {

@@ -169,11 +169,11 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | Route | File | What |
 | --- | --- | --- |
 | `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
-| `/mcp` | `mcp.js` | Apps' door to a Pass: MCP, OAuth, `site/mcp/` |
+| `/mcp` | `mcp.js` | Apps' door to a Pass: MCP, OAuth, `site/app/mcp/`; 開發版: `orbit-mcp-dev` (`dev-mcp-worker.js`, `wrangler.mcp-dev.toml`, `mcp-dev.yml`) |
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
 | `/weather…` | `weather.js`, `weather-skill.js`, `weather-stations.js`, `weather-towns.js`, `weather-radar.js`, `typhoon.js` | A ~1 km cell's blend (Google, CWA, MOENV, stations), bias-corrected, scored (`/weather/skill`); `radar`: 2 hours' rain; in a typhoon, `dayOff`: each county's 停班停課 or a fitted chance |
-| `/transit/…` | `transit.js`, `transit-free.js` | TDX (allowlist `TDX_RULES`; `tdxTrim`; YouBike, buses (but 金門, 馬祖; 高雄's: phones), 台鐵's day, fares, notices, boards, metros live: own sites; 高鐵's day, metros: `rail/`; slow lists: `tdx/`; `tdxf:*`), bus places (`gps`), map config, search, place, route (TDX's if `TDX_MAAS`), walk, book (高鐵, 臺鐵; `check=1`: ok?), `gtfs` (bus build), `status` |
+| `/transit/…` | `transit.js`, `transit-free.js` | TDX (`TDX_RULES`; `tdxTrim`; YouBike, buses (but 金門, 馬祖; 高雄's: phones), 台鐵's day, fares, notices, boards, metros live: own sites; 高鐵's day, metros: `rail/`; slow lists: `tdx/`; `tdxf:*`), bus places (`gps`), map config, search, place, route (TDX's if `TDX_MAAS`), walk, book (高鐵, 臺鐵; `check=1`: ok?), `gtfs` (bus build), `status` |
 | `/sports-proxy` | `sports.js`, `asia-baseball.js`, `f1-live.js`, `f1-people.js`, `fund-nav.js`, `taifex.js` | The data proxy (§4.1): sports, quotes, F1, Asian baseball, SITCA's fund NAVs, TAIFEX |
 | `/sports-today` | `sports-today.js`, `kit/sports-espn.mjs` | Orbit Sports' day of scoreboards in one answer, built on demand (§4.1) |
 | `/gemini`, `/nl-edit` | `worker.js` | Orbit Class's photo import and plain-language edits (fixed prompts) |
@@ -292,11 +292,11 @@ A read (`kit proxyJson`) goes down these until one answers:
 
 | Store | Binding | What's in it |
 | --- | --- | --- |
-| D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls, makers' day caps (`gemini-use.js`); `law_day`: day counts (AI caps, the showcase's); `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`); `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day (`usage.js`) |
+| D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls, makers' day caps (`gemini-use.js`); `law_day`: day counts; `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`); `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day (`usage.js`) |
 | R2 `orbit-data` | `DATA` | Public: builders' packs (`sports/`, `winprob/`, `bus/`, `shape/`, `station/`, `rail/`, `tdx/`, `where.json`), kept reads (`mirror/`), `weather/`, `class-news/`, `flight/`. Never served: `private/` (backups, mail's files, Firestore's last copy) |
-| KV | `RATE_LIMIT_KV` | Few writes (Free: 1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the door's state (`door:state`); `ops:data-folders` |
+| KV | `RATE_LIMIT_KV` | Few writes (1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the door's state (`door:state`); `ops:data-folders` |
 | Durable Objects | `F1_LOG`, `DOOR`, `RUNNER`, `CLOCK` | `F1Log`: F1's laps; `Door`: seats and the line; `Runner` (`runner.js`): heavy routes, crons by alarm, relays past 40 outside calls or when refused; `GuardClock`: the guard's alarm |
-| Edge cache | (Cache API) | The data proxy's answers by tier (§4.1), `/sports-today`, TDX's reads and routes (`transit.js`), the weather blend's cells (`weather.js`), `/law-live`, `/law-page`, `/config` |
+| Edge cache | (Cache API) | The data proxy's answers by tier, `/sports-today`, TDX's reads and routes (`transit.js`), the weather blend's cells (`weather.js`), `/law-live`, `/law-page`, `/config` |
 | Services | `RELAY`, `LAW_SITE`, `GUARD` | The relay; Orbit Law's site (its data, read by the proxy); the guard's `/errors` |
 
 D1 and R2 are bound at deploy (`deploy.yml` adds them to `wrangler.toml`).
@@ -420,7 +420,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 - `development.yml` builds 開發版, each repo's `development` branch over main, under `/__dev/b/development/`
   (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
-  checks branch status. Each device keeps which apps use it (`orbit-mine.mjs`). See `docs/ORBIT.md`. The flat
+  checks branch status. Each device's choice: `orbit-mine.mjs`. The flat
   look: the end of `kit/orbit.css` (screenshots check it).
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);

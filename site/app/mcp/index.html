@@ -10,8 +10,9 @@
      speaks MCP). The app sends the person here; they sign in with the kit's own sign-in (a passkey or the pass),
      see the app's name as it gave it and where they go back to, then 允許: Face ID or the pass again unless
      signed in just now (eco.js proven), and the page goes back to the app with a one-time code
-     (POST /api/mcp/approve). 不要: back to the app with nothing. -->
-<script>!function(b,d,p,v,h,n,m,f,i,u){try{v=localStorage.getItem('orbit.kit')||'';h=JSON.parse(localStorage.getItem('orbit.kitFiles')||'null')}catch(e){v=''}n=!!v;if(!n&&d){v=d.version;h=d}h=h&&h.version===v?h.files:null;u=function(x){var k=h&&h[x];return b+x+(k?'?v='+k:v?'?v='+encodeURIComponent(v):'')};m={'#kit/':b};f=['brand.mjs','format.mjs','hold-place.mjs','lang.mjs','orbit.mjs','suite.mjs','ui.mjs'];for(i=0;i<f.length;i++)m['#kit/'+f[i]]=u(f[i]);if(h)for(i in h)/\.mjs$/.test(i)&&(m['#kit/'+i]=u(i));window.ORBIT_KIT={base:b,version:v,noted:n,url:u};for(f='',i=0;p&&i<p.length;i++)f+='<link rel="'+(/\.mjs$/.test(p[i])?'modulepreload':'preload" as="script')+'" href="'+u(p[i])+'">';document.write('<script type="import'+'map">'+JSON.stringify({imports:m})+'<\/script>'+f+'<link rel="stylesheet" href="'+u('orbit.css')+'">')}('/Orbit-Core/kit/',null,null)</script>
+     (POST /api/mcp/approve). 不要: back to the app with nothing. In the development build (/__dev/b/development/app/mcp/)
+     it posts to the development server instead (dev-mcp-worker.js, MCP_DEV), never to an address from the link. -->
+<script>!function(b,d,p,v,h,n,m,f,i,u){try{v=localStorage.getItem('orbit.kit')||'';h=JSON.parse(localStorage.getItem('orbit.kitFiles')||'null')}catch(e){v=''}n=!!v;if(!n&&d){v=d.version;h=d}h=h&&h.version===v?h.files:null;u=function(x){var k=h&&h[x];return b+x+(k?'?v='+k:v?'?v='+encodeURIComponent(v):'')};m={'#kit/':b};f=['brand.mjs','format.mjs','hold-place.mjs','lang.mjs','orbit.mjs','suite.mjs','ui.mjs'];for(i=0;i<f.length;i++)m['#kit/'+f[i]]=u(f[i]);if(h)for(i in h)/\.mjs$/.test(i)&&(m['#kit/'+i]=u(i));window.ORBIT_KIT={base:b,version:v,noted:n,url:u};for(f='',i=0;p&&i<p.length;i++)f+='<link rel="'+(/\.mjs$/.test(p[i])?'modulepreload':'preload" as="script')+'" href="'+u(p[i])+'">';document.write('<script type="import'+'map">'+JSON.stringify({imports:m})+'<\/script>'+f+'<link rel="stylesheet" href="'+u('orbit.css')+'">')}((location.pathname.indexOf('/__dev/b/development/')===0?'/__dev/b/development':'')+'/Orbit-Core/kit/',null,null)</script>
 <style>
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; font-family: var(--q-font); background: var(--q-bg, #f2f2f7); color: var(--q-text, #000); }
   .box { --q-accent: #5e5ce6; width: min(420px, 100%); display: grid; justify-items: center; gap: 12px; padding: 28px 22px 22px; border-radius: 28px; text-align: center; background: radial-gradient(420px 220px at 50% -20%, color-mix(in srgb, var(--q-accent) 22%, transparent), transparent 70%), var(--q-surface, #fff); box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.35), inset 0 0 0 1px color-mix(in srgb, var(--q-text, #000) 6%, transparent); }
@@ -64,10 +65,12 @@
   if (!ask || !(ask.e > Date.now())) say('這個連結已經過期', '回到原本的 App，再連接一次。');
   else {
     const kit = await import('#kit/orbit.mjs');
+    const { MCP_DEV } = await import('#kit/domain.mjs');
+    const dev = location.pathname.startsWith('/__dev/b/development/');
     const q = kit.orbitSession('beats', { side: true, lang: 'zh' });
     // The Worker's answer: { redirect } or an error with its code (the kit's prove asks again on ECO_PROOF_NEEDED).
     const post = async body => {
-      const res = await fetch('/api/mcp/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ req, ...body }) });
+      const res = await fetch(dev ? `${MCP_DEV}/mcp/approve` : '/api/mcp/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ req, ...body }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.redirect) throw Object.assign(new Error(data?.error?.code || 'failed'), { code: data?.error?.code || 'failed' });
       return data;

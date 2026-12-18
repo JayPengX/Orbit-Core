@@ -33,7 +33,7 @@
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
 import { releaseGate, changeRelease, releaseBusy, releaseWindow, watchRelease, devApps, ORBIT_HOME, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
-import { API, DOMAIN, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
+import { API, DOMAIN, MCP_DEV, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
@@ -7666,7 +7666,8 @@ async function askReplyNotices(s) {
 // The door to this Pass for the AI apps a person uses (Jay 12-18: "開放給大家，放在Orbit Pass的選項",
 // "開放接給所有外部來源"): Claude or any app that takes an MCP connector. How to add it, the
 // address to paste (mcp.js), and how to cut it off. Approving it is on site/mcp/.
-export const MCP_CONNECTOR = `https://api.${DOMAIN}/mcp`;
+// (In the development build, its own server: dev-mcp-worker.js.)
+export const MCP_CONNECTOR = globalThis.location?.pathname?.startsWith('/__dev/b/development/') ? `${MCP_DEV}/mcp` : `https://api.${DOMAIN}/mcp`;
 function connectorRow(s) {
   if (globalThis.__DEMO) return null;
   const en = s.lang === 'en';
