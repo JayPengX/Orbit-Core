@@ -217,7 +217,7 @@ jobs:
       # empty): orbit-site (site.js, the apps read through from GitHub Pages)
       # deployed, and the hostnames attached as Workers custom domains,
       # orbit.<DOMAIN> (the apps), <DOMAIN> (Jay's homepage and the showcase),
-      # admin.<DOMAIN> and mail.<DOMAIN> to orbit-site, api.<DOMAIN> to the proxy (Cloudflare makes
+      # admin.<DOMAIN> and mail.<DOMAIN> to orbit-site, api.<DOMAIN> and mcp.<DOMAIN> to the proxy (Cloudflare makes
       # their DNS records and certificates). Safe to repeat: an attached one
       # is left as it is. While the guard has the proxies stopped, nothing is
       # attached: the guard puts the domains back with them.
@@ -235,7 +235,12 @@ jobs:
           zone=$(curl -sS --max-time 30 -H "$auth" "$cf/zones?name=$domain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result[0].id)}catch{console.log("")}})')
           [ -n "$zone" ] || { echo "::error::$domain is not a zone the deploy token can see (the token needs this zone: MAP.md §10)"; exit 1; }
           fail=0
-          for pair in "orbit.$domain orbit-site" "$domain orbit-site" "admin.$domain orbit-site" "mail.$domain orbit-site" "api.$domain orbit-workers-proxy"; do
+          # mcp.<domain>, the AI apps' door, was 開發版's own Worker's (orbit-mcp-dev) until it went live:
+          # taken off any other Worker first, so the proxy can have it.
+          for id in $(curl -sS --max-time 30 -H "$auth" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=mcp.$domain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result.filter(d=>d.service!=="orbit-workers-proxy").map(d=>d.id).join(" "))}catch{}})'); do
+            curl -fsS --max-time 30 -X DELETE -H "$auth" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$id" >/dev/null && echo "mcp.$domain taken off $id"
+          done
+          for pair in "orbit.$domain orbit-site" "$domain orbit-site" "admin.$domain orbit-site" "mail.$domain orbit-site" "api.$domain orbit-workers-proxy" "mcp.$domain orbit-workers-proxy"; do
             set -- $pair
             out=$(curl -sS --max-time 60 -X PUT -H "$auth" -H 'Content-Type: application/json' -d "{\"environment\":\"production\",\"hostname\":\"$1\",\"service\":\"$2\",\"zone_id\":\"$zone\"}" "$cf/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains")
             if printf '%s' "$out" | grep -qE '"success": ?true'; then echo "$1 → $2"; else echo "::error::$1 → $2 not attached: $out"; fail=1; fi

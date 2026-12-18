@@ -7691,7 +7691,7 @@ async function askReplyNotices(s) {
 // The door to this Pass for the AI apps a person uses (Jay 12-18: "開放給大家，放在Orbit Pass的選項",
 // "開放接給所有外部來源"): Claude or any app that takes an MCP connector. How to add it, the
 // address to paste (mcp.js), and how to cut it off. Approving it is on site/app/mcp/.
-// (One address in every build, mcp.<domain>: 開發版's server answers it until it goes live.)
+// (One address in every build, mcp.<domain>, the proxy's.)
 export const MCP_CONNECTOR = MCP;
 function connectorRow(s) {
   if (globalThis.__DEMO) return null;
