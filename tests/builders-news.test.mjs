@@ -1207,3 +1207,41 @@ test('a story of one place never holds another place’s same-worded news (宜�
   const two = deskOf(both, [kept], NOW);
   assert.equal([...two.tw, ...two.past.tw].find(s => s.id === 'both')?.items.length, 6);
 });
+
+test('運動 is sport’s news: a team’s week of fan posts is no story, a team’s name is no two words, a name or a bill no game (Jay 12-18: "Sport News is fucked")', () => {
+  const T = NOW - 3 * H;
+  // 盧特尼克 isn't the Knicks (his Senate hearing was five 運動 stories); a parcel thrown like a ball is no baseball.
+  assert.notEqual(topicsOf(['盧特尼克赴參院作證 稱輝達晶片流入中國', '兩黨夾擊盧特尼克！共和黨批處處撇責'], 'zh')[0], 'sport');
+  assert.ok(!topicsOf(['全家物流「把包裹當棒球丟」 律師揭求償關鍵'], 'zh').includes('sport'));
+  assert.deepEqual(topicsOf(['NBA／尼克逆轉公鹿 布朗森轟40分'], 'zh'), ['sport']);
+  // A bill or a court case about sport is politics' or the law's, not 運動's 大學與學生.
+  const bill = ['House passes revised college sports bill with limits on international athletes', 'College Sports Bill Passes House, Heads Back to Senate', 'House Republicans who voted against Trump-backed college sports act', 'How the proposed 20% cap on international players might alter college sports'];
+  assert.ok(!topicsOf(bill, 'en').includes('sport'), topicsOf(bill, 'en').join());
+  const court = ['Supreme Court denies emergency application from girl wrestler in Title IX case', 'Alito, Thomas rip Supreme Court over refusal to protect girl wrestler', 'A wrestler asked for warning before facing transgender opponents. The Supreme Court said no'];
+  assert.ok(!topicsOf(court, 'en').includes('sport'));
+  // A fan site's posts are filler in sport, and only there ("Power Rankings" of 2028 is politics' own).
+  const desk = deskOf([
+    item('yahoosports', 'Lions mailbag: Why Detroit can survive, adjust with OT injuries', T),
+    item('usatoday', 'Lions PFF grades from Week 14 win over Titans', T + 60_000),
+    item('si', 'Detroit Lions Week 15 Thursday Injury Report: 4 Out, RB Limited', T + 120_000),
+    item('si', 'Odds Detroit Lions Beat Minnesota Vikings in Week 15', T + 180_000),
+    item('yahoosports', 'Saints power rankings: NFL Week 15', T + 240_000),
+    item('si', '3 Bold Predictions for Panthers’ Pivotal Matchup with Bengals', T + 300_000),
+    item('si', 'Lockout en la MLB: el legado de Aaron Judge y las consecuencias deportivas del paro', T + 330_000),
+    // (A team's name, its city too, is no two words: two Cardinals' news, two stories, none.)
+    item('si', 'Reality of Arizona Cardinals quarterback room as Kedon Slovis gets the start', T + 360_000),
+    item('yahoosports', 'Arizona Cardinals will be smart with Jeremiyah Love in return', T + 420_000),
+    // (The same news, other words: one story.)
+    item('ap', 'Bucky Irving says he is not a football player anymore', T + 480_000),
+    item('athletic', 'Bucs running back Bucky Irving says he’s not a football player anymore on Instagram Live', T + 540_000),
+    // (And a game, however worded.)
+    item('ap', 'Bengals beat Chiefs 24-17 as Burrow throws three touchdowns', T + 600_000),
+    item('espn', 'Chiefs fall to Bengals as Kelce fumbles late', T + 660_000)
+  ], [], NOW).intl;
+  const heads = desk.flatMap(s => s.items.map(i => i[1]));
+  assert.ok(!heads.some(t => /mailbag|PFF|Injury Report|Odds|power rankings|Bold Predictions|Lockout en la/.test(t)), heads.join(' | '));
+  assert.ok(!desk.some(s => s.items.some(i => /Cardinals/.test(i[1]))), 'no Cardinals story of two news');
+  assert.ok(desk.some(s => s.items.length === 2 && s.items.every(i => /Bucky Irving/.test(i[1]))), 'Bucky Irving one story');
+  assert.ok(desk.some(s => s.items.length === 2 && s.items.every(i => /Chiefs/.test(i[1]))), 'the game one story');
+  assert.equal(fillerOf(item('newsweek', '2028 Presidential Power Rankings: AOC’s Senate Decision Shakes Things Up', T), 'en'), '');
+});

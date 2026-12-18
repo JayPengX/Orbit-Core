@@ -7,18 +7,20 @@
 // kept in NEWS_EDIT by story id; the desk (news.js runDesk) puts it on each story it still
 // still has (`ai`: { t, p }) and leaves a story it called junk off the page (news.js withEdits). Nothing else is sent:
 // the outlets' headlines and one summary, never an article.
-import { NEWS_PATH, NEWS_EDIT, EDIT_GROWN } from './news.js';
+import { NEWS_PATH, NEWS_EDIT, grownSince, staleEdit, idOf } from './news.js';
 import { aiOnce } from '../ai.js';
 
 export const EDIT_EACH = 15;
 export const EDIT_CALLS = 3;
-// The front's stories looked at a run, the most important first.
-export const EDIT_TOP = { tw: 150, intl: 110 };
+// The page's stories looked at a run, the most important first: all of them (Jay 12-18,
+// 運動's were never reached, sport weighing 0.6, and showed the outlets' own headlines).
+export const EDIT_TOP = { tw: 400, intl: 400 };
 // An edit is kept this long after its story was last on the front.
 const EDIT_KEEP = 4 * 86_400_000;
 const HEADLINES = 10;
 
-// Which stories need the editor: never edited, or grown since; 快訊 first (the page
+// Which stories need the editor: never edited, grown since, or turned to other headlines
+// (staleEdit); 快訊 first (the page
 // leads with them: 12-15's lead, breaking, was 54th by weight and waited), then by weight.
 const weightOf = s => (s.live ? 1e6 + s.live : 0) + (s.imp || 0);
 export function toEdit(index, edits = {}, { top = EDIT_TOP } = {}) {
@@ -27,8 +29,7 @@ export function toEdit(index, edits = {}, { top = EDIT_TOP } = {}) {
     const list = [...(index?.[region] || [])].sort((a, b) => weightOf(b) - weightOf(a)).slice(0, top[region]);
     for (const s of list) {
       const e = edits[s.id];
-      const n = s.items?.length || 0;
-      if (!e || (n >= e.k * EDIT_GROWN && n - e.k >= 3)) out.push({ s, region, imp: weightOf(s) });
+      if (!e || grownSince(s, e) || staleEdit(s, e)) out.push({ s, region, imp: weightOf(s) });
     }
   }
   // (Taiwan's and the world's by importance together: the front's lead first.)
@@ -39,8 +40,8 @@ export function toEdit(index, edits = {}, { top = EDIT_TOP } = {}) {
 export function briefOf(s) {
   const seen = new Set();
   const first = s.items.filter(([o]) => !seen.has(o) && seen.add(o));
-  const h = [...first, ...s.items.filter(x => !first.includes(x))].slice(0, HEADLINES).map(([o, t]) => [o, t]);
-  return { id: s.id, h, sum: String(s.sum || '').slice(0, 200) };
+  const shown = [...first, ...s.items.filter(x => !first.includes(x))].slice(0, HEADLINES);
+  return { id: s.id, h: shown.map(([o, t]) => [o, t]), sum: String(s.sum || '').slice(0, 200), u: shown.map(x => idOf(x[2] || '')) };
 }
 
 export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = Date.now(), cap = 0, ask = aiOnce } = {}) {
@@ -58,17 +59,18 @@ export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = 
     for (let i = 0; i < mine.length; i += EDIT_EACH) batches.push({ lang, list: mine.slice(i, i + EDIT_EACH), turn: i / EDIT_EACH + (lang === 'en' ? 0.5 : 0) });
   }
   const runs = batches.sort((a, b) => a.turn - b.turn).slice(0, EDIT_CALLS);
-  const answers = await Promise.all(runs.map(b => ask(env, ctx, 'news-edit', { lang: b.lang, stories: b.list.map(x => briefOf(x.s)) }, cap).catch(e => ({ error: String(e?.message || e) }))));
+  const briefs = runs.map(b => b.list.map(x => briefOf(x.s)));
+  const answers = await Promise.all(runs.map((b, i) => ask(env, ctx, 'news-edit', { lang: b.lang, stories: briefs[i].map(({ u, ...x }) => x) }, cap).catch(e => ({ error: String(e?.message || e) }))));
   let edited = 0;
   let junk = 0;
   let capped = false;
   answers.forEach((r, i) => {
     if (r === null) return void (capped = true);
     if (!r?.out) return;
-    for (const { s } of runs[i].list) {
+    for (const [j, { s }] of runs[i].list.entries()) {
       const e = r.out[s.id];
       if (!e) continue;
-      kept[s.id] = { k: s.items.length, at: now, ...(e.x ? { x: 1 } : { t: e.t, p: e.p }), m: r.model };
+      kept[s.id] = { k: s.items.length, at: now, h: briefs[i][j].u, ...(e.x ? { x: 1 } : { t: e.t, p: e.p }), m: r.model };
       e.x ? junk++ : edited++;
     }
   });

@@ -357,7 +357,7 @@ writing a file only when it changed (`builders/store.js`):
 | `tools/flight-pool.mjs` (`flight.yml`, started by the cron: `flight.js keepPool`) | `flight/` | 10 min |
 | `football.js` (`football.yml`) | `sports/<league>/stats.json`: footballers', clubs' seasons | 2× a day |
 | `tools/news-clips.mjs` (`news-clips.yml`) | `news/clips.json`: the clips in Taiwan's articles (those outlets refuse Cloudflare) for `news.js`; TPEx's 重大訊息 list too (`TPEX_COPY`) | started by `newsClips` (15 min) |
-| `filings.js`, `news-edit.js` | 重大訊息 as rows: `stock/filings/`; News's editor (title, points, junk) of new and grown stories, ≤ 3 calls of 15 (`private/news/edit.json`, the desk's `ai`). Words' cards (`words/cards/`) are kept as made | :04 :34 |
+| `filings.js`, `news-edit.js` | 重大訊息 as rows: `stock/filings/`; News's editor (title, points, junk) of new, grown or turned stories, ≤ 3×15 a run (`private/news/edit.json`, the desk's `ai`). Words' cards (`words/cards/`) are kept as made | :04 :34 |
 
 A season is kept until the next one's first game.
 

@@ -351,7 +351,7 @@ const attrOf = (block, name, attr) => {
   return m ? m[1] : '';
 };
 // (A time without its zone is Taiwan's: iThome's "2026-11-10  12:11:45".)
-const SPANISH = /(?<![\w’'])(el|los|las|del|una|que|por|para|según|sobre|tras|indicio)(?![\w’'])/gi;
+const SPANISH = /(?<![\w’'])(el|los|las|del|una|que|por|para|según|sobre|tras|indicio|con|sus|ante|contra|y|puntos|vencen|anota)(?![\w’'])/gi;
 // Los Angeles' hours behind UTC at a time on its clock: 7 from the 2nd Sunday
 // of March, 2 am, to the 1st Sunday of November, 2 am; else 8.
 export function laOffset(clock) {
@@ -539,8 +539,27 @@ const FILLER_WORDS = {
 export function fillerOf(it, lang) {
   if (FILLER_SECTION.some(re => re.test(it.u))) return 'section';
   for (const [why, re] of FILLER_WORDS[lang]) if (re.test(it.t)) return why;
+  // (Spanish in the English desk, as Bing's AP above: SI's feed carries its Spanish site's, 12-18.)
+  if (lang === 'en' && ((it.t.match(SPANISH) || []).length > 1 || /[¿¡]/.test(it.t))) return 'language';
   return '';
 }
+// A sports report that tells no news (Jay 12-18: "Sport News is fucked and the weakest of
+// all"; the world's 運動 was a team's week of a fan site's posts, a story each: the Lions'
+// mailbag, PFF grades, odds and injury report under one title): power rankings,
+// mailbags, picks and predictions, player ratings and grades, podcasts, fans' and
+// pundits' takes, the routine weekly injury report, listicles. Read only for a sports
+// report (deskOf): the same words in politics ("Power Rankings" of 2028) are another kind.
+const FAN = {
+  en: [
+    /\b(?:power rankings?|mailbag|staff picks|pro picks|bold (?:predictions?|take)|predictions?|predicted|projected|player ratings|PFF grades|grades? (?:from|for)|grading|report card|podcast|winners and losers|overreactions?|mock draft|season review|minor league review|of all time|under-the-radar|sleepers?|odds|keys to (?:a |the )?\w+ (?:victory|win)|key matchups|things to (?:know|watch|look out for)|questions? (?:facing|for)|burning questions|ranking (?:the|every)|best and worst|fans (?:react|laugh|slam|blast|rip)|reacts? to|reaction to|(?:hot|candid|strong|grim) (?:take|prediction)|should have on (?:their|its) radar|must watch|should (?:trade|sign|target|pursue|consider|keep|let)|must keep|(?:transfer|trade) (?:rumou?rs|ideas?|targets?)|What's (?:Real|Next)|Reality Check|How the .{1,40} world reacted|Submit your|deep dive|Time, TV)\b/i,
+    // (A day's scores and a schedule's release are lists, no news: "High school basketball: Wednesday's scores", "2027 Michigan football schedule".)
+    /\b(?:\w+day's|weekend|today's) (?:scores|results)$|^\d{4} [\w .&'’-]{2,40} schedule$|\bschedule (?:revealed|released|announced)\b/i,
+    /\b(?:Week \d+|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Estimated)\b.{0,30}\binjury report\b|^[\w'’ ]{2,24} Injury Report:|\binjury report (?:for|vs\.?|against)\b/i,
+    /^\d+\s+(?:[A-Z][\w'’-]*\s+){0,4}(?:Things|Ways|Reasons|Keys|Takeaways|Players|Prospects|Moves|Teams|Questions|Bright Spots|Bold|Under|Positions|Free Agents|Candidates|Storylines|Trade|Options|Observations|Most)\b|^(?:Top|The) \d+ /
+  ],
+  zh: [/賠率|預測|戰力排行|球迷(?:怒|酸|嗆|笑)|網友|美媒(?:預測|點名|看好)|名記曝|模擬選秀|\d+大(?:看點|理由|關鍵)/]
+};
+export const fanOf = (t, lang) => FAN[lang].some(re => re.test(t));
 // Light: clickbait ("原因曝", "這招"), tips, promos, PR. Not dropped alone,
 // but a story mostly of these sinks, and carried by few, goes.
 const LIGHT = {
@@ -651,7 +670,7 @@ export const bigPicture = u =>
 
 // ---- Grouping headlines into stories ----------------------------------------
 
-const EN_STOP = new Set('a an the and or but of to in on at for from by with as is are was were be been being it its this that these those after before over under into about amid says say said new will would could can may might has have had not no than more most up down out off how why what who when where which while vs his her their our your they he she we you us them news live update updates latest report reports top first year years day days week'.split(' '));
+const EN_STOP = new Set('a an the and or but of to in on at for from by with as is are was were be been being it its this that these those after before over under into about amid says say said new will would could can may might has have had not no than more most up down out off how why what who when where which while vs his her their our your they he she we you us them news live update updates latest report reports top first year years day days week newsmax'.split(' '));
 // (English words cut to their first six letters: impeach, impeachment;
 // hacked, hacking. Short headlines need the forms to meet.)
 // (Words that share their six letters with another of a different thing
@@ -785,6 +804,10 @@ export function weigh(items, lang, { loose = () => false } = {}) {
         }
       if (v.size >= SHARED_MIN) break;
     }
+    // (A team's name, city and nickname, is no word of a sports report: its #t: mark
+    // carries it. As two words it made one story of a team's week, Jay 12-18: the Lions'
+    // injury report, mailbag and playoff odds; "Detroit Lions" joined anything.)
+    if (loose(it)) for (const name of it.t.match(lang === 'en' ? TEAM_NAME_EN : TEAM_ZH) || []) for (const p of piecesOf(name, lang)) v.delete(p);
     // (The game a report names, as weighty as all its words: two reports of
     // one game are near whatever words each chose, gameOf.)
     const game = gameOf(it.t, lang);
@@ -810,7 +833,10 @@ const NICKS = ('Hawks|Celtics|Nets|Hornets|Bulls|Cavaliers|Cavs|Mavericks|Mavs|N
   'Falcons|Ravens|Bills|Panthers|Bears|Bengals|Browns|Cowboys|Broncos|Lions|Packers|Texans|Colts|Jaguars|Chiefs|Raiders|Chargers|Rams|Dolphins|Vikings|Patriots|Saints|Jets|Eagles|Steelers|49ers|Seahawks|Buccaneers|Bucs|Titans|Commanders|' +
   'Ducks|Bruins|Sabres|Flames|Hurricanes|Blackhawks|Avalanche|Blue Jackets|Stars|Red Wings|Oilers|Canadiens|Predators|Devils|Islanders|Senators|Flyers|Penguins|Sharks|Kraken|Blues|Lightning|Maple Leafs|Canucks|Golden Knights|Capitals|Wild|Mammoth');
 const TEAM_EN = new RegExp(`\\b(?:${NICKS})\\b`, 'g');
-const TEAM_ZH = /七六人|老鷹|塞爾提克|籃網|黃蜂|公牛|騎士|獨行俠|金塊|活塞|勇士|火箭|溜馬|快艇|湖人|灰熊|熱火|公鹿|灰狼|鵜鶘|尼克|雷霆|魔術|76人|太陽|拓荒者|國王|馬刺|暴龍|爵士|巫師|響尾蛇|金鶯|紅襪|小熊|白襪|紅人|守護者|落磯|老虎|太空人|皇家|天使|道奇|馬林魚|釀酒人|雙城|大都會|洋基|運動家|費城人|海盜|教士|巨人|水手|紅雀|光芒|遊騎兵|藍鳥|國民|兄弟|統一獅|桃猿|悍將|味全龍|台鋼雄鷹|獵鷹|領航猿|攻城獅|夢想家|雲豹|海神|戰神|特攻/g;
+// (A team with its city: Detroit Lions, Las Vegas Raiders, St. Louis Cardinals.)
+const TEAM_CITIES = 'Atlanta|Boston|Brooklyn|Charlotte|Chicago|Cleveland|Dallas|Denver|Detroit|Golden State|Houston|Indiana|Los Angeles|LA|Memphis|Miami|Milwaukee|Minnesota|New Orleans|New York|Oklahoma City|Orlando|Philadelphia|Phoenix|Portland|Sacramento|San Antonio|Toronto|Utah|Washington|Arizona|Baltimore|Cincinnati|Colorado|Kansas City|Oakland|San Diego|San Francisco|Seattle|Tampa Bay|Texas|St\\.? Louis|Pittsburgh|Buffalo|Carolina|Green Bay|Jacksonville|Las Vegas|Vegas|Nashville|Tennessee|New England|New Jersey|Calgary|Edmonton|Montreal|Ottawa|Vancouver|Winnipeg|Columbus|Anaheim|San Jose|Florida|Athletics';
+const TEAM_NAME_EN = new RegExp(`\\b(?:(?:${TEAM_CITIES})\\s+)?(?:${NICKS})\\b`, 'g');
+const TEAM_ZH = /七六人|老鷹|塞爾提克|籃網|黃蜂|公牛|騎士|獨行俠|金塊|活塞|勇士|火箭|溜馬|快艇|湖人|灰熊|熱火|公鹿|灰狼|鵜鶘|(?<!特)尼克(?!森)|雷霆|魔術|76人|太陽|拓荒者|國王|馬刺|暴龍|爵士|巫師|響尾蛇|金鶯|紅襪|小熊|白襪|紅人|守護者|落磯|老虎|太空人|皇家|天使|道奇|馬林魚|釀酒人|雙城|大都會|洋基|運動家|費城人|海盜|教士|巨人|水手|紅雀|光芒|遊騎兵|藍鳥|國民|兄弟|統一獅|桃猿|悍將|味全龍|台鋼雄鷹|獵鷹|領航猿|攻城獅|夢想家|雲豹|海神|戰神|特攻/g;
 const SPORT_TOPIC = TOPICS.find(t => t.id === 'sport');
 // (One team, many names: 七六人 and 76人 one, Sixers and 76ers.)
 const TEAM_SAME = { 七六人: '76人', sixers: '76ers', cavs: 'cavaliers', mavs: 'mavericks', blazers: 'trail blazers', 'd-backs': 'diamondbacks', bucs: 'buccaneers' };
@@ -1415,7 +1441,6 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
   const out = { tw: [], intl: [], past: { tw: [], intl: [] }, recs: live };
   for (const region of ['tw', 'intl']) {
     const lang = region === 'tw' ? 'zh' : 'en';
-    const mine = items.filter(it => OUTLETS[it.o]?.region === region && now - (it.at || now) <= WINDOW[region] && !fillerOf(it, lang));
     const recsHere = live.filter(r => r.r === region);
     // Sports and the rest are two desks (Jay 11-14: a story of Harry Kane's
     // record held AP's Rubio and a Washington recruit, and the FAA's ground
@@ -1429,6 +1454,7 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
       if (v === undefined) deskOf_.set(it.u, (v = SPORTS_OUTLETS.has(it.o) || ((k => k[0] === 'sport' || (k.includes('sport') && lang === 'zh' && NATIONAL.test(it.t)))(topicsOf([it.t], lang)))));
       return v;
     };
+    const mine = items.filter(it => OUTLETS[it.o]?.region === region && now - (it.at || now) <= WINDOW[region] && !fillerOf(it, lang) && !(sporty(it) && fanOf(it.t, lang)));
     const vecOf = weigh(mine, lang, { loose: sporty });
     const hint = placeHints(mine, lang);
     const twoDesks = list => [...groupStories(list.filter(sporty), lang, { loose: () => true, hint: null }).map(g => Object.assign(g, { sp: true })), ...groupStories(list.filter(it => !sporty(it)), lang, { hint }).map(g => Object.assign(g, { sp: false }))];
@@ -1439,7 +1465,7 @@ export function deskOf(items, recs = [], now, { pages = {}, vids = [] } = {}) {
       // (Its desk by most of its headlines; the other desk's, and filler,
       // let go: a story mixed before 11-14 is mended at the next build.)
       r.sp = r.items.filter(sporty).length * 2 > r.items.length;
-      const own = r.items.filter(it => sporty(it) === r.sp && !fillerOf(it, lang));
+      const own = r.items.filter(it => sporty(it) === r.sp && !fillerOf(it, lang) && !(r.sp && fanOf(it.t, lang)));
       if (own.length < r.items.length) r.items = enough(new Set(own.map(it => it.o)), region) || (r.sp && new Set(own.map(it => it.o)).size >= 2) ? own : [];
       if (!r.items.length) continue;
       const keep = keptOf(r.items.map(vecOf), lang, region, r.items.map(it => it.o), r.items.map(it => it.t));
@@ -1942,18 +1968,31 @@ export async function runNews({ store, now = Date.now(), fetchImpl = fetch, feed
 // laid before (NEWS_RECS): the front and the past written, the stories kept.
 // Run in GitHub Actions (tools/news-desk.mjs), where it has the CPU it needs.
 // Orbit News' editor's notes (builders/news-edit.js, Jay 12-15), by story id: its headline
-// and points (`t`, `p`), or `x` junk. Grown by EDIT_GROWN (and 3 headlines) a story is edited again.
+// and points (`t`, `p`), or `x` junk, and `h` the headlines it read (each address's idOf).
+// Grown by EDIT_GROWN (and 3 headlines) a story is edited again.
 export const NEWS_EDIT = 'private/news/edit.json';
 export const EDIT_GROWN = 1.5;
+export const grownSince = (s, e) => (s.items?.length || 0) >= e.k * EDIT_GROWN && (s.items?.length || 0) - e.k >= 3;
+// A note no longer the story's: fewer than half the headlines it was written from are
+// still in it (Jay 12-18, a story's id kept while its headlines turned to another
+// event: Lutnick's Senate hearing under "Putin tells G20…", the House's college sports
+// act under "US House rejects $1.15 trillion defense bill"). Its title isn't shown and
+// the editor writes it again.
+export const EDIT_SAME = 0.5;
+export function staleEdit(s, e) {
+  if (!e?.h?.length) return true;
+  const now = new Set((s.items || []).map(it => idOf(it[2] || '')));
+  return e.h.filter(h => now.has(h)).length < e.h.length * EDIT_SAME;
+}
 // Each story with its editor's headline and points (`ai`: the last written, till the next);
-// one called junk left off the page, unless it has grown since (then the editor looks again).
+// one called junk left off the page, unless it has grown or turned since (then the editor looks again).
 export function withEdits(list, edits = {}) {
   const out = [];
   for (const s of list) {
     const e = edits[s.id];
-    const n = s.items?.length || 0;
-    if (e?.x && !(n >= e.k * EDIT_GROWN && n - e.k >= 3)) continue;
-    out.push(e?.t ? { ...s, ai: { t: e.t, p: e.p } } : s);
+    const own = e && !staleEdit(s, e);
+    if (own && e.x && !grownSince(s, e)) continue;
+    out.push(own && e.t ? { ...s, ai: { t: e.t, p: e.p } } : s);
   }
   return out;
 }
