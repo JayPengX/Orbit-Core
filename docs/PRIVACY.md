@@ -146,3 +146,22 @@ own AI door, so the allowance decides as in any app: a 非選擇題 sends
 the question, 大考中心's guide, the person's answer and the question's pictures;
 升學顧問 sends the tool's own report (scores, 志願, 落點, 學習歷程; no name or
 school) and the chat's last turns. Only on a tap; Orbit keeps none of it, only the count.
+
+## The door for a person's AI apps (12-18)
+
+Jay: "你其實可以直接開門給自己" (Claude, which runs Orbit, let in to their own data for their
+everyday needs), then "開放給大家，放在Orbit Pass的選項" and "開放接給所有外部來源". `mcp.js`: a
+person adds Orbit to Claude or any app that takes an MCP connector (`https://api.<DOMAIN>/mcp`,
+the Pass's 接到 AI 助理 row), signs in on the Pass's own page (`site/mcp/`, the kit's sign-in) and
+taps 允許, proved as for a new pass (`proven`: Face ID or the pass). The page shows the app's name
+as the app gave it (only Claude's own callbacks are named by Orbit) and where it sends the person
+back; a code goes only to an https address, the computer's own loopback or an app's own scheme,
+PKCE always. The app then reads that one account's app data opened with the account's vault, as
+the owner's own data request does (`openText`), and changes it sealed again (`sealText`, the
+app's own packed form) over the version it read, each version replaced kept (`orbit_history`,
+`orbit_restore`); Securities is read only. This is the second place, after the recovery email
+and the owner's own copy, where the Worker opens an account's data, and only on that account's
+owner's own yes. What the app reads is then the app's to keep, under its own policy: Orbit can't
+take it back, so the page and the row say to connect only an app the person trusts. Tokens carry
+the account's generation: 登出所有裝置 or a new pass cut every connected app off (access an hour,
+refresh 60 days). Nothing of the data is kept by the door. `MCP=off` (a Worker var) closes it.

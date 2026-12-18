@@ -1,0 +1,209 @@
+// The door to a person's Orbit Pass for the apps they use (Jay 12-18, mcp.js): the OAuth sign-in a
+// connector walks, and the tools that read and change that one account's data.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { handleEcoRequest, passKey, ECO_APPS, vaultOfAccount, sealText, openText, parseWallet, WALLET_COLLECTION } from '../eco.js';
+import { unpack } from '../privacy-mail.js';
+import { handleMcp, APPROVE_PAGE, ISSUER, RESOURCE, redirectAllowed, redirectShown, formatOf, pack, mergePatch, pointer } from '../mcp.js';
+import { newPass } from './new-pass.mjs';
+
+const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
+const PAGE_ORIGIN = new URL(APPROVE_PAGE).origin;
+
+function setup() {
+  const store = new Map();
+  const history = [];
+  let clock = 1_800_000_000_000;
+  let n = 0;
+  let codeN = 0;
+  const key = (c, id) => `${c}/${id}`;
+  const deps = {
+    json: (data, status) => ({ status, data }),
+    errorJson: (code, status) => ({ status, data: { error: { code } } }),
+    upstreamFailed: error => ({ status: 502, data: { error: { code: 'UPSTREAM_FAILED', message: error.message } } }),
+    readJsonBody: req => Promise.resolve(req.body),
+    INVALID_BODY: Symbol('bad'),
+    rateLimitResponse: async () => null,
+    fsGet: async (env, c, id) => {
+      const d = store.get(key(c, id));
+      return d ? { exists: true, ...d } : { exists: false, payload: '', updateTime: '' };
+    },
+    fsWrite: async (env, c, id, payload, pre, o = {}) => {
+      const had = store.get(key(c, id));
+      if (pre?.exists === false && had) throw Object.assign(new Error('exists'), { precondition: true });
+      if (pre?.updateTime && had?.updateTime !== pre.updateTime) throw Object.assign(new Error('stale'), { precondition: true });
+      if (had) history.unshift({ coll: c, id, updated: had.updateTime, at: clock, why: o.why || '', size: had.payload.length, payload: had.payload });
+      const d = { payload, updateTime: `u${++n}` };
+      store.set(key(c, id), d);
+      return { updateTime: d.updateTime };
+    },
+    fsDelete: async (env, c, id) => void store.delete(key(c, id)),
+    fsList: async (env, c) => [...store.entries()].filter(([k]) => k.startsWith(`${c}/`)).map(([k, d]) => ({ id: k.slice(c.length + 1), payload: d.payload, updateTime: d.updateTime })),
+    store: {
+      versions: async (env, id, c) => history.filter(h => h.id === id && (!c || h.coll === c)),
+      version: async (env, c, id, updated) => history.find(h => h.coll === c && h.id === id && h.updated === updated)?.payload ?? null
+    },
+    sha256Hex: async text => createHash('sha256').update(text).digest('hex'),
+    generateCode: len => {
+      codeN++;
+      const a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      return Array.from({ length: len }, (_, i) => a[(codeN * 5 + i * 11) % 32]).join('');
+    },
+    now: () => (clock += 1000)
+  };
+  const env = { STORE: {}, ECO_TOKEN_SECRET: 'test-secret', PASS_MAIL: 'on' };
+  const eco = body => handleEcoRequest({ method: 'POST', url: 'https://w/eco', body }, env, {}, '1.1.1.1', deps);
+  const mcp = (path, init = {}) => handleMcp(new Request(`${ISSUER}${path}`, init), env, {}, '1.1.1.1', deps);
+  return { store, history, deps, env, eco, mcp };
+}
+
+const verifier = 'v'.repeat(50);
+const challenge = createHash('sha256').update(verifier).digest('base64url');
+
+// The whole walk a connector takes: register, authorize, the Pass's page approves, the code traded.
+async function connect(t, { app = 'weather' } = {}) {
+  const pass = (await newPass(t.eco, t.deps, app)).data;
+  const reg = await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CALLBACK], client_name: 'Claude' }) });
+  const { client_id } = await reg.json();
+  const auth = await t.mcp(`/mcp/authorize?${new URLSearchParams({ response_type: 'code', client_id, redirect_uri: CALLBACK, state: 's1', code_challenge: challenge, code_challenge_method: 'S256' })}`);
+  const req = new URL(auth.headers.get('Location')).searchParams.get('req');
+  const ok = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: PAGE_ORIGIN }, body: JSON.stringify({ req, qt: pass.token, passcode: pass.passcode }) });
+  const back = new URL((await ok.json()).redirect);
+  const tok = await t.mcp('/mcp/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: verifier, client_id, redirect_uri: CALLBACK }) });
+  const tokens = await tok.json();
+  const docId = await passKey(t.env, pass.passcode);
+  const call = async (name, args = {}) => {
+    const res = await t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${tokens.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
+    const body = await res.json();
+    return { status: res.status, error: body.result?.isError, out: body.result ? (body.result.isError ? body.result.content[0].text : JSON.parse(body.result.content[0].text)) : body };
+  };
+  return { pass, client_id, req, back, tokens, docId, call };
+}
+
+test('the metadata points an app to the sign-in, and the door asks for it', async () => {
+  const t = setup();
+  const res = await (await t.mcp('/.well-known/oauth-protected-resource')).json();
+  assert.equal(res.resource, RESOURCE);
+  const meta = await (await t.mcp('/.well-known/oauth-authorization-server')).json();
+  assert.deepEqual(meta.code_challenge_methods_supported, ['S256']);
+  const bare = await t.mcp('/mcp', { method: 'POST', body: '{}' });
+  assert.equal(bare.status, 401);
+  assert.match(bare.headers.get('WWW-Authenticate'), /resource_metadata=/);
+});
+
+test('any app can register (Jay: "開放接給所有外部來源"), but only to return addresses OAuth allows apps', async () => {
+  const t = setup();
+  for (const ok of [CALLBACK, 'https://chat.example.com/oauth/callback', 'http://localhost:33418/callback', 'http://127.0.0.1:6274/cb', 'http://[::1]:8080/cb', 'cursor://anysphere.cursor-retrieval/oauth/callback', 'com.example.app:/oauth2redirect']) assert.ok(redirectAllowed(ok), ok);
+  for (const bad of ['http://example.com/cb', 'javascript:alert(1)', 'data:text/html,hi', 'file:///etc/passwd', 'https://user:pw@example.com/cb', 'https://example.com/cb#x', 'https://localhost/cb', 'myapp:/cb', 'https://example.com/a b', 42]) assert.ok(!redirectAllowed(bad), String(bad));
+  assert.equal(redirectShown('https://chat.example.com/oauth/callback'), 'chat.example.com');
+  assert.equal(redirectShown('com.example.app:/cb'), 'com.example.app');
+  const bad = await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: ['javascript:alert(1)'] }) });
+  assert.equal(bad.status, 400);
+  // Another app registers; the ask names it as it said, where it returns, and vouches for no name.
+  const app = await (await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: ['https://chat.example.com/cb'], client_name: 'Other AI' }) })).json();
+  const asked = await t.mcp(`/mcp/authorize?${new URLSearchParams({ response_type: 'code', client_id: app.client_id, redirect_uri: 'https://chat.example.com/cb', code_challenge: challenge, code_challenge_method: 'S256', state: 's' })}`);
+  const req = new URL(asked.headers.get('Location')).searchParams.get('req');
+  const body = JSON.parse(Buffer.from(req.split('.')[0], 'base64url').toString());
+  assert.equal(body.n, 'Other AI');
+  assert.equal(body.h, 'chat.example.com');
+  assert.equal(body.v, '');
+  // A client id with a redirect it didn't register: answered here, never sent there.
+  const { client_id } = await (await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CALLBACK] }) })).json();
+  const other = await t.mcp(`/mcp/authorize?${new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'https://claude.com/api/mcp/auth_callback', code_challenge: challenge, code_challenge_method: 'S256' })}`);
+  assert.equal(other.status, 400);
+  assert.equal(other.headers.get('Location'), null);
+  // No PKCE: back to the client with an error, no ask made.
+  const plain = await t.mcp(`/mcp/authorize?${new URLSearchParams({ response_type: 'code', client_id, redirect_uri: CALLBACK })}`);
+  assert.equal(new URL(plain.headers.get('Location')).searchParams.get('error'), 'invalid_request');
+});
+
+test('the Pass’s page approves for the signed-in owner only, and a code is good once, with its verifier', async () => {
+  const t = setup();
+  const c = await connect(t);
+  assert.equal(c.back.origin + c.back.pathname, CALLBACK);
+  assert.equal(c.back.searchParams.get('state'), 's1');
+  assert.equal(c.tokens.token_type, 'Bearer');
+  assert.ok(c.tokens.refresh_token);
+  // Another site's page can't approve.
+  const foreign = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: JSON.stringify({ req: c.req, qt: c.pass.token, passcode: c.pass.passcode }) });
+  assert.equal(foreign.status, 403);
+  // Without a session of the account: refused.
+  const nobody = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: PAGE_ORIGIN }, body: JSON.stringify({ req: c.req, qt: 'x.y', passcode: c.pass.passcode }) });
+  assert.equal(nobody.status, 401);
+  // The code, again: gone.
+  const again = await t.mcp('/mcp/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code: c.back.searchParams.get('code'), code_verifier: verifier }) });
+  assert.equal((await again.json()).error, 'invalid_grant');
+  // A fresh code with the wrong verifier: refused.
+  const ok = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: PAGE_ORIGIN }, body: JSON.stringify({ req: c.req, qt: c.pass.token, passcode: c.pass.passcode }) });
+  const code = new URL((await ok.json()).redirect).searchParams.get('code');
+  const bad = await t.mcp('/mcp/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: 'x'.repeat(50) }) });
+  assert.equal((await bad.json()).error, 'invalid_grant');
+  // 不要: back to the app with access_denied.
+  const no = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: PAGE_ORIGIN }, body: JSON.stringify({ req: c.req, deny: true }) });
+  assert.equal(new URL((await no.json()).redirect).searchParams.get('error'), 'access_denied');
+});
+
+test('A connected app reads an app’s locked data opened, changes it sealed in the app’s own form, and can undo it', async () => {
+  const t = setup();
+  const c = await connect(t);
+  // Weather's places, kept the way the app keeps them: JSON after a mark, locked by the account's vault.
+  const v = await vaultOfAccount(t.env, t.deps, c.docId);
+  const coll = ECO_APPS.weather.collection;
+  await t.deps.fsWrite(t.env, coll, c.docId, await sealText(v.key, v.id, 'w1:{"places":[{"name":"板橋"}],"unit":"c"}'));
+  const over = await c.call('orbit_overview');
+  assert.equal(over.out.apps.find(a => a.app === 'weather').hasData, true);
+  const read = await c.call('orbit_read', { app: 'weather' });
+  assert.deepEqual(read.out.data, { places: [{ name: '板橋' }], unit: 'c' });
+  const part = await c.call('orbit_read', { app: 'weather', path: '/places/0/name' });
+  assert.equal(part.out.data, '板橋');
+  const changed = await c.call('orbit_change', { app: 'weather', savedVersion: read.out.savedVersion, patch: { places: [{ name: '板橋' }, { name: '花蓮' }], unit: null } });
+  assert.ok(!changed.error, changed.out);
+  const stored = t.store.get(`${coll}/${c.docId}`).payload;
+  assert.match(stored, /^e1:/);
+  const wallet = parseWallet(t.store.get(`${WALLET_COLLECTION}/${c.docId}`).payload);
+  assert.equal(await openText(t.env, wallet.vault, stored), 'w1:{"places":[{"name":"板橋"},{"name":"花蓮"}]}');
+  // Over a version it didn't read: nothing changes.
+  const stale = await c.call('orbit_change', { app: 'weather', savedVersion: read.out.savedVersion, patch: { unit: 'f' } });
+  assert.equal(stale.error, true);
+  // Undone: the version it replaced put back.
+  const hist = await c.call('orbit_history', { app: 'weather' });
+  assert.equal(hist.out.versions[0].why, 'connector');
+  await c.call('orbit_restore', { app: 'weather', version: hist.out.versions[0].version });
+  assert.deepEqual((await c.call('orbit_read', { app: 'weather' })).out.data, { places: [{ name: '板橋' }], unit: 'c' });
+});
+
+test('Securities is read only, and signing out everywhere cuts the app off', async () => {
+  const t = setup();
+  const c = await connect(t);
+  const stock = await c.call('orbit_change', { app: 'stock', savedVersion: '', patch: { cash: 1e9 } });
+  assert.equal(stock.error, true);
+  assert.equal(t.store.get(`${ECO_APPS.stock.collection}/${c.docId}`), undefined);
+  await t.eco({ op: 'signout-all', qt: c.pass.token });
+  assert.equal((await c.call('orbit_overview')).status, 401);
+  const refresh = await t.mcp('/mcp/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: c.tokens.refresh_token }) });
+  assert.equal((await refresh.json()).error, 'invalid_grant');
+});
+
+test('a refresh token gives a new pair while the account is still signed in; MCP=off closes the door', async () => {
+  const t = setup();
+  const c = await connect(t);
+  const r = await t.mcp('/mcp/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: c.tokens.refresh_token, client_id: c.client_id }) });
+  assert.ok((await r.json()).access_token);
+  t.env.MCP = 'off';
+  assert.equal((await t.mcp('/.well-known/oauth-protected-resource')).status, 503);
+});
+
+test('each app’s packed form comes back as the app wrote it', async () => {
+  const value = { teachers: [['M', '數學']], week: [[], ['M']] };
+  for (const sample of [`[ORBIT]x[/ORBIT]`, `m1:H4sIAAAA`, 'w1:{}', '{}', '[1]']) {
+    const f = formatOf(sample);
+    assert.ok(f, sample);
+    const packed = await pack(f, value);
+    assert.deepEqual(formatOf(packed), f);
+    assert.deepEqual(await unpack(packed), value);
+  }
+  assert.equal(formatOf('plain words'), null);
+  assert.deepEqual(mergePatch({ a: 1, b: { c: 2, d: 3 } }, { b: { d: null, e: 4 }, f: [1] }), { a: 1, b: { c: 2, e: 4 }, f: [1] });
+  assert.equal(pointer({ a: [{ 'x/y': 5 }] }, '/a/0/x~1y'), 5);
+});

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<title>Orbit Pass · 連接 App</title>
+<!-- The door to a person's own Orbit Pass for an app they use (Jay 12-18, mcp.js: Claude or any app that
+     speaks MCP). The app sends the person here; they sign in with the kit's own sign-in (a passkey or the pass),
+     see the app's name as it gave it and where they go back to, then 允許: Face ID or the pass again unless
+     signed in just now (eco.js proven), and the page goes back to the app with a one-time code
+     (POST /api/mcp/approve). 不要: back to the app with nothing. -->
+<script>!function(b,d,p,v,h,n,m,f,i,u){try{v=localStorage.getItem('orbit.kit')||'';h=JSON.parse(localStorage.getItem('orbit.kitFiles')||'null')}catch(e){v=''}n=!!v;if(!n&&d){v=d.version;h=d}h=h&&h.version===v?h.files:null;u=function(x){var k=h&&h[x];return b+x+(k?'?v='+k:v?'?v='+encodeURIComponent(v):'')};m={'#kit/':b};f=['brand.mjs','format.mjs','hold-place.mjs','lang.mjs','orbit.mjs','suite.mjs','ui.mjs'];for(i=0;i<f.length;i++)m['#kit/'+f[i]]=u(f[i]);if(h)for(i in h)/\.mjs$/.test(i)&&(m['#kit/'+i]=u(i));window.ORBIT_KIT={base:b,version:v,noted:n,url:u};for(f='',i=0;p&&i<p.length;i++)f+='<link rel="'+(/\.mjs$/.test(p[i])?'modulepreload':'preload" as="script')+'" href="'+u(p[i])+'">';document.write('<script type="import'+'map">'+JSON.stringify({imports:m})+'<\/script>'+f+'<link rel="stylesheet" href="'+u('orbit.css')+'">')}('/Orbit-Core/kit/',null,null)</script>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; font-family: var(--q-font); background: var(--q-bg, #f2f2f7); color: var(--q-text, #000); }
+  .box { --q-accent: #5e5ce6; width: min(420px, 100%); display: grid; justify-items: center; gap: 12px; padding: 28px 22px 22px; border-radius: 28px; text-align: center; background: radial-gradient(420px 220px at 50% -20%, color-mix(in srgb, var(--q-accent) 22%, transparent), transparent 70%), var(--q-surface, #fff); box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.35), inset 0 0 0 1px color-mix(in srgb, var(--q-text, #000) 6%, transparent); }
+  .marks { display: flex; align-items: center; gap: 14px; }
+  .marks img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 14px 30px -12px rgb(14 17 22 / 0.5); }
+  .marks span { font-size: 22px; color: var(--q-muted, #888); }
+  .brand { margin: 2px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.26em; color: var(--q-muted, #888); }
+  h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+  p { margin: 0; color: var(--q-label-2, #555); font-size: 15px; line-height: 1.55; }
+  ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; width: 100%; text-align: left; }
+  li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 15px; line-height: 1.45; }
+  .row { width: 100%; display: grid; gap: 8px; margin-top: 10px; }
+  .row .q-btn { width: 100%; }
+  .note { font-size: 13px; color: var(--q-muted, #888); }
+  .err { color: var(--q-red, #ff3b30); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="box" id="box" aria-live="polite">
+  <div class="marks"><img src="/Orbit-Core/brand/pass.svg" alt="" width="64" height="64"></div>
+  <p class="brand">ORBIT PASS</p>
+  <h1>連接中…</h1>
+</main>
+<script type="module">
+  const box = document.getElementById('box');
+  const el = (tag, props = {}, kids = []) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) k === 'onclick' ? n.addEventListener('click', v) : (n[k] = v);
+    n.append(...kids);
+    return n;
+  };
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  const req = new URLSearchParams(location.search).get('req') || '';
+  // (What the ask names, to show: signed by the Worker, read here only for its words.)
+  const ask = (() => {
+    try {
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(req.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    } catch {
+      return null;
+    }
+  })();
+  // (`v`: a name Orbit vouches for, Claude's callbacks; `n`: the name the app gave itself; `h`: where it goes back.)
+  const client = (ask?.v || ask?.n || '這個 App').slice(0, 60);
+  const back = String(ask?.h || '').slice(0, 80);
+  const backText = back === 'this computer' ? '這台電腦上的程式' : back;
+  const head = () => [el('div', { className: 'marks' }, [el('img', { src: '/Orbit-Core/brand/pass.svg', alt: '', width: 64, height: 64 })]), el('p', { className: 'brand', textContent: 'ORBIT PASS' })];
+  const say = (title, text, extra = []) => box.replaceChildren(...head(), el('h1', { textContent: title }), ...(text ? [el('p', { textContent: text })] : []), ...extra);
+  if (!ask || !(ask.e > Date.now())) say('這個連結已經過期', '回到原本的 App，再連接一次。');
+  else {
+    const kit = await import('#kit/orbit.mjs');
+    const q = kit.orbitSession('beats', { side: true, lang: 'zh' });
+    // The Worker's answer: { redirect } or an error with its code (the kit's prove asks again on ECO_PROOF_NEEDED).
+    const post = async body => {
+      const res = await fetch('/api/mcp/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ req, ...body }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.redirect) throw Object.assign(new Error(data?.error?.code || 'failed'), { code: data?.error?.code || 'failed' });
+      return data;
+    };
+    const go = data => {
+      say('完成', '正在回到原本的 App…');
+      location.replace(data.redirect);
+    };
+    const allow = async button => {
+      button.disabled = true;
+      try {
+        const run = (qt, extra = {}) => post({ qt, ...extra });
+        go(await (q.prove ? q.prove(run) : run(q.token)));
+      } catch (error) {
+        button.disabled = false;
+        const why = error.code === 'MCP_ASK_EXPIRED' ? '這個連結已經過期，回到原本的 App 再連接一次。' : error.code === 'ECO_PROOF_NEEDED' ? '需要先確認是你本人，再按一次「允許」。' : '沒有連上，請再試一次。';
+        box.querySelector('.err')?.remove();
+        box.append(el('p', { className: 'err', textContent: why }));
+      }
+    };
+    say('連接中…', '');
+    await q.start();
+    const name = q.wallet?.name;
+    const allowBtn = el('button', { className: 'q-btn primary', type: 'button', textContent: '允許', onclick: () => allow(allowBtn) });
+    say(`讓 ${client} 使用你的 Orbit Pass？`, name ? `登入的是「${name}」。` : '', [
+      el('ul', {}, [
+        el('li', {}, [el('span', { textContent: '👀' }), el('span', { textContent: '讀取你在各個 Orbit App 存的資料（課表、記帳、公車、天氣地點、單字…）' })]),
+        el('li', {}, [el('span', { textContent: '✏️' }), el('span', { textContent: '在你要求時幫你修改，每次修改都能復原' })]),
+        el('li', {}, [el('span', { textContent: '🔒' }), el('span', { textContent: '只有這個帳戶的資料；Orbit 證券只能看不能改' })])
+      ]),
+      ...(backText ? [el('p', { className: 'note', textContent: `允許後會回到「${backText}」。` + (ask?.v ? '' : 'App 的名稱是它自己填的，只在你認得這個網址、信任這個 App 時才按允許。') })] : []),
+      el('div', { className: 'row' }, [allowBtn, el('button', { className: 'q-btn', type: 'button', textContent: '不要', onclick: () => post({ deny: true }).then(go, () => say('已取消', '可以關掉這一頁。')) })]),
+      el('p', { className: 'note', textContent: '資料會交給這個 App，由它保管。想中斷時，在那個 App 拿掉這個連接器，或在 Orbit Pass 選「登出其他所有裝置」。' })
+    ]);
+  }
+</script>
+</body>
+</html>

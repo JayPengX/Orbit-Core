@@ -33,7 +33,7 @@
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
 import { releaseGate, changeRelease, releaseBusy, releaseWindow, watchRelease, devApps, ORBIT_HOME, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
-import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
+import { API, DOMAIN, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
@@ -2530,6 +2530,9 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   }
 
   s.login = login;
+  // An owner's own act asked of the Worker by a page of its own (site/mcp/: an app let in, mcp.js):
+  // run(qt, extra) with the session, proved (Face ID or the pass) when the Worker asks for it.
+  s.prove = run => proved(run);
   s.create = create;
   // The vault: the pass as typed (vaultPass's answer), whether this device's data is locked.
   s.vault = (pass, opts) => vaultPass(pass, opts);
@@ -3774,7 +3777,7 @@ export function passAccount(s, { extra = null, close = () => {}, looks = () => {
     ...group(T('通知', 'Notifications'), notifyRows(s, note)),
     ...group(T('隱私', 'Privacy'), usageRows(s)),
     // (一般's label is 測試工具's door: seven taps, as 除錯紀錄's was.)
-    ...group('', [releaseRow(s), contactRow(s, act), inHomeApp() ? linkRows(s) : null, recRows(s, note), testerOn() ? act('wrench', 'var(--q-gray)', T('測試工具', 'Tester tools'), () => (close(), openTester(s))) : null], testerHead(s, T('一般', 'General'), close)),
+    ...group('', [releaseRow(s), connectorRow(s), contactRow(s, act), inHomeApp() ? linkRows(s) : null, recRows(s, note), testerOn() ? act('wrench', 'var(--q-gray)', T('測試工具', 'Tester tools'), () => (close(), openTester(s))) : null], testerHead(s, T('一般', 'General'), close)),
     node('div', { class: 'q-rows q-pass-group q-pass-out' }, [
       node('button', {
         class: 'q-row-btn danger',
@@ -7659,6 +7662,41 @@ async function askReplyNotices(s) {
   savePrefs(replyNoticesOn(notifyPrefs()), s);
   enablePush(s, true);
   toast(en ? 'You’ll get a notice when Jay replies' : 'Jay 回覆時會通知你');
+}
+// The door to this Pass for the AI apps a person uses (Jay 12-18: "開放給大家，放在Orbit Pass的選項",
+// "開放接給所有外部來源"): Claude or any app that takes an MCP connector. How to add it, the
+// address to paste (mcp.js), and how to cut it off. Approving it is on site/mcp/.
+export const MCP_CONNECTOR = `https://api.${DOMAIN}/mcp`;
+function connectorRow(s) {
+  if (globalThis.__DEMO) return null;
+  const en = s.lang === 'en';
+  const T = (zh, e) => (en ? e : zh);
+  return cell({ icon: icons.spark, tint: 'var(--q-orange)', title: T('接到 AI 助理', 'Connect an AI assistant'), sub: T('Claude 或其他支援 MCP 的 App', 'Claude or another app that takes MCP'), chevron: true, onClick: () => openConnector(s) });
+}
+function openConnector(s) {
+  const en = s.lang === 'en';
+  const T = (zh, e) => (en ? e : zh);
+  const copy = node('button', {
+    class: 'q-btn small',
+    type: 'button',
+    text: T('複製', 'Copy'),
+    onclick: () => navigator.clipboard?.writeText(MCP_CONNECTOR).then(() => (copy.textContent = T('已複製', 'Copied')))
+  });
+  const steps = [
+    T('在你用的 AI App 找到新增連接器的地方（Claude：設定 › 連接器 › 新增自訂連接器；其他 App 可能叫 MCP 伺服器）。', 'In your AI app, find where connectors are added (Claude: Settings › Connectors › Add custom connector; elsewhere it may be called an MCP server).'),
+    T('名稱填 Orbit，網址貼上下面這串。', 'Name it Orbit and paste the address below.'),
+    T('連接後會打開 Orbit Pass 的頁面：登入，確認 App 和網址沒錯，再按「允許」。', 'Connecting opens an Orbit Pass page: sign in, check the app and its address, then tap Allow.')
+  ];
+  sheet({
+    title: T('接到 AI 助理', 'Connect an AI assistant'),
+    body: [
+      node('p', { class: 'q-sheet-note', text: T('連上的 App 可以讀取你各個 Orbit App 的資料，也能照你的要求修改。每次修改都可以復原，證券只能看。', 'The app you connect can read each Orbit app’s data and change it when you ask. Every change can be undone; Securities is read only.') }),
+      node('ol', { class: 'q-mcp-steps' }, steps.map(text => node('li', { text }))),
+      node('div', { class: 'q-device' }, [node('strong', { class: 'q-device-code num', text: MCP_CONNECTOR, style: 'font-size:15px;word-break:break-all' }), copy]),
+      node('p', { class: 'q-sheet-note', text: T('資料交給那個 App 後由它保管，只接你信任的 App。想中斷時，在那個 App 移除連接器，或在這裡選「登出其他所有裝置」。', 'What the app reads is then kept by that app, so connect only apps you trust. To cut it off, remove the connector there, or choose Sign out other devices here.') })
+    ],
+    closeLabel: T('關閉', 'Close')
+  });
 }
 function contactRow(s, act) {
   const en = s.lang === 'en';
