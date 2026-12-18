@@ -12,6 +12,11 @@
 <style>
   /* The panel is the family's one desktop page besides the showcase (Jay 2026-10-27): the kit's phone column lifted. */
   :root { --q-accent: #2563eb; --q-page-max: 100000px; }
+  /* Orbit's own look (Jay 12-18: "the ugliest and oldest of all"): bold and flat. Ink is what's chosen
+     (dark on a light page, light on a dark one); the rail is the computer's dark side of the page. */
+  :root { --ink: #15171c; --on-ink: #fff; --rail: #15171c; --warn-t: #c2410c; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --ink: #f2f3f5; --on-ink: #111318; --rail: #111317; --warn-t: #fb923c; } }
+  :root[data-theme='dark'] { --ink: #f2f3f5; --on-ink: #111318; --rail: #111317; --warn-t: #fb923c; }
   body { margin: 0; background: var(--q-page); color: var(--q-text); font-family: var(--q-font); }
   main { width: min(980px, 100%); margin: 0 auto; box-sizing: border-box; }
   h2 { font-size: 20px; margin: 24px 2px 10px; }
@@ -26,12 +31,13 @@
   .grow { flex: 1 1 0; min-width: 0; }
   .row > button { flex: none; }
   /* The kit's buttons: capsules, grey with the accent's text; the main one filled. */
-  button { font: inherit; font-size: 15px; font-weight: 600; padding: 11px 18px; border-radius: 999px; border: 0; background: var(--q-fill-2); color: var(--q-accent); cursor: pointer; white-space: nowrap; transition: transform var(--q-dur-snappy) var(--q-spring-snappy); }
+  button { font: inherit; font-size: 15px; font-weight: 600; padding: 11px 18px; border-radius: 999px; border: 0; background: var(--q-fill-2); color: var(--q-text); cursor: pointer; white-space: nowrap; transition: transform var(--q-dur-snappy) var(--q-spring-snappy); }
   button:active:not(:disabled) { transform: scale(0.96); }
   button.primary { background: var(--q-accent); color: #fff; }
   button.danger { color: var(--q-red); background: color-mix(in srgb, var(--q-red) 14%, transparent); }
   button.small, a.button.small { padding: 7px 14px; font-size: 14px; border-radius: 999px; }
-  a.button { display: inline-block; font-weight: 600; border: 0; border-radius: 999px; background: var(--q-fill-2); color: var(--q-accent); text-decoration: none; white-space: nowrap; }
+  a.button.primary { background: var(--q-accent); color: #fff; }
+  a.button { display: inline-block; font-weight: 600; border: 0; border-radius: 999px; background: var(--q-fill-2); color: var(--q-text); text-decoration: none; white-space: nowrap; }
   button:disabled { opacity: 0.5; cursor: default; }
   .muted { color: var(--q-muted); font-size: 14px; }
   .error { color: var(--q-bad); font-weight: 600; margin: 8px 0 0; }
@@ -71,7 +77,8 @@
   .chips button { padding: 7px 12px; font-size: 13.5px; border-radius: 999px; }
   /* On a phone the filters slide, one row. */
   @media (max-width: 520px) { .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding-inline: 4px; } .chips::-webkit-scrollbar { display: none; } .chips button { flex: none; } }
-  .chips button[aria-pressed='true'] { background: var(--q-accent); border-color: var(--q-accent); color: #fff; }
+  .chips button { background: var(--q-fill-3); color: var(--q-text); }
+  .chips button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
   .pos { color: var(--q-good); }
   .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .flow li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--q-divider); }
@@ -280,7 +287,7 @@
   .gate-mark, .mark { display: block; overflow: hidden; border-radius: 22%; }
   .gate-mark { width: 64px; height: 64px; margin: 0 auto; }
   .gate-mark img, .mark img { display: block; width: 100%; height: 100%; }
-  .topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: color-mix(in srgb, var(--q-page) 94%, transparent); box-shadow: 0 0.5px 0 var(--q-sep); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); }
+  .topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: var(--q-page); }
   .mark { width: 36px; height: 36px; flex: none; }
   .omni, .field-search { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; background: var(--q-fill-3); }
   .omni input, .field-search input { flex: 1 1 0; min-width: 0; padding: 10px 0; border-radius: 0; background: none; }
@@ -301,11 +308,14 @@
   .hit:hover, .hit.on { background: var(--q-fill-3); }
   .omni-out .empty { padding: 14px 10px; color: var(--q-muted); }
   /* A phone: the five places in a tab bar at the bottom, icon over name (系統's count of problems on it). */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); background: color-mix(in srgb, var(--q-page) 88%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-top: 0.5px solid var(--q-divider); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); background: var(--q-surface); border-top: 1px solid var(--q-divider); }
   .tabs button, .tabs .nav-link { position: relative; display: grid; justify-items: center; gap: 3px; padding: 4px 0; border-radius: 10px; background: none; color: var(--q-muted); font-size: 10.5px; font-weight: 600; text-decoration: none; }
   .tabs button i, .tabs .nav-link i { display: block; width: 24px; height: 24px; }
   .tabs i svg { width: 24px; height: 24px; }
-  .tabs button[aria-pressed='true'] { color: var(--q-accent); }
+  .tabs button[aria-pressed='true'] { color: var(--q-text); }
+  .tabs button i, .tabs .nav-link i { display: grid !important; place-items: center; width: 52px !important; height: 30px !important; border-radius: 10px; }
+  .tabs button[aria-pressed='true'] i { background: var(--ink); color: var(--on-ink); }
+  .badge { left: calc(50% + 10px); }
   .badge { position: absolute; top: 0; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--q-bad); color: #fff; font: 700 10.5px/16px var(--q-font); box-sizing: border-box; }
   .badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; }
   .badge.dot.warn { background: #d97706; }
@@ -319,9 +329,20 @@
   /* A page's own words under its name (the pane's first note) sit close. */
   .sub > .pane-head:first-child, .sub > .tool-head:first-child { margin-top: 0; }
   /* 系統 and 設定 (a phone): Settings' rows, one colour; a problem a dot at the row's end, its words red or amber. */
+  /* 系統 and 設定 on a phone (Jay 12-18): a tile a page, two to a row; a page with a problem a solid red (or amber) tile. */
+  .hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hub-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .hub-tile { display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; min-height: 112px; padding: 14px; border-radius: 18px; background: var(--q-surface); color: var(--q-text); text-align: left; font-weight: 400; white-space: normal; }
+  .hub-tile .hub-ic { margin-bottom: 10px; }
+  .hub-tile b { font-size: 17px; font-weight: 800; }
+  .hub-tile small { color: var(--q-muted); font-size: 13px; line-height: 1.35; }
+  .hub-tile.bad, .hub-tile.warn { background: var(--q-bad); color: #fff; }
+  .hub-tile.warn { background: #c2410c; }
+  .hub-tile:is(.bad, .warn) small { color: rgb(255 255 255 / 0.88); }
+  .hub-tile:is(.bad, .warn) .hub-ic { background: rgb(255 255 255 / 0.22); color: #fff; }
   .hub-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: color-mix(in srgb, var(--q-accent) 14%, transparent); color: var(--q-accent); }
   .hub-ic svg { width: 18px; height: 18px; }
-  .hub-head { margin: 22px 16px 6px; color: var(--q-muted); font-size: 13px; font-weight: 600; }
+  .hub-head { margin: 22px 2px 10px; font-size: 20px; font-weight: 800; }
   .hub-head:first-child { margin-top: 4px; }
   .hub-out { margin-top: 24px; }
   .bad-t { color: var(--q-bad); }
@@ -334,35 +355,72 @@
   .ok-ic.wait { background: var(--q-fill-3); color: var(--q-muted); }
   .ok-ic svg { width: 18px; height: 18px; }
   .status-card .q-ritem-title { white-space: normal; }
-  /* A computer, or a phone on its side: every page in a sidebar, in its group. */
+  /* A computer, or a phone on its side: every page on the dark rail at the left, in its group; the place you're on a solid block. */
+  .rail-head { display: none; }
   @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 600px) {
-    main { width: min(1240px, 100%); padding-bottom: 60px; }
-    #panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 32px; align-items: start; }
-    .topbar { grid-column: 1 / -1; }
-    .tabs { position: sticky; top: 76px; display: grid; grid-template-columns: 1fr; gap: 1px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 0 0 20px; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; scrollbar-width: none; }
-    .tabs .nav-label { display: block; margin: 16px 12px 4px; color: var(--q-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
-    .tabs .nav-label:first-child { margin-top: 4px; }
+    main { width: 100%; padding: 0; }
+    #panel { display: grid; grid-template-columns: 252px minmax(0, 1fr); align-items: start; min-height: 100vh; }
+    .topbar { grid-column: 2; grid-row: 1; box-sizing: border-box; width: min(1160px, 100%); margin: 0; padding: calc(env(safe-area-inset-top) + 18px) 40px 10px; }
+    .topbar .mark { display: none; }
+    .content { grid-column: 2; box-sizing: border-box; width: min(1160px, 100%); padding: 0 40px 64px; }
+    .tabs { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; height: 100vh; height: 100dvh; box-sizing: border-box; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 18px) 14px 24px; border: 0; background: var(--rail); color: #fff; scrollbar-width: none; }
+    .rail-head { display: flex; align-items: center; gap: 10px; margin: 0 6px 18px; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+    .rail-head .mark { width: 34px; height: 34px; border-radius: 10px; }
+    .tabs .nav-label { display: block; margin: 18px 10px 6px; color: rgb(255 255 255 / 0.42); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; }
+    .tabs .nav-label:first-of-type { margin-top: 0; }
     .tabs .nav-wide { display: flex; }
     .tabs .nav-phone { display: none; }
-    .tabs button, .tabs .nav-link { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; font-size: 14.5px; font-weight: 500; color: var(--q-text); }
-    .tabs .nav-link { margin-top: 16px; }
-    .tabs .nav-link::after { content: '↗'; margin-left: auto; color: var(--q-muted); font-weight: 400; }
-    .tabs button i, .tabs .nav-link i, .tabs i svg { width: 18px; height: 18px; color: var(--q-muted); }
-    .tabs button:hover:not([aria-pressed='true']), .tabs .nav-link:hover { background: var(--q-fill-4); }
+    .tabs button, .tabs .nav-link { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 10px; font-size: 15px; font-weight: 600; color: rgb(255 255 255 / 0.78); }
+    .tabs button i, .tabs .nav-link i { display: block !important; width: 18px !important; height: 18px !important; border-radius: 0; background: none !important; color: inherit !important; }
+    .tabs i svg { width: 18px; height: 18px; color: inherit; }
+    .tabs button:hover:not([aria-pressed='true']), .tabs .nav-link:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
     .tabs button[aria-pressed='true'] { background: var(--q-accent); color: #fff; }
-    .tabs button[aria-pressed='true'] i svg { color: #fff; }
+    .tabs .nav-link { margin-top: auto; padding: 12px; background: rgb(255 255 255 / 0.1); color: #fff; }
+    .tabs .nav-link::after { content: '↗'; margin-left: auto; color: rgb(255 255 255 / 0.6); font-weight: 400; }
     .badge { position: static; margin-left: auto; }
-    .tabs button[aria-pressed='true'] .badge { background: #fff; }
+    .tabs button[aria-pressed='true'] .badge { background: #fff; color: var(--q-accent); }
     .view-back { display: none !important; }
-    .view-head { margin-top: 6px; }
-    .view-head h1 { font-size: 28px; }
+    .view-head { margin-top: 10px; }
+    .view-head h1 { font-size: 34px; }
   }
+  /* 今天's focal point (Jay 12-18): one solid block, red with what needs Jay, a row each; green when all is well; grey while checking. */
+  .now { margin-top: 6px; padding: 18px; border-radius: 22px; background: var(--q-bad); color: #fff; }
+  .now-warn { background: #c2410c; }
+  .now-ok { background: var(--q-good); padding: 0; }
+  .now-wait { background: #475569; padding: 0; }
+  .now-top { display: flex; align-items: center; gap: 12px; }
+  .now-top strong { font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .now-top > span:not(.now-ic) { font-size: 20px; font-weight: 800; }
+  button.now-top { width: 100%; padding: 18px; border-radius: 22px; background: none; color: #fff; text-align: left; white-space: normal; }
+  button.now-top > span:nth-child(2) { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+  button.now-top b { font-size: 22px; font-weight: 800; }
+  button.now-top small, .now-row small { color: rgb(255 255 255 / 0.82); font-size: 14px; font-weight: 500; }
+  .now-ic { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: rgb(255 255 255 / 0.2); }
+  .now-ic svg { width: 24px; height: 24px; }
+  .now svg { flex: none; width: 18px; height: 18px; }
+  .now-rows { display: grid; gap: 8px; margin-top: 16px; }
+  @media (min-width: 900px) { .now-rows { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+  .now-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / 0.18); color: #fff; text-align: left; white-space: normal; }
+  .now-row > span { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+  .now-row b { font-size: 16px; font-weight: 700; }
+  /* The apps: a solid tile each in its colour; how many people, big. */
+  .app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 700px) { .app-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .app-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .app-tile { display: grid; align-content: start; min-width: 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--c); color: #fff; text-align: left; font-weight: 400; white-space: normal; }
+  .app-tile b { overflow: hidden; font-size: 15px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+  .app-tile strong { margin-top: 10px; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .app-tile small { margin-top: 4px; color: rgb(255 255 255 / 0.85); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .app-tile .meter { height: 6px; margin-top: 12px; border-radius: 3px; background: rgb(255 255 255 / 0.28); overflow: hidden; }
+  .app-tile .meter i { display: block; height: 100%; border-radius: 3px; background: #fff; }
+  .app-tile .more-ic svg { width: 12px; height: 12px; vertical-align: -1px; }
+  .app-tile.skel { --c: var(--q-surface); color: var(--q-text); pointer-events: none; }
   /* Section heads: a title, a count, a link to the view. */
   .sec-head { display: flex; align-items: baseline; gap: 8px; margin: 24px 2px 10px; }
-  .sec-head h2 { margin: 0; font-size: 20px; }
+  .sec-head h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
   .sec-head .count { color: var(--q-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
   .sec-head .legend { margin: 0 0 0 auto; }
-  .more { margin-left: auto; padding: 4px 0; background: none; font-size: 15px; font-weight: 500; }
+  .more { margin-left: auto; padding: 6px 12px; font-size: 14px; }
   /* 總覽: the status card on the panel's colour. */
   .ov { padding-top: 6px; }
   .q-hero-card.ok { --q-accent: #16a34a; }
@@ -386,17 +444,23 @@
   .hero-chips button { padding: 6px 12px; font-size: 13px; background: rgba(255, 255, 255, 0.2); color: #fff; }
   .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
   @media (min-width: 700px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .kpi { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; padding: 12px 14px 10px; border-radius: 18px; background: var(--q-surface); color: var(--q-text); text-align: left; font-weight: 400; white-space: normal; }
+  .kpi { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--q-surface); color: var(--q-text); text-align: left; font-weight: 400; white-space: normal; }
   .kpi .q-tile { margin-bottom: 6px; }
-  .kpi small { overflow: hidden; color: var(--q-muted); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
-  .kpi strong { overflow: hidden; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi small { overflow: hidden; color: var(--q-muted); font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+  .kpi strong { overflow: hidden; font-size: 30px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .kpi em { overflow: hidden; color: var(--q-muted); font-size: 12px; font-style: normal; white-space: nowrap; text-overflow: ellipsis; }
   .kpi em.up { color: var(--q-good); }
   .kpi svg.spark { position: absolute; top: 14px; right: 12px; width: 56px; height: 26px; }
   .acct-list .q-rowcard + .q-rowcard { margin-top: 10px; }
-  .q-ritem .av { --t: #64748b; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--t) 80%, #fff), var(--t) 60%); color: #fff; font: 700 13px/1 ui-monospace, SFMono-Regular, monospace; letter-spacing: -0.02em; }
+  .q-ritem .av { --t: #64748b; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--t); color: #fff; font: 700 13px/1 ui-monospace, SFMono-Regular, monospace; letter-spacing: -0.02em; }
   .q-ritem .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
-  .q-ritem .apps { display: flex; gap: 3px; margin-top: 3px; }
+  /* An account's row (Jay 12-18): two lines, its name and code, then when and its apps; tags are words (DESIGN §11). */
+  .acct-row .q-ritem-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-weight: 700; }
+  .acct-row .ref { flex: none; color: var(--q-muted); font: 500 13px ui-monospace, SFMono-Regular, monospace; }
+  .tagt { flex: none; color: var(--q-muted); font-size: 13px; font-weight: 600; }
+  .tagt.warn { color: var(--warn-t); }
+  .acct-row .q-ritem-text > small { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .q-ritem .apps { display: inline-flex; gap: 3px; }
   .app-ic { display: block; flex: none; width: 16px; height: 16px; overflow: hidden; border-radius: 22%; }
   /* (An app's own icon as a 紀錄 row's picture: the size of the rows' other tiles.) */
   .q-ritem > .app-ic { width: 32px; height: 32px; }
@@ -424,8 +488,6 @@
   .econ .dv i.out { right: 50%; background: var(--q-bad); }
   .kpis.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
   .credit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-  .app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  @media (min-width: 700px) { .app-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .app-card { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 12px; border-radius: 16px; background: var(--q-surface); min-width: 0; }
   .app-card .app-ic { grid-row: 1 / span 2; width: 34px; height: 34px; }
   .app-card b { overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
@@ -435,10 +497,12 @@
   .empty-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--q-surface); color: var(--q-muted); }
   /* 帳戶 */
   .acct-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
-  .acct-tools .field-search { flex-basis: 260px; }
-  .seg { display: flex; flex: none; padding: 2px; border-radius: 10px; background: var(--q-fill-3); }
-  .seg button { padding: 7px 12px; border-radius: 8px; background: none; color: var(--q-text); font-size: 14px; font-weight: 500; }
-  .seg button[aria-pressed='true'] { background: var(--q-elevated); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12); font-weight: 600; }
+  .acct-tools .field-search { flex: 1 1 260px; }
+  .list-head { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 14px 2px 8px; }
+  .list-head .muted { margin-right: 2px; }
+  .seg { display: flex; flex: none; gap: 4px; }
+  .seg button { padding: 7px 12px; background: none; color: var(--q-muted); font-size: 14px; font-weight: 600; }
+  .seg button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
   #filters { margin-top: 12px; }
   .chips button b { margin-left: 5px; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
   .stats-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
@@ -498,7 +562,7 @@
   .tool-head > div { flex: 1 1 0; min-width: 0; }
   .tool-head h3 { margin: 2px 0 2px; }
   .tool-head p { margin: 0; }
-  .tool-head i { --t: var(--q-accent); display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--t) 82%, #fff), var(--t) 60%); color: #fff; }
+  .tool-head i { --t: var(--q-accent); display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--t); color: #fff; }
   .tool-head i svg { width: 22px; height: 22px; }
   .tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
   .use-dims { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -604,14 +668,13 @@
     <section data-pane="accounts" hidden>
       <div class="acct-tools">
         <label class="field-search"><span id="search-ic" aria-hidden="true"></span><input id="search" type="search" placeholder="名字、代號、App 或 Pass" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label>
-        <div class="seg" id="sort" role="group" aria-label="排序">
-          <button data-sort="lastUsed" aria-pressed="true">最近</button><button data-sort="created" aria-pressed="false">最新</button><button data-sort="apps" aria-pressed="false">App 數</button>
-        </div>
       </div>
       <p id="find-error" class="error"></p>
       <div class="chips" id="filters" data-skel="box:34"></div>
-      <div class="stats-strip" id="wallets-sum" data-skel="tiles:4"></div>
       <p id="wallets-error" class="error"></p>
+      <div class="list-head"><span class="muted">排序</span><div class="seg" id="sort" role="group" aria-label="排序">
+          <button data-sort="lastUsed" aria-pressed="true">最近</button><button data-sort="created" aria-pressed="false">最新</button><button data-sort="apps" aria-pressed="false">App 數</button>
+        </div></div>
       <div id="wallets" class="acct-list" data-skel="rows:8"></div>
       <div class="row foot-row"><button id="csv" class="small">下載 CSV</button></div>
     </section>
@@ -1003,6 +1066,8 @@ const ic = name => icons[name] || '';
 // (As pictures: an inline icon's gradients go blank wherever another copy sits in a hidden view.)
 const svgUrl = svg => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 const APP_SRC = Object.fromEntries(Object.keys(BRANDS).map(id => [id, svgUrl(appIcon(id, { crisp: true }))]));
+// An app's own colour (a side app with none: slate).
+const appColor = id => BRANDS[id]?.color || '#475569';
 const appIc = id => (BRANDS[id] || SIDE_ICONS[id] ? `<img class="app-ic" src="${APP_SRC[id] || SIDE_ICONS[id]}" alt="${escHtml(appName(id))}" title="${escHtml(appName(id))}">` : '');
 const refColor = ref => `hsl(${parseInt(String(ref).slice(0, 4), 16) % 360} 52% 46%)`;
 // (An account's mark: its name's first letter, or its code's first two.)
@@ -1103,6 +1168,7 @@ function drawNav() {
   const btn = (k, cls) => `<button type="button" data-view="${k}" class="${cls}" aria-pressed="false"><i>${ic(ROUTES[k].icon)}</i><span>${escHtml(ROUTES[k].name)}</span><b class="badge${k === 'sys' ? '' : ' dot'}" data-badge="${k}" hidden></b></button>`;
   const groups = [...new Set(Object.values(ROUTES).map(r => r.group).filter(Boolean))];
   $('tabs').innerHTML = [
+    `<div class="rail-head"><span class="mark"><img src="${svgUrl(familyMark())}" alt=""></span>Orbit 管理</div>`,
     '<span class="nav-label">概況</span>',
     btn('overview', 'nav-both'),
     btn('accounts', 'nav-both'),
@@ -1117,12 +1183,12 @@ drawNav();
 // 系統 and 設定 on a phone: their pages as rows, each with its state (系統's from the health checks).
 const hubRow = k => {
   const r = ROUTES[k];
-  return `<button type="button" class="q-ritem chevron" data-go="${k}"><span class="hub-ic">${ic(r.icon)}</span><span class="q-ritem-text"><span class="q-ritem-title">${escHtml(r.name)}</span><small data-state="${k}">${escHtml(r.note || '')}</small></span><i class="st-dot" data-dot="${k}" hidden></i></button>`;
+  return `<button type="button" class="hub-tile" data-go="${k}" data-hub="${k}"><span class="hub-ic">${ic(r.icon)}</span><b>${escHtml(r.name)}</b><small data-state="${k}">${escHtml(r.note || '')}</small></button>`;
 };
 const hubOf = up => {
   const keys = Object.keys(ROUTES).filter(k => ROUTES[k].up === up);
   const groups = [...new Set(keys.map(k => ROUTES[k].group))];
-  return groups.map(g => `${groups.length > 1 ? `<h3 class="hub-head">${escHtml(g)}</h3>` : ''}<div class="q-rowcard">${keys.filter(k => ROUTES[k].group === g).map(hubRow).join('')}</div>`).join('');
+  return groups.map(g => `${groups.length > 1 ? `<h3 class="hub-head">${escHtml(g)}</h3>` : ''}<div class="hub-grid">${keys.filter(k => ROUTES[k].group === g).map(hubRow).join('')}</div>`).join('');
 };
 $('sys-hub').innerHTML = hubOf('sys');
 $('set-hub').innerHTML = hubOf('set');
@@ -1215,6 +1281,8 @@ function drawDots() {
     const cells = (r.cells || []).map(c => health.cells[c]).filter(Boolean);
     const worst = cells.reduce((w, c) => ((rank[c.tone] || 0) > (rank[w] || 0) ? c.tone : w), '');
     for (const d of document.querySelectorAll(`[data-dot="${k}"], [data-badge="${k}"]`)) (d.hidden = !worst), d.classList.toggle('warn', worst === 'warn');
+    // (A page with a problem: its tile red, or amber, on 系統's grid.)
+    for (const t of document.querySelectorAll(`[data-hub="${k}"]`)) (t.classList.toggle('bad', worst === 'bad'), t.classList.toggle('warn', worst === 'warn'));
     const said = document.querySelector(`[data-state="${k}"]`);
     if (said && cells.length) (said.textContent = cells.map(c => c.value).join(' · ')), (said.className = worst ? `t-${worst}` : '');
   }
@@ -1245,14 +1313,14 @@ const kpi = ({ icon, color, label, value, sub = '', up = false, trend = null, go
 // has its own Orbit AI quota (a money sheet passes its own `shown` figure).
 function acctItem(w, { sub, compact = false } = {}) {
   const tags = [
-    w.priority ? `<span class="q-tag orange">優先</span>` : '',
-    w.passkeys ? `<span class="q-tag">通行密鑰</span>` : '',
-    !w.last && !w.lastUsed ? `<span class="q-tag">未使用</span>` : ''
+    w.priority ? `<span class="tagt warn">優先</span>` : '',
+    w.passkeys ? `<span class="tagt">通行密鑰</span>` : '',
+    !w.last && !w.lastUsed ? `<span class="tagt">未使用</span>` : ''
   ].join('');
   const apps = compact ? '' : (w.apps || []).map(appIc).join('');
   const last = w.last || (w.lastUsed ? Date.parse(w.lastUsed) : 0);
   const right = w.shown != null ? `<span class="q-ritem-value big ${w.red ? 'neg' : ''}">${escHtml(w.shown)}</span>` : w.ownAi ? '<span class="lvl own">自訂 AI</span>' : '';
-  return `<button class="q-ritem chevron" type="button" data-acct="${escHtml(w.ref)}"><span class="av" style="--t:${refColor(w.ref)}">${escHtml(avText(w))}</span><span class="q-ritem-text"><span class="q-ritem-title">${w.name ? `${escHtml(w.name)} <small class="mono muted">${escHtml(w.ref)}</small>` : `<span class="mono">${escHtml(w.ref)}</span>`}</span><small>${escHtml(sub ?? (last ? `${ago(last)}用過` : '還沒用過'))}</small>${tags && !compact ? `<span class="q-tags">${tags}</span>` : ''}${apps ? `<span class="apps">${apps}</span>` : ''}</span>${right}</button>`;
+  return `<button class="q-ritem chevron acct-row" type="button" data-acct="${escHtml(w.ref)}"><span class="av" style="--t:${refColor(w.ref)}">${escHtml(avText(w))}</span><span class="q-ritem-text"><span class="q-ritem-title">${w.name ? `${escHtml(w.name)}<span class="ref">${escHtml(w.ref)}</span>` : `<span class="mono">${escHtml(w.ref)}</span>`}${tags && !compact ? tags : ''}</span><small>${escHtml(sub ?? (last ? `${ago(last)}用過` : '還沒用過'))}${apps ? `<span class="apps">${apps}</span>` : ''}</small></span>${right}</button>`;
 }
 const acctCard = (list, opts) => `<div class="q-rowcard">${list.map(w => acctItem(w, opts)).join('')}</div>`;
 const emptyCard = (icon, text) => `<div class="empty-card">${tileHtml(ic(icon), 'var(--q-good)', 'sm')}<span>${escHtml(text)}</span></div>`;
@@ -1295,11 +1363,14 @@ function drawStatus() {
   const waiting = done < HEALTH_CELLS.length;
   const minor = healthIssues().length - items.length;
   const where = c => ROUTES[routeAt($(c.to)) || c.go]?.name || '';
-  const row = (dot, title, sub, go, to = '') => `<button type="button" class="q-ritem chevron" data-go="${go}"${to ? ` data-to="${to}"` : ''}>${dot}<span class="q-ritem-text"><span class="q-ritem-title">${escHtml(title)}</span><small>${escHtml(sub)}</small></span></button>`;
-  $('ov-status').innerHTML = `<div class="sec-head"><h2>${items.length ? '要你處理' : '狀態'}</h2>${items.length ? `<span class="count">${items.length}</span>` : ''}</div><div class="q-rowcard status-card">${
+  // (One solid block, the page's focal point: red with what needs Jay, a row each; green when all is well; grey while checking. Jay 12-18.)
+  const row = (title, sub, go, to = '') => `<button type="button" class="now-row" data-go="${go}"${to ? ` data-to="${to}"` : ''}><span><b>${escHtml(title)}</b><small>${escHtml(sub)}</small></span>${ic('chevron')}</button>`;
+  const bad = items.some(c => c.tone === 'bad');
+  const tone = items.length ? (bad ? 'bad' : 'warn') : waiting ? 'wait' : 'ok';
+  $('ov-status').innerHTML = `<div class="now now-${tone}">${
     items.length
-      ? items.map(c => row(`<i class="st-dot big ${c.tone === 'bad' ? '' : 'warn'}"></i>`, c.text, where(c), c.go, c.to)).join('')
-      : row(`<span class="ok-ic${waiting ? ' wait' : ''}">${ic(waiting ? 'history' : 'check')}</span>`, waiting ? '正在檢查…' : '一切正常', waiting ? `${done} / ${HEALTH_CELLS.length} 項` : minor ? `${HEALTH_CELLS.length} 項檢查 · ${minor} 個小提醒在系統裡` : `${HEALTH_CELLS.length} 項檢查都正常`, 'sys')
+      ? `<div class="now-top"><strong>${items.length}</strong><span>件事要你處理</span></div><div class="now-rows">${items.map(c => row(c.text, where(c), c.go, c.to)).join('')}</div>`
+      : `<button type="button" class="now-top" data-go="sys"><span class="now-ic">${ic(waiting ? 'history' : 'check')}</span><span><b>${waiting ? '正在檢查…' : '一切正常'}</b><small>${waiting ? `${done} / ${HEALTH_CELLS.length} 項` : minor ? `${HEALTH_CELLS.length} 項檢查 · ${minor} 個小提醒在系統裡` : `${HEALTH_CELLS.length} 項檢查都正常`}</small></span>${ic('chevron')}</button>`
   }</div>`;
 }
 // The overview's shape before its figures: the same cards, shimmering.
@@ -1308,7 +1379,7 @@ const skelRows = n => `<div class="q-rowcard">${Array.from({ length: n }, () => 
 function ovSkeleton() {
   drawHealth();
   $('ov-kpis').innerHTML = skelKpi().repeat(4);
-  $('ov-apps').innerHTML = Object.keys(BRANDS).filter(k => APPS[k]).slice(0, 6).map(() => `<div class="app-card skel"><span class="q-skel" style="width:32px;height:32px;border-radius:9px"></span><b><span class="q-skel q-skel-line" style="width:60%"></span></b><small><span class="q-skel q-skel-line" style="width:80%"></span></small><span class="meter"></span></div>`).join('');
+  $('ov-apps').innerHTML = Object.keys(BRANDS).filter(k => APPS[k]).slice(0, 6).map(() => `<div class="app-tile skel"><b><span class="q-skel q-skel-line" style="width:60%"></span></b><strong><span class="q-skel q-skel-line" style="width:30%;height:26px"></span></strong><small><span class="q-skel q-skel-line" style="width:70%"></span></small><span class="meter"></span></div>`).join('');
   $('ov-chart').innerHTML = '';
   $('ov-recent').innerHTML = skelRows(5);
   $('ov-new').innerHTML = skelRows(5);
@@ -1331,7 +1402,7 @@ async function loadOverview() {
     ].join('');
     const appRows = Object.entries(o.apps).sort((a, b) => b[1].users - a[1].users);
     // (Securities' card opens its money, 證券的錢: the one app whose money the panel shows.)
-    $('ov-apps').innerHTML = appRows.map(([a, v]) => { const tag = a === 'stock' ? 'button type="button" data-go="money"' : 'div'; return `<${tag} class="app-card" style="--c:${BRANDS[a]?.color || 'var(--q-accent)'}">${appIc(a)}<b>${escHtml(BRANDS[a]?.short || appName(a))}${a === 'stock' ? ` <span class="more-ic">${ic('chevron')}</span>` : ''}</b><small>${v.users} 人 · 這週 ${v.week}</small><span class="meter"><i style="width:${v.users ? Math.max(3, (v.week / v.users) * 100) : 0}%"></i></span></${tag.split(' ')[0]}>`; }).join('') || emptyCard('grid', '還沒有人用 App');
+    $('ov-apps').innerHTML = appRows.map(([a, v]) => { const tag = a === 'stock' ? 'button type="button" data-go="money"' : 'div'; return `<${tag} class="app-tile" style="--c:${appColor(a)}"><b>${escHtml(BRANDS[a]?.short || appName(a))}${a === 'stock' ? ` <span class="more-ic">${ic('chevron')}</span>` : ''}</b><strong>${v.users}</strong><small>人 · 這週 ${v.week}</small><span class="meter"><i style="width:${v.users ? Math.max(3, (v.week / v.users) * 100) : 0}%"></i></span></${tag.split(' ')[0]}>`; }).join('') || emptyCard('grid', '還沒有人用 App');
     drawChart(o);
     $('ov-recent').innerHTML = o.recent.length ? acctCard(o.recent, { compact: true }) : emptyCard('user', '還沒有人用過');
     $('ov-new').innerHTML = acctCard(o.newest.map(w => ({ ...w, shown: fmtDay(w.created) })), { compact: true, sub: null });
@@ -1439,7 +1510,6 @@ function drawWallets() {
   );
   const rows = base.filter(FILTERS[filter][1]).sort((a, b) => SORTS[sortKey](b) - SORTS[sortKey](a));
   const used = wallets.filter(w => w.lastUsed).length;
-  $('wallets-sum').innerHTML = [['帳戶', wallets.length.toLocaleString()], ['用過', used.toLocaleString()], ['這週', wallets.filter(FILTERS.week[1]).length.toLocaleString()], ['自訂 AI', wallets.filter(FILTERS.ownAi[1]).length.toLocaleString()]].map(([k, v]) => `<div><small>${k}</small><strong>${escHtml(v)}</strong></div>`).join('');
   const pass = asPass(q);
   $('wallets').innerHTML = rows.length
     ? acctCard(rows, {})
@@ -1447,7 +1517,6 @@ function drawWallets() {
       ? `<button type="button" class="empty-card" id="find-go" style="width:100%">${tileHtml(ic('key'), '#0d9488', 'sm')}<span>用這組 Orbit Pass 找帳戶</span></button>`
       : emptyCard('search', '沒有符合的帳戶');
   $('find-go')?.addEventListener('click', () => findPass(pass));
-  fitAll($('wallets-sum'));
 }
 async function findPass(pass) {
   $('find-error').textContent = '';
