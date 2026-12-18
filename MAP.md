@@ -306,7 +306,7 @@ A new Cloudflare product goes into `guard.js` `PLAN` with it.
 
 - **Session:** `orbitSession(app)` signs in, makes this app live, and
   gives `q.read({ data, inbox })`,
-  `q.write({ payload, wallet })` (only while live), `q.claim()`, events
+  `q.write({ payload, wallet })` (only live; settings: any app), `q.claim()`, events
   (`wallet`, `active`, `claim`, `signedout`), and a heartbeat every 2 minutes.
   One app live in one place: another device's (Worker) or tab's (`orbit-live`)
   copy is `quiet()` (only `/eco`, no `everyDev`, 在這裡繼續).
@@ -381,7 +381,7 @@ A season is kept until the next one's first game.
 - **Devices never keep the pass** (a 60-day refresh, a short session token:
   `orbit-token.js`) **nor the admin key** (a 14-day `adm` token, its tab).
 - **Ops:** login, refresh, read/patch/delete, device codes (`eco-pairs`),
-  `#qh=`, sign out everywhere, rotate (`moveRecords`, `moveKept`), merge (`eco-inbox`), share keys (`eco-shares`), `vault`, admin.
+  `#qh=`, sign out everywhere, rotate (`moveRecords`, `moveKept`), merge (`eco-inbox`), share keys (`eco-shares`), `vault`, `build`, `settings`, admin.
 
 ## 7. The economy
 
@@ -420,7 +420,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 - `development.yml` builds 開發版, each repo's `development` branch over main, under `/__dev/b/development/`
   (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
-  checks branch status. The Pass's switch: `orbit-mine.mjs`. The flat
+  checks branch status. The flat
   look: the end of `kit/orbit.css` (screenshots check it).
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);

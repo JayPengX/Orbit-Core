@@ -506,6 +506,8 @@ const OPS = {
   'create-start': ecoCreateStart,
   login: ecoLogin,
   refresh: ecoRefresh,
+  build: ecoBuild,
+  settings: ecoSettings,
   'pair-create': pairCreate,
   'pair-redeem': pairRedeem,
   handoff: ecoHandoff,
@@ -962,6 +964,58 @@ async function ecoRefresh(ctx) {
   // may be behind (the kit tells the app, 'active').
   if (!live && lives(wallet)[app]) out.took = true;
   return json(out, 200, headers);
+}
+
+// The device's refresh token, checked without renewing it (a call beside the kit's own refresh, which
+// renews it, never races it): the account, its wallet at this generation, or the reply refusing it.
+async function byRefresh(ctx, limitKey, limit) {
+  const { env, headers, deps, body, secret, request } = ctx;
+  const now = deps.now();
+  const c = await readToken(secret, body.refresh, 'ref', now);
+  if (!c) return { refused: deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request) };
+  const doc = await deps.fsGet(env, WALLET_COLLECTION, c.d);
+  const wallet = doc.exists ? parseWallet(doc.payload) : null;
+  if (!wallet || gen(wallet) !== c.g) return { refused: deps.errorJson('ECO_SIGNED_OUT', 401, headers, request) };
+  if (sessionLimited(`${limitKey}:${c.s}`, limitOf({ p: priorityPass(wallet) }, limit), 60_000, now)) return { refused: deps.errorJson('RATE_LIMITED', 429, headers, request) };
+  return { c, wallet, now };
+}
+// 開發版's switch (kit orbit-mine.mjs PASS_KEY), asked by Orbit's page in its first lines, before any
+// app loads (site/app/index.html): an Orbit installed on its own keeps a copy of its own, and opened on
+// Stable after the switch was turned on in another one (Jay 12-18, Sports then Weather). Kept open
+// (OPEN_SETTINGS) so it is read here; one still locked by a kit before that is `null`, not known.
+export const BUILD_SETTING = 'devBuild';
+export const OPEN_SETTINGS = new Set([BUILD_SETTING]);
+async function ecoBuild(ctx) {
+  const got = await byRefresh(ctx, 'b', 20);
+  if (got.refused) return got.refused;
+  const v = got.wallet.settings?.[BUILD_SETTING];
+  const known = !v || 'value' in v;
+  return ctx.deps.json({ build: known ? (v?.value === 'development' ? 'development' : '') : null, t: Number(v?.t) || 0 }, 200, ctx.headers);
+}
+// The account's settings saved from any app on any device, the live one or not: each setting
+// newest-wins by its own `t` (mergeWallet), nothing of an app's data or money with it. Only the
+// live session could save them (the PATCH below), so a switch moved in an app another place had
+// since opened stayed on that phone until a live app's next read sent it up, up to 2 minutes, and
+// the other apps saw it late (Jay 12-18: "動了通知的設定，切去另一個卻要等個幾分鐘").
+async function ecoSettings(ctx) {
+  const { env, deps, headers, body, request } = ctx;
+  const got = await byRefresh(ctx, 'st', 30);
+  if (got.refused) return got.refused;
+  const { c, now } = got;
+  // (A pass someone handed over saves nothing before it is replaced: eco.js freshPass.)
+  if (freshPass(got.wallet)) return deps.errorJson('ECO_SIGNED_OUT', 401, headers, request);
+  const settings = atMostNow({ settings: cleanPatch({ settings: body.settings }).settings }, now).settings;
+  if (!Object.keys(settings).length) return deps.errorJson('MISSING_SETTINGS', 400, headers, request);
+  let refused = null;
+  const result = await updateWallet(env, deps, c.d, w => {
+    refused = null;
+    if (gen(w) !== c.g) return (refused = 'ECO_SIGNED_OUT'), w;
+    // (Each one already as it is, a save sent again: the wallet isn't rewritten.)
+    if (Object.entries(settings).every(([k, v]) => w.settings?.[k]?.t > v.t || JSON.stringify(w.settings?.[k]) === JSON.stringify(v))) return w;
+    return mergeWallet(atMostNow(w, now), { settings });
+  }, { skipIf: () => refused });
+  if (!result || refused) return deps.errorJson('ECO_SIGNED_OUT', 401, headers, request);
+  return deps.json(sameWallet({ wallet: publicWallet(result.wallet), walletTime: result.updateTime, pool: poolBalance(result.wallet) }, str(body.w, 100)), 200, headers);
 }
 
 // (`fresh`: a session on a fresh pass counts too: only for replacing it.)
@@ -1426,9 +1480,10 @@ export async function restorePlain(env, deps, docId, plainOf, go = false) {
 // figures but those money.js counts with (SNAP_OPEN). For a wallet written
 // open (an older kit, a device without the key).
 const SNAP_OPEN = new Set(['t', 'cash', 'held', 'opened', 'pl', 'gov']);
-const openSetting = v => isObj(v) && 'value' in v && !isSealed(v.e);
+// (Not 開發版's switch: read here, OPEN_SETTINGS.)
+const openSetting = (v, k) => !OPEN_SETTINGS.has(k) && isObj(v) && 'value' in v && !isSealed(v.e);
 const openSnap = v => isObj(v) && !isSealed(v.e) && Object.keys(v).some(k => !SNAP_OPEN.has(k));
-export const walletOpenParts = w => Object.values(w?.settings || {}).some(openSetting) || Object.values(w?.snap || {}).some(openSnap);
+export const walletOpenParts = w => Object.entries(w?.settings || {}).some(([k, v]) => openSetting(v, k)) || Object.values(w?.snap || {}).some(openSnap);
 // (From a day after the kits that open them went out: a phone on an older kit reads a locked
 // setting as unset.)
 export const PARTS_FROM = Date.parse('2026-11-15T10:00:00Z');
@@ -1437,7 +1492,7 @@ export async function sealWalletParts(env, deps, docId, key, id) {
   const w = parseWallet((await deps.fsGet(env, WALLET_COLLECTION, docId)).payload);
   if (!w || !walletOpenParts(w)) return 0;
   const settings = {};
-  for (const [k, v] of Object.entries(w.settings || {})) if (openSetting(v)) settings[k] = { t: v.t, e: await sealText(key, id, JSON.stringify(v.value ?? null)) };
+  for (const [k, v] of Object.entries(w.settings || {})) if (openSetting(v, k)) settings[k] = { t: v.t, e: await sealText(key, id, JSON.stringify(v.value ?? null)) };
   const snap = {};
   for (const [app, v] of Object.entries(w.snap || {}))
     if (openSnap(v)) {

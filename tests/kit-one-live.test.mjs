@@ -47,3 +47,35 @@ test("another device's live copy: a save from here is refused before it's sent",
   // (Never started here: never quiet, whatever the Worker said.)
   assert.equal(kit.quiet(), false);
 });
+
+// The account's settings are the account's, not the app's (Jay 12-18: a notice switch moved in one app
+// reached the others minutes later): from a quiet copy they still go up, by this device's refresh
+// token (eco.js ecoSettings), at once; its data and money never do.
+test('a quiet copy still saves the settings alone, at once, by the refresh token; never its data', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  const claims = Buffer.from(JSON.stringify({ k: 'ref', d: 'abcdef0123456789abcdef', s: 'S', g: 0, e: 9e15 })).toString('base64url');
+  store.set('orbit.refresh', `${claims}.sig`);
+  store.set('orbit.account', 'abcdef0123456789');
+  const sent = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const body = JSON.parse(init.body || '{}');
+    sent.push(body);
+    if (body.op === 'settings') return new Response(JSON.stringify({ wallet: { entries: [], settings: body.settings }, walletTime: 'w2' }), { status: 200 });
+    return new Response(JSON.stringify({ token: 'tok', wallet: { entries: [] }, walletTime: 'w1', active: false, live: { app: 'law', t: 1 } }), { status: 200 });
+  };
+  const s = kit.orbitSession('law', { heartbeat: 1e9 });
+  await s.claim();
+  assert.equal(s.canSave, false);
+  const res = await s.write({ wallet: { settings: { notify: { value: { on: false, off: [] }, t: 5 } } } });
+  const op = sent.find(b => b.op === 'settings');
+  assert.ok(op, 'sent as settings');
+  assert.equal(op.refresh, `${claims}.sig`);
+  assert.deepEqual(Object.keys(op.settings), ['notify']);
+  assert.equal(res.walletTime, 'w2');
+  assert.equal(s.wallet.settings.notify.t, 5);
+  // (Its data, or a patch with money in it: refused here as before.)
+  await assert.rejects(s.write({ payload: '{}' }), e => e.code === 'ECO_SESSION_MOVED');
+  await assert.rejects(s.write({ wallet: { entries: [{ id: 'x', amount: 1 }], settings: { a: { value: 1, t: 1 } } } }), e => e.code === 'ECO_SESSION_MOVED');
+  assert.equal(sent.filter(b => b.op === 'write').length, 0);
+});

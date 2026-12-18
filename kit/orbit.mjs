@@ -2265,6 +2265,15 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   // here for the apps (kit vault.mjs openParts), each locked string once.
   const parts = new Map();
   let rawWallet = null, openingSettings = null;
+  // 開發版's switch locked by a kit before 12-18: Orbit's page, which asks the Worker for it before
+  // anything loads (eco.js ecoBuild), can't read it; saved again open (vault.mjs OPEN_SETTINGS), once.
+  let buildOpened = false;
+  const keepBuildOpen = w => {
+    const raw = rawWallet?.settings?.[PASS_KEY], open = w?.settings?.[PASS_KEY];
+    if (buildOpened || !raw || 'value' in raw || !open || open.locked || !('value' in open)) return;
+    buildOpened = true;
+    setTimeout(() => saveSettings({ [PASS_KEY]: { value: open.value, t: (Number(raw.t) || 0) + 1 } }).catch(() => (buildOpened = false)), 3000);
+  };
   function setWallet(w) {
     if (!w) return;
     rawWallet = w;
@@ -2289,6 +2298,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     adoptLinkWay(w);
     // (開發版, chosen on another device: kit orbit-mine.mjs.)
     adoptBuild(w?.settings?.[PASS_KEY]);
+    keepBuildOpen(w);
     adoptUsage(w);
     emit('wallet', w);
     setTimeout(() => syncPrefs(s), 0);
@@ -2612,10 +2622,27 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       if (res.same) res.wallet = wallet;
       return res;
     });
+  // The account's settings alone, saved from this app whether it is the live one or not (eco.js
+  // ecoSettings, by this device's refresh token; newest wins, setting by setting). A switch moved in
+  // an app another place had opened since was refused, or never sent (syncPrefs waited for `active`),
+  // and stayed on this phone until a live app's next read sent it up, up to 2 minutes: the other
+  // apps saw it late (Jay 12-18: "動了通知的設定，切去另一個卻要等個幾分鐘").
+  async function saveSettings(settings) {
+    const ref = readStore(KEY.refresh);
+    if (!ref) throw Object.assign(new Error('signed out'), { code: 'ECO_SIGNED_OUT' });
+    const key = vaultable() && wallet?.vault && !locked ? await keyNow() : null;
+    const shut = key ? await V.sealParts({ settings }, key, wallet.vault.id, parts) : { settings };
+    const res = await call('POST', '', { op: 'settings', refresh: ref, settings: shut.settings, w: wallet ? walletAt : '' });
+    absorb(res);
+    if (res.same) res.wallet = wallet;
+    return res;
+  }
+  const settingsOnly = patch => patch && Object.keys(patch.settings || {}).length && !patch.entries?.length && !Object.keys(patch.snap || {}).length;
   // (`base`: the updateTime this save was merged over; another version on
   // the Pass refuses it, ECO_DATA_CHANGED: read, merge, save again.)
+  // (Settings alone, from an app that isn't live: saveSettings, never refused for it.)
   const write = ({ payload, wallet: patch, base } = {}) =>
-    withToken(async qt => {
+    payload === undefined && !s.canSave && settingsOnly(patch) ? saveSettings(patch.settings) : withToken(async qt => {
       if (!s.canSave) {
         const error = new Error('not live');
         error.code = 'ECO_SESSION_MOVED';
@@ -4398,7 +4425,7 @@ export function setKind(app, kind, on, s = null) {
 }
 export const setNotifyOn = (on, s = null) => savePrefs({ ...notifyPrefs(), on: Boolean(on) }, s);
 // The pass's copy and this device's, made one: the newer wins; a newer (or
-// never uploaded) copy here goes up when this app may write; the Worker's
+// never uploaded) copy here goes up from any app, live or not; the Worker's
 // copy (for notices sent while the app is closed) follows.
 let syncingPrefs = null;
 if (typeof window !== 'undefined') {
@@ -4426,7 +4453,8 @@ export async function syncPrefs(s) {
     const held = s.wallet.settings?.notify;
     const heldPrefs = held?.value ? cleanPrefs(held.value) : null;
     const worth = mine.t > 0 || mine.on !== undefined || mine.off.length;
-    if (s.active && worth && (!heldPrefs || (mine.t > (Number(held.t) || 0) && !samePrefs(mine, heldPrefs)))) {
+    // (From any app, live or not: the kit's write sends settings alone either way.)
+    if (worth && (!heldPrefs || (mine.t > (Number(held.t) || 0) && !samePrefs(mine, heldPrefs)))) {
       const t = mine.t || Date.now();
       const { t: _, ...value } = mine;
       await s.write({ wallet: { settings: { notify: { value, t } } } }).catch(() => null);
