@@ -68,6 +68,7 @@ import { mailBegin, mailConfirm, mailRemove, mailRecoverBegin, mailRecover, sign
 import { privacyDo } from './privacy-mail.js';
 import { contactOp } from './inbox.js';
 import { errorsOp } from './app-errors.js';
+import { buildChoice } from './kit/brand.mjs';
 import { PAY_WEEK, weekStart, mondayId, reliefCheck, reliefEntry } from './kit/pay.mjs';
 import { aiLeft } from './ai-allow.js';
 
@@ -990,7 +991,8 @@ async function ecoBuild(ctx) {
   if (got.refused) return got.refused;
   const v = got.wallet.settings?.[BUILD_SETTING];
   const known = !v || 'value' in v;
-  return ctx.deps.json({ build: known ? (v?.value === 'development' ? 'development' : '') : null, t: Number(v?.t) || 0 }, 200, ctx.headers);
+  const { on, round } = buildChoice(v?.value);
+  return ctx.deps.json({ build: known ? (on ? 'development' : '') : null, round, t: Number(v?.t) || 0 }, 200, ctx.headers);
 }
 // The account's settings saved from any app on any device, the live one or not: each setting
 // newest-wins by its own `t` (mergeWallet), nothing of an app's data or money with it. Only the

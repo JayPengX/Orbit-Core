@@ -17,7 +17,7 @@
 // and a phone's hold the apps each was set to (Jay 12-03: the plain Orbit's
 // change on one followed to every device). The name and icon are the phone's:
 // fixed when it was added.
-import { BUILDS, buildRoot, APP_ORDER, BRANDS, pathOf, shortPathOf, repoPathOf, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
+import { BUILDS, buildChoice, buildRoot, APP_ORDER, BRANDS, pathOf, shortPathOf, repoPathOf, DEFAULT_LOOK, isLook, lookApp } from './brand.mjs';
 
 export const MINE_KEY = 'orbit.mine.v1';
 // This window's Orbit (sessionStorage): its tag, kept for a reload.
@@ -191,6 +191,10 @@ export function setApps(tag, apps, now = Date.now()) {
 export const RELEASE_KEY = 'orbit.release.account';
 export const DEV_APPS_KEY = 'orbit.release.apps';
 export const PASS_KEY = 'devBuild';
+// The round (brand.mjs buildChoice) the copy was turned on for, and the last one this device saw end
+// (`<account>:<round>`), so the Pass's switch is turned off by the first device that sees it (orbit.mjs).
+export const ROUND_KEY = 'orbit.release.round';
+const OVER_KEY = 'orbit.release.over';
 const TIME = 'orbit.release.time.';
 export const ORBIT_HOME = 'app';
 const REOPEN = 'orbit.release.reopen';
@@ -232,7 +236,8 @@ export function releaseWindow() {
 
 // Confirm the whole release is reachable. A partial upload, captive portal,
 // offline cache or older kit never changes a user's choice.
-export async function releaseReady(next, fetcher = fetch) {
+// → for 開發版 its round (a number from 1), for Stable true, else false. `round`: only that round will do.
+export async function releaseReady(next, fetcher = fetch, round = 0) {
   const base = baseFor(next);
   if (next && !base) return false;
   const controller = new AbortController();
@@ -252,6 +257,7 @@ export async function releaseReady(next, fetcher = fetch) {
     if (versions.some(v => !v || typeof v.version !== 'string' || !v.version)) return false;
     if (next) {
       if (manifest.branch !== next || manifest.channel !== 'development' || manifest.active !== true) return false;
+      if (!Number.isInteger(manifest.round) || manifest.round < 1 || (round && manifest.round !== round)) return false;
       const repos = ['Orbit-Core', ...APP_ORDER.map(id => BRANDS[id].repo)];
       if (repos.some((repo, i) => {
         const sha = manifest.commits?.[repo];
@@ -260,7 +266,8 @@ export async function releaseReady(next, fetcher = fetch) {
       })) return false;
     }
     if (versions[0].channel !== (next ? 'development' : 'stable')) return false;
-    return door.includes('ORBIT_KIT') && door.includes('orbit-release-' + (next ? 'development' : 'stable'));
+    if (!door.includes('ORBIT_KIT') || !door.includes('orbit-release-' + (next ? 'development' : 'stable'))) return false;
+    return next ? manifest.round : true;
   } catch { return false; }
   finally { clearTimeout(timer); controller.abort(); }
 }
@@ -298,6 +305,17 @@ export function devOn() {
     return Array.isArray(list) && list.length > 0;
   } catch { return false; }
 }
+// The round this device's copy is on (0: off, or a copy from before rounds, which no build matches).
+export function devRound() {
+  try { return devOn() ? Number(localStorage.getItem(ROUND_KEY)) || 0 : 0; } catch { return 0; }
+}
+// The Pass's switch still on for a round this device saw end: the session turns it off (orbit.mjs).
+export function roundOver(setting) {
+  try {
+    const id = owner(), { on, round } = buildChoice(setting?.value);
+    return !!id && on && !setting.locked && localStorage.getItem(OVER_KEY) === id + ':' + round;
+  } catch { return false; }
+}
 // The build an app (or Orbit's home) opens from: 'development' while it's on, else Stable ('').
 export const buildFor = app => (app && devOn() ? previews[0] : '');
 // An app's path in the build chosen for that app (a suite frame, a link into it).
@@ -307,13 +325,15 @@ const windowApp = w => (w.ORBIT_WINDOW ? ORBIT_HOME : appOfPath(w.location.pathn
 function requested() {
   try { return buildFor(windowApp(releaseWindow() || globalThis)); } catch { return ''; }
 }
-function remember(id, on) {
+function remember(id, on, round = 0) {
   if (on) {
     localStorage.setItem(DEV_APPS_KEY, JSON.stringify([ORBIT_HOME, ...APP_ORDER]));
+    localStorage.setItem(ROUND_KEY, String(round));
     localStorage.setItem(RELEASE_KEY, id);
   } else {
     localStorage.removeItem(RELEASE_KEY);
     localStorage.removeItem(DEV_APPS_KEY);
+    localStorage.removeItem(ROUND_KEY);
   }
 }
 // Orbit's window: an open frame on another build than its app's choice.
@@ -333,11 +353,11 @@ export function adoptBuild(setting) {
     if (!id || !setting || setting.locked || !Number.isFinite(setting.t)) return;
     if (setting.t <= Number(localStorage.getItem(TIME + id) || 0)) return;
     localStorage.setItem(TIME + id, String(setting.t));
-    const on = setting.value === previews[0];
+    const { on, round } = buildChoice(setting.value);
     // (/app/?stable=1 keeps this window's session on Stable.)
     if (on && sessionStorage.getItem(ESCAPE) === id) return;
-    if (on === devOn()) return;
-    remember(id, on);
+    if (on === devOn() && round === devRound()) return;
+    remember(id, on, round);
     releaseWindow()?.__orbitFollow?.(false);
   } catch {}
 }
@@ -380,21 +400,23 @@ export async function changeRelease(on, stillOpen, save) {
     id = owner();
     if (!id) return 'account';
     if (releaseBusy(w)) return 'busy';
-    if (on && !(await releaseReady(previews[0]))) return 'unavailable';
+    // (On: for the round open now, the one this device checked.)
+    const round = on ? await releaseReady(previews[0]) : 0;
+    if (on && !round) return 'unavailable';
     if (!stillOpen() || owner() !== id) return 'account';
     if (releaseBusy(w)) return 'busy';
-    const old = devOn();
+    const old = devOn(), oldRound = devRound();
     try {
-      const stamp = await save(on ? previews[0] : '');
+      const stamp = await save(on ? `${previews[0]}#${round}` : '');
       if (owner() !== id) return 'account';
       localStorage.setItem(TIME + id, String(stamp));
       sessionStorage.removeItem(ESCAPE);
-      remember(id, on);
+      remember(id, on, round);
       if (devOn() !== on) throw Error('storage');
       if (releaseBusy(w)) return 'busy';
       move(w, requested());
     } catch {
-      if (owner() === id && devOn() !== old) remember(id, old);
+      if (owner() === id && (devOn() !== old || devRound() !== oldRound)) remember(id, old, oldRound);
       return 'storage';
     }
     return 'ok';
@@ -411,7 +433,7 @@ async function stillPublished(branch) {
     if (res.status === 404 || res.status === 410) return false;
     if (!res.ok) return true;
     const manifest = await res.json();
-    return manifest.branch === branch && manifest.active === true;
+    return manifest.branch === branch && manifest.active === true && manifest.round === devRound();
   } catch { return true; }
 }
 
@@ -458,9 +480,12 @@ export async function watchRelease() {
         let next = wanted;
         // (Already on it, as Orbit's page opened it: only whether it's still published, one small file,
         // nothing waited on. A withdrawn or merged build: the choice of it does nothing any more, so it goes.)
-        if (listed && !(await (next === activeBuild ? stillPublished(previews[0]) : releaseReady(previews[0])))) {
-          if (devOn() !== listed) continue;
+        // (A round merged, or a newer one open: this one's choice goes, here and, by the session, in the Pass.)
+        const round = devRound();
+        if (listed && !(await (next === activeBuild ? stillPublished(previews[0]) : releaseReady(previews[0], fetch, round)))) {
+          if (devOn() !== listed || devRound() !== round) continue;
           if (!(await releaseReady(''))) return;
+          if (round) localStorage.setItem(OVER_KEY, id + ':' + round);
           remember(id, false);
           next = '';
         }
@@ -505,11 +530,14 @@ async function passWord(w) {
     if (!id || !got || got.account !== id || (got.build !== '' && got.build !== previews[0]) || !Number.isFinite(got.t)) return false;
     if (got.t <= Number(localStorage.getItem(TIME + id) || 0)) return false;
     localStorage.setItem(TIME + id, String(got.t));
-    const on = got.build === previews[0];
+    const on = got.build === previews[0] && Number.isInteger(got.round) && got.round > 0;
     // (/app/?stable=1 keeps this window's session on Stable.)
     if (on && sessionStorage.getItem(ESCAPE) === id) return false;
-    if (on !== devOn()) remember(id, on);
+    if (on !== devOn() || (on && got.round !== devRound())) remember(id, on, on ? got.round : 0);
     const next = requested();
+    // (To 開發版: follow() checks the round is still open before it moves, so a choice of a round
+    // already merged never sends a phone there and back.)
+    if (next) return false;
     if (next === activeBuild || w.__orbitSwitching || w.__orbitLeaving) return false;
     move(w, next);
     return true;

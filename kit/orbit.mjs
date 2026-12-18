@@ -32,7 +32,7 @@
 
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
-import { releaseGate, changeRelease, adoptBuild, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, devRound, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -2274,6 +2274,15 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     buildOpened = true;
     setTimeout(() => saveSettings({ [PASS_KEY]: { value: open.value, t: (Number(raw.t) || 0) + 1 } }).catch(() => (buildOpened = false)), 3000);
   };
+  // A round of 開發版 merged (or a newer one open), seen here first: the Pass's switch goes back to
+  // 穩定版 for every device (Jay 12-18: what happens to 開發版's people once it is merged), once.
+  let roundEnded = '';
+  const endRound = w => {
+    const set = w?.settings?.[PASS_KEY];
+    if (!roundOver(set) || roundEnded === set.value) return;
+    roundEnded = set.value;
+    saveSettings({ [PASS_KEY]: { value: '', t: (Number(set.t) || 0) + 1 } }).catch(() => (roundEnded = ''));
+  };
   function setWallet(w) {
     if (!w) return;
     rawWallet = w;
@@ -2299,6 +2308,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     // (開發版, chosen on another device: kit orbit-mine.mjs.)
     adoptBuild(w?.settings?.[PASS_KEY]);
     keepBuildOpen(w);
+    endRound(w);
     adoptUsage(w);
     emit('wallet', w);
     setTimeout(() => syncPrefs(s), 0);
@@ -4841,7 +4851,8 @@ function releaseRow(s) {
   const T = (zh, en) => s.lang === 'en' ? en : zh;
   const title = T('開發者模式', 'Developer mode');
   const stable = T('穩定版', 'Stable');
-  const preview = T('開發版', 'Development');
+  // (Its round once on, 開發版 #7: brand.mjs buildChoice.)
+  const preview = T('開發版', 'Development') + (devRound() ? ` #${devRound()}` : '');
   const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App 和所有裝置', 'Applies to every app on every device with this Pass') });
   const choice = node('select', { 'aria-label': title, 'data-release': 'all', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
@@ -4859,7 +4870,7 @@ function releaseRow(s) {
       if (!await ask({
         lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
         title: T(`切換到${on ? preview : stable}？`, `Switch to ${on ? preview : stable}?`),
-        body: T('所有 App 都會切換，你登入此通行證的其他裝置下次打開時也會。Orbit 會重新載入，播放會暫停。開發中的功能可能會變更。', 'Every app switches, and so do your other devices with this Pass the next time they open. Orbit will reload. Playback will stop. Features in development may change.'),
+        body: T(`所有 App 都會切換，你登入此通行證的其他裝置下次打開時也會。Orbit 會重新載入，播放會暫停。${on ? '這一輪併入穩定版後會自動回到穩定版，下一輪要再打開。' : ''}`, `Every app switches, and so do your other devices with this Pass the next time they open. Orbit will reload. Playback will stop.${on ? ' Once this round is merged into Stable you go back to Stable; turn the next round on again.' : ''}`),
         ok: T('儲存並重新載入', 'Save and reload')
       })) return;
       sub.textContent = T('正在檢查版本…', 'Checking availability…');

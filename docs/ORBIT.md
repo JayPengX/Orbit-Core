@@ -92,6 +92,15 @@ it changed what it's on (another device follows on its next Pass read, at the la
 launch). Stable is the default. `/app/?stable=1` turns this device back to Stable until the
 choice changes again. Preview changes must keep data readable by Stable. The branches share app data.
 
+開發版 comes in numbered rounds (Jay 12-18: "name out development or serialize it"): a round is one
+batch of experiments, from its first commit ahead of main until it is merged, and keeps its number
+while that commit is the oldest one ahead (`deploy/round.mjs`, kept in the build's `release.json`).
+Turning 開發版 on keeps the round it was turned on for (`devBuild` = `development#7`; the Pass row
+reads 開發版 #7). Once that round is merged, or a newer one is published, the choice does nothing:
+each device goes back to Stable at its next check, and the first one to see it turns the Pass's switch
+off (`endRound`), so a device signed in later never goes there and back. The next round is turned on
+afresh, by choice: an experiment never reaches someone who didn't ask for it.
+
 Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild 開發版; after a push to a
 `development` branch, run the workflow by hand.
 The **Orbit Development only** workflow assembles disposable checkouts including fixes from

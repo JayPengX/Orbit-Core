@@ -65,4 +65,7 @@ for (const [slug, repo] of Object.entries(SHORT)) {
   const check = JSON.parse(await readFile(join(dest, 'version.json')));
   if (!check.version || !commits[repo].startsWith(check.version)) throw Error('Stale build for ' + repo);
 }
-await writeFile(join(out, 'release.json'), JSON.stringify({ channel: 'development', branch, commits }) + '\n');
+// The round (deploy/round.mjs: its number and when it started), what the Pass's switch is kept for.
+const round = Number(process.env.DEV_ROUND), start = Number(process.env.DEV_ROUND_START);
+if (!Number.isInteger(round) || round < 1 || !Number.isInteger(start) || start < 1) throw Error('No round: run deploy/round.mjs first');
+await writeFile(join(out, 'release.json'), JSON.stringify({ channel: 'development', branch, round, start, commits }) + '\n');

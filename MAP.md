@@ -419,9 +419,8 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 ## 10. Deploying, secrets and the domain
 
 - `development.yml` builds 開發版, each repo's `development` branch over main, under `/__dev/b/development/`
-  (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
-  checks branch status. The flat
-  look: the end of `kit/orbit.css` (screenshots check it).
+  (`collect-development.sh`, `development.mjs`), numbered by `deploy/round.mjs`;
+  `deploy/release-worker.mjs`: is it still ahead. The flat look: the end of `kit/orbit.css`.
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
   - `deploy-guard.yml`: the guard, when its files change;
