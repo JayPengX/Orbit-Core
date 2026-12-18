@@ -330,6 +330,8 @@ export const PAGES = {
     // A class's icon and colour: from its sheet's pencil, and from 編輯課表's class list.
     look: { args: click('#cx-hero', wait(1200), '.cx-pick-lead', wait(1200)) },
     'editor-classes': { args: click('js:window.openEditor()', wait(1200), "js:document.querySelector('#ed-parts > *').click()", wait(1000), "js:document.querySelector('#teacher-list .teacher-summary-text').click()", wait(800)) },
+    // 編輯課表's other parts: 節次時間, 特殊時段, 倒數活動 (each a tile on its first page).
+    ...Object.fromEntries(['bells', 'breaks', 'countdown'].map(p => [`editor-${p}`, { args: click('js:window.openEditor()', wait(1200), `js:window.openEditorFold('editor-fold-${p}')`, wait(1000)) }])),
     'editor-look': { args: click('js:window.openEditor()', wait(1200), "js:document.querySelector('#teacher-list .tc-look').click()", wait(1200)) },
     key: { args: click("js:window.openTransferSheet('key')", wait(1200)) },
     photo: { args: click("js:window.openTransferSheet('photo')", wait(1200)) },

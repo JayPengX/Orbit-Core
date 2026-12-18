@@ -3,10 +3,24 @@
 <head>
 <!-- orbit-release-stable -->
 <script>
+// 開發版 (kit orbit-mine.mjs): one switch for every app on every device, copied to this device.
+// Read here, before anything else loads, so Orbit opens on the right build and loads once (12-16 it
+// opened on Stable, waited for the Pass, then went to 開發版 and loaded everything a second time).
+// The keys and the account check are orbit-mine.mjs devOn's; ?stable=1 drops the copy.
 try {
+  var ls = localStorage, ss = sessionStorage, dev = '/__dev/b/development';
   if (new URLSearchParams(location.search).get('stable') === '1') {
-    localStorage.removeItem('orbit.release.account');
-    sessionStorage.removeItem('orbit.release.reopen');
+    ls.removeItem('orbit.release.account');
+    ss.removeItem('orbit.release.reopen');
+  } else if (top === self) {
+    var p = location.pathname, here = p.indexOf(dev + '/') === 0, rest = here ? p.slice(dev.length) : p;
+    var id = ls.getItem('orbit.account') || '', list = JSON.parse(ls.getItem('orbit.release.apps') || '[]');
+    var on = /^[0-9a-f]{16}$/.test(id) && !!ls.getItem('orbit.refresh') && ls.getItem('orbit.release.account') === id && Array.isArray(list) && list.length > 0 && ss.getItem('orbit.release.stable') !== id;
+    // (At most one hop in 10 s: never back and forth.)
+    if (on !== here && /^\/app\//.test(rest) && Date.now() - (Number(ss.getItem('orbit.release.hop')) || 0) > 10000) {
+      ss.setItem('orbit.release.hop', String(Date.now()));
+      location.replace((on ? dev : '') + rest + location.search + location.hash);
+    }
   }
 } catch {}
 </script>
@@ -321,7 +335,7 @@ try {
     const to = new URL(first.url, location.href);
     if (to.origin !== location.origin) return void (showList(), addressOf(null));
     if (mine?.releasePath && /^\/(?:__dev\/(?:b\/development\/)?)?(?:Orbit-|sports\/|weather\/|transit\/|class\/|news\/|beats\/|law\/|money\/|securities\/|words\/)/.test(to.pathname)) {
-      // (Each app from its own build: 開發版 is chosen app by app, kit orbit-mine.mjs.)
+      // (Each app from the build 開發版's switch says, kit orbit-mine.mjs.)
       to.pathname = (mine.appPath || mine.releasePath)(to.pathname);
       first = { ...first, url: to.pathname + to.search + to.hash };
     }
