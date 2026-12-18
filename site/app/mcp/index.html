@@ -37,6 +37,8 @@
   <h1>連接中…</h1>
 </main>
 <script type="module">
+  // (This page stays on the build it opened on: it posts to that build's server. kit orbit-mine.mjs watchRelease.)
+  window.ORBIT_STAY = true;
   const box = document.getElementById('box');
   const el = (tag, props = {}, kids = []) => {
     const n = document.createElement(tag);

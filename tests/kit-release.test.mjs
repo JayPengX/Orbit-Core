@@ -276,3 +276,34 @@ test('startup joins a storage event and retries a short save without another vis
   await Promise.all([first, globalThis.__orbitFollow(true)]);
   assert.match(dest, /__dev\/b\/development/);
 });
+
+test("the AI apps' connect page stays on the build it opened on, even where no 開發版 copy is kept (Jay 12-18: an empty file)", async ctx => {
+  const map = new Map();
+  const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k) };
+  let dest = null;
+  const path = '/__dev/b/development/app/mcp/';
+  const location = { origin: 'https://orbit.example', pathname: path, search: '?req=x', hash: '', href: 'https://orbit.example' + path + '?req=x', replace: u => { dest = u; } };
+  for (const [key, value] of Object.entries({ top: globalThis, location, document: { readyState: 'complete', querySelectorAll: () => [], querySelector: () => null },
+    addEventListener: () => {}, dispatchEvent: () => true, localStorage: storage, sessionStorage: storage, fetch: async p => reply(p, preview) })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+    ctx.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+  }
+  const clear = () => { for (const k of ['__orbitFollow', '__orbitReleaseWatch', '__orbitLeaving', '__orbitBuildAsk', '__orbitBuildAt', 'ORBIT_STAY']) delete globalThis[k]; };
+  ctx.after(clear);
+  // (A copy of the module loaded on this page, as the phone loads it: its build is read from the address.)
+  const { watchRelease } = await import('../kit/orbit-mine.mjs?connect-page');
+  // (Without the mark, a sign-in window with nothing kept is sent to Stable's address, which has no such page.)
+  clear();
+  await Promise.race([watchRelease(), new Promise(r => setTimeout(r, 200))]);
+  assert.equal(dest, '/app/mcp/?req=x');
+  clear();
+  dest = null;
+  globalThis.ORBIT_STAY = true;
+  await Promise.race([watchRelease(), new Promise(r => setTimeout(r, 200))]);
+  assert.equal(dest, null);
+  assert.equal(globalThis.__orbitFollow, undefined);
+  // The page sets the mark before it loads the kit.
+  const page = readFileSync(new URL('../site/app/mcp/index.html', import.meta.url), 'utf8');
+  assert.ok(page.indexOf('window.ORBIT_STAY = true') > 0 && page.indexOf('window.ORBIT_STAY = true') < page.indexOf("import('#kit/orbit.mjs')"));
+});
