@@ -71,15 +71,19 @@ Words used below:
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
 ## Stable and Development
 
-Orbit Pass → General → Developer mode offers 穩定版 (Stable) and 開發版 (Development) for
-the app it's opened in, on this device only (Jay 12-17: "local and per app"); opened on
-Orbit's home, it's for the home itself (`app`). 開發版 is each repo's `development` branch,
-where experiments go before main. The choice is a list in this device's storage
-(`orbit.release.apps`), kept for the account signed in here, never in the Pass. Orbit's
-window opens each app's frame from that app's build; an app opened alone moves to its build.
-The suite keeps the previous frame painted while the next one refreshes. A timeout lets
-offline users keep working. Stable is the default. Use `/app/?stable=1` to drop the list.
-Preview changes must keep data readable by Stable. The branches share app data.
+Orbit Pass → General → Developer mode offers 穩定版 (Stable) and 開發版 (Development): one
+switch for every app and Orbit's home, on every device signed in to the Pass (Jay 12-18:
+"使用開發版就是套用到所有app所有裝置"). 開發版 is each repo's `development` branch, where
+experiments go before main. The choice is the Pass setting `devBuild` (newest wins), copied
+into each device's storage (`orbit.release.apps`, every app's key while on), kept for the
+account signed in there. The copy decides at once: Orbit's page reads it in its first lines
+and opens the chosen build before anything else loads, so a launch loads once (12-16 it opened
+on Stable, waited up to 4.5 s for the Pass, then went to 開發版 and loaded everything again).
+Each app's frame opens from the same build. The Pass is read in the background, never holding
+an app; a newer choice made on another device becomes the copy and moves the window only when
+it changed what it's on (another device follows on its next Pass read, at the latest its next
+launch). Stable is the default. `/app/?stable=1` turns this device back to Stable until the
+choice changes again. Preview changes must keep data readable by Stable. The branches share app data.
 
 Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild 開發版; after a push to a
 `development` branch, run the workflow by hand.
@@ -89,13 +93,12 @@ nothing is published. It publishes only under `/__dev/b/development/`. The manif
 keeps the build while any repo's `development` is still ahead of main. GitHub results may be cached
 for 30 minutes. A missing, merged or incomplete build sends the window to Stable when safe.
 A temporary check failure leaves an offline session alone. A withdrawn or merged build clears
-the list: every app reads plain 穩定版 in the Pass (no 「已回復」 note).
+this device's copy: the Pass reads plain 穩定版 (no 「已回復」 note).
 The release switch checks both the selected kit and the apps before navigating. The outer
 window recreates its open frames. Playback stops. Editors can cancel the
 `orbit-before-release` event on their window while an edit or a save is pending.
 
-During launch the release check keeps the original app boot artwork. A returning
-frame keeps the previous frame visible while it opens the Pass. Notification
+An app opening or coming back shows at once; its Pass read runs behind it. Notification
 changes write locally first and the outgoing frame gives queued Pass and push
 writes up to 1.2 seconds before handing off. Retained notification controls also
 respond to storage events. Offline saves reconcile on the next connected sync.

@@ -9031,8 +9031,6 @@ html:not(.q-desk) .q-suite-desk {
 @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
   :root[data-app] :is(.q-suite-sheet,.q-tabbar.q-tabbar) { background: var(--q-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
-/* Hold cached content until this Pass has selected a release. */
-html[data-release-pending] body { visibility: hidden; pointer-events: none; }
 
 /* Adaptive: keep the content opaque. Light catches the surfaces above it. */
 html[data-app] {
@@ -9098,8 +9096,6 @@ html[data-app] dialog.q-suite-sheet.q-sheet {
 @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
   html[data-app] dialog.q-suite-sheet.q-sheet { background:var(--q-sheet); backdrop-filter:none; -webkit-backdrop-filter:none; }
 }
-html[data-release-pending] #loading { visibility: visible; }
-html[data-release-pending="launch"] #loading { display:grid !important; opacity:1 !important; }
 
 .q-suite-sheet .q-sw-who small { white-space:normal; overflow-wrap:anywhere; }
 .q-suite-sheet .q-sw-pass { min-height:68px; }
