@@ -145,12 +145,15 @@ test('Orbit opens on the chosen build in its first lines, once, and never goes b
     const ls = new Map(Object.entries(local)), ss = new Map(Object.entries(session));
     const mk = m => ({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) });
     let to = null;
+    const asked = [];
     const ctx = { localStorage: mk(ls), sessionStorage: mk(ss), URLSearchParams, Date, Number, JSON, Array, String,
-      location: { pathname: path, search, hash: '', replace: u => { to = u; } } };
-    ctx.top = ctx.self = ctx;
+      navigator: { onLine: true }, fetch: (url, init) => (asked.push([url, JSON.parse(init.body)]), Promise.resolve({ ok: true, json: async () => ({ build: 'development', t: 9 }) })),
+      location: { pathname: path, search, hash: '', hostname: host, replace: u => { to = u; } } };
+    ctx.top = ctx.self = ctx.window = ctx;
     vm.runInNewContext(code, ctx);
-    return { to, ls, ss };
+    return { to, ls, ss, asked, ask: ctx.__orbitBuildAsk };
   };
+  let host = 'orbit.example';
   const id = '1234567812345678';
   const on = { 'orbit.account': id, 'orbit.refresh': 'r', 'orbit.release.account': id, 'orbit.release.apps': '["app","sports"]' };
   assert.equal(run('/app/', on).to, '/__dev/b/development/app/?o=abc');
@@ -163,6 +166,63 @@ test('Orbit opens on the chosen build in its first lines, once, and never goes b
   const out = run('/app/', on, {}, '?stable=1');
   assert.equal(out.to, null);
   assert.equal(out.ls.has('orbit.release.account'), false);
+  // The Pass asked at once (an Orbit installed on its own: its copy is its own), with the refresh token
+  // as it is; not while this page is already on its way to the other build, signed out, or off the domain.
+  assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, [['/api/eco', { op: 'build', refresh: 'r' }]]);
+  assert.deepEqual(run('/__dev/b/development/app/', on).asked.length, 1);
+  assert.deepEqual(run('/app/', on).asked, []);
+  assert.deepEqual(run('/app/', {}).asked, []);
+  host = 'localhost';
+  assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, []);
+});
+
+// An Orbit installed on its own (its copy is its own): the Pass's word, asked by Orbit's page as it began,
+// is waited for before any app is asked for, and a newer choice moves the window then (Jay 12-18).
+test("the Pass's word moves Orbit's page to the chosen build before any app loads; an older word, or none in time, leaves the copy", async ctx => {
+  const id = '1234567812345678';
+  const map = new Map([['orbit.account', id], ['orbit.refresh', 'yes']]);
+  const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k) };
+  let dest = null;
+  const location = { origin: 'https://orbit.example', pathname: '/app/', search: '?o=abc', hash: '', href: 'https://orbit.example/app/?o=abc', replace: u => { dest = u; } };
+  for (const [key, value] of Object.entries({ top: globalThis, location, document: { readyState: 'complete', querySelectorAll: () => [], querySelector: () => null },
+    addEventListener: () => {}, dispatchEvent: () => true, localStorage: storage, sessionStorage: storage, ORBIT_WINDOW: 1, fetch: async path => reply(path, preview) })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+    ctx.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+  }
+  const clear = () => { for (const k of ['__orbitFollow', '__orbitReleaseWatch', '__orbitLeaving', '__orbitBuildAsk', '__orbitBuildAt']) delete globalThis[k]; };
+  ctx.after(clear);
+  const { watchRelease, devOn: on, EARLY_WAIT } = await import('../kit/orbit-mine.mjs');
+  const open = (word, at = Date.now()) => {
+    clear();
+    dest = null;
+    globalThis.__orbitBuildAsk = word;
+    globalThis.__orbitBuildAt = at;
+    let done = false;
+    watchRelease().then(() => { done = true; });
+    return new Promise(r => setTimeout(r, 40)).then(() => done);
+  };
+  // On in another Orbit: this one goes there now, and asks for nothing more here.
+  assert.equal(await open(Promise.resolve({ build: 'development', t: 500, account: id })), false);
+  assert.equal(dest, '/__dev/b/development/app/?o=abc');
+  assert.equal(on(), true);
+  assert.equal(map.get('orbit.release.time.' + id), '500');
+  // The same word again, or an older one: nothing moves.
+  location.pathname = '/__dev/b/development/app/';
+  assert.equal(await open(Promise.resolve({ build: 'development', t: 500, account: id })), true);
+  assert.equal(await open(Promise.resolve({ build: '', t: 400, account: id })), true);
+  assert.equal(on(), true);
+  // Another account's word: not this one's.
+  assert.equal(await open(Promise.resolve({ build: '', t: 900, account: '8765432187654321' })), true);
+  assert.equal(on(), true);
+  // Off in another Orbit, newer: the copy goes off. (This test's page loaded as Stable, so it stays:
+  // on 開發版 the same word sends it back to Stable, by move(), as above.)
+  assert.equal(await open(Promise.resolve({ build: '', t: 600, account: id })), true);
+  assert.equal(on(), false);
+  // No word in time: the copy decides, the page goes on.
+  location.pathname = '/app/';
+  assert.equal(await open(new Promise(() => {}), Date.now() - EARLY_WAIT - 10), true);
+  assert.equal(dest, null);
 });
 
 test('the development build stays while any repo still has something on it, and retires once none does', async () => {

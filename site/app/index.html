@@ -20,6 +20,16 @@ try {
     if (on !== here && /^\/app\//.test(rest) && Date.now() - (Number(ss.getItem('orbit.release.hop')) || 0) > 10000) {
       ss.setItem('orbit.release.hop', String(Date.now()));
       location.replace((on ? dev : '') + rest + location.search + location.hash);
+    } else if (/^[0-9a-f]{16}$/.test(id) && ls.getItem('orbit.refresh') && /^orbit\./.test(location.hostname) && navigator.onLine !== false) {
+      // The Pass's own word, asked now (eco.js ecoBuild, with this device's refresh token, which it
+      // leaves as it is): an Orbit installed on its own keeps a copy of its own, and stayed on Stable
+      // after the switch was turned on in another (Jay 12-18). orbit-mine.mjs watchRelease waits for it
+      // a moment before any app is asked for, and goes to the other build then: one load.
+      window.__orbitBuildAt = Date.now();
+      window.__orbitBuildAsk = fetch('/api/eco', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ op: 'build', refresh: ls.getItem('orbit.refresh') }), cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return d && (d.build === '' || d.build === 'development') ? { build: d.build, t: Number(d.t) || 0, account: id } : null; })
+        .catch(function () { return null; });
     }
   }
 } catch {}
