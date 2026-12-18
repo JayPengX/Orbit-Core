@@ -4,7 +4,7 @@
 //                              sign-in is shared)
 //   https://<DOMAIN>/          Jay's own homepage, and /showcase/
 //   https://api.<DOMAIN>       the proxy (orbit-workers-proxy)
-//   https://mcp-dev.<DOMAIN>   開發版's door for AI apps (orbit-mcp-dev, wrangler.mcp-dev.toml)
+//   https://mcp.<DOMAIN>       the AI apps' door (orbit-mcp-dev while in 開發版, wrangler.mcp-dev.toml)
 //   https://mail.<DOMAIN>      Jay's mailbox (site/mail/: hello@ and jay@, and the apps' 聯絡 Orbit)
 //   hello@<DOMAIN>             the family's address for people (inbox.js); privacy@ is answered by code
 // deploy.yml attaches the hostnames to their Workers; workers.dev stays the
@@ -12,8 +12,9 @@
 export const DOMAIN = 'jaypengx.com';
 
 export const WORKERS_DEV = 'https://api.jaypengx.com';
-// The development build's own server for the AI apps' door (dev-mcp-worker.js, Jay 12-18).
-export const MCP_DEV = `https://mcp-dev.${DOMAIN}`;
+// The address people add for the AI apps' door, the same before and after it goes live (Jay 12-18:
+// "無縫接入正式版"): 開發版's server answers it now (dev-mcp-worker.js), the proxy once live.
+export const MCP = `https://mcp.${DOMAIN}`;
 
 // The addresses for a domain, as seen from a page on `host`.
 export function homes(domain, host) {

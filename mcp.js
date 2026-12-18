@@ -46,9 +46,15 @@ import { BRANDS } from './kit/brand.mjs';
 export const ISSUER = `https://api.${DOMAIN}`;
 export const RESOURCE = `${ISSUER}/mcp`;
 export const APPROVE_PAGE = `https://orbit.${DOMAIN}/app/mcp/`;
-// The development server (dev-mcp-worker.js, Jay 12-18: "如果開發版需要一個worker就給他"): its own
-// address and the development build's page; production's when unset.
-const issuerOf = env => env?.MCP_ORIGIN || ISSUER;
+// The address people add, for good (Jay 12-18: "在開發版使用這個功能的人也可以無縫接入正式版"):
+// mcp.<domain>, the door at its root. 開發版's server (dev-mcp-worker.js) answers it now; going
+// live points the same name at the proxy. Both read one D1 with one secret, and no token, code or
+// client names the server that made it, so whoever connected keeps working across the switch.
+export const MCP_HOST = `mcp.${DOMAIN}`;
+const MCP_ORIGIN = `https://${MCP_HOST}`;
+const hostOf = request => new URL(request.url).hostname;
+// Its own name answers as itself; elsewhere the server's own address (a var) or production's api.
+const issuerOf = (env, request) => (request && hostOf(request) === MCP_HOST ? MCP_ORIGIN : env?.MCP_ORIGIN || ISSUER);
 const pageOf = env => env?.MCP_APPROVE || APPROVE_PAGE;
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export const ASK_MS = 15 * 60_000;
@@ -142,7 +148,7 @@ async function walletOf(env, deps, docId) {
 }
 
 // ---- The metadata ----------------------------------------------------------------
-export const resourceMeta = (issuer = ISSUER) => ({ resource: `${issuer}/mcp`, authorization_servers: [issuer], bearer_methods_supported: ['header'], scopes_supported: ['orbit'], resource_name: 'Orbit Pass' });
+export const resourceMeta = (issuer = ISSUER) => ({ resource: issuer === MCP_ORIGIN ? issuer : `${issuer}/mcp`, authorization_servers: [issuer], bearer_methods_supported: ['header'], scopes_supported: ['orbit'], resource_name: 'Orbit Pass' });
 export const serverMeta = (issuer = ISSUER) => ({
   issuer,
   authorization_endpoint: `${issuer}/mcp/authorize`,
@@ -158,16 +164,18 @@ const needSignIn = (headers, issuer = ISSUER) => new Response(JSON.stringify({ e
 
 // ---- The handler -----------------------------------------------------------------
 // The paths this file answers (worker.js routes them here).
-export const isMcpPath = path => path === '/mcp' || path.startsWith('/mcp/') || path.startsWith('/.well-known/oauth-');
+export const isMcpPath = (path, host = '') => host === MCP_HOST || path === '/mcp' || path.startsWith('/mcp/') || path.startsWith('/.well-known/oauth-');
 
 // deps: eco.js's (fsGet, fsWrite, fsDelete, store, rateLimitResponse, now).
 export async function handleMcp(request, env, headers, ip, deps) {
-  const path = new URL(request.url).pathname.replace(/\/+$/, '');
+  let path = new URL(request.url).pathname.replace(/\/+$/, '');
+  // (At mcp.<domain> the door is the root: https://mcp.<domain> is the address people add.)
+  if (path === '' && hostOf(request) === MCP_HOST) path = '/mcp';
   if (env.MCP === 'off') return answer({ error: 'off' }, 503, headers);
   // (An app's servers and a page of another site read these: no session, nothing of anyone's.)
   const open = { ...headers, 'Access-Control-Allow-Origin': '*' };
-  if (path.startsWith('/.well-known/oauth-protected-resource')) return answer(resourceMeta(issuerOf(env)), 200, open);
-  if (path.startsWith('/.well-known/oauth-authorization-server') || path.startsWith('/.well-known/openid-configuration')) return answer(serverMeta(issuerOf(env)), 200, open);
+  if (path.startsWith('/.well-known/oauth-protected-resource')) return answer(resourceMeta(issuerOf(env, request)), 200, open);
+  if (path.startsWith('/.well-known/oauth-authorization-server') || path.startsWith('/.well-known/openid-configuration')) return answer(serverMeta(issuerOf(env, request)), 200, open);
   if (path.startsWith('/.well-known/')) return answer({ error: 'not_found' }, 404, open);
   const secret = await tokenSecret(env);
   if (!secret) return answer({ error: 'off' }, 503, headers);
@@ -273,9 +281,9 @@ async function token(request, env, headers, secret, deps) {
 async function rpc(request, env, headers, secret, deps) {
   const auth = request.headers.get('Authorization') || '';
   const claims = auth.startsWith('Bearer ') ? await readToken(secret, auth.slice(7).trim(), 'mca', deps.now()) : null;
-  if (!claims) return needSignIn(headers, issuerOf(env));
+  if (!claims) return needSignIn(headers, issuerOf(env, request));
   const wallet = await walletOf(env, deps, claims.d);
-  if (!wallet || gen(wallet) !== claims.g) return needSignIn(headers, issuerOf(env));
+  if (!wallet || gen(wallet) !== claims.g) return needSignIn(headers, issuerOf(env, request));
   const msg = await jsonOf(request);
   if (msg === undefined) return answer({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400, headers);
   const one = async m => {

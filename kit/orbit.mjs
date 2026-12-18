@@ -33,7 +33,7 @@
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
 import { releaseGate, changeRelease, adoptBuild, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
-import { API, DOMAIN, MCP_DEV, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
+import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
@@ -7690,9 +7690,9 @@ async function askReplyNotices(s) {
 }
 // The door to this Pass for the AI apps a person uses (Jay 12-18: "開放給大家，放在Orbit Pass的選項",
 // "開放接給所有外部來源"): Claude or any app that takes an MCP connector. How to add it, the
-// address to paste (mcp.js), and how to cut it off. Approving it is on site/mcp/.
-// (In the development build, its own server: dev-mcp-worker.js.)
-export const MCP_CONNECTOR = globalThis.location?.pathname?.startsWith('/__dev/b/development/') ? `${MCP_DEV}/mcp` : `https://api.${DOMAIN}/mcp`;
+// address to paste (mcp.js), and how to cut it off. Approving it is on site/app/mcp/.
+// (One address in every build, mcp.<domain>: 開發版's server answers it until it goes live.)
+export const MCP_CONNECTOR = MCP;
 function connectorRow(s) {
   if (globalThis.__DEMO) return null;
   const en = s.lang === 'en';
@@ -7702,27 +7702,34 @@ function connectorRow(s) {
 function openConnector(s) {
   const en = s.lang === 'en';
   const T = (zh, e) => (en ? e : zh);
+  // Drawn as the Pass's own rows (Jay 12-18: "很醜"): a short line, three numbered rows in one
+  // group, the address on one line in the second with 複製 beside it, a short line under.
+  // (Claude's page as its help names it on 12-18: Customize › Connectors › + › Add custom
+  // connector, on the web; the phone app uses it once added.)
   const copy = node('button', {
-    class: 'q-btn small',
+    class: 'q-cell-act',
     type: 'button',
     text: T('複製', 'Copy'),
-    onclick: () => navigator.clipboard?.writeText(MCP_CONNECTOR).then(() => (copy.textContent = T('已複製', 'Copied')))
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(MCP_CONNECTOR);
+        copy.textContent = T('已複製', 'Copied');
+      } catch {}
+    }
   });
-  // Three numbered cards, each a short title and one line (Jay 12-18: "太多字", "設計看起來好讀一點");
-  // the address in the second, wrapping inside its box with 複製 under it (it ran off the right edge).
-  // (Claude's page as its help names it on 12-18: claude.ai/customize/connectors, + Add › Add custom
-  // connector; added on the web, the phone app uses it too.)
-  const step = (title, line, extra) => node('li', { class: 'q-mcp-step' }, [node('strong', { text: title }), line && node('span', { text: line }), extra].filter(Boolean));
+  const step = (n, title, sub, end) =>
+    node('div', { class: 'q-cell' }, [node('span', { class: 'q-cell-icon q-mcp-n', style: '--q-cell-tint:var(--q-gray)', text: String(n) }), node('span', { class: 'q-cell-text' }, [node('span', { text: title }), sub]), end].filter(Boolean));
   sheet({
     title: T('接到 AI 助理', 'Connect an AI assistant'),
     body: [
       node('p', { class: 'q-sheet-note', text: T('AI 可以讀取、修改你的 Orbit 資料。改了都能復原，證券只能看。', 'The AI can read and change your Orbit data. Every change can be undone; Securities is read only.') }),
-      node('ol', { class: 'q-mcp-steps' }, [
-        step(T('新增連接器', 'Add a connector'), T('Claude：在網頁版 claude.ai/customize/connectors 按「＋」›「新增自訂連接器」', 'Claude: on the web, claude.ai/customize/connectors › + › Add custom connector')),
-        step(T('貼上網址', 'Paste this address'), '', node('div', { class: 'q-device q-mcp-box' }, [node('strong', { class: 'q-mcp-url', text: MCP_CONNECTOR }), copy])),
-        step(T('登入，按「允許」', 'Sign in, tap Allow'), T('先確認 App 名稱和網址沒錯', 'Check the app’s name and address first'))
+      node('h3', { class: 'q-sheet-h', text: T('怎麼接', 'How') }),
+      node('div', { class: 'q-rows q-pass-group' }, [
+        step(1, T('新增自訂連接器', 'Add a custom connector'), node('small', { text: T('Claude 網頁版：自訂 › 連接器 › ＋', 'Claude on the web: Customize › Connectors › +') })),
+        step(2, T('貼上網址', 'Paste the address'), node('small', { class: 'q-mcp-url', text: MCP_CONNECTOR }), copy),
+        step(3, T('登入，按「允許」', 'Sign in, tap Allow'), node('small', { text: T('先確認 App 名稱和網址', 'Check the app’s name and address first') }))
       ]),
-      node('p', { class: 'q-sheet-note', text: T('讀走的資料由那個 App 保管，只接你信任的。要中斷：在那個 App 移除，或選「登出其他所有裝置」。', 'What it reads stays with that app, so connect only apps you trust. To cut it off, remove it there or choose Sign out other devices.') })
+      node('p', { class: 'q-sheet-note', text: T('只接你信任的 App，讀走的資料由它保管。要中斷：在那個 App 移除，或選「登出其他所有裝置」。', 'Connect only apps you trust: what they read, they keep. To cut one off, remove it there or choose Sign out other devices.') })
     ],
     closeLabel: T('關閉', 'Close')
   });
