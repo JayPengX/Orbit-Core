@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHORT } from '../kit/brand.mjs';
 import { available } from '../deploy/release-worker.mjs';
-import { releaseGate, releasePath, releaseReady, releaseBusy, changeRelease, takeReopen, appPath, devApps, RELEASE_KEY, DEV_APPS_KEY } from '../kit/orbit-mine.mjs';
+import { releaseGate, releasePath, releaseReady, releaseBusy, changeRelease, adoptBuild, takeReopen, appPath, devOn, RELEASE_KEY, DEV_APPS_KEY } from '../kit/orbit-mine.mjs';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { siteFor } from '../deploy/cf-site.mjs';
 
 const design = 'design/orbit-ui';
@@ -47,7 +49,7 @@ test('each side must have the matching door, kit and all ten builds', async () =
   }
 });
 
-test('開發版 is chosen app by app on this device; an unfinished save, signed-out, blocked storage or closed Pass never opts a user in', async ctx => {
+test('開發版 is one switch for every app on every device: saved to the Pass, copied here; an unfinished save, signed-out, blocked storage or closed Pass never opts a user in', async ctx => {
   const values = new Map();
   const store = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) };
   let dest = '', busy = false;
@@ -62,59 +64,105 @@ test('開發版 is chosen app by app on this device; an unfinished save, signed-
     Object.defineProperty(globalThis,k,{ value:v, configurable:true });
     ctx.after(() => was ? Object.defineProperty(globalThis,k,was) : delete globalThis[k]);
   }
-  assert.equal(await changeRelease('weather', true, () => true), 'account');
+  const saved = [];
+  let stamp = 100;
+  const save = async value => { saved.push(value); return ++stamp; };
+  assert.equal(await changeRelease(true, () => true, save), 'account');
   values.set('orbit.account', '1234567812345678');
   values.set('orbit.refresh', 'local');
-  let held = false, finish;
-  const frame = { document: { documentElement: {
-    setAttribute: () => { held = true; }, removeAttribute: () => { held = false; }
-  } } };
+  // The Pass is read in the background: the app is never held for it.
+  let finish, followed = 0;
+  win.__orbitFollow = async () => { followed++; };
   const pending = new Promise(resolve => { finish = resolve; });
   let read = false;
-  win.__orbitFollow = async () => { assert.ok(read); };
-  const first = releaseGate(frame, async () => { await pending; read = true; }, true);
-  assert.ok(held);
+  const frame = { document: { documentElement: { setAttribute: () => assert.fail('held'), removeAttribute: () => {} } } };
+  await releaseGate(frame, async () => { await pending; read = true; });
+  assert.equal(read, false);
   finish();
-  await first;
-  assert.equal(held, false);
-  await releaseGate(frame, async () => { throw Error('offline'); }, true);
-  assert.equal(held, false);
+  await releaseGate(frame, async () => { throw Error('offline'); });
   assert.equal(await releaseReady(design), false);
   busy = true;
   assert.equal(releaseBusy(win), true);
-  assert.equal(await changeRelease('weather', true, () => true), 'busy');
+  assert.equal(await changeRelease(true, () => true, save), 'busy');
   busy = false;
-  assert.equal(await changeRelease('weather', true, () => false), 'account');
-  assert.equal(await changeRelease('showcase', true, () => true), 'unavailable');
+  assert.equal(await changeRelease(true, () => false, save), 'account');
+  assert.deepEqual(saved, []);
+  // The Pass unreachable: nothing changes here either.
+  assert.equal(await changeRelease(true, () => true, async () => { throw Error('offline'); }), 'storage');
+  assert.equal(values.has(RELEASE_KEY), false);
   const write = store.setItem;
   store.setItem = () => { throw Error('storage'); };
-  assert.equal(await changeRelease('weather', true, () => true), 'storage');
+  assert.equal(await changeRelease(true, () => true, save), 'storage');
   assert.equal(values.has(RELEASE_KEY), false);
   assert.equal(dest, '');
   store.setItem = write;
-  // One app on 開發版: Orbit's window stays on Stable and opens that app's frame from the development build.
-  assert.equal(await changeRelease('weather', true, () => true), 'ok');
-  assert.deepEqual(devApps(), ['weather']);
+  // On: saved to the Pass, every app and Orbit's home from the development build.
+  saved.length = 0;
+  assert.equal(await changeRelease(true, () => true, save), 'ok');
+  assert.deepEqual(saved, [preview]);
+  assert.equal(devOn(), true);
   assert.equal(values.get(RELEASE_KEY), '1234567812345678');
-  assert.match(dest, /^\/app\/\?open=%2F__dev%2Fb%2Fdevelopment%2F/);
+  assert.match(dest, /^\/__dev\/b\/development\/app\/\?open=%2F__dev%2Fb%2Fdevelopment%2F/);
   assert.equal(appPath('/weather/?unit=c#hour=9'), '/__dev/b/development/weather/?unit=c#hour=9');
-  assert.equal(appPath('/money/'), '/money/');
-  assert.equal(appPath('/__dev/b/development/money/'), '/money/');
-  // Back to Stable: nothing left on the list, nothing kept.
+  assert.equal(appPath('/money/'), '/__dev/b/development/money/');
+  assert.equal(appPath('/app/'), '/__dev/b/development/app/');
+  // Another device's older choice is not taken; a newer one is, and moves the window once.
+  followed = 0;
+  adoptBuild({ value: '', t: 50 });
+  assert.equal(devOn(), true);
+  adoptBuild({ value: preview, t: 200 });
+  assert.equal(followed, 0);
+  adoptBuild({ value: '', t: 300 });
+  assert.equal(devOn(), false);
+  assert.equal(followed, 1);
+  adoptBuild({ value: preview, t: 300, locked: true });
+  assert.equal(devOn(), false);
+  adoptBuild({ value: preview, t: 400 });
+  assert.equal(devOn(), true);
+  // Back to Stable: nothing kept.
   next = '';
-  assert.equal(await changeRelease('weather', false, () => true), 'ok');
+  saved.length = 0;
+  assert.equal(await changeRelease(false, () => true, save), 'ok');
+  assert.deepEqual(saved, ['']);
   assert.match(dest, /^\/app\/\?open=%2F(?!__dev)/);
   assert.equal(values.has(RELEASE_KEY), false);
   assert.equal(values.has(DEV_APPS_KEY), false);
   assert.deepEqual(takeReopen().sort(), ['money','weather']);
   assert.deepEqual(takeReopen(), []);
-  // Orbit's home is a choice of its own.
+  // Another account signed in here: the copy is not theirs.
   next = preview;
-  assert.equal(await changeRelease('app', true, () => true), 'ok');
-  assert.match(dest, /^\/__dev\/b\/development\/app\//);
-  // Another account signed in here: the list is not theirs.
+  assert.equal(await changeRelease(true, () => true, save), 'ok');
   values.set('orbit.account', '8765432187654321');
-  assert.deepEqual(devApps(), []);
+  assert.equal(devOn(), false);
+  assert.equal(appPath('/money/'), '/money/');
+});
+
+// Orbit's page's first lines (site/app/index.html): the build chosen opened before anything loads.
+test('Orbit opens on the chosen build in its first lines, once, and never goes back and forth', () => {
+  const html = readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8');
+  const code = html.match(/<script>\n\/\/ 開發版[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g, '');
+  const run = (path, local, session = {}, search = '?o=abc') => {
+    const ls = new Map(Object.entries(local)), ss = new Map(Object.entries(session));
+    const mk = m => ({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) });
+    let to = null;
+    const ctx = { localStorage: mk(ls), sessionStorage: mk(ss), URLSearchParams, Date, Number, JSON, Array, String,
+      location: { pathname: path, search, hash: '', replace: u => { to = u; } } };
+    ctx.top = ctx.self = ctx;
+    vm.runInNewContext(code, ctx);
+    return { to, ls, ss };
+  };
+  const id = '1234567812345678';
+  const on = { 'orbit.account': id, 'orbit.refresh': 'r', 'orbit.release.account': id, 'orbit.release.apps': '["app","sports"]' };
+  assert.equal(run('/app/', on).to, '/__dev/b/development/app/?o=abc');
+  assert.equal(run('/__dev/b/development/app/', on).to, null);
+  assert.equal(run('/app/', {}).to, null);
+  assert.equal(run('/__dev/b/development/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).to, '/app/?o=abc');
+  assert.equal(run('/app/', { ...on, 'orbit.account': '8765432187654321' }).to, null);
+  assert.equal(run('/app/', on, { 'orbit.release.stable': id }).to, null);
+  assert.equal(run('/app/', on, { 'orbit.release.hop': String(Date.now()) }).to, null);
+  const out = run('/app/', on, {}, '?stable=1');
+  assert.equal(out.to, null);
+  assert.equal(out.ls.has('orbit.release.account'), false);
 });
 
 test('the development build stays while any repo still has something on it, and retires once none does', async () => {

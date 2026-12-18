@@ -420,7 +420,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 - `development.yml` builds 開發版, each repo's `development` branch over main, under `/__dev/b/development/`
   (`deploy/collect-development.sh`, `deploy/development.mjs`). `deploy/release-worker.mjs`
-  checks branch status. Each device's choice: `orbit-mine.mjs`. The flat
+  checks branch status. The Pass's switch: `orbit-mine.mjs`. The flat
   look: the end of `kit/orbit.css` (screenshots check it).
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
