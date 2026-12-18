@@ -253,9 +253,11 @@ and `--q-col-r` (beside it), `--q-mid` (its middle); never `100vw`.
   the sheet's head across from ✕) and, once the head has scrolled away, the
   sheet's title says what it is (a game's score), as iOS's.
 - **No empty band at the top.** On the rail's screens the top line's round
-  buttons (the account, refresh) stand at the foot of the rail, as iPad's
-  sidebar keeps the account, so the page starts at the top; the rail stands
-  at the top beside the page.
+  buttons (the account, refresh) stand in the rail, so the page starts at
+  the top; the rail stands at the top beside the page. On a tablet they sit
+  straight under the tabs and the app's action, one column, the pick inside
+  the capsule (Jay 12-18, iPad: alone at the foot they left a long empty
+  run); a phone on its side keeps them at the foot.
 - **Columns of even height** (Jay 2026-11-01). A tab's sections go in a
   `.q-flow` and the kit's `flowColumns(root)` deals them (after drawing, and
   on `onScreen()`): each, at a column's width, to the shortest column so far,

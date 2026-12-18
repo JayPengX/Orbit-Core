@@ -6962,6 +6962,8 @@ export function tabBar({ tabs, onSelect, onShow = null, hash = id => `#${id}`, n
   nav.setAttribute('role', 'tablist');
   if (ariaLabel) nav.setAttribute('aria-label', ariaLabel);
   nav.style.setProperty('--q-tabs', String(tabs.length));
+  // (The page knows it too: the rail's account sits under the tabs, orbit.css.)
+  document.documentElement.style.setProperty('--q-tabs', String(tabs.length));
   // (A computer's side bar is headed by the app's mark and name: orbit.css html.q-desk.)
   const appId = document.documentElement?.dataset?.app;
   const name = BRANDS[appId]?.name || document.getElementById?.('title')?.textContent?.trim() || '';
@@ -7003,8 +7005,6 @@ export function tabBar({ tabs, onSelect, onShow = null, hash = id => `#${id}`, n
     nav.classList.add('q-tabbar-act');
     // (An AI action's bar stretches over the room it leaves when no Orbit AI is on the account.)
     if (action.ai) nav.classList.add('q-tabbar-ai');
-    // (Its count where the button's place is worked out too.)
-    document.documentElement.style.setProperty('--q-tabs', String(tabs.length));
     // (action.ai: an Orbit AI tab, gone with no Orbit AI on the account: aiLock.)
     const act = node('button', { class: 'q-tab-action', type: 'button', 'aria-label': action.label, ...(action.ai ? { 'data-ai-tap': '' } : {}) });
     // (A drawn icon as it is; a name from the bar's own set, + by default.)
@@ -7220,7 +7220,9 @@ export function tabBar({ tabs, onSelect, onShow = null, hash = id => `#${id}`, n
       // (Already so: nothing to move.)
       if (!b || b.hidden === Boolean(hidden)) return;
       b.hidden = Boolean(hidden);
-      nav.style.setProperty('--q-tabs', String([...buttons.values()].filter(x => !x.hidden).length));
+      const n = String([...buttons.values()].filter(x => !x.hidden).length);
+      nav.style.setProperty('--q-tabs', n);
+      document.documentElement.style.setProperty('--q-tabs', n);
       requestAnimationFrame(() => pill(true));
     }
   };
