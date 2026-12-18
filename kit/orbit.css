@@ -7143,6 +7143,18 @@ html.q-tabrail.q-float .q-appbar .q-actions > .q-icon-btn svg {
   width: 27px;
   height: 27px;
 }
+/* A tablet: the account straight under the tabs (and the app's action), one
+   column as the phone's bar keeps its switcher beside the tabs; at the foot
+   of a tall screen it stood alone, a long empty run between (Jay 12-18,
+   iPad). A phone on its side keeps it at the foot: it has no height to
+   spare; a computer's side bar has its own foot. */
+html.q-tabrail.q-float:not(.q-desk) .q-appbar .q-actions {
+  top: calc(var(--q-tabrail-top) + var(--q-tabrail-h) + 10px);
+  bottom: auto;
+}
+html.q-tabrail.q-float:not(.q-desk):has(.q-tab-action):not([data-ai-lock='level']:has(.q-tab-action[data-ai-tap])) .q-appbar .q-actions {
+  top: calc(var(--q-tabrail-top) + var(--q-tabrail-h) + var(--q-tabrail-act) + 20px);
+}
 /* A computer (q-desk: a mouse or a trackpad, 1000 px and up). The rail is
    the page's side bar: one panel down the whole left edge, the app's mark
    and name at its top, the tabs as rows (mark and name side by side), the
@@ -9093,9 +9105,6 @@ html[data-app] dialog.q-suite-sheet.q-sheet {
 @media (min-width: 820px) {
   html[data-app] dialog.q-suite-sheet.q-sheet { --q-sheet-w: min(620px, 86vw); }
   .q-suite-sheet .q-sw-pass { padding:14px; }
-  html.q-tabrail[data-app] .q-tabbar .q-tab[aria-selected=true] {
-    background:var(--a-tint); box-shadow:var(--a-depth); border-radius:16px;
-  }
 }
 @media (prefers-reduced-motion:no-preference) {
   html[data-app] dialog.q-sheet:not(.q-full) { --q-enter: 265ms; }

@@ -13,7 +13,7 @@ Words used below:
   then this Orbit's apps as a home screen's icons in even rows (ten: five by
   two), then a button to choose which apps the Orbit holds.
 - **Tab**: an app open in Orbit. Tabs sit beside the ⌄ switcher at the top
-  line's left, or at the rail's foot on a wide screen.
+  line's left, or in the rail on a wide screen (under its tabs on a tablet).
 - **Live**: something under way that the person expects to keep running:
   a Transit trip, a YouBike rental, a bus alert counting down, Class's
   專注飛行, or Beats playing.
