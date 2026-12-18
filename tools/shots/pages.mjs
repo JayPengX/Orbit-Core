@@ -507,7 +507,10 @@ export const PAGES = {
     // 影音 (台灣's tab of clips, views/video.mjs), 國際's, and one playing in place.
     video: { hash: 'tw', args: click(wait(2500), tap('影音|Video'), wait(1500)) },
     'video-intl': { hash: 'intl', args: click(wait(2500), tap('影音|Video'), wait(1500)) },
-    'video-play': { hash: 'tw', args: click(wait(2500), tap('影音|Video'), wait(1500), "js:document.querySelectorAll('.nw-v-clip')[1]?.click()", wait(1200)) }
+    'video-play': { hash: 'tw', args: click(wait(2500), tap('影音|Video'), wait(1500), "js:document.querySelectorAll('.nw-v-clip')[1]?.click()", wait(1200)) },
+    // 運動, Taiwan's and the world's: the lead, then a section a league.
+    sport: { hash: 'tw', args: click(wait(2500), tap('運動|Sport'), wait(1500)) },
+    'sport-intl': { hash: 'intl', args: click(wait(2500), tap('運動|Sport'), wait(1500)) }
   },
   admin: { default: ['overview', 'accounts', 'money', 'sys', 'src'], overview: { hash: 'overview' }, accounts: { hash: 'accounts' }, money: { hash: 'money' }, sys: { hash: 'sys' }, src: { hash: 'src' }, set: { hash: 'set' }, dev: { hash: 'dev' }, account: { hash: 'accounts', args: click(wait(1500), card('beedc1a9'), wait(1500), "js:[...document.querySelectorAll('[data-act]')].find(b=>/優先/.test(b.textContent))?.click()", wait(800)) } }
 };
