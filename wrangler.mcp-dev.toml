@@ -8,7 +8,8 @@ name = "orbit-mcp-dev"
 main = "dev-mcp-worker.js"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_als"]
-workers_dev = true
+workers_dev = false
+preview_urls = false
 routes = [{ pattern = "mcp-dev.jaypengx.com", custom_domain = true }]
 
 [vars]
