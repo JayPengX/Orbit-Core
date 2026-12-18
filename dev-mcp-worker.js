@@ -1,7 +1,7 @@
 // ---- dev-mcp-worker.js: the development build's own server for the AI apps' door (Jay 12-18) ----
 //
 // Jay: "如果開發版需要一個worker就給他". The door (mcp.js) on a Worker of its own,
-// orbit-mcp-dev on workers.dev (wrangler.mcp-dev.toml, deployed from the `development`
+// orbit-mcp-dev at mcp-dev.<domain> (wrangler.mcp-dev.toml, deployed from the `development`
 // branch by mcp-dev.yml), so the development build can be tried with a real AI app
 // before main has it. Only the door: no other route, no crons, no Durable Objects.
 // The same D1 (the Pass's own data) and the same ECO_TOKEN_SECRET (a Pass's sign-in
