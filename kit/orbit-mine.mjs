@@ -417,9 +417,13 @@ async function stillPublished(branch) {
 
 // A cold launch, a return from back/forward cache, or another open window.
 // A direct link never opts anyone in. /app/?stable=1 is the escape hatch.
+// A page that answers for one build only (window.ORBIT_STAY, set before the kit loads): the
+// connect page (site/app/mcp/) posts to its own build's server, so it never moves. It did: opened
+// in an AI app's sign-in window, with no 開發版 copy kept there, 開發版's page went to Stable's
+// address, which has no such page, and the phone showed an empty file (Jay 12-18).
 export async function watchRelease() {
   const w = releaseWindow();
-  if (!w || w !== globalThis || w.__orbitReleaseWatch) return;
+  if (!w || w !== globalThis || w.__orbitReleaseWatch || w.ORBIT_STAY) return;
   w.__orbitReleaseWatch = true;
   try {
     const url = new URL(location.href);
