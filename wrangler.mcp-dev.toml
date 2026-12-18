@@ -12,5 +12,3 @@ workers_dev = true
 [vars]
 MCP_ORIGIN = "https://orbit-mcp-dev.pengzjay.workers.dev"
 MCP_APPROVE = "https://orbit.jaypengx.com/__dev/b/development/app/mcp/"
-# While Jay tries it: only the first account to allow it (mcp.js firstOnly).
-MCP_ONE = "1"

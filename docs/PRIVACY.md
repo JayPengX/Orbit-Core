@@ -169,5 +169,5 @@ refresh 60 days). Nothing of the data is kept by the door. `MCP=off` (a Worker v
 開發版's door (Jay: "如果開發版需要一個worker就給他") is its own Worker, `orbit-mcp-dev`
 (`dev-mcp-worker.js`, deployed from the `development` branch by `mcp-dev.yml`), at its own
 workers.dev address. It reads and changes the same accounts' data in the same D1 with the same
-signing secret, so it is held to the same rules, and while it is tried only the first account to
-tap 允許 there may connect (`MCP_ONE`, the claim kept in `eco-pairs`).
+signing secret, so it is held to the same rules and is as open: any account using 開發版 may
+connect its own data (Jay: "任何人使用開發版都要能使用").

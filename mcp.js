@@ -223,8 +223,6 @@ async function approve(request, env, headers, ip, secret, deps) {
   if (sessionLimited(`mcpa:${c.s}`, 10, 60_000, deps.now())) return answer({ error: { code: 'RATE_LIMITED' } }, 429, headers);
   // Letting an app in is the owner's own act, as a new pass is (Face ID on a passkey, or the pass, within 15 minutes).
   if (!(await proven({ env, deps, headers, request, ip, body }, c))) return answer({ error: { code: 'ECO_PROOF_NEEDED', message: 'ECO_PROOF_NEEDED' } }, 403, headers);
-  // The development server, while Jay tries it (MCP_ONE=1): the first account to allow it is the only one.
-  if (env?.MCP_ONE === '1' && !(await firstOnly(env, deps, c.d))) return answer({ error: { code: 'MCP_NOT_OPEN' } }, 403, headers);
   const code = randomId();
   await deps.fsWrite(env, PAIR_COLLECTION, `mcp-${code}`, JSON.stringify({ d: c.d, g: c.g, c: ask.c, r: ask.r, x: ask.x, exp: deps.now() + CODE_MS }));
   return answer({ redirect: withQuery(ask.r, { code, state: ask.st }), client: ask.v || ask.n || 'An app' }, 200, headers);
@@ -269,14 +267,6 @@ async function token(request, env, headers, secret, deps) {
     200,
     headers
   );
-}
-
-// The one account the development server takes (MCP_ONE): kept in `eco-pairs` as `mcp-dev-owner`.
-async function firstOnly(env, deps, account) {
-  const doc = await deps.fsGet(env, PAIR_COLLECTION, 'mcp-dev-owner');
-  if (doc.exists) return JSON.parse(doc.payload).d === account;
-  await deps.fsWrite(env, PAIR_COLLECTION, 'mcp-dev-owner', JSON.stringify({ d: account, exp: deps.now() + CLIENT_MS }), { exists: false });
-  return true;
 }
 
 // ---- JSON-RPC (the MCP's Streamable HTTP, a JSON answer to each POST) ---------------

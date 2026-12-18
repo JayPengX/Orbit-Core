@@ -6,8 +6,8 @@
 // before main has it. Only the door: no other route, no crons, no Durable Objects.
 // The same D1 (the Pass's own data) and the same ECO_TOKEN_SECRET (a Pass's sign-in
 // is the one the apps already have), so it changes what the door changes and nothing
-// else. Its page is the development build's (site/app/mcp/ under /__dev/b/development/),
-// and while Jay tries it only the first account to allow it is let in (MCP_ONE).
+// else. Its page is the development build's (site/app/mcp/ under /__dev/b/development/);
+// like the door itself it is open to every Pass, each account reaching only its own data.
 import { handleMcp, isMcpPath } from './mcp.js';
 import { corsHeaders, sha256Hex } from './http.js';
 import { docStore } from './doc-store.js';

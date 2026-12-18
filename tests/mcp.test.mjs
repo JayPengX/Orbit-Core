@@ -208,7 +208,7 @@ test('each app’s packed form comes back as the app wrote it', async () => {
   assert.equal(pointer({ a: [{ 'x/y': 5 }] }, '/a/0/x~1y'), 5);
 });
 
-test('the development server (Jay: "如果開發版需要一個worker就給他"): its own address and page, and only the first account', async () => {
+test('the development server (Jay: "如果開發版需要一個worker就給他", "任何人使用開發版都要能使用"): its own address and page, open to every account', async () => {
   const t = setup();
   Object.assign(t.env, { MCP_ORIGIN: 'https://orbit-mcp-dev.example.workers.dev', MCP_APPROVE: 'https://orbit.example.com/__dev/b/development/app/mcp/', MCP_ONE: '1' });
   const meta = await (await t.mcp('/.well-known/oauth-protected-resource')).json();
@@ -216,18 +216,18 @@ test('the development server (Jay: "如果開發版需要一個worker就給他")
   const server = await (await t.mcp('/.well-known/oauth-authorization-server')).json();
   assert.equal(server.token_endpoint, 'https://orbit-mcp-dev.example.workers.dev/mcp/token');
   assert.match((await t.mcp('/mcp', { method: 'POST', body: '{}' })).headers.get('WWW-Authenticate'), /orbit-mcp-dev\.example\.workers\.dev/);
+  // A one-account claim left from its first try (and its old var) blocks no one.
+  await t.deps.fsWrite(t.env, 'eco-pairs', 'mcp-dev-owner', JSON.stringify({ d: 'someone-else', exp: t.deps.now() + 1e9 }));
   const first = await connect(t);
   assert.ok(first.tokens.access_token);
   assert.equal((await first.call('orbit_overview')).status, 200);
-  // A second account is refused on this server.
   const pass = (await newPass(t.eco, t.deps, 'weather')).data;
   const { client_id } = await (await t.mcp('/mcp/register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CALLBACK] }) })).json();
   const auth = await t.mcp(`/mcp/authorize?${new URLSearchParams({ response_type: 'code', client_id, redirect_uri: CALLBACK, code_challenge: challenge, code_challenge_method: 'S256' })}`);
   assert.ok(auth.headers.get('Location').startsWith('https://orbit.example.com/__dev/b/development/app/mcp/?req='));
   const req = new URL(auth.headers.get('Location')).searchParams.get('req');
-  const no = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: PAGE_ORIGIN }, body: JSON.stringify({ req, qt: pass.token, passcode: pass.passcode }) });
-  assert.equal(no.status, 403);
-  assert.equal((await no.json()).error.code, 'MCP_NOT_OPEN');
+  const yes = await t.mcp('/mcp/approve', { method: 'POST', headers: { Origin: PAGE_ORIGIN }, body: JSON.stringify({ req, qt: pass.token, passcode: pass.passcode }) });
+  assert.equal(yes.status, 200);
 });
 
 test('the development server is only the door', async () => {
