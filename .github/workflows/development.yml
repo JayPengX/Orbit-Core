@@ -40,7 +40,9 @@ jobs:
           (cd .development/Orbit-Class && npm ci --no-audit --no-fund && npm run build)
           curl -fsS --retry 2 https://orbit.jaypengx.com/sports/nba-elta.json -o .development/Orbit-Sports/public/nba-elta.json
           (cd .development/Orbit-Core && node --test tests/kit-release.test.mjs tests/kit-suite.test.mjs)
-          node deploy/development.mjs .development _development/b/development development
+          set -- $(node deploy/round.mjs .development/.ahead https://orbit.jaypengx.com/__dev/b/development/release.json)
+          echo "開發版 #$1"
+          DEV_ROUND=$1 DEV_ROUND_START=$2 node deploy/development.mjs .development _development/b/development development
           cat _development/b/development/release.json
       - name: Publish under /__dev/ only
         if: steps.build.outputs.skip != '1'

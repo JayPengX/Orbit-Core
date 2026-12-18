@@ -28,7 +28,7 @@ try {
       window.__orbitBuildAt = Date.now();
       window.__orbitBuildAsk = fetch('/api/eco', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ op: 'build', refresh: ls.getItem('orbit.refresh') }), cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { return d && (d.build === '' || d.build === 'development') ? { build: d.build, t: Number(d.t) || 0, account: id } : null; })
+        .then(function (d) { return d && (d.build === '' || d.build === 'development') ? { build: d.build, round: Number(d.round) || 0, t: Number(d.t) || 0, account: id } : null; })
         .catch(function () { return null; });
     }
   }

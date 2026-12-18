@@ -3,7 +3,8 @@
 # development build without updating either ref. A repo whose `development`
 # branch is missing or holds nothing beyond main is main as it is; one that
 # holds more is main with the branch merged in (a conflict stops publication).
-# Writes $dest/.ahead when at least one repo has something to try.
+# Writes $dest/.ahead when at least one repo has something to try: a line for each such repo, the time
+# of its oldest commit not on main (deploy/round.mjs numbers the round by the oldest of them).
 set -eu
 branch=$1
 dest=$2
@@ -27,6 +28,6 @@ for app in Core Beats Class Law Money News Securities Sports Transit Weather Wor
     git -c user.email=ci@localhost -c user.name=Orbit merge -q --no-commit --no-ff "$base"
     git diff --cached --check
     echo "$repo: $branch"
-    touch "../.ahead"
+    git log --format=%ct "$base..HEAD" | sort -n | head -1 >> "../.ahead"
   )
 done

@@ -33,13 +33,13 @@ test('changing releases is reversible and never sends an open link to another or
 
 const reply = (path, next) => {
   const channel = next ? 'development' : 'stable';
-  if (path.endsWith('/release.json')) return Response.json({ branch: next, channel, active: true, commits });
+  if (path.endsWith('/release.json')) return Response.json({ branch: next, channel, active: true, round: 7, start: 1700000000, commits });
   return new Response(path.endsWith('version.json') ? JSON.stringify({ channel, version: 'aaaaaaa', commit: commits['Orbit-Core'] }) : 'ORBIT_KIT orbit-release-' + channel);
 };
 test('each side must have the matching door, kit and all ten builds', async () => {
   for (const next of [preview, '']) {
     const urls = new Set();
-    assert.equal(await releaseReady(next, async path => { urls.add(path); return reply(path, next); }), true);
+    assert.equal(await releaseReady(next, async path => { urls.add(path); return reply(path, next); }), next ? 7 : true);
     assert.equal(urls.size, next ? 13 : 12);
     assert.ok([...urls].every(p => p.startsWith('/__dev/') === !!next));
     assert.equal(await releaseReady(next, async p => reply(p, !next)), false);
@@ -99,7 +99,7 @@ test('開發版 is one switch for every app on every device: saved to the Pass, 
   // On: saved to the Pass, every app and Orbit's home from the development build.
   saved.length = 0;
   assert.equal(await changeRelease(true, () => true, save), 'ok');
-  assert.deepEqual(saved, [preview]);
+  assert.deepEqual(saved, [preview + '#7']);
   assert.equal(devOn(), true);
   assert.equal(values.get(RELEASE_KEY), '1234567812345678');
   assert.match(dest, /^\/__dev\/b\/development\/app\/\?open=%2F__dev%2Fb%2Fdevelopment%2F/);
@@ -110,14 +110,14 @@ test('開發版 is one switch for every app on every device: saved to the Pass, 
   followed = 0;
   adoptBuild({ value: '', t: 50 });
   assert.equal(devOn(), true);
-  adoptBuild({ value: preview, t: 200 });
+  adoptBuild({ value: preview + '#7', t: 200 });
   assert.equal(followed, 0);
   adoptBuild({ value: '', t: 300 });
   assert.equal(devOn(), false);
   assert.equal(followed, 1);
-  adoptBuild({ value: preview, t: 300, locked: true });
+  adoptBuild({ value: preview + '#7', t: 300, locked: true });
   assert.equal(devOn(), false);
-  adoptBuild({ value: preview, t: 400 });
+  adoptBuild({ value: preview + '#7', t: 400 });
   assert.equal(devOn(), true);
   // Back to Stable: nothing kept.
   next = '';
@@ -202,14 +202,14 @@ test("the Pass's word moves Orbit's page to the chosen build before any app load
     watchRelease().then(() => { done = true; });
     return new Promise(r => setTimeout(r, 40)).then(() => done);
   };
-  // On in another Orbit: this one goes there now, and asks for nothing more here.
-  assert.equal(await open(Promise.resolve({ build: 'development', t: 500, account: id })), false);
+  // On in another Orbit: this one goes there now, once it has seen that round is still open.
+  await open(Promise.resolve({ build: 'development', round: 7, t: 500, account: id }));
   assert.equal(dest, '/__dev/b/development/app/?o=abc');
   assert.equal(on(), true);
   assert.equal(map.get('orbit.release.time.' + id), '500');
   // The same word again, or an older one: nothing moves.
   location.pathname = '/__dev/b/development/app/';
-  assert.equal(await open(Promise.resolve({ build: 'development', t: 500, account: id })), true);
+  assert.equal(await open(Promise.resolve({ build: 'development', round: 7, t: 500, account: id })), true);
   assert.equal(await open(Promise.resolve({ build: '', t: 400, account: id })), true);
   assert.equal(on(), true);
   // Another account's word: not this one's.
@@ -253,7 +253,7 @@ test('manifest, shell and versions begin together before a switch', async () => 
   const started = [];
   const ready = releaseReady(preview, async path => { started.push(path); return reply(path, preview); });
   assert.equal(started.length, 13);
-  assert.equal(await ready, true);
+  assert.equal(await ready, 7);
 });
 
 test('startup joins a storage event and retries a short save without another visit', async ctx => {
@@ -306,4 +306,54 @@ test("the AI apps' connect page stays on the build it opened on, even where no �
   // The page sets the mark before it loads the kit.
   const page = readFileSync(new URL('../site/app/mcp/index.html', import.meta.url), 'utf8');
   assert.ok(page.indexOf('window.ORBIT_STAY = true') > 0 && page.indexOf('window.ORBIT_STAY = true') < page.indexOf("import('#kit/orbit.mjs')"));
+});
+
+// 開發版 in rounds (Jay 12-18: what happens to its people once it's merged): a choice is for one round.
+test('a 開發版 choice is kept for its round: merged or replaced, every device and the Pass go back to 穩定版, and the next round is turned on afresh', async ctx => {
+  const { buildChoice } = await import('../kit/brand.mjs');
+  assert.deepEqual(buildChoice('development#7'), { on: true, round: 7 });
+  for (const v of ['development', 'development#0', 'development#x', '', null, 'design/orbit-ui#3']) assert.deepEqual(buildChoice(v), { on: false, round: 0 });
+  // Only the round asked for will do.
+  assert.equal(await releaseReady(preview, async p => reply(p, preview), 7), 7);
+  assert.equal(await releaseReady(preview, async p => reply(p, preview), 6), false);
+  assert.equal(await releaseReady(preview, async p => p.endsWith('/release.json') ? Response.json({ branch: preview, channel: 'development', active: true, commits }) : reply(p, preview)), false);
+  // A phone on round 6 when round 7 is the one open: back to Stable, and the Pass's switch is turned off once.
+  const id = '1234567812345678';
+  const map = new Map([['orbit.account', id], ['orbit.refresh', 'yes'], [RELEASE_KEY, id], [DEV_APPS_KEY, '["app"]'], ['orbit.release.round', '6']]);
+  const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k) };
+  const location = { origin: 'https://orbit.example', pathname: '/app/', search: '', hash: '', href: 'https://orbit.example/app/', replace: () => {} };
+  for (const [key, value] of Object.entries({ top: globalThis, location, document: { readyState: 'complete', querySelectorAll: () => [], querySelector: () => null },
+    addEventListener: () => {}, dispatchEvent: () => true, localStorage: storage, sessionStorage: storage, ORBIT_WINDOW: 1, fetch: async path => reply(path, path.startsWith('/__dev/') ? preview : '') })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+    ctx.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+  }
+  for (const k of ['__orbitFollow', '__orbitReleaseWatch', '__orbitLeaving', '__orbitBuildAsk', '__orbitBuildAt']) delete globalThis[k];
+  const { watchRelease, devRound, roundOver } = await import('../kit/orbit-mine.mjs');
+  assert.equal(devRound(), 6);
+  await watchRelease();
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(devOn(), false);
+  assert.equal(roundOver({ value: 'development#6', t: 9 }), true);
+  assert.equal(roundOver({ value: 'development#7', t: 9 }), false);
+  assert.equal(roundOver({ value: '', t: 10 }), false);
+  // The Pass still saying round 6 never turns this phone back on (its time is past), and a fresh one it
+  // turns on is moved only once follow() has seen round 6 is open, which it isn't.
+  map.set('orbit.release.time.' + id, '9');
+  adoptBuild({ value: 'development#6', t: 9 });
+  assert.equal(devOn(), false);
+  // The next round, turned on afresh, is that round's.
+  adoptBuild({ value: 'development#7', t: 11 });
+  assert.equal(devRound(), 7);
+});
+
+test("each 開發版 build is numbered: the same batch keeps its number, the next batch takes the next", async () => {
+  const { nextRound, startOf } = await import('../deploy/round.mjs');
+  assert.equal(startOf('1700000300\n1700000100\n\n1700000200\n'), 1700000100);
+  assert.throws(() => startOf(''));
+  assert.equal(nextRound(null, 1700000100), 1);
+  assert.equal(nextRound({ round: 4, start: 1700000100 }, 1700000100), 4);
+  assert.equal(nextRound({ round: 4, start: 1700000100 }, 1700000900), 5);
+  // A build from before rounds: the first.
+  assert.equal(nextRound({ branch: 'development', commits }, 1700000900), 1);
 });

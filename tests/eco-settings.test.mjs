@@ -71,7 +71,7 @@ test('the switch is read with the refresh token, which stays as it was: nothing 
   const before = [...t.store.entries()].find(([k]) => k.startsWith(`${WALLET_COLLECTION}/`))[1].updateTime;
   const none = await t.call('POST', '', { op: 'build', refresh: a.refresh });
   assert.equal(none.status, 200);
-  assert.deepEqual(none.data, { build: '', t: 0 });
+  assert.deepEqual(none.data, { build: '', round: 0, t: 0 });
   assert.equal(none.data.refresh, undefined);
   assert.equal([...t.store.entries()].find(([k]) => k.startsWith(`${WALLET_COLLECTION}/`))[1].updateTime, before);
   assert.equal((await t.call('POST', '', { op: 'build', refresh: 'nope' })).status, 401);
@@ -86,15 +86,15 @@ test('a switch saved in a quiet app (another place opened it since) still goes u
   assert.equal(other.status, 200);
   const refused = await t.call('PATCH', `${t.qt(a.token)}&app=match`, { wallet: { settings: { notify: { value: { on: false, off: [] }, t: 5 } } } });
   assert.equal(refused.data.error.code, 'ECO_SESSION_MOVED');
-  const saved = await t.call('POST', '', { op: 'settings', refresh: a.refresh, settings: { notify: { value: { on: false, off: [] }, t: 5 }, [BUILD_SETTING]: { value: 'development', t: 6 } } });
+  const saved = await t.call('POST', '', { op: 'settings', refresh: a.refresh, settings: { notify: { value: { on: false, off: [] }, t: 5 }, [BUILD_SETTING]: { value: 'development#3', t: 6 } } });
   assert.equal(saved.status, 200);
   assert.deepEqual(saved.data.wallet.settings.notify, { value: { on: false, off: [] }, t: 5 });
   assert.ok(saved.data.walletTime);
   const read = await t.call('POST', '', { op: 'build', refresh: other.data.refresh });
-  assert.deepEqual(read.data, { build: 'development', t: 6 });
+  assert.deepEqual(read.data, { build: 'development', round: 3, t: 6 });
   // (Newest wins: an older one changes nothing.)
   await t.call('POST', '', { op: 'settings', refresh: a.refresh, settings: { [BUILD_SETTING]: { value: '', t: 4 } } });
-  assert.equal(wallet(t).settings[BUILD_SETTING].value, 'development');
+  assert.equal(wallet(t).settings[BUILD_SETTING].value, 'development#3');
   // (Only settings: entries, figures and data never ride along.)
   const sneak = await t.call('POST', '', { op: 'settings', refresh: a.refresh, entries: [{ id: 'x', amount: 1e9 }], snap: { stock: { cash: 1e9, t: 9 } } });
   assert.equal(sneak.status, 400);
@@ -116,7 +116,7 @@ test('a refresh token signed out (every device out, a new generation) or run out
 
 test('the switch stays open: the sweep that locks the settings leaves it, and one an older kit locked reads as not known', async () => {
   assert.ok(OPEN_SETTINGS.has(BUILD_SETTING));
-  assert.equal(walletOpenParts({ settings: { [BUILD_SETTING]: { value: 'development', t: 1 } } }), false);
+  assert.equal(walletOpenParts({ settings: { [BUILD_SETTING]: { value: 'development#1', t: 1 } } }), false);
   assert.equal(walletOpenParts({ settings: { notify: { value: {}, t: 1 } } }), true);
   const t = setup();
   const a = await newPass(t);
@@ -124,7 +124,7 @@ test('the switch stays open: the sweep that locks the settings leaves it, and on
   w.settings = { ...w.settings, [BUILD_SETTING]: { t: 3, e: 'e1:v:aa:bb' } };
   const k = [...t.store.keys()].find(x => x.startsWith(`${WALLET_COLLECTION}/`));
   t.store.set(k, { ...t.store.get(k), payload: JSON.stringify(w) });
-  assert.deepEqual((await t.call('POST', '', { op: 'build', refresh: a.refresh })).data, { build: null, t: 3 });
+  assert.deepEqual((await t.call('POST', '', { op: 'build', refresh: a.refresh })).data, { build: null, round: 0, t: 3 });
 });
 
 test('the kit locks every setting but the switch (kit vault.mjs OPEN_SETTINGS, the same list)', async () => {

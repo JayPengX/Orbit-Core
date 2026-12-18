@@ -46,6 +46,15 @@ export const shortPathOf = id => (BRANDS[id] ? `/${BRANDS[id].slug}/` : '/');
 // Only the separately built development kit uses the alternate app folders.
 // Only reviewed builds can run with a Pass. A wallet value is never a URL.
 export const BUILDS = Object.freeze({ 'design/orbit-ui': '/__dev', 'development': '/__dev/b/development' });
+// 開發版 comes in rounds, numbered (#1, #2, …): one batch of experiments, from its first push ahead of
+// main until it is merged (Jay 12-18: "name out development or serialize it"). The Pass's switch
+// (devBuild) keeps the round it was turned on for, `development#7`; once that round is merged or a new
+// one starts, the choice does nothing (the device and the Pass go back to 穩定版) and the next round
+// is turned on afresh. → { on, round }; anything else, a bare 'development' of an older kit included, is off.
+export const buildChoice = value => {
+  const m = /^development#([1-9][0-9]{0,5})$/.exec(typeof value === 'string' ? value : '');
+  return m ? { on: true, round: Number(m[1]) } : { on: false, round: 0 };
+};
 export const buildRoot = path => Object.values(BUILDS).findLast(base => path?.startsWith(base + '/')) || '';
 const currentRoot = buildRoot(globalThis.location?.pathname);
 export const pathOf = id => currentRoot + (onDomain ? shortPathOf(id) : repoPathOf(id));
