@@ -32,7 +32,7 @@
 
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
 import { DEV, cleanDev } from './brand.mjs';
-import { releaseGate, changeRelease, releaseBusy, releaseWindow, watchRelease, devApps, ORBIT_HOME, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { releaseGate, changeRelease, adoptBuild, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -2287,6 +2287,8 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     // The pass's notice switches (newer here: sent up).
     adoptNotifyPrefs(w);
     adoptLinkWay(w);
+    // (開發版, chosen on another device: kit orbit-mine.mjs.)
+    adoptBuild(w?.settings?.[PASS_KEY]);
     adoptUsage(w);
     emit('wallet', w);
     setTimeout(() => syncPrefs(s), 0);
@@ -2756,8 +2758,6 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       if (document.visibilityState === 'visible') {
         if (globalThis.__orbitRaising) takeTab();
         else wake();
-      } else if (guarded && storedAccount() && !document.__orbitAway) {
-        document.documentElement.setAttribute('data-release-pending', '');
       }
     });
     globalThis.addEventListener?.('pageshow', event => event.persisted && wake());
@@ -2781,10 +2781,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   let waking = null;
   function wake(beforeShow = false) {
     if (waking) return waking;
-    if (!storedAccount()) {
-      if (guarded) document.documentElement.removeAttribute('data-release-pending');
-      return;
-    }
+    if (!storedAccount()) return;
     if (beforeShow !== true && document.visibilityState === 'hidden') return;
     takeTab();
     const read = () => refresh({ claim: false }).then(() => openingSettings).catch(() => {});
@@ -4806,25 +4803,20 @@ if (typeof document !== 'undefined' && !document.__orbitLinks) {
     leave(to, a.href);
   });
 }
-// 開發版 for this app alone, on this device alone (Jay 12-17: "local and per app"): Orbit's
-// home its own choice. Kept in this device's storage, never in the Pass (kit orbit-mine.mjs).
+// 開發版 for every app and Orbit's home, on every device signed in to this Pass (Jay 12-18:
+// "使用開發版就是套用到所有app所有裝置"): kept in the Pass, copied to each device (kit orbit-mine.mjs).
 function releaseRow(s) {
   if (!releaseWindow()) return null;
   const T = (zh, en) => s.lang === 'en' ? en : zh;
-  const here = globalThis.ORBIT_WINDOW ? ORBIT_HOME : s.app;
-  if (here !== ORBIT_HOME && !BRANDS[here]) return null;
-  const nameOf = id => (id === ORBIT_HOME ? T('Orbit 主畫面', 'Orbit’s home') : BRANDS[id].short);
   const title = T('開發者模式', 'Developer mode');
   const stable = T('穩定版', 'Stable');
   const preview = T('開發版', 'Development');
-  const others = devApps().filter(id => id !== here);
-  const say = () => T(`只用在這台裝置的 ${nameOf(here)}`, `${nameOf(here)} on this device only`) + (others.length ? T(`。也用開發版：${others.map(nameOf).join('、')}`, `. Also on Development: ${others.map(nameOf).join(', ')}`) : '');
-  const sub = node('small', { role: 'status', text: say() });
-  const choice = node('select', { 'aria-label': `${title}：${nameOf(here)}`, 'data-release': 'app', style: {
+  const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App 和所有裝置', 'Applies to every app on every device with this Pass') });
+  const choice = node('select', { 'aria-label': title, 'data-release': 'all', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
   } }, [['', stable], ['on', preview]].map(([value, text]) => node('option', { value, text })));
   // (A build withdrawn or merged reads plain 穩定版, Jay 12-17: its choice goes with it.)
-  choice.value = devApps().includes(here) ? 'on' : '';
+  choice.value = devOn() ? 'on' : '';
   const previous = choice.value;
   choice.addEventListener('change', async () => {
     const on = choice.value === 'on';
@@ -4835,12 +4827,17 @@ function releaseRow(s) {
       if (releaseBusy(releaseWindow())) { sub.textContent = busy; return; }
       if (!await ask({
         lang: s.lang, icon: 'grid', tint: 'var(--q-indigo)',
-        title: T(`${nameOf(here)} 切換到${on ? preview : stable}？`, `Switch ${nameOf(here)} to ${on ? preview : stable}?`),
-        body: T('只改這台裝置。Orbit 會重新載入，播放會暫停。開發中的功能可能會變更。', 'This device only. Orbit will reload. Playback will stop. Features in development may change.'),
-        ok: T('重新載入', 'Reload')
+        title: T(`切換到${on ? preview : stable}？`, `Switch to ${on ? preview : stable}?`),
+        body: T('所有 App 都會切換，你登入此通行證的其他裝置下次打開時也會。Orbit 會重新載入，播放會暫停。開發中的功能可能會變更。', 'Every app switches, and so do your other devices with this Pass the next time they open. Orbit will reload. Playback will stop. Features in development may change.'),
+        ok: T('儲存並重新載入', 'Save and reload')
       })) return;
       sub.textContent = T('正在檢查版本…', 'Checking availability…');
-      const result = await changeRelease(here, on, () => choice.isConnected && choice.closest('dialog')?.open);
+      const result = await changeRelease(on, () => choice.isConnected && choice.closest('dialog')?.open, async name => {
+        const patch = settingPatch(PASS_KEY, name);
+        patch.settings[PASS_KEY].t = Math.max(patch.settings[PASS_KEY].t, (Number(s.wallet?.settings?.[PASS_KEY]?.t) || 0) + 1);
+        await s.write({ wallet: patch });
+        return patch.settings[PASS_KEY].t;
+      });
       if (result === 'ok') return;
       sub.textContent = result === 'busy' ? busy : result === 'storage' ? T('無法儲存設定', 'Couldn’t save the setting') : result === 'account' ? T('請重新開啟 Orbit Pass', 'Reopen Orbit Pass') : T('目前無法使用這個版本', 'This build is unavailable');
     } finally { choice.disabled = false; choice.value = previous; }
