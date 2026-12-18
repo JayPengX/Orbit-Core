@@ -1477,9 +1477,9 @@ async function route(request, env, ctx, headers, origin) {
   // One Orbit's manifest, read from its tag (orbit-manifest.js): its name and icon at Add to Home Screen.
   if (path === '/orbit-manifest') return handleOrbitManifest(request, headers);
   if (path === '/eco') return handleEcoRequest(request, env, headers, ip, ECO_DEPS, p => ctx.waitUntil(p));
-  // The door to a person's Orbit Pass for the AI apps they use (mcp.js): the MCP server at api.<domain>/mcp and its
+  // The door to a person's Orbit Pass for the AI apps they use (mcp.js): the MCP server at mcp.<domain> (and api.<domain>/mcp) and its
   // OAuth sign-in (`/mcp/…`, `/.well-known/oauth-…`), the Pass's page site/mcp/ approving it.
-  if (isMcpPath(path)) return handleMcp(request, env, headers, ip, ECO_DEPS);
+  if (isMcpPath(path, new URL(request.url).hostname)) return handleMcp(request, env, headers, ip, ECO_DEPS);
   // The data proxy for Sports and Securities (sports.js): its own
   // session gate and per-app limits.
   if (path === '/sports-proxy') return handleSports(request, env, ctx, headers, ip);

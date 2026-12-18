@@ -41,8 +41,8 @@ export default {
   async fetch(request, env) {
     const headers = corsHeaders(request.headers.get('Origin') || '', request.cf?.colo);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-    const path = new URL(request.url).pathname;
-    if (!isMcpPath(path)) return json({ error: { code: 'NOT_FOUND' } }, 404, headers);
+    const url = new URL(request.url);
+    if (!isMcpPath(url.pathname, url.hostname)) return json({ error: { code: 'NOT_FOUND' } }, 404, headers);
     return handleMcp(request, env, headers, request.headers.get('CF-Connecting-IP') || '', DEPS);
   }
 };

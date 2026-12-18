@@ -237,3 +237,17 @@ test('the development server is only the door', async () => {
   const meta = await (await dev.fetch(new Request('https://x/.well-known/oauth-protected-resource'), { MCP_ORIGIN: 'https://d.example' })).json();
   assert.equal(meta.resource, 'https://d.example/mcp');
 });
+
+test('mcp.<domain> is the door itself, the same address before and after it goes live', async () => {
+  const { default: dev } = await import('../dev-mcp-worker.js');
+  const { MCP_HOST } = await import('../mcp.js');
+  const env = { MCP_ORIGIN: 'https://d.example', ECO_TOKEN_SECRET: 'x'.repeat(48) };
+  const meta = await (await dev.fetch(new Request(`https://${MCP_HOST}/.well-known/oauth-protected-resource`), env)).json();
+  assert.equal(meta.resource, `https://${MCP_HOST}`);
+  const server = await (await dev.fetch(new Request(`https://${MCP_HOST}/.well-known/oauth-authorization-server`), env)).json();
+  assert.equal(server.token_endpoint, `https://${MCP_HOST}/mcp/token`);
+  const res = await dev.fetch(new Request(`https://${MCP_HOST}/`, { method: 'POST', body: '{}' }), env);
+  assert.equal(res.status, 401);
+  assert.match(res.headers.get('WWW-Authenticate'), new RegExp(`https://${MCP_HOST.replace(/\./g, '\\.')}/\\.well-known`));
+  assert.equal((await dev.fetch(new Request(`https://${MCP_HOST}/eco`, { method: 'POST' }), env)).status, 404);
+});
