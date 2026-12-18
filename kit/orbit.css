@@ -4531,6 +4531,61 @@ dialog.q-moved::backdrop {
 .q-device[hidden] { display: none; }
 .q-device-code { font-size: 30px; font-weight: 800; letter-spacing: 0.12em; color: var(--q-text); }
 .q-device-left { font-size: 12px; font-weight: 700; color: var(--q-accent); }
+/* 接到 AI 助理: three numbered cards (a title, one quiet line), the address in the second,
+   wrapping anywhere (a URL has no spaces) with its 複製 under it, inside the box. */
+.q-mcp-steps {
+  display: grid;
+  gap: 8px;
+  margin: 14px 16px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: q-mcp;
+}
+.q-mcp-step {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 12px;
+  border-radius: var(--q-radius-sm);
+  background: var(--q-fill);
+  counter-increment: q-mcp;
+}
+.q-mcp-step::before {
+  content: counter(q-mcp);
+  grid-row: 1 / span 3;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--q-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+.q-mcp-step > * { grid-column: 2; min-width: 0; }
+.q-mcp-step > strong { color: var(--q-text); font: var(--q-t-headline); }
+.q-mcp-step > span { color: var(--q-label-2); font: var(--q-t-footnote); overflow-wrap: anywhere; }
+.q-mcp-box {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+}
+.q-mcp-url {
+  min-width: 0;
+  color: var(--q-text);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.q-mcp-box .q-btn { justify-self: center; min-width: 96px; }
 /* The new pass is a modal <dialog> (the top layer): it fills the screen. */
 dialog.q-newpass {
   width: var(--q-vw);

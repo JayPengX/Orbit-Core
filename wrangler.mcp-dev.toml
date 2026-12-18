@@ -1,6 +1,7 @@
 # The development build's own server for the AI apps' door (dev-mcp-worker.js, Jay 12-18:
 # "如果開發版需要一個worker就給他"). Deployed from the `development` branch by mcp-dev.yml,
-# never from main and never over orbit-workers-proxy. workers.dev only, no routes, no crons.
+# never from main and never over orbit-workers-proxy. Its one address is mcp-dev.<domain>
+# (Jay 12-18: "可以只用 jaypengx.com嗎", not the account's workers.dev name); no crons.
 # The [[d1_databases]] binding STORE (the same orbit-store) and ECO_TOKEN_SECRET are added
 # by mcp-dev.yml, as deploy.yml adds them to the proxy.
 name = "orbit-mcp-dev"
@@ -8,6 +9,7 @@ main = "dev-mcp-worker.js"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_als"]
 workers_dev = true
+routes = [{ pattern = "mcp-dev.jaypengx.com", custom_domain = true }]
 
 [vars]
 MCP_ORIGIN = "https://mcp-dev.jaypengx.com"

@@ -7680,18 +7680,21 @@ function openConnector(s) {
     text: T('複製', 'Copy'),
     onclick: () => navigator.clipboard?.writeText(MCP_CONNECTOR).then(() => (copy.textContent = T('已複製', 'Copied')))
   });
-  const steps = [
-    T('在你用的 AI App 找到新增連接器的地方（Claude：設定 › 連接器 › 新增自訂連接器；其他 App 可能叫 MCP 伺服器）。', 'In your AI app, find where connectors are added (Claude: Settings › Connectors › Add custom connector; elsewhere it may be called an MCP server).'),
-    T('名稱填 Orbit，網址貼上下面這串。', 'Name it Orbit and paste the address below.'),
-    T('連接後會打開 Orbit Pass 的頁面：登入，確認 App 和網址沒錯，再按「允許」。', 'Connecting opens an Orbit Pass page: sign in, check the app and its address, then tap Allow.')
-  ];
+  // Three numbered cards, each a short title and one line (Jay 12-18: "太多字", "設計看起來好讀一點");
+  // the address in the second, wrapping inside its box with 複製 under it (it ran off the right edge).
+  // (Claude's page as its help names it on 12-18: claude.ai/customize/connectors, + Add › Add custom
+  // connector; added on the web, the phone app uses it too.)
+  const step = (title, line, extra) => node('li', { class: 'q-mcp-step' }, [node('strong', { text: title }), line && node('span', { text: line }), extra].filter(Boolean));
   sheet({
     title: T('接到 AI 助理', 'Connect an AI assistant'),
     body: [
-      node('p', { class: 'q-sheet-note', text: T('連上的 App 可以讀取你各個 Orbit App 的資料，也能照你的要求修改。每次修改都可以復原，證券只能看。', 'The app you connect can read each Orbit app’s data and change it when you ask. Every change can be undone; Securities is read only.') }),
-      node('ol', { class: 'q-mcp-steps' }, steps.map(text => node('li', { text }))),
-      node('div', { class: 'q-device' }, [node('strong', { class: 'q-device-code num', text: MCP_CONNECTOR, style: 'font-size:15px;word-break:break-all' }), copy]),
-      node('p', { class: 'q-sheet-note', text: T('資料交給那個 App 後由它保管，只接你信任的 App。想中斷時，在那個 App 移除連接器，或在這裡選「登出其他所有裝置」。', 'What the app reads is then kept by that app, so connect only apps you trust. To cut it off, remove the connector there, or choose Sign out other devices here.') })
+      node('p', { class: 'q-sheet-note', text: T('AI 可以讀取、修改你的 Orbit 資料。改了都能復原，證券只能看。', 'The AI can read and change your Orbit data. Every change can be undone; Securities is read only.') }),
+      node('ol', { class: 'q-mcp-steps' }, [
+        step(T('新增連接器', 'Add a connector'), T('Claude：在網頁版 claude.ai/customize/connectors 按「＋」›「新增自訂連接器」', 'Claude: on the web, claude.ai/customize/connectors › + › Add custom connector')),
+        step(T('貼上網址', 'Paste this address'), '', node('div', { class: 'q-device q-mcp-box' }, [node('strong', { class: 'q-mcp-url', text: MCP_CONNECTOR }), copy])),
+        step(T('登入，按「允許」', 'Sign in, tap Allow'), T('先確認 App 名稱和網址沒錯', 'Check the app’s name and address first'))
+      ]),
+      node('p', { class: 'q-sheet-note', text: T('讀走的資料由那個 App 保管，只接你信任的。要中斷：在那個 App 移除，或選「登出其他所有裝置」。', 'What it reads stays with that app, so connect only apps you trust. To cut it off, remove it there or choose Sign out other devices.') })
     ],
     closeLabel: T('關閉', 'Close')
   });
