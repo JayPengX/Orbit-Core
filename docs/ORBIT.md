@@ -79,6 +79,13 @@ into each device's storage (`orbit.release.apps`, every app's key while on), kep
 account signed in there. The copy decides at once: Orbit's page reads it in its first lines
 and opens the chosen build before anything else loads, so a launch loads once (12-16 it opened
 on Stable, waited up to 4.5 s for the Pass, then went to 開發版 and loaded everything again).
+An Orbit installed on its own keeps storage of its own, so its copy can be behind (Jay 12-18:
+on in Sports, Weather alone stayed on Stable): the same first lines ask the Worker for the
+switch (`/eco` op `build`, with the device's refresh token, which it leaves as it is), and
+`watchRelease` waits for the answer up to 1.5 s from then, before any app is asked for. A
+newer choice becomes the copy and the window goes to that build then, its app not loaded yet.
+No answer in time: the copy decides. `devBuild` is the one setting never locked (vault.mjs and
+eco.js `OPEN_SETTINGS`), so the Worker can read it; one an older kit locked is saved open once.
 Each app's frame opens from the same build. The Pass is read in the background, never holding
 an app; a newer choice made on another device becomes the copy and moves the window only when
 it changed what it's on (another device follows on its next Pass read, at the latest its next
@@ -97,6 +104,11 @@ this device's copy: the Pass reads plain 穩定版 (no 「已回復」 note).
 The release switch checks both the selected kit and the apps before navigating. The outer
 window recreates its open frames. Playback stops. Editors can cancel the
 `orbit-before-release` event on their window while an edit or a save is pending.
+
+The account's settings (notices, the switch, the look) go up from any app, live or not: the
+kit's write sends settings alone by `/eco` op `settings` when the app isn't the live one (newest
+wins, setting by setting). Only the live session could save them before, so a switch moved in a
+quiet app waited for a live one's next read, up to 2 minutes (Jay 12-18).
 
 An app opening or coming back shows at once; its Pass read runs behind it. Notification
 changes write locally first and the outgoing frame gives queued Pass and push

@@ -417,7 +417,7 @@ async function stillPublished(branch) {
 
 // A cold launch, a return from back/forward cache, or another open window.
 // A direct link never opts anyone in. /app/?stable=1 is the escape hatch.
-export function watchRelease() {
+export async function watchRelease() {
   const w = releaseWindow();
   if (!w || w !== globalThis || w.__orbitReleaseWatch) return;
   w.__orbitReleaseWatch = true;
@@ -474,8 +474,42 @@ export function watchRelease() {
   w.addEventListener('pageshow', e => { if (e.persisted) { w.__orbitLeaving = false; follow(false); } });
   // (Every 15 minutes while any app is on 開發版: is the build still there. A timer that never keeps a test's process alive.)
   if (development || devOn()) w.setInterval(() => { if (!document.hidden) follow(false); }, 15 * 60_000)?.unref?.();
-  // (This device's copy: read at once, nothing waits on the Pass.)
+  // (The Pass's own word, asked by Orbit's page in its first lines: no app loads before it, a moment at most.)
+  // (Gone to the other build: Orbit's page asks for nothing more here.)
+  if (await passWord(w)) return new Promise(() => {});
+  // (This device's copy.)
   try { follow(true); } catch {}
+}
+
+// The Pass's word on 開發版 as Orbit's page opens (site/app/index.html asks the Worker in its first
+// lines, eco.js ecoBuild), waited for up to EARLY_WAIT from then, before any app is asked for: an Orbit
+// installed on its own keeps a copy of its own, and opened on Stable after the switch was turned on in
+// another one (Jay 12-18: on in Sports, Weather alone stayed on Stable). Newer than the copy, it
+// becomes the copy, and a window on the other build goes there now, its app not loaded yet: one load.
+// → whether it went. No answer in time (offline, slow): the copy decides, the Pass's read follows.
+export const EARLY_WAIT = 1500;
+async function passWord(w) {
+  const ask = w.__orbitBuildAsk;
+  if (!ask) return false;
+  w.__orbitBuildAsk = null;
+  const left = Math.max(0, (Number(w.__orbitBuildAt) || 0) + EARLY_WAIT - Date.now());
+  let timer;
+  const got = await Promise.race([Promise.resolve(ask).catch(() => null), new Promise(done => { timer = setTimeout(() => done(null), left); })]);
+  clearTimeout(timer);
+  try {
+    const id = owner();
+    if (!id || !got || got.account !== id || (got.build !== '' && got.build !== previews[0]) || !Number.isFinite(got.t)) return false;
+    if (got.t <= Number(localStorage.getItem(TIME + id) || 0)) return false;
+    localStorage.setItem(TIME + id, String(got.t));
+    const on = got.build === previews[0];
+    // (/app/?stable=1 keeps this window's session on Stable.)
+    if (on && sessionStorage.getItem(ESCAPE) === id) return false;
+    if (on !== devOn()) remember(id, on);
+    const next = requested();
+    if (next === activeBuild || w.__orbitSwitching || w.__orbitLeaving) return false;
+    move(w, next);
+    return true;
+  } catch { return false; }
 }
 
 // The Pass read as an app opens or comes back: in the background, never holding the app (it held it
