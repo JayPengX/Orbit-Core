@@ -2,8 +2,9 @@
 //
 // Jay: "如果開發版需要一個worker就給他". The door (mcp.js) on a Worker of its own,
 // orbit-mcp-dev at mcp-dev.<domain> (wrangler.mcp-dev.toml, deployed from the `development`
-// branch by mcp-dev.yml), so the development build can be tried with a real AI app
-// before main has it. Only the door: no other route, no crons, no Durable Objects.
+// branch by mcp-dev.yml), so the development build's changes to the door can be tried with a real AI app
+// before main has them (mcp.<domain> is the proxy's since the door went live).
+// Only the door: no other route, no crons, no Durable Objects.
 // The same D1 (the Pass's own data) and the same ECO_TOKEN_SECRET (a Pass's sign-in
 // is the one the apps already have), so it changes what the door changes and nothing
 // else. Its page is the development build's (site/app/mcp/ under /__dev/b/development/);
