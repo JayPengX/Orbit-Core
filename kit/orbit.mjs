@@ -7704,8 +7704,8 @@ function openConnector(s) {
   const T = (zh, e) => (en ? e : zh);
   // Drawn as the Pass's own rows (Jay 12-18: "很醜"): a short line, three numbered rows in one
   // group, the address on one line in the second with 複製 beside it, a short line under.
-  // (Claude's page as its help names it on 12-18: Customize › Connectors › + › Add custom
-  // connector, on the web; the phone app uses it once added.)
+  // The first row names no one app's menus (Jay 12-18: "Cut the Claude thing cause any
+  // could"): any app that takes MCP keeps its custom connectors in its own settings.
   const copy = node('button', {
     class: 'q-cell-act',
     type: 'button',
@@ -7725,7 +7725,7 @@ function openConnector(s) {
       node('p', { class: 'q-sheet-note', text: T('AI 可以讀取、修改你的 Orbit 資料，每次修改都能復原。', 'The AI can read and change your Orbit data; every change can be undone.') }),
       node('h3', { class: 'q-sheet-h', text: T('怎麼接', 'How') }),
       node('div', { class: 'q-rows q-pass-group' }, [
-        step(1, T('新增自訂連接器', 'Add a custom connector'), node('small', { text: T('Claude 網頁版：自訂 › 連接器 › ＋', 'Claude on the web: Customize › Connectors › +') })),
+        step(1, T('新增自訂連接器', 'Add a custom connector'), node('small', { text: T('在 AI App 的連接器設定裡', 'In your AI app’s connector settings') })),
         step(2, T('貼上網址', 'Paste the address'), node('small', { class: 'q-mcp-url', text: MCP_CONNECTOR }), copy),
         step(3, T('登入，按「允許」', 'Sign in, tap Allow'), node('small', { text: T('先確認 App 名稱和網址', 'Check the app’s name and address first') }))
       ]),
