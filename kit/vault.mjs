@@ -176,6 +176,9 @@ export async function forgetKeys() {
 // books); the rest in `e`.
 export const SNAP_OPEN = new Set(['t', 'cash', 'held', 'opened', 'pl', 'gov']);
 const sealedPart = v => typeof v?.e === 'string' && isLocked(v.e);
+// (Never locked: 開發版's switch, which Orbit's page asks the Worker for before anything loads, eco.js ecoBuild.
+// The same list as eco.js OPEN_SETTINGS.)
+export const OPEN_SETTINGS = new Set(['devBuild']);
 // A patch's settings and figures locked under `key` (vault `id`); `known` (a Map) remembers each
 // locked string's value, so the reply's wallet opens without unlocking it again.
 export async function sealParts(patch, key, id, known = null) {
@@ -184,7 +187,7 @@ export async function sealParts(patch, key, id, known = null) {
   if (patch.settings && typeof patch.settings === 'object') {
     out.settings = {};
     for (const [k, v] of Object.entries(patch.settings)) {
-      if (!v || typeof v !== 'object' || sealedPart(v) || !('value' in v)) {
+      if (!v || typeof v !== 'object' || sealedPart(v) || !('value' in v) || OPEN_SETTINGS.has(k)) {
         out.settings[k] = v;
         continue;
       }
