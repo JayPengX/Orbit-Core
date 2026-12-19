@@ -1864,6 +1864,20 @@ export function onScreen(fn) {
 let insetProbe = null;
 // (The computer's side bar: orbit.css --q-desk-w.)
 const DESK_W = 224;
+// The top inset seen this way up, kept (--q-top-seen), and the screen's
+// height (--q-vh), not taken while the keys may be up (their own sheet
+// rules: --q-vvh). Back in an installed app iOS can answer an inset of 0 and
+// a stale screen for a moment: a sheet ran up under the clock, Jay 12-19.
+const topSeen = {};
+function holdTop(root, cs, w, h) {
+  const way = w > h ? 'l' : 'p';
+  const top = cs ? parseFloat(cs.paddingTop) || 0 : 0;
+  if (top > (topSeen[way] || 0)) topSeen[way] = top;
+  const seen = `${Math.round(topSeen[way] || 0)}px`;
+  if (root.style.getPropertyValue('--q-top-seen') !== seen) root.style.setProperty('--q-top-seen', seen);
+  const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable]');
+  if (!typing && h > 0 && root.style.getPropertyValue('--q-vh') !== `${h}px`) root.style.setProperty('--q-vh', `${h}px`);
+}
 function measureScreen() {
   const root = document.documentElement;
   const w = root.clientWidth || globalThis.innerWidth || 390;
@@ -1871,11 +1885,12 @@ function measureScreen() {
   if (!insetProbe && document.body) {
     insetProbe = document.createElement('div');
     insetProbe.setAttribute('aria-hidden', 'true');
-    insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
+    insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px)';
     document.body.append(insetProbe);
   }
   const cs = insetProbe && typeof getComputedStyle === 'function' ? getComputedStyle(insetProbe) : null;
   const insets = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0;
+  holdTop(root, cs, w, h);
   // A computer (a mouse or a trackpad, 1000 px and up): the rail is the
   // page's side bar, down the whole left edge with the app's name at its top
   // and the account at its foot (Jay 2026-11-06, his laptop: the rail and the
@@ -1939,7 +1954,10 @@ function watchScreen() {
   // (Shown again: an app in Orbit's window hidden as a tab, or the phone's
   // screen back on. A size change while hidden went unmeasured on an iPad,
   // the app laid out for the old one, its tab bar gone; Jay 11-14.)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && (measureScreen(), recOn() && setTimeout(() => rec('layers', layersNow()), 1000)));
+  // (And again as it settles: back in an installed app, iOS's sizes come right a moment late, Jay 12-19.)
+  const back = () => (measureScreen(), [150, 450, 1000].forEach(ms => setTimeout(again, ms)));
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && (back(), recOn() && setTimeout(() => rec('layers', layersNow()), 1000)));
+  globalThis.addEventListener?.('pageshow', back);
   // (A mouse plugged into a tablet, or taken away.)
   globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').addEventListener?.('change', again);
   // (A page that grows a scroll bar on a computer: the width it leaves.)
