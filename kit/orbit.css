@@ -526,14 +526,20 @@ body {
    box by hit-testing the top centre of the screen, so the strip must take
    touches: with pointer-events:none the test went through it to the page
    and every app was blurred again. An app can colour it with --q-status-bg. */
+/* (--q-top-seen, --q-vh: orbit.mjs measureScreen. Back in an installed app,
+   iOS can give a top inset of 0 and a stale, taller screen for a moment: a
+   sheet then ran up under the clock and the island and stayed there, Jay
+   12-19. The inset seen before this way up, and the screen measured again
+   on return, hold it down.) */
 :root {
-  --q-top: env(safe-area-inset-top, 0px);
+  --q-top: max(env(safe-area-inset-top, 0px), var(--q-top-seen, 0px));
+  --q-dvh: min(100dvh, var(--q-vh, 100dvh));
 }
 /* Installed, with the status bar not over the page, the strip still needs
    its 12px for iOS to count it; apps pad their tops with var(--q-top). */
 @media (display-mode: standalone) {
   :root {
-    --q-top: max(env(safe-area-inset-top, 0px), 12px);
+    --q-top: max(env(safe-area-inset-top, 0px), 12px, var(--q-top-seen, 0px));
   }
 }
 .q-statusbar {
@@ -1210,7 +1216,7 @@ html.q-kb .q-tab-action {
   --q-surface: var(--q-sheet-cell, var(--q-grouped-2));
   width: var(--q-sheet-w);
   max-width: none;
-  max-height: min(calc(100dvh - var(--q-top) - 16px), 900px);
+  max-height: min(calc(var(--q-dvh) - var(--q-top) - 16px), 900px);
   margin: auto auto 8px;
   padding: 0 var(--q-margin) calc(16px + max(env(safe-area-inset-bottom) - 8px, 0px));
   border: 0;
@@ -5962,10 +5968,10 @@ div.q-ritem {
    screen less its top inset. A medium one is dragged up to large (orbit.mjs
    sheetSwipe sets data-detent); on a phone, large meets the screen's sides -- */
 .q-sheet[data-detent='medium'] {
-  height: min(52dvh, 900px);
+  height: min(calc(var(--q-dvh) * 0.52), 900px);
 }
 .q-sheet[data-detent='large'] {
-  height: min(calc(100dvh - var(--q-top) - 10px), 900px);
+  height: min(calc(var(--q-dvh) - var(--q-top) - 10px), 900px);
   max-height: none;
 }
 /* (Not while closing or under a finger: their own transitions stay.) */
@@ -7401,10 +7407,10 @@ html.q-tabrail:not(.q-float) {
 :root.q-float dialog.q-sheet {
   margin: auto;
   border-radius: var(--q-r-sheet);
-  max-height: min(calc(100dvh - 48px), 900px);
+  max-height: min(calc(var(--q-dvh) - 48px), 900px);
 }
 :root.q-float dialog.q-sheet:is(.q-full, [data-detent='large']) {
-  height: min(calc(100dvh - 48px), 900px);
+  height: min(calc(var(--q-dvh) - 48px), 900px);
   max-height: none;
   margin: auto;
   border-radius: var(--q-r-sheet);
@@ -7861,7 +7867,7 @@ summary.q-more::-webkit-details-marker {
    less in it never pulls it down under the finger. Never past the screen,
    and not while the keys are up (the sheet follows them then). */
 html:not(.q-kb) dialog.q-sheet[open]:not([data-detent]):not(.q-leaving) {
-  min-height: min(var(--q-sheet-floor, 0px), calc(100dvh - var(--q-top) - 16px), 900px);
+  min-height: min(var(--q-sheet-floor, 0px), calc(var(--q-dvh) - var(--q-top) - 16px), 900px);
 }
 
 
