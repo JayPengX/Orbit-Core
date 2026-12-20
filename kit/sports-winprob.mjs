@@ -20,7 +20,9 @@ export const GAMES_TRIM = 'polymarket-games';
 // CPBL's market isn't one: it's traded too thinly most games to draw a line (the owner, 2026-10-10).
 export const PM_LEAGUE = { mlb: 3, nba: 10345, epl: 10188, seriea: 10203, bundesliga: 10194, ligue1: 10195, ucl: 10204, uel: 10209, scotland: 10674, mls: 10189, facup: 10314, nationsleague: 11446 };
 
-// Names compared plainly (accents, "FC" and the like aside).
+// Names compared plainly (accents, "FC", "SV" and the like aside; a German city by its English
+// name as ESPN's: Polymarket's "1. FC Köln" is ESPN's "FC Cologne", Jay 12-20).
+const EXONYM = { koln: 'cologne', munchen: 'munich', nurnberg: 'nuremberg' };
 const plain = s =>
   String(s || '')
     .normalize('NFD')
@@ -28,7 +30,8 @@ const plain = s =>
     .toLowerCase()
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9 ]+/g, ' ')
-    .replace(/\b(fc|afc|cf|sc|ac|sk|club|calcio)\b/g, ' ')
+    .replace(/\b(fc|afc|cf|sc|ac|sk|sv|tsg|club|calcio)\b/g, ' ')
+    .replace(/\b(koln|munchen|nurnberg)\b/g, w => EXONYM[w])
     .replace(/\s+/g, ' ')
     .trim();
 // Words too common to tell two sides apart.
@@ -59,8 +62,7 @@ const json = s => {
 const iso = ms => new Date(Math.floor(ms / 60_000) * 60_000).toISOString().replace('.000Z', 'Z');
 
 // The game's market: the league's games at its kickoff (a few at most), the
-// one most like it by the sides' names (one side's is enough: "FC Cologne"
-// is Polymarket's "1. FC Köln"), and the token whose price is each outcome's
+// one most like it by the sides' names (one side's is enough), and the token whose price is each outcome's
 // chance: { slug, home, away } or { slug, home, draw, away }.
 export async function findMarket(league, { start, home, away }, getJson) {
   const series = PM_LEAGUE[league];
