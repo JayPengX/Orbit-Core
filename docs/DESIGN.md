@@ -356,6 +356,10 @@ pass may fold the layer into the kit's own rules and drop the mark.
   when pressed: no edge or shadow under it, no shine, no gradient (Jay
   12-17: "I don't like this kind of fat button"); no stripe along a card's
   edge, no line-and-dot track ("abandon the line or dot or orbit design").
+- **A team's head is its gradient** (Sports' team, player and driver heads):
+  its club's colour in the corner fading into the card, as before the flat
+  look; never a solid fill of it (Jay 12-20: "ugly as fuck, bring back the
+  original 漸層"). The one gradient in the family.
 - **A card on a sheet** is a shade lifted from the sheet in dark, with a
   stronger edge, so it never blends into it.
 - **Switches move like a switch** (`.q-switch`): the knob glides on a
