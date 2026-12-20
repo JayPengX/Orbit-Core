@@ -9,6 +9,10 @@ on:
     paths:
       - 'mcp.js'
       - 'mcp-apps.js'
+      - 'mcp-sports.js'
+      - 'asia-baseball.js'
+      - 'law-ground.js'
+      - 'weather.js'
       - 'kit/**'
       - 'dev-mcp-worker.js'
       - 'eco.js'

@@ -339,7 +339,7 @@ async function method(name, params, ctx) {
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: 'orbit-pass', title: 'Orbit Pass', version: '1.0.0' },
       instructions:
-        'Orbit is Jay’s family of Taiwan apps (Sports, Transit, Weather, Class, Money, News, Words, Beats, Law, Securities play money, and 大學選系). These tools read and change the signed-in person’s own Orbit Pass data. Start with orbit_overview, read an app before changing it, and change only what the person asked for; every change can be undone with orbit_history and orbit_restore.'
+        'Orbit is Jay’s family of Taiwan apps (Sports, Transit, Weather, Class, Money, News, Words, Beats, Law, Securities play money, and 大學選系). These tools read and change the signed-in person’s own Orbit Pass data, and answer as the apps show it (today’s games and picks: sports_day; the forecast: weather_forecast; the news: news_headlines). For a question, use the app’s own tool first; orbit_read is the raw stored data. Read an app before changing it, and change only what the person asked for; every change can be undone with orbit_history and orbit_restore.'
     };
   }
   if (name === 'ping') return {};

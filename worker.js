@@ -52,7 +52,9 @@ import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
 import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
-import { handleWeather } from './weather.js';
+import { handleWeather, cellForecast, townships } from './weather.js';
+import { readGround } from './law-ground.js';
+import { SITE } from './kit/domain.mjs';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
 import { handleTransit, tally, warmBikes, mirrorMeter, MIRROR_EVERY } from './transit.js';
@@ -69,7 +71,7 @@ import { mailSettings, sendMail, mailLog } from './mail.js';
 import { sweepKept, keptText } from './kept-store.js';
 import { withDataFallback, sweepDataFiles } from './data-fallback.js';
 import { applyScale } from './capacity.js';
-import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings } from './sports.js';
+import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings, readThrough } from './sports.js';
 import { handleToday } from './sports-today.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
 import { handleMcp, isMcpPath } from './mcp.js';
@@ -1257,6 +1259,11 @@ function generateCode(length) {
 // (doc-store.js history): the wallets, each app's data, the inbox, the
 // config and the books, and Securities' checked money and fills.
 const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, INBOX_COLLECTION, CONFIG_COLLECTION, PASSKEY_COLLECTION, MAIL_COLLECTION, 'stock-verified', 'stock-fills', ...Object.values(ECO_APPS).map(a => a.collection)]) });
+// One of the apps' published files on the family's domain (the AI apps' door: mcp-apps.js), null when it can't be read.
+const siteFile = async path => {
+  const res = await fetch(`${SITE}/${path}`, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  return res?.ok ? res : null;
+};
 const ECO_DEPS = {
   json,
   errorJson,
@@ -1290,6 +1297,15 @@ const ECO_DEPS = {
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
   // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
   stockRead: (env, url) => stockReads(env)(url),
+  // (The AI apps' Sports, Weather and Law tools read public data as the apps do: the data proxy's own cache, mcp-sports.js.)
+  sportsRead: (env, url) => readThrough(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, url),
+  weatherAt: (env, lat, lon) => cellForecast(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, lat, lon),
+  weatherTowns: () => townships(),
+  lawData: (env, path) => readGround(path),
+  dataJson: async (env, path) => (await env.DATA?.get(path))?.json() ?? null,
+  // An app's own published file (Words' list, 大學選系's page), as a phone reads it; kept at the edge an hour.
+  siteJson: async (env, path) => (await siteFile(path))?.json() ?? null,
+  siteText: async (env, path) => (await siteFile(path))?.text() ?? null,
   checkStock: (env, docId, payload, wallet) => checkStock(env, docId, payload, wallet, { read: url => stockReads(env)(url), fsGet: DOCS.get, fsWrite: DOCS.write }, LOCK_SINCE),
   // What this Worker keeps under an account's id beside its documents, to the id it goes on under. A pass merged
   // into another: Securities' order book (the fills it issued), and the bill's notices if they go to it (ops.js). A new pass for the same account (`whole`, eco.js

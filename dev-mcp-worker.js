@@ -13,6 +13,10 @@ import { handleMcp, isMcpPath } from './mcp.js';
 import { corsHeaders, sha256Hex } from './http.js';
 import { docStore } from './doc-store.js';
 import { WALLET_COLLECTION, ECO_APPS } from './eco.js';
+import { ASIA_HOST, asiaBaseballResponse } from './asia-baseball.js';
+import { readGround } from './law-ground.js';
+import { townships } from './weather.js';
+import { SITE, DOMAIN } from './kit/domain.mjs';
 
 const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, ...Object.values(ECO_APPS).map(a => a.collection)]) });
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
@@ -35,11 +39,35 @@ const stockRead = async (env, url) => {
   if (!res.ok) throw new Error(`prices ${res.status}`);
   return res.json();
 };
+// Scores and schedules for the Sports tools (mcp-sports.js): ESPN's own pages, and the TPBL's and
+// CPBL's months built here as the proxy builds them (asia-baseball.js), read straight.
+const sportsRead = async (env, url) => {
+  const u = new URL(url);
+  const res = u.hostname === ASIA_HOST ? await asiaBaseballResponse(u) : u.hostname === 'site.api.espn.com' ? await fetch(u, { headers: { Accept: 'application/json' }, cf: { cacheTtl: 30 } }) : null;
+  if (!res?.ok) return null;
+  return res.json().catch(() => null);
+};
+// The family's public data and the apps' files, read as any phone reads them (this Worker has no R2
+// or weather store: the forecast is the live server's alone).
+const getJson = async url => {
+  const res = await fetch(url, { cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  return res?.ok ? res.json().catch(() => null) : null;
+};
+const siteFile = async path => {
+  const res = await fetch(`${SITE}/${path}`, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  return res?.ok ? res : null;
+};
 const DEPS = {
   json,
   errorJson: (code, status, headers) => json({ error: { code, message: code } }, status, headers),
   rateLimitResponse,
   stockRead,
+  sportsRead,
+  weatherTowns: () => townships(),
+  lawData: (env, path) => readGround(path),
+  dataJson: (env, path) => getJson(`https://api.${DOMAIN}/data/${path}`),
+  siteJson: async (env, path) => (await siteFile(path))?.json() ?? null,
+  siteText: async (env, path) => (await siteFile(path))?.text() ?? null,
   fsGet: DOCS.get,
   fsWrite: DOCS.write,
   fsDelete: DOCS.delete,

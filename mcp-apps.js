@@ -16,6 +16,7 @@
 // Every write goes over the version just read (doc-store's precondition) and the one it
 // replaces is kept, so orbit_history / orbit_restore undo it.
 import { LEAGUES } from './kit/sports-espn.mjs';
+import { sportsDay, leagueDay, parseStandings, standingsUrl, addDays, weekdayOf, twDayOf } from './mcp-sports.js';
 import { TOPICS, OUTLETS, outletOf } from './kit/news-outlets.mjs';
 import { replay, placeOrder, cancelOrder, toggleWatch, watched, available } from './kit/stock-account.mjs';
 import { fetchQuotes, fxSymbol, useQuotesReader } from './kit/stock-quotes.mjs';
@@ -58,6 +59,21 @@ export function makeAppTools(h) {
     if (r.doc.exists && r.text == null) fail('This app’s data is locked under a vault this account no longer has.');
     return r;
   }
+  // Public data the apps read (worker.js / dev-mcp-worker.js deps: the data proxy, the family's data, the
+  // apps' own published files), read the same way; null when it can't be read (or isn't offered here).
+  const pub = (ctx, kind, ...args) => (ctx.deps[kind] ? Promise.resolve(ctx.deps[kind](ctx.env, ...args)).catch(() => null) : Promise.resolve(null));
+  // Kept in this isolate a while (a dictionary, a list of names): the read made once, never a failure kept.
+  const memo = new Map();
+  const kept = (key, ms, make) => {
+    const m = memo.get(key);
+    if (m && Date.now() - m.at < ms) return m.p;
+    const p = Promise.resolve()
+      .then(make)
+      .catch(() => null)
+      .then(v => (v == null && memo.get(key)?.p === p && memo.delete(key), v));
+    memo.set(key, { at: Date.now(), p });
+    return p;
+  };
   async function view(ctx, app, fn) {
     const { doc, value } = await current(ctx, app);
     if (!doc.exists || value == null) return { note: `Nothing saved in ${h.appName(app)} yet.` };
@@ -669,7 +685,57 @@ export function makeAppTools(h) {
     return p;
   };
   const PIN_PROPS = { name: S('Name, ≤20 characters'), lat: N('Latitude'), lon: N('Longitude'), county: S('縣市, e.g. 新竹縣'), town: S('鄉鎮市區, e.g. 竹東鎮'), days: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 6 }, description: 'Weekdays the person is there, 0 Sunday … 6 Saturday' }, from: S('HH:MM they arrive (default 07:00)'), to: S('HH:MM they leave (default 17:00)') };
+  // The forecast the app shows (weather.js cellForecast, the same cell and cache), said plainly.
+  const twClock = t => new Date(t + TPE).toISOString().slice(11, 16);
+  const condText = c => (c && typeof c === 'object' ? c.text || '' : c || '');
+  function forecastOf(r, now) {
+    const hours = (r.hours || []).filter(h => h.t + 3_600_000 > now).slice(0, 24);
+    return {
+      place: r.place ? `${r.place.county || ''}${r.place.town || ''}` : null,
+      ...(r.headline ? { summary: r.headline } : {}),
+      now: r.now ? { temp: r.now.temp, feels: r.now.feels, humidity: r.now.humidity, condition: condText(r.now.condition), ...(r.now.rain1h != null ? { rainLastHour: r.now.rain1h } : {}), ...(r.now.uv != null ? { uv: r.now.uv } : {}) } : null,
+      alerts: (r.alerts || []).map(a => ({ title: a.title, ...(a.text ? { text: text(a.text, 300) } : {}), ...(a.to ? { until: `${dayOf(a.to)} ${twClock(a.to)}` } : {}) })),
+      advice: (r.advice || []).map(x => x.text).filter(Boolean),
+      hours: hours.map(h => ({ time: `${dayOf(h.t) === dayOf(now) ? '' : '明天 '}${twClock(h.t)}`, temp: h.temp, rain: h.pop, condition: condText(h.condition) })),
+      days: (r.days || []).slice(0, 7).map(d => ({ date: d.date, weekday: `星期${WEEK[new Date(`${d.date}T00:00:00Z`).getUTCDay()]}`, high: d.hi, low: d.lo, rain: d.pop, condition: condText(d.day?.condition) })),
+      ...(r.air?.aqi != null ? { air: { aqi: r.air.aqi, level: r.air.level, ...(r.air.station?.name ? { station: r.air.station.name } : {}) } } : {}),
+      units: '°C; rain is the chance in %'
+    };
+  }
   const weather = [
+    {
+      name: 'weather_forecast',
+      title: 'Orbit Weather: the forecast',
+      description: 'The forecast Orbit Weather shows for a place: now (temperature, feels like, humidity, the sky), CWA warnings, the app’s advice (umbrella, sunscreen, what to wear), the next 24 hours and 7 days (high, low, chance of rain), and the air (AQI). `pin`: a pinned place by name or id (default 家, the home pin, else the first); or `place`: any 縣市/鄉鎮 in Taiwan (竹北市, 臺北市大安區…); or lat and lon.',
+      inputSchema: schema({ pin: S('A pinned place’s name or id (家, 學校…)'), place: S('A 縣市 or 鄉鎮市區 in Taiwan'), lat: N('Latitude'), lon: N('Longitude') }),
+      annotations: RO,
+      run: async (a, ctx) => {
+        const now = ctx.deps.now();
+        let at = null;
+        let name = '';
+        if (a.lat != null && a.lon != null) {
+          if (!(Math.abs(a.lat) <= 90 && Math.abs(a.lon) <= 180)) fail('lat and lon are a place’s coordinates.');
+          at = { lat: Number(a.lat), lon: Number(a.lon) };
+        } else if (a.place) {
+          const want = String(a.place).replace(/台/g, '臺').replace(/\s+/g, '');
+          const towns = (await pub(ctx, 'weatherTowns')) || [];
+          const t = towns.find(([c, tn]) => `${c}${tn}` === want || tn === want) || towns.find(([c, tn]) => `${c}${tn}`.includes(want)) || towns.find(([c]) => c === want);
+          if (!t) fail(`No place "${a.place}" in Taiwan’s 鄉鎮市區.`);
+          at = { lat: t[2], lon: t[3] };
+          name = `${t[0]}${t[1]}`;
+        } else {
+          const { value } = await current(ctx, 'weather');
+          const pins = value ? livePins(value) : [];
+          const p = a.pin ? pinOf(value || {}, a.pin) : pins.find(x => x.home) || pins[0];
+          if (!p) fail('No place pinned in Orbit Weather: give place (a 縣市/鄉鎮) instead.');
+          at = { lat: p.lat, lon: p.lon };
+          name = p.name;
+        }
+        const r = await pub(ctx, 'weatherAt', at.lat, at.lon);
+        if (!r || (!r.hours && !r.now)) fail('The forecast can’t be read just now; try again in a minute.');
+        return { for: name || null, ...forecastOf(r, now) };
+      }
+    },
     {
       name: 'weather_pins',
       title: 'Orbit Weather: pinned places',
@@ -724,7 +790,45 @@ export function makeAppTools(h) {
   const topicOf = id => TOPICS.find(t => t.id === id) || null;
   const followed = v => Object.entries(obj(v.follow)).filter(([, m]) => m > 0);
   const shownFollow = k => (k.startsWith('t:') ? { kind: 'topic', id: k.slice(2), name: topicOf(k.slice(2))?.zh || k.slice(2) } : k.startsWith('o:') ? { kind: 'outlet', id: k.slice(2), name: outletOf(k.slice(2))?.zh || k.slice(2) } : { kind: 'words', id: k.slice(2), name: k.slice(2) });
+  // The day's stories as the app lists them (builders/news.js news/index.json in the family's data).
+  const storyOf = (x, mine) => {
+    const items = (x.items || []).map(([o, title, url, at]) => ({ outlet: outletOf(o)?.zh || o, id: o, title, url, at }));
+    const own = items.find(i => mine.has(`o:${i.id}`));
+    return {
+      title: x.title,
+      ...(x.sum ? { summary: x.sum } : {}),
+      outlets: x.n,
+      when: x.at ? `${dayOf(x.at)} ${new Date(x.at + TPE).toISOString().slice(11, 16)}` : null,
+      ...(x.live ? { breaking: true } : {}),
+      topics: (x.topics || []).map(t => topicOf(t)?.zh || t),
+      ...(x.blind ? { oneSided: true } : {}),
+      headlines: items.slice(0, 4).map(({ outlet, title, url }) => ({ outlet, title, url })),
+      ...(own ? { yourOutlet: { outlet: own.outlet, title: own.title, url: own.url } } : {})
+    };
+  };
   const news = [
+    {
+      name: 'news_headlines',
+      title: 'Orbit News: today’s stories',
+      description: 'The stories on Orbit News now (Taiwan, or the world with intl): each story’s title, its summary, how many outlets carry it, when, its topics, whether it’s breaking or one-sided (單邊), and a few outlets’ headlines with links; the person’s followed words, topics and outlets put first. `topic` (id or 中文, e.g. pol 政治) or `words` narrow it.',
+      inputSchema: schema({ intl: B('World news instead of Taiwan’s'), topic: S('A topic id or name'), words: S('Words in the story’s headlines'), limit: N('At most this many (default 15, max 40)') }),
+      annotations: RO,
+      run: async (a, ctx) => {
+        const data = await pub(ctx, 'dataJson', 'news/index.json');
+        if (!data) fail('The news can’t be read just now; try again in a minute.');
+        const { value } = await current(ctx, 'news').catch(() => ({ value: null }));
+        const mine = new Set(value ? followed(value).map(([k]) => k) : []);
+        const want = a.topic ? TOPICS.find(t => t.id === a.topic || t.zh === a.topic || t.zh.includes(a.topic)) || fail(`No topic "${a.topic}". One of: ${TOPICS.map(t => `${t.id} ${t.zh}`).join(', ')}.`) : null;
+        const w = String(a.words || '').trim();
+        let list = (a.intl ? data.intl : data.tw) || [];
+        if (want) list = list.filter(x => (x.topics || []).includes(want.id));
+        if (w) list = list.filter(x => [x.title, x.sum, ...(x.items || []).map(i => i[1])].some(t => String(t || '').includes(w)));
+        const score = x => [...mine].reduce((n, k) => n + (k.startsWith('t:') && (x.topics || []).includes(k.slice(2)) ? 1 : k.startsWith('o:') && (x.items || []).some(i => i[0] === k.slice(2)) ? 1 : k.startsWith('w:') && [x.title, ...(x.items || []).map(i => i[1])].some(t => String(t || '').includes(k.slice(2))) ? 2 : 0), 0);
+        const ranked = list.map((x, i) => ({ x, i, s: score(x) })).sort((p, q) => (q.s > 0) - (p.s > 0) || p.i - q.i);
+        const n = Math.max(1, Math.min(40, Number(a.limit) || 15));
+        return { built: data.built ? `${dayOf(data.built)} ${new Date(data.built + TPE).toISOString().slice(11, 16)}` : null, count: list.length, stories: ranked.slice(0, n).map(({ x, s }) => ({ ...storyOf(x, mine), ...(s ? { followed: true } : {}) })) };
+      }
+    },
     {
       name: 'news_follows',
       title: 'Orbit News: what is followed',
@@ -777,6 +881,15 @@ export function makeAppTools(h) {
   const keyOf = w => String(w || '').normalize('NFKC').toLowerCase().replace(/’/g, "'").trim();
   const dayNum = t => Math.floor((t + TPE) / DAY);
   const rowOf = a => (Array.isArray(a) ? { box: a[0] || 0, due: a[1] || 0, answers: a[2] || 0, right: a[3] || 0, at: (a[4] || 0) * 1000, missed: a[10] === 2 } : null);
+  // The list's own senses (Orbit-Words data/words.json: [word, part of speech, level, senses, KK]).
+  const dictionary = ctx => kept('words', 6 * 3_600_000, async () => {
+    const rows = await pub(ctx, 'siteJson', 'words/data/words.json');
+    return Array.isArray(rows) ? new Map(rows.filter(Array.isArray).map(r => [keyOf(r[0]), r])) : null;
+  });
+  const senseOf = (d, k) => {
+    const r = d?.get(k);
+    return r ? { meaning: String(r[3] || '').split('\n').join('；'), ...(r[4] ? { kk: `[${r[4]}]` } : {}), level: r[2] } : {};
+  };
   const shownWord = (k, r, today) => ({ word: k, box: r.box, mastered: r.box >= MASTERED, answers: r.answers, right: r.right, due: r.due <= today ? 'today' : new Date(r.due * DAY).toISOString().slice(0, 10), ...(r.missed ? { lastMissed: true } : {}) });
   const words = [
     {
@@ -795,11 +908,11 @@ export function makeAppTools(h) {
     {
       name: 'words_list',
       title: 'Orbit Words: words to review',
-      description: 'Words in Orbit Words by group: due (該複習, due today or before), missed (答錯, last answer wrong), learning (not yet mastered) or marked (收藏, bookmarked); each with its box and answers. For quizzing the person or planning review.',
+      description: 'Words in Orbit Words by group: due (該複習, due today or before), missed (答錯, last answer wrong), learning (not yet mastered) or marked (收藏, bookmarked); each with its Chinese meaning and KK as the app teaches it, its box and answers. For quizzing the person or planning review.',
       inputSchema: schema({ group: S('due | missed | learning | marked', { enum: ['due', 'missed', 'learning', 'marked'] }), limit: N('At most this many (default 50, max 300)') }, ['group']),
       annotations: RO,
       run: (a, ctx) =>
-        view(ctx, 'vocab', (v, now) => {
+        view(ctx, 'vocab', async (v, now) => {
           const today = dayNum(now);
           const marks = obj(v.marks);
           const all = Object.entries(obj(v.w)).map(([k, x]) => [k, rowOf(x)]).filter(([, r]) => r);
@@ -813,20 +926,22 @@ export function makeAppTools(h) {
           if (a.group === 'marked') for (const [k, m] of Object.entries(marks)) if (m?.[0] === 1 && !obj(v.w)[k]) list.push([k, { box: 0, due: today, answers: 0, right: 0 }]);
           list = list.sort((x, y) => x[1].due - y[1].due);
           const n = Math.max(1, Math.min(300, Number(a.limit) || 50));
-          return { group: a.group, count: list.length, words: list.slice(0, n).map(([k, r]) => shownWord(k, r, today)) };
+          const d = await dictionary(ctx);
+          return { group: a.group, count: list.length, words: list.slice(0, n).map(([k, r]) => ({ ...shownWord(k, r, today), ...senseOf(d, k) })) };
         })
     },
     {
       name: 'words_word',
       title: 'Orbit Words: one word',
-      description: 'How the person is doing with one English word in Orbit Words: its box (0–6, 4+ mastered), answers, right, when it’s next due, and whether it’s bookmarked.',
+      description: 'One English word in Orbit Words: its meaning in Chinese and KK as the app teaches it, and how the person is doing with it (box 0–6, 4+ mastered; answers, right, when it’s next due, bookmarked).',
       inputSchema: schema({ word: S('The English word') }, ['word']),
       annotations: RO,
       run: (a, ctx) =>
-        view(ctx, 'vocab', (v, now) => {
+        view(ctx, 'vocab', async (v, now) => {
           const k = keyOf(a.word);
           const r = rowOf(obj(v.w)[k]);
-          return { ...(r ? shownWord(k, r, dayNum(now)) : { word: k, learnt: false }), bookmarked: obj(v.marks)[k]?.[0] === 1 };
+          const d = await dictionary(ctx);
+          return { ...(r ? shownWord(k, r, dayNum(now)) : { word: k, learnt: false }), ...senseOf(d, k), ...(d && !d.has(k) ? { inList: false } : {}), bookmarked: obj(v.marks)[k]?.[0] === 1 };
         })
     },
     {
@@ -853,7 +968,67 @@ export function makeAppTools(h) {
       out.value.t = now;
       return out;
     });
+  // Scores and schedules read as the app reads them (mcp-sports.js), through the data proxy.
+  const sportsRead = ctx => url => (ctx.deps.sportsRead ? ctx.deps.sportsRead(ctx.env, url) : fail('Scores can’t be read here.'));
+  const leagueKey = k => {
+    const s = String(k || '').trim();
+    const found = LEAGUES[s.toLowerCase()] ? s.toLowerCase() : Object.keys(LEAGUES).find(x => LEAGUES[x].zh === s || LEAGUES[x].en.toLowerCase() === s.toLowerCase() || LEAGUES[x].zh.includes(s));
+    return found || fail(`No league "${s}". Keys: ${Object.keys(LEAGUES).join(', ')}.`);
+  };
+  const dayArg = (d, now) => (d == null || d === '' || d === 'today' ? twDayOf(now) : d === 'tomorrow' ? addDays(twDayOf(now), 1) : d === 'yesterday' ? addDays(twDayOf(now), -1) : isDay(d) ? d : fail('date is YYYY-MM-DD (Taiwan), or today / tomorrow / yesterday.'));
   const sports = [
+    {
+      name: 'sports_day',
+      title: 'Orbit Sports: a day’s games and today’s picks',
+      description:
+        'Orbit Sports (運動) for one Taiwan day (default today): the games the app recommends (推薦 `picks`: each league’s chosen game as the app saved it, and every game of a team or game the person follows), then every game of the leagues they show, each with the two teams in Chinese, the start in Taiwan time, how it stands (未開始, 進行中, 終場), the score and the winner, and whether it’s on TV in Taiwan. Use this for “今天推薦的球賽”, tonight’s games, last night’s results. `leagues` picks other leagues (keys or names: nba, mlb, cpbl 中職, tpbl, epl 英超, ucl 歐冠, f1…).',
+      inputSchema: schema({ date: S('YYYY-MM-DD in Taiwan, or today / tomorrow / yesterday (default today)'), leagues: { type: 'array', items: { type: 'string' }, description: 'League keys or names instead of the person’s own' } }),
+      annotations: RO,
+      run: async (a, ctx) => {
+        const now = ctx.deps.now();
+        const day = dayArg(a.date, now);
+        const { value } = await current(ctx, 'match');
+        const leagues = (a.leagues || []).map(leagueKey);
+        const out = await sportsDay({ day, data: value || {}, leagues, read: sportsRead(ctx), now });
+        if (!value && !leagues.length) out.note = 'Orbit Sports has nothing saved on this Pass yet: these are no one’s picks. Pass leagues to see a league’s games.';
+        return out;
+      }
+    },
+    {
+      name: 'sports_games',
+      title: 'Orbit Sports: a league’s schedule and scores',
+      description: 'One league’s games over up to 14 Taiwan days (default: today and the next 6), each with the teams in Chinese, the start in Taiwan time, how it stands and the score; `team` keeps only that team’s (Chinese or English name, part of it). For a team’s next game or recent results, a week’s fixtures, a past day’s scores.',
+      inputSchema: schema({ league: S('League key or name: nba, mlb, cpbl, tpbl, epl, laliga, ucl, f1…'), from: S('First day, YYYY-MM-DD in Taiwan, or today / yesterday (default today)'), days: N('How many days (1–14, default 7)'), team: S('Only this team’s games') }, ['league']),
+      annotations: RO,
+      run: async (a, ctx) => {
+        const now = ctx.deps.now();
+        const league = leagueKey(a.league);
+        const from = dayArg(a.from, now);
+        const n = Math.max(1, Math.min(14, Math.round(Number(a.days) || 7)));
+        const days = Array.from({ length: n }, (_, i) => addDays(from, i));
+        const read = sportsRead(ctx);
+        const lists = await Promise.all(days.map(d => leagueDay(league, d, read, now)));
+        const t = String(a.team || '').trim().toLowerCase();
+        const hit = g => !t || [g.home?.name, g.home?.en, g.away?.name, g.away?.en, g.name].some(x => String(x || '').toLowerCase().includes(t));
+        const out = days.map((d, i) => ({ date: d, weekday: weekdayOf(d), ...(lists[i] == null ? { couldNotRead: true } : { games: lists[i].filter(hit) }) })).filter(x => x.couldNotRead || x.games.length);
+        return { league, leagueName: LEAGUES[league].zh, from, to: days[days.length - 1], days: out, ...(out.length ? {} : { note: t ? `No ${a.team} games in these days.` : 'No games in these days.' }) };
+      }
+    },
+    {
+      name: 'sports_standings',
+      title: 'Orbit Sports: a league’s table',
+      description: 'A league’s standings now (each conference, division or group): rank, team in Chinese, and the numbers that matter for its sport (勝 敗 勝率 勝差 for basketball and baseball; 場 勝 和 敗 淨勝 積分 for football; F1 points). Not for the TPBL or CPBL.',
+      inputSchema: schema({ league: S('League key or name: nba, mlb, epl, laliga, ucl, f1…') }, ['league']),
+      annotations: RO,
+      run: async (a, ctx) => {
+        const league = leagueKey(a.league);
+        if (!LEAGUES[league].espn) fail(`${LEAGUES[league].zh}’s table isn’t read here.`);
+        const data = await sportsRead(ctx)(standingsUrl(league));
+        if (!data) fail('The table couldn’t be read just now; try again in a minute.');
+        const groups = parseStandings(league, data);
+        return { league, leagueName: LEAGUES[league].zh, groups, ...(groups.length ? {} : { note: 'No table yet (the season hasn’t started).' }) };
+      }
+    },
     {
       name: 'sports_follows',
       title: 'Orbit Sports: what is followed',
@@ -920,7 +1095,15 @@ export function makeAppTools(h) {
         view(ctx, 'beats', v => {
           const songs = liveOf(v.songs).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).map(([id, e]) => beatsSong(id, e));
           const name = id => obj(v.songs)[id]?.n || id;
-          return { songs, lists: liveOf(v.lists).map(([id, l]) => ({ id, name: l.n, songs: songsIn(v, l.s).map(s => ({ id: s, name: name(s) })) })), game: v.game ? { level: v.game.level, plays: v.game.plays, bests: v.game.bests } : null };
+          // (A best's key is the song's own id without its source, then the level: 158887401:all:punk:hard.)
+          const LEVEL = { easy: '簡單', normal: '普通', hard: '困難', expert: '專家' };
+          const bestOf = ([k, b]) => {
+            const parts = k.split(':');
+            const level = parts.pop();
+            const id = Object.keys(obj(v.songs)).find(x => x.endsWith(`:${parts.join(':')}`) || x === parts.join(':'));
+            return { song: id ? name(id) : parts.join(':'), level: LEVEL[level] || level, score: b?.score, grade: b?.grade, ...(b?.full ? { fullCombo: true } : {}), combo: b?.combo, ...(b?.at ? { on: dayOf(b.at) } : {}) };
+          };
+          return { songs, lists: liveOf(v.lists).map(([id, l]) => ({ id, name: l.n, songs: songsIn(v, l.s).map(s => ({ id: s, name: name(s) })) })), game: v.game ? { level: LEVEL[v.game.level] || v.game.level, plays: v.game.plays, bests: Object.entries(obj(v.game.bests)).map(bestOf) } : null };
         })
     },
     {
@@ -995,13 +1178,41 @@ export function makeAppTools(h) {
     {
       name: 'law_mine',
       title: 'Orbit Law: what is followed',
-      description: 'Orbit Law (法律): the laws (by 全國法規資料庫 pcode), bills, legislators and councillors the person follows, with the day each was followed, and their bookmarks in laws.',
+      description: 'Orbit Law (法律): what the person follows, by name: laws (name, 全國法規資料庫 pcode, last amended), bills (name and where it stands: 一讀, 委員會, 三讀…), legislators (name, party, district, how many bills), councillors, with the day each was followed, and their bookmarked articles (law and 條).',
       inputSchema: schema({}),
       annotations: RO,
       run: (a, ctx) =>
-        view(ctx, 'law', v => {
+        view(ctx, 'law', async v => {
           const list = col => Object.entries(obj(v[col])).map(([id, day]) => ({ id, since: day }));
-          return { laws: list('laws'), bills: list('items'), legislators: list('people'), councillors: list('cc'), bookmarks: (v.marks || []).slice(0, 100) };
+          const laws = list('laws').slice(0, 40);
+          const marks = (v.marks || []).slice(0, 100).map(String);
+          const codes = [...new Set([...laws.map(x => x.id), ...marks.map(m => m.split(':')[0])])].filter(c => /^[A-Z]\d{7}$/.test(c)).slice(0, 40);
+          const [people, bills, ...lawDocs] = await Promise.all([
+            list('people').length ? pub(ctx, 'lawData', 'ly/people.json') : null,
+            list('items').length ? pub(ctx, 'lawData', 'bills/items.json') : null,
+            ...codes.map(c => pub(ctx, 'lawData', `law/${c}.json`))
+          ]);
+          const lawName = new Map(codes.map((c, i) => [c, lawDocs[i] ? { n: String(lawDocs[i].n || ''), m: lawDocs[i].m } : null]));
+          const person = new Map((people?.people || []).map(p => [String(p.id), p]));
+          const bill = new Map((bills?.items || []).map(b => [String(b.k), b]));
+          const STAGES = ['提案', '一讀', '委員會審查', '審查完畢', '黨團協商', '二讀', '三讀', '總統公布'];
+          return {
+            laws: laws.map(x => ({ ...x, name: lawName.get(x.id)?.n || null, ...(lawName.get(x.id)?.m ? { amended: lawName.get(x.id).m } : {}) })),
+            bills: list('items').map(x => {
+              const b = bill.get(x.id);
+              return { ...x, name: b?.n || null, ...(b ? { stage: b.dropped ? '已撤回或屆期不續審' : STAGES[b.stage] || null, ...(b.held ? { held: true } : {}) } : {}) };
+            }),
+            legislators: list('people').map(x => {
+              const p = person.get(x.id);
+              return { ...x, name: p?.n || null, ...(p ? { party: p.party || '無黨籍', district: p.area || '', ...(p.counts ? { bills: p.counts.bills, cosigned: p.counts.cosign, votes: p.counts.votes } : {}) } : {}) };
+            }),
+            councillors: list('cc').map(x => ({ ...x, name: x.id.includes(':') ? x.id.slice(x.id.indexOf(':') + 1) : x.id })),
+            bookmarks: marks.map(m => {
+              const [c, key] = m.split(':');
+              return { id: m, law: lawName.get(c)?.n || c, article: key ? `第 ${key.replace('-', ' 條之 ')} 條`.replace(/ 條之 (\d+) 條$/, ' 條之 $1') : null };
+            }),
+            ...(list('people').length && !people ? { note: 'Legislators’ names couldn’t be read just now.' } : {})
+          };
         })
     },
     {
@@ -1050,25 +1261,79 @@ export function makeAppTools(h) {
     }
     return { q, rates };
   }
-  const shownOrder = o => ({ id: o.id, symbol: o.symbol, name: o.name, side: o.side === 'buy' ? '買進' : '賣出', type: o.type, qty: o.qty, ...(o.limit ? { limit: o.limit } : {}), status: o.status, placed: new Date(o.t).toISOString(), ...(o.price ? { filledAt: o.price } : {}) });
+  // Taiwan's stocks by their Chinese names (TWSE's own 基本市況報導, as the app reads it): { symbol: 台積電 }.
+  async function twNames(ctx, symbols) {
+    const tw = [...new Set(symbols.filter(x => /^[0-9A-Z]{4,6}\.TWO?$/i.test(x || '')))].slice(0, 50);
+    if (!tw.length || !ctx.deps.stockRead) return {};
+    const ch = x => `${/\.TWO$/i.test(x) ? 'otc' : 'tse'}_${x.replace(/\.TWO?$/i, '').toLowerCase()}.tw`;
+    const got = await kept(`twn:${tw.join(',')}`, 6 * 3_600_000, () => ctx.deps.stockRead(ctx.env, `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${tw.map(ch).join('|')}`));
+    const out = {};
+    for (const m of got?.msgArray || []) {
+      const sym = tw.find(x => ch(x) === `${m.ex}_${m.c}.tw`.toLowerCase());
+      if (sym && m.n) out[sym] = m.n;
+    }
+    return out;
+  }
+  const shownOrder = (o, zh = {}) => ({ id: o.id, symbol: o.symbol, name: zh[o.symbol] || o.name, side: o.side === 'buy' ? '買進' : '賣出', type: o.type, qty: o.qty, ...(o.limit ? { limit: o.limit } : {}), status: o.status, placed: new Date(o.t).toISOString(), ...(o.price ? { filledAt: o.price } : {}) });
   const ORDER_ERRORS = { funds: '現金不足', shares: '持股不足', tick: '價格不在升降單位上', priceLimit: '超出漲跌停', mixedLot: '整股與零股要分開下單', oddLotLimit: '零股只能限價', limitOnly: '這個市場只能限價', lot: '數量不是一張（交易單位）的倍數', lotUnknown: '不知道交易單位', notTradable: '這檔不能交易', noRate: '沒有匯率', creditNeeded: '需要信用帳戶', tPlus1: '今天買的明天才能賣', closingAuction: '收盤競價時段不能下市價單', afterHoursWait: '盤後交易還沒開始', extLimit: '盤前盤後只能限價當日單' };
   const securities = [
     {
       name: 'securities_account',
       title: 'Orbit Securities: account and holdings',
-      description: `${SIM} Its cash by currency, what can be spent, and each holding (shares, average cost, last price kept).`,
+      description: `${SIM} Its cash by currency, what can be spent, each holding at today’s price (Chinese name for Taiwan’s, shares, average cost, price now and the day’s change, value, gain or loss and %), and the whole account in NT$ (cash + holdings, total gain or loss), plus the watchlist with prices.`,
       inputSchema: schema({}),
       annotations: RO,
       run: (a, ctx) =>
-        view(ctx, 'stock', (acct, now) => {
+        view(ctx, 'stock', async (acct, now) => {
           const s = replay(acct, now);
           const avail = available(acct, s);
+          const r2 = v => Math.round(v * 100) / 100;
+          const held = Object.values(s.positions || {}).filter(p => Math.abs(p.qty) > 1e-9);
+          const watch = watched(acct) || [];
+          const symbols = [...new Set([...held.map(p => p.symbol), ...watch])];
+          let quotes = null;
+          if (ctx.deps.stockRead && symbols.length) {
+            useQuotesReader(url => ctx.deps.stockRead(ctx.env, url));
+            quotes = await fetchQuotes(symbols).catch(() => null);
+          }
+          const currencies = [...new Set([...held.map(p => p.currency), ...Object.keys(s.cash || {})])].filter(c => c && c !== 'TWD');
+          const fx = { TWD: 1 };
+          if (ctx.deps.stockRead && currencies.length) {
+            const got = await fetchQuotes(currencies.map(fxSymbol)).catch(() => null);
+            for (const c of currencies) if (got?.get(fxSymbol(c))?.price > 0) fx[c] = got.get(fxSymbol(c)).price;
+          }
+          const zh = await twNames(ctx, symbols).catch(() => ({}));
+          let worth = 0;
+          let paid = 0;
+          let priced = true;
+          const holdings = held.map(p => {
+            const q = quotes?.get(p.symbol);
+            const price = q?.price > 0 ? q.price : p.last || null;
+            const avg = p.qty ? p.cost / p.qty : 0;
+            const value = price ? price * p.qty : null;
+            const gain = value != null ? value - p.cost : null;
+            if (value != null && fx[p.currency]) (worth += value * fx[p.currency]), (paid += p.cost * fx[p.currency]);
+            else priced = false;
+            return {
+              symbol: p.symbol,
+              name: zh[p.symbol] || q?.shortName || p.name,
+              qty: p.qty,
+              currency: p.currency,
+              avgCost: r2(avg),
+              ...(price ? { price: r2(price), ...(q ? { dayChange: r2(q.change || 0), dayChangePct: r2((q.pct || 0) * 100) } : { priceKept: true }) } : {}),
+              ...(value != null ? { value: r2(value), gain: r2(gain), gainPct: p.cost ? r2((gain / p.cost) * 100) : 0 } : {})
+            };
+          });
+          const cashTwd = Object.entries(s.cash || {}).reduce((n, [c, v]) => n + (fx[c] ? v * fx[c] : 0), 0);
           return {
             simulated: true,
-            cash: Object.fromEntries(Object.entries(s.cash || {}).map(([c, v]) => [c, Math.round(v * 100) / 100])),
-            canSpend: Object.fromEntries(Object.entries(avail.cash || {}).map(([c, v]) => [c, Math.round(v * 100) / 100])),
-            holdings: Object.values(s.positions || {}).filter(p => Math.abs(p.qty) > 1e-9).map(p => ({ symbol: p.symbol, name: p.name, qty: p.qty, currency: p.currency, avgCost: p.qty ? Math.round((p.cost / p.qty) * 100) / 100 : 0, ...(p.last ? { lastPrice: p.last } : {}) })),
-            watchlist: watched(acct)
+            cash: Object.fromEntries(Object.entries(s.cash || {}).map(([c, v]) => [c, r2(v)])),
+            canSpend: Object.fromEntries(Object.entries(avail.cash || {}).map(([c, v]) => [c, r2(v)])),
+            holdings,
+            ...(priced ? { totalNTD: { holdings: Math.round(worth), cash: Math.round(cashTwd), account: Math.round(worth + cashTwd), gain: Math.round(worth - paid), gainPct: paid ? r2(((worth - paid) / paid) * 100) : 0 } } : {}),
+            ...(Object.keys(fx).length > 1 ? { rates: Object.fromEntries(Object.entries(fx).filter(([c]) => c !== 'TWD').map(([c, v]) => [`${c}/TWD`, r2(v)])) } : {}),
+            watchlist: watch.map(x => ({ symbol: x, name: zh[x] || quotes?.get(x)?.shortName || x, ...(quotes?.get(x)?.price ? { price: r2(quotes.get(x).price), dayChangePct: r2((quotes.get(x).pct || 0) * 100) } : {}) })),
+            ...(quotes ? {} : { note: 'Prices couldn’t be read just now: the prices shown are the last ones kept.' })
           };
         })
     },
@@ -1079,9 +1344,12 @@ export function makeAppTools(h) {
       inputSchema: schema({ limit: N('Done orders to show (default 20)') }),
       annotations: RO,
       run: (a, ctx) =>
-        view(ctx, 'stock', acct => {
+        view(ctx, 'stock', async acct => {
           const all = [...(acct.orders || [])].sort((x, y) => y.t - x.t);
-          return { simulated: true, open: all.filter(o => o.status === 'open').map(shownOrder), done: all.filter(o => o.status !== 'open').slice(0, Math.max(1, Math.min(100, Number(a.limit) || 20))).map(shownOrder) };
+          const open = all.filter(o => o.status === 'open');
+          const done = all.filter(o => o.status !== 'open').slice(0, Math.max(1, Math.min(100, Number(a.limit) || 20)));
+          const zh = await twNames(ctx, [...open, ...done].map(o => o.symbol)).catch(() => ({}));
+          return { simulated: true, open: open.map(o => shownOrder(o, zh)), done: done.map(o => shownOrder(o, zh)) };
         })
     },
     {
@@ -1092,7 +1360,8 @@ export function makeAppTools(h) {
       annotations: RO,
       run: async (a, ctx) => {
         const { q, rates } = await quoteFor(ctx, a.symbol);
-        return { symbol: q.symbol, name: q.name, price: q.price, currency: q.currency, ...(q.change != null ? { change: q.change } : {}), market: q.market, kind: q.kind, ...(q.currency !== 'TWD' ? { twdRate: rates[q.currency] } : {}) };
+        const zh = await twNames(ctx, [q.symbol]).catch(() => ({}));
+        return { symbol: q.symbol, name: zh[q.symbol] || q.name, price: q.price, currency: q.currency, ...(q.change != null ? { change: q.change } : {}), market: q.market, kind: q.kind, ...(q.currency !== 'TWD' ? { twdRate: rates[q.currency] } : {}) };
       }
     },
     {
@@ -1144,5 +1413,52 @@ export function makeAppTools(h) {
     }
   ];
 
-  return [...money, ...klass, ...transit, ...weather, ...news, ...words, ...sports, ...beats, ...law, ...securities];
+  // ---- 大學選系 (Apply-116) ----------------------------------------------------------------
+  // Its Pass copy is one code (Apply-116 src/app.js packState): z + base64url(4-byte length, raw deflate of the
+  // JSON), or j + base64url(JSON). Its 校系 are named from the app's own data (its page's #app-data, gzipped).
+  const unb64u = t => Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const inflate = async (u8, kind) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream(kind))).arrayBuffer());
+  async function applyState(code) {
+    const c = String(code || '').trim();
+    if (c[0] === 'j') return JSON.parse(new TextDecoder().decode(unb64u(c.slice(1))));
+    if (c[0] === 'z') return JSON.parse(new TextDecoder().decode(await inflate(unb64u(c.slice(1)).subarray(4), 'deflate-raw')));
+    return null;
+  }
+  const applyDepts = ctx => kept('apply', 12 * 3_600_000, async () => {
+    const html = await pub(ctx, 'siteText', 'apply/');
+    const b64 = /id="app-data"[^>]*>([^<]+)</.exec(html || '')?.[1];
+    if (!b64) return null;
+    const d = JSON.parse(new TextDecoder().decode(await inflate(unb64u(b64.trim().replace(/\+/g, '-').replace(/\//g, '_')), 'gzip')));
+    const school = new Map((d.schools || []).map(x => [x.id, x.n]));
+    return new Map((d.depts || []).map(x => [x.c, { school: school.get(x.sid) || x.sid, dept: x.n, groups: x.g || [] }]));
+  });
+  const SUBJECTS = ['國', '英', '數A', '數B', '社', '自', '聽', '識', '實'];
+  const scoresOf = sc => Object.fromEntries(SUBJECTS.filter(k => sc?.[k] != null && sc[k] !== '').map(k => [k, sc[k]]));
+  const apply = [
+    {
+      name: 'apply_saved',
+      title: '大學選系: scores, mock exams and chosen 校系',
+      description: '大學選系 (116 申請入學 planner): the person’s 學測 級分 as entered, each 模擬考 with its 級分 and that exam’s 五標 (頂標 前標 均標 後標 底標), the 志願 list in order and the 收藏 (saved 校系), each 校系 by its code with its school and department name.',
+      inputSchema: schema({}),
+      annotations: RO,
+      run: async (a, ctx) => {
+        const { doc, value } = await current(ctx, 'apply');
+        if (!doc.exists || value == null) return { note: 'Nothing saved in 大學選系 yet.' };
+        const st = typeof value === 'string' ? await applyState(value).catch(() => null) : value?.v === 1 ? value : typeof value?.code === 'string' ? await applyState(value.code).catch(() => null) : null;
+        if (!st) fail('大學選系’s saved code can’t be read here.');
+        const depts = await applyDepts(ctx);
+        const named = c => ({ code: c, ...(depts?.get(c) || {}) });
+        return {
+          scores: scoresOf(st.scores),
+          ...(st.stdYear ? { standardsYear: st.stdYear } : {}),
+          mocks: (st.mocks || []).map(m => ({ name: m.n, date: m.d, scores: scoresOf(m.s), ...(m.std ? { standards: m.std } : {}) })),
+          plan: (st.plan || []).map((c, i) => ({ order: i + 1, ...named(c) })),
+          saved: (st.fav || []).map(named),
+          ...(depts ? {} : { note: 'The 校系 names couldn’t be read just now; the codes are 甄選委員會 校系代碼.' })
+        };
+      }
+    }
+  ];
+
+  return [...money, ...klass, ...transit, ...weather, ...news, ...words, ...sports, ...beats, ...law, ...securities, ...apply];
 }
