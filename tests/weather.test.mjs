@@ -553,15 +553,16 @@ test('one sentence and the morning brief, from the numbers', async () => {
   assert.match(resp.headline, /明天最高 \d+°、最低 \d+°。$/, 'evening: tomorrow');
   const morning = NOW + 11 * 3_600_000; // 06:46 the next day
   const b = briefText(resp, morning);
-  // The title the app's own name only (one line on a phone: the low was cut off, 11-25); the day's sky and range lead
-  // the line under it, then plain sentences with what to do (Jay 12-03, "text messy"): nothing routine.
+  // The title the app's own name only (one line on a phone: the low was cut off, 11-25); two lines under it (Jay
+  // 12-20: four were cut off): the sky, the range and the chance of rain, then the one thing to do. Nothing routine.
   assert.equal(b.title, '{title}');
-  assert.equal(b.body, '小雨，24–28°。\n13 點前後 40% 會下雨，帶摺疊傘。\n穿輕薄短袖。');
+  assert.equal(b.body, '小雨，24–28°，降雨 40%。\n13 點前後可能下雨，帶摺疊傘。');
   assert.ok(!/UV|空氣良好|點中/.test(b.body), b.body);
   const bad = { ...resp, advice: [...resp.advice.map(a => (a.kind === 'sun' ? { ...a, level: '過量', why: { ...a.why, uv: 9 } } : a)), { kind: 'mask', level: 'bad', why: { aqi: 132 } }] };
-  // Two warnings too long for one line: the first, so the 4 lines a lock screen shows hold the day, the rain, it and what to wear.
-  assert.equal(briefText(bad, morning).body.split('\n')[2], '空氣不佳（AQI 132），出門戴口罩。');
-  assert.match(briefText(bad, morning).body, /\n穿輕薄短袖。$/);
+  // The umbrella comes before a warning: one thing on the second line when two don't fit.
+  assert.equal(briefText(bad, morning).body.split('\n')[1], '13 點前後可能下雨，帶摺疊傘。');
+  const dryBad = { ...bad, hours: bad.hours.map(h => ({ ...h, pop: 0 })) };
+  assert.equal(briefText(dryBad, morning).body, '小雨，24–28°，降雨 0%。\n空氣不佳（AQI 132），戴口罩。');
   assert.equal(b.place, '信義區');
   for (const w of ['Google', 'google', 'CWA', '氣象署']) assert.ok(!b.body.includes(w) && !resp.headline.includes(w));
   const t = h => Date.parse('2026-10-03T00:00:00+08:00') + h * 3_600_000;
@@ -572,7 +573,7 @@ test('one sentence and the morning brief, from the numbers', async () => {
   // An English subscriber's brief is in English, the place's name too (it was 信義區, 11-18).
   const en = briefText(resp, morning, 'en');
   assert.equal(en.title, '{title}');
-  assert.equal(en.body, '24–28°.\nSmall umbrella: 40% around 13:00.\nLight short sleeves.');
+  assert.equal(en.body, '24–28°, rain 40%.\nSmall umbrella: around 13:00.');
   assert.equal(en.place, 'Xinyi');
   assert.ok(en.body && !/[\u4e00-\u9fff]/.test(en.body), en.body);
   assert.equal(rainPhrase([{ t: t(8), pop: 10 }, { t: t(15), pop: 70 }], t(8), 12, undefined, 'en'), 'Rain likely from 15:00 (70%)');
@@ -588,23 +589,23 @@ test('the morning brief about 我的行程: the way, the range where you\'ll be,
   const b = routeBrief(stops, [home, school, home], t(6) + 30 * 60_000);
   assert.equal(b.title, '{title}');
   assert.equal(b.place, '', 'no {place}: the title is 我的行程\'s');
-  assert.equal(b.body, '家 → 學校 → 家，16–23°。\n學校 15 點起 70% 會下雨，帶傘。\n帶件薄外套。');
+  assert.equal(b.body, '家 → 學校 → 家，16–23°，降雨 70%。\n學校 15 點起下雨，帶傘；帶件薄外套。');
   // 學校's 90% after 17:00 is never said: you're home by then.
   assert.ok(!/90%/.test(b.body), b.body);
   const dry = routeBrief(stops, [home, day(() => 22, () => 5), home], t(6) + 30 * 60_000, 'en');
-  assert.equal(dry.body, '家 → 學校 → 家, 16–22°.\nLittle chance of rain anywhere.\nLong or short sleeves.');
+  assert.equal(dry.body, '家 → 學校 → 家, 16–22°, rain 10%.\nLong or short sleeves.');
   // Through the check push.js makes: each place read once, the route said.
   const e = { ...env, RATE_LIMIT_KV: memKv() };
   const morning = NOW + 11 * 3_600_000;
   const from = Math.floor(morning / 3_600_000) * 3_600_000;
   const w = { lat: 25.034, lon: 121.565, kind: 'brief', stops: [{ lat: 25.034, lon: 121.565, name: '家', from, to: from + 3_600_000 }, { lat: 24.8386, lon: 121.0177, name: '學校', from: from + 3_600_000, to: from + 11 * 3_600_000 }, { lat: 25.034, lon: 121.565, name: '家', from: from + 11 * 3_600_000, to: from + 16 * 3_600_000 }] };
   const got = await weatherCheck(e, w, { fetchFn: upstream(), now: morning });
-  assert.match(got.body, /^家 → 學校 → 家，\d+–\d+°。/);
+  assert.match(got.body, /^家 → 學校 → 家，\d+–\d+°，降雨 \d+%。/);
   // A single place stays the place's own brief.
   assert.match((await weatherCheck(e, { ...w, stops: w.stops.slice(0, 1) }, { fetchFn: upstream(), now: morning })).body, /^小雨，/);
 });
 
-test('the morning brief fits a lock screen: one thing a line, each one line, at most 4 (Jay 12-14)', () => {
+test('the morning brief fits a lock screen: two lines, each one line (Jay 12-14, 12-20)', () => {
   const t = h => Date.parse('2026-12-15T00:00:00+08:00') + h * 3_600_000;
   const day = (temp, pop, extra = {}) => ({ tz: 'Asia/Taipei', hours: Array.from({ length: 18 }, (_, i) => ({ t: t(6 + i), temp: temp(6 + i), feels: temp(6 + i), pop: pop(6 + i), uv: 0, ...extra })), days: [] });
   // The worst day: rain, thunder, bad air, heat, strong sun, wind, layers.
@@ -623,12 +624,11 @@ test('the morning brief fits a lock screen: one thing a line, each one line, at 
   for (const body of all) {
     const lines = body.split('\n');
     assert.ok(lines.length <= NOTICE_LINES, body);
-    // Each line one line, but a place's own long name (Jay's to pick): then the lines still add up to 4.
-    assert.ok(lines.reduce((n, x) => n + Math.ceil(noticeWidth(x) / NOTICE_LINE), 0) <= NOTICE_LINES, body);
-    if (!body.includes('新竹市立')) for (const x of lines) assert.ok(noticeWidth(x) <= NOTICE_LINE, `${x} (${noticeWidth(x).toFixed(1)})`);
+    for (const x of lines) assert.ok(noticeWidth(x) <= NOTICE_LINE, `${x} (${noticeWidth(x).toFixed(1)})`);
   }
-  // The day and the rain always stay.
-  assert.match(all[0], /^午後雷陣雨，26–35°。\n14 點起 100% 會下雨，帶傘。\n/);
+  // The temperature and the chance of rain always lead; the umbrella before any warning.
+  assert.equal(all[0], '午後雷陣雨，26–35°，降雨 100%。\n14 點起下雨，帶傘；13 點後可能打雷。');
+  for (const body of all) assert.match(body, /\d+°[^\n]*(降雨|rain) \d+%/, body);
 });
 
 test('the rain alert answers only when the next 2 hours turn wet', async () => {
@@ -657,7 +657,7 @@ test('the rain alert answers only when the next 2 hours turn wet', async () => {
   const DATA = { get: async (k, o) => ({ customMetadata: { at: String(at - 10 * 60_000), motion: still }, arrayBuffer: async () => new ArrayBuffer(o.range.length) }) };
   assert.equal(await weatherCheck({ ...e, DATA }, { lat: 25.034, lon: 121.565, kind: 'rain' }, { fetchFn: upstream(), now: at }), null);
   const brief = await weatherCheck(e, { lat: 25.034, lon: 121.565, kind: 'brief' }, { fetchFn: upstream(), now: at });
-  assert.match(brief.body, /^小雨，\d+–\d+°。/);
+  assert.match(brief.body, /^小雨，\d+–\d+°，降雨 \d+%。/);
 });
 
 test('opened cells are noted for the scoring, at most every 6 hours', async () => {
