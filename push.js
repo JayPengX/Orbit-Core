@@ -76,6 +76,7 @@ import { weatherCheck } from './weather.js';
 import { tdxGet, tdxRequest } from './transit.js';
 import { bodyText } from './http.js';
 import { BRANDS } from './kit/brand.mjs';
+import { decodeSetup } from './kit/orbit-mine.mjs';
 import { DOMAIN } from './kit/domain.mjs';
 import { LEAGUES, parseStatus, overByRule, finalWords } from './kit/sports-espn.mjs';
 import { cpblDay } from './asia-baseball.js';
@@ -282,7 +283,7 @@ export function cleanPrefs(body) {
 export const wanted = (prefs, app, item) => !prefs || (prefs.on !== false && !prefs.off?.includes(`${app}:all`) && !(item.kind && prefs.off?.includes(`${app}:${item.kind}`)));
 // Every push says which app it is from and carries that app's own tag, so one
 // app's notices never replace another's (an Orbit's one phone endpoint is
-// shared by all its apps). In an Orbit (`via`) the title starts with the app's
+// shared by all its apps). In an Orbit (`via`) of several apps the title starts with the app's
 // name too, and `o` (which Orbit) lets a tap open the app in that Orbit.
 export function decorate(app, record, message) {
   const out = { ...message, app };
@@ -290,7 +291,10 @@ export function decorate(app, record, message) {
   if (out.tag && !String(out.tag).startsWith(`${app}:`)) out.tag = `${app}:${out.tag}`;
   // (`record`: the device's subscription, its `via` and `o`.)
   if (record?.via === 'orbit') {
-    if (short && !String(out.title || '').includes(short)) out.title = `${short}・${out.title || ''}`.replace(/・$/, '');
+    // (An Orbit of one app is that app: the phone names it under the title, "from Weather", and
+    // "Weather・我的行程 今天天氣 from Weather" said it twice, Jay 12-20.)
+    const one = decodeSetup(record.o)?.apps.length === 1;
+    if (short && !one && !String(out.title || '').includes(short)) out.title = `${short}・${out.title || ''}`.replace(/・$/, '');
     if (record.o) out.o = record.o;
   }
   return out;

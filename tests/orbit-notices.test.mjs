@@ -63,7 +63,7 @@ test('1: one shared endpoint, one record per app; an app switched off never stop
 });
 
 // 2: the app's name and its own tag on every push.
-test('2: a push names its app and keeps its tag per app', () => {
+test('2: a push names its app and keeps its tag per app', async () => {
   const same = { title: '開賽', tag: 'x' };
   const a = decorate('match', { via: 'orbit', o: 'tagA' }, same);
   const b = decorate('weather', { via: 'orbit' }, same);
@@ -75,6 +75,11 @@ test('2: a push names its app and keeps its tag per app', () => {
   assert.equal(a.o, 'tagA');
   assert.equal(decorate('match', { via: 'orbit' }, { title: 'Sports 比分', tag: 'match:x' }).title, 'Sports 比分', 'named once');
   assert.equal(decorate('match', {}, same).title, '開賽', 'a separate app already is its own');
+  const { encodeSetup } = await import('../kit/orbit-mine.mjs');
+  const alone = encodeSetup({ name: 'Weather', apps: ['weather'], look: 'app-weather' });
+  assert.equal(decorate('weather', { via: 'orbit', o: alone }, same).title, '開賽', 'an Orbit of one app is that app');
+  const two = encodeSetup({ name: 'Mine', apps: ['weather', 'match'], look: 'app-weather' });
+  assert.equal(decorate('weather', { via: 'orbit', o: two }, same).title, 'Weather・開賽');
 });
 
 // 3: a tap opens the app inside the Orbit that got it.
