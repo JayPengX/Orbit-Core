@@ -52,6 +52,16 @@ service = "orbit-relay"
 binding = "LAW_SITE"
 service = "orbit-law"
 
+# The apps' published files the AI apps' door reads (mcp-apps.js: Words' list, 大學選系's page): their
+# routes on our own zone can't be fetched from here, as Orbit Law's can't.
+[[services]]
+binding = "WORDS_SITE"
+service = "orbit-words"
+
+[[services]]
+binding = "HOME_SITE"
+service = "orbit-home"
+
 # Mail from the domain (mail.js): Cloudflare's own sending, to the account's
 # verified Email Routing addresses (the owner's inbox), free on Workers Free.
 # No address here (the owner's is in D1, set in the panel); mail to anyone

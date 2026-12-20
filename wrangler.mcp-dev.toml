@@ -15,6 +15,20 @@ routes = [
   { pattern = "mcp-dev.jaypengx.com", custom_domain = true }
 ]
 
+# The apps' published files the AI apps' door reads (mcp-apps.js: Words' list, 大學選系's page): their
+# routes on our own zone can't be fetched from here, as Orbit Law's can't.
+[[services]]
+binding = "LAW_SITE"
+service = "orbit-law"
+
+[[services]]
+binding = "WORDS_SITE"
+service = "orbit-words"
+
+[[services]]
+binding = "HOME_SITE"
+service = "orbit-home"
+
 [vars]
 MCP_ORIGIN = "https://mcp-dev.jaypengx.com"
 MCP_APPROVE = "https://orbit.jaypengx.com/__dev/b/development/app/mcp/"

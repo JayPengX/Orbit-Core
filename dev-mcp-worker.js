@@ -15,8 +15,9 @@ import { docStore } from './doc-store.js';
 import { WALLET_COLLECTION, ECO_APPS } from './eco.js';
 import { ASIA_HOST, asiaBaseballResponse } from './asia-baseball.js';
 import { readGround } from './law-ground.js';
+import { useLawSite } from './law.js';
 import { townships } from './weather.js';
-import { SITE, DOMAIN } from './kit/domain.mjs';
+import { SITE, HOME, DOMAIN } from './kit/domain.mjs';
 
 const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, ...Object.values(ECO_APPS).map(a => a.collection)]) });
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
@@ -53,8 +54,15 @@ const getJson = async url => {
   const res = await fetch(url, { cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(8000) }).catch(() => null);
   return res?.ok ? res.json().catch(() => null) : null;
 };
-const siteFile = async path => {
-  const res = await fetch(`${SITE}/${path}`, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+// One of the apps' published files (the AI apps' door: mcp-apps.js), through the app's own Worker (a route on
+// our own zone can't be fetched from a Worker, as Orbit Law's can't): 大學選系 on the homepage, the rest on
+// the apps' host. null when it can't be read.
+const siteFile = async (env, path) => {
+  const home = path.startsWith('apply/');
+  const url = `${home ? HOME : SITE}/${path}`;
+  const via = home ? env.HOME_SITE : { words: env.WORDS_SITE }[path.split('/')[0]];
+  const init = { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) };
+  const res = await (via ? via.fetch(url, init) : fetch(url, init)).catch(() => null);
   return res?.ok ? res : null;
 };
 const DEPS = {
@@ -66,8 +74,8 @@ const DEPS = {
   weatherTowns: () => townships(),
   lawData: (env, path) => readGround(path),
   dataJson: (env, path) => getJson(`https://api.${DOMAIN}/data/${path}`),
-  siteJson: async (env, path) => (await siteFile(path))?.json() ?? null,
-  siteText: async (env, path) => (await siteFile(path))?.text() ?? null,
+  siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
+  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
   fsGet: DOCS.get,
   fsWrite: DOCS.write,
   fsDelete: DOCS.delete,
@@ -78,6 +86,7 @@ const DEPS = {
 
 export default {
   async fetch(request, env) {
+    useLawSite(env.LAW_SITE);
     const headers = corsHeaders(request.headers.get('Origin') || '', request.cf?.colo);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const url = new URL(request.url);

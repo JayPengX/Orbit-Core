@@ -54,7 +54,7 @@ import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from '
 import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather, cellForecast, townships } from './weather.js';
 import { readGround } from './law-ground.js';
-import { SITE } from './kit/domain.mjs';
+import { SITE, HOME } from './kit/domain.mjs';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
 import { handleTransit, tally, warmBikes, mirrorMeter, MIRROR_EVERY } from './transit.js';
@@ -1259,9 +1259,15 @@ function generateCode(length) {
 // (doc-store.js history): the wallets, each app's data, the inbox, the
 // config and the books, and Securities' checked money and fills.
 const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, INBOX_COLLECTION, CONFIG_COLLECTION, PASSKEY_COLLECTION, MAIL_COLLECTION, 'stock-verified', 'stock-fills', ...Object.values(ECO_APPS).map(a => a.collection)]) });
-// One of the apps' published files on the family's domain (the AI apps' door: mcp-apps.js), null when it can't be read.
-const siteFile = async path => {
-  const res = await fetch(`${SITE}/${path}`, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+// One of the apps' published files (the AI apps' door: mcp-apps.js), through the app's own Worker (a route on
+// our own zone can't be fetched from a Worker, as Orbit Law's can't): 大學選系 on the homepage, the rest on
+// the apps' host. null when it can't be read.
+const siteFile = async (env, path) => {
+  const home = path.startsWith('apply/');
+  const url = `${home ? HOME : SITE}/${path}`;
+  const via = home ? env.HOME_SITE : { words: env.WORDS_SITE }[path.split('/')[0]];
+  const init = { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) };
+  const res = await (via ? via.fetch(url, init) : fetch(url, init)).catch(() => null);
   return res?.ok ? res : null;
 };
 const ECO_DEPS = {
@@ -1304,8 +1310,8 @@ const ECO_DEPS = {
   lawData: (env, path) => readGround(path),
   dataJson: async (env, path) => (await env.DATA?.get(path))?.json() ?? null,
   // An app's own published file (Words' list, 大學選系's page), as a phone reads it; kept at the edge an hour.
-  siteJson: async (env, path) => (await siteFile(path))?.json() ?? null,
-  siteText: async (env, path) => (await siteFile(path))?.text() ?? null,
+  siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
+  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
   checkStock: (env, docId, payload, wallet) => checkStock(env, docId, payload, wallet, { read: url => stockReads(env)(url), fsGet: DOCS.get, fsWrite: DOCS.write }, LOCK_SINCE),
   // What this Worker keeps under an account's id beside its documents, to the id it goes on under. A pass merged
   // into another: Securities' order book (the fills it issued), and the bill's notices if they go to it (ops.js). A new pass for the same account (`whole`, eco.js

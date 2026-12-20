@@ -18,7 +18,7 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  ├─ upstreams: ESPN, MLB, Jolpica, F1, OpenF1, Polymarket, Yahoo, TDX,
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
  ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
- ├─ orbit-law (Orbit Law's site), service LAW_SITE: its data read by the proxy (packed)
+ ├─ LAW_SITE, WORDS_SITE, HOME_SITE: orbit-law, -words, -home (files read here)
  └─ orbit-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
      paces (Free plan: a day's amounts, no stop)
 orbit-site (site.js): the domain's hosts as custom domains
