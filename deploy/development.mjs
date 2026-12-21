@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, rename, cp, readFile, writeFile, mkdtemp, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { BUILDS, SHORT } from '../kit/brand.mjs';
+import { BUILDS, SHORT, TRIAL } from '../kit/brand.mjs';
 import { stampApp } from '../kit/stamp-app.mjs';
 
 const [source, target, branch = 'development'] = process.argv.slice(2);
@@ -68,4 +68,4 @@ for (const [slug, repo] of Object.entries(SHORT)) {
 // The round (deploy/round.mjs: its number and when it started), what the Pass's switch is kept for.
 const round = Number(process.env.DEV_ROUND), start = Number(process.env.DEV_ROUND_START);
 if (!Number.isInteger(round) || round < 1 || !Number.isInteger(start) || start < 1) throw Error('No round: run deploy/round.mjs first');
-await writeFile(join(out, 'release.json'), JSON.stringify({ channel: 'development', branch, round, start, commits }) + '\n');
+await writeFile(join(out, 'release.json'), JSON.stringify({ channel: 'development', branch, git: TRIAL.branch, round, start, commits }) + '\n');
