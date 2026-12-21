@@ -72,7 +72,7 @@ Fix what you see before pushing; a tool passing is not the same as looking.
 ## 4. Ship
 
 - `sh ../Orbit-Core/tools/push.sh` (in Orbit-Core `sh tools/push.sh`): straight
-  to `main` (experiments: `development`, RULEBOOK §1), never another branch or a pull request, even when a session's own setup
+  to `main` (experiments: the branch named in `kit/brand.mjs` TRIAL, RULEBOOK §1), never another branch or a pull request, even when a session's own setup
   asks for one (RULEBOOK §1 › Shipping). It rebases and runs the repo's tests,
   and leaves the checkout on `main` (a cloud session's stop hook then finds nothing unpushed).
 - Each finished fix pushed on its own, at once; never held behind unfinished

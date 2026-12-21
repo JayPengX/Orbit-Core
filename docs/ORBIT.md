@@ -71,10 +71,11 @@ Words used below:
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
 ## Stable and Development
 
-Orbit Pass → General → Developer mode offers 穩定版 (Stable) and 開發版 (Development): one
+Orbit Pass → General → 搶先試用 (Try early) offers 穩定版 (Stable) and the round on trial by its
+name in both languages, now "Orbit 2 全新設計 / Orbit 2 redesign" (`kit/brand.mjs` TRIAL): one
 switch for every app and Orbit's home, on every device signed in to the Pass (Jay 12-18:
-"使用開發版就是套用到所有app所有裝置"). 開發版 is each repo's `development` branch, where
-experiments go before main. The choice is the Pass setting `devBuild` (newest wins), copied
+"使用開發版就是套用到所有app所有裝置"). The trial is each repo's branch of TRIAL's name, named for
+what's in it, never "development" (Jay 12-21), where experiments go before main. The choice is the Pass setting `devBuild` (newest wins), copied
 into each device's storage (`orbit.release.apps`, every app's key while on), kept for the
 account signed in there. The copy decides at once: Orbit's page reads it in its first lines
 and opens the chosen build before anything else loads, so a launch loads once (12-16 it opened
@@ -95,18 +96,18 @@ choice changes again. Preview changes must keep data readable by Stable. The bra
 開發版 comes in numbered rounds (Jay 12-18: "name out development or serialize it"): a round is one
 batch of experiments, from its first commit ahead of main until it is merged, and keeps its number
 while that commit is the oldest one ahead (`deploy/round.mjs`, kept in the build's `release.json`).
-Turning 開發版 on keeps the round it was turned on for (`devBuild` = `development#7`; the Pass row
-reads 開發版 #7). Once that round is merged, or a newer one is published, the choice does nothing:
+Turning it on keeps the round it was turned on for (`devBuild` = `development#7`, an inner id; the
+Pass row shows the name alone, Jay 12-21: the name says which). Once that round is merged, or a newer one is published, the choice does nothing:
 each device goes back to Stable at its next check, and the first one to see it turns the Pass's switch
 off (`endRound`), so a device signed in later never goes there and back. The next round is turned on
 afresh, by choice: an experiment never reaches someone who didn't ask for it.
 
-Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild 開發版; after a push to a
-`development` branch, run the workflow by hand.
+Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild the trial; after a push to
+its branch, run the workflow by hand. A new trial: a new branch name and TRIAL on main, then push.
 The **Orbit Development only** workflow assembles disposable checkouts including fixes from
-main: a repo with nothing on `development` is main as it is, and with nothing on it anywhere
+main: a repo with nothing on the branch is main as it is, and with nothing on it anywhere
 nothing is published. It publishes only under `/__dev/b/development/`. The manifest Worker
-keeps the build while any repo's `development` is still ahead of main. GitHub results may be cached
+keeps the build while any repo's branch (`release.json` `git`) is still ahead of main. GitHub results may be cached
 for 30 minutes. A missing, merged or incomplete build sends the window to Stable when safe.
 A temporary check failure leaves an offline session alone. A withdrawn or merged build clears
 this device's copy: the Pass reads plain 穩定版 (no 「已回復」 note).

@@ -236,6 +236,14 @@ test('the development build stays while any repo still has something on it, and 
   }
   assert.equal(await available({ ...manifest, branch: '../other' }, ahead), false);
   assert.equal(await available({ ...manifest, branch: 'demo/orbit-preview' }, ahead), false);
+  // The round is on the git branch it names (brand.mjs TRIAL, Jay 12-21); a round from before names none.
+  const asked = [];
+  await available({ ...manifest, git: 'orbit-2' }, url => (asked.push(url), ahead()));
+  assert.ok(asked.length && asked.every(url => url.includes('/compare/main...orbit-2?')), asked[0]);
+  asked.length = 0;
+  await available(manifest, url => (asked.push(url), ahead()));
+  assert.ok(asked.every(url => url.includes('/compare/main...development?')));
+  for (const git of ['main', '../x', 'a/b', '', 'Orbit 2']) assert.equal(await available({ ...manifest, git }, ahead), false, git);
   for (const override of [{ branch: design }, { active: false }, { commits: { ...commits, 'Orbit-Transit': 'b'.repeat(40) } }]) {
     assert.equal(await releaseReady(preview, path => path.endsWith('/release.json')
       ? Response.json({ ...manifest, channel: 'development', active: true, ...override }) : reply(path, design)), false);

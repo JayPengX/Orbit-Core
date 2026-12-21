@@ -28,12 +28,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Build the development branch with the current Pass and main's fixes
+      - name: Build the round on trial (brand.mjs TRIAL) with the current Pass and main's fixes
         id: build
         run: |
-          sh deploy/collect-development.sh development .development
+          branch=$(node -e 'import("./kit/brand.mjs").then(m => console.log(m.TRIAL.branch))')
+          sh deploy/collect-development.sh "$branch" .development
           if [ ! -e .development/.ahead ]; then
-            echo "No repo has anything on development: nothing to publish."
+            echo "No repo has anything on $branch: nothing to publish."
             echo "skip=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -41,7 +42,7 @@ jobs:
           curl -fsS --retry 2 https://orbit.jaypengx.com/sports/nba-elta.json -o .development/Orbit-Sports/public/nba-elta.json
           (cd .development/Orbit-Core && node --test tests/kit-release.test.mjs tests/kit-suite.test.mjs)
           set -- $(node deploy/round.mjs .development/.ahead https://orbit.jaypengx.com/__dev/b/development/release.json)
-          echo "開發版 #$1"
+          echo "$branch #$1"
           DEV_ROUND=$1 DEV_ROUND_START=$2 node deploy/development.mjs .development _development/b/development development
           cat _development/b/development/release.json
       - name: Publish under /__dev/ only

@@ -31,8 +31,8 @@
 // button to continue there. Links between the apps carry the sign-in along.
 
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
-import { DEV, cleanDev } from './brand.mjs';
-import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, devRound, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { DEV, cleanDev, TRIAL } from './brand.mjs';
+import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
@@ -4862,15 +4862,15 @@ if (typeof document !== 'undefined' && !document.__orbitLinks) {
     leave(to, a.href);
   });
 }
-// 開發版 for every app and Orbit's home, on every device signed in to this Pass (Jay 12-18:
+// The round on trial (brand.mjs TRIAL) for every app and Orbit's home, on every device signed in to this Pass (Jay 12-18:
 // "使用開發版就是套用到所有app所有裝置"): kept in the Pass, copied to each device (kit orbit-mine.mjs).
 function releaseRow(s) {
   if (!releaseWindow()) return null;
   const T = (zh, en) => s.lang === 'en' ? en : zh;
-  const title = T('開發者模式', 'Developer mode');
+  const title = T('搶先試用', 'Try early');
   const stable = T('穩定版', 'Stable');
-  // (Its round once on, 開發版 #7: brand.mjs buildChoice.)
-  const preview = T('開發版', 'Development') + (devRound() ? ` #${devRound()}` : '');
+  // The round on trial by its name, no number (brand.mjs TRIAL).
+  const preview = T(TRIAL.zh, TRIAL.en);
   const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App 和所有裝置', 'Applies to every app on every device with this Pass') });
   const choice = node('select', { 'aria-label': title, 'data-release': 'all', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'

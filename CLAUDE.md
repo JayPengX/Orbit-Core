@@ -37,7 +37,7 @@ or run Orbit.
   (`kitUI.newThing?.(…)`) for its first week only: phones may run an older kit.
   No legacy forwards or back-compat (RULEBOOK §1).
 - **Push** with `sh ../Orbit-Core/tools/push.sh` (here `sh tools/push.sh`):
-  `main` only, never a branch or a PR (experiments: `development`, RULEBOOK §1). It rebases, runs what the deploy runs
+  `main` only, never a branch or a PR (experiments: the branch named in `kit/brand.mjs` TRIAL, RULEBOOK §1). It rebases, runs what the deploy runs
   and pushes only if they pass (a couple of minutes: fast, Jay 11-15).
   A kit change is one push here (`pages.yml`); Workers deploy from `main`
   (`deploy.yml`).
