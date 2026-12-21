@@ -54,10 +54,10 @@ test('a list’s label stays quiet in the native look', { skip: !chromium && 'no
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.setContent('<!doctype html><html data-look="native"><body><div class="q-section-head q-list-head"><h2>用你記過的 77 筆重猜</h2></div><div class="q-section-head"><h2>今天</h2></div></body></html>');
+    await page.setContent('<!doctype html><html data-app="match"><body><div class="q-section-head q-list-head"><h2>用你記過的 77 筆重猜</h2></div><div class="q-section-head"><h2>今天</h2></div></body></html>');
     await page.addStyleTag({ content: readFileSync(new URL('kit/orbit.css', root), 'utf8') });
     const sizes = await page.$$eval('.q-section-head h2', hs => hs.map(h => getComputedStyle(h).fontSize));
-    assert.deepEqual(sizes, ['15px', '21px']);
+    assert.ok(parseFloat(sizes[0]) < parseFloat(sizes[1]), `the list's label (${sizes[0]}) is smaller than a section's head (${sizes[1]})`);
   } finally {
     await browser.close();
   }

@@ -389,11 +389,11 @@
   --q-accent-wash: color-mix(in srgb, var(--q-accent) 20%, transparent);
 }
 
-/* 原生 Native's tokens (DESIGN §11), for an app whose page says <html data-look="native">:
+/* 原生 Native's tokens (DESIGN §11), for every app's page (<html data-app>):
    the display face for big numbers, the graphite surface and its hairline
    edge, what a band's colour deepens to, the tinted glyph's wash.
    Dark: graphite, not black and grey. */
-html[data-look='native'][data-look='native'] {
+html[data-app][data-app] {
   --nv-display: -apple-system, 'SF Pro Display', BlinkMacSystemFont, system-ui, 'PingFang TC', 'Noto Sans TC', sans-serif;
   --nv-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, 'PingFang TC', sans-serif;
   --q-r-card: 20px;
@@ -408,7 +408,7 @@ html[data-look='native'][data-look='native'] {
   --nv-wash: 14%;
 }
 @media (prefers-color-scheme: dark) {
-  html[data-look='native'][data-look='native']:not([data-theme='light']) {
+  html[data-app][data-app]:not([data-theme='light']) {
     --q-bg-2: #16181c;
     --q-grouped-2: #16181c;
     --q-grouped-3: #1f2126;
@@ -424,7 +424,7 @@ html[data-look='native'][data-look='native'] {
     --nv-wash: 17%;
   }
 }
-html[data-look='native'][data-look='native'][data-theme='dark'] {
+html[data-app][data-app][data-theme='dark'] {
   --q-bg-2: #16181c;
   --q-grouped-2: #16181c;
   --q-grouped-3: #1f2126;
@@ -443,7 +443,7 @@ html[data-look='native'][data-look='native'][data-theme='dark'] {
 /* On a sheet (dark: the sheet is the cards' own grey), a card is a shade
    lifted from it, as iOS's cells are, so its edge shows (Jay 2026-11-03:
    "too black, no border"). A panel that isn't a kit sheet says .q-raised. */
-html[data-look='native'] :is(.q-sheet, .q-raised) {
+html[data-app] :is(.q-sheet, .q-raised) {
   --nv-card: var(--nv-card-up);
   --nv-edge: var(--nv-edge-up);
 }
@@ -7882,87 +7882,87 @@ html:not(.q-kb) dialog.q-sheet[open]:not([data-detent]):not(.q-leaving) {
 
 /* -- 原生 Native (Jay 2026-11-03, docs/DESIGN.md §11): the look every app is
    moving to, one app at a time; an app that has moved says so on its page,
-   <html data-look="native">, and the rest keep today's look until their turn.
+   <html data-app> (data-look="native" until 12-28: a phone's older kit still reads it).
    Surfaces are graphite lit from above with a hairline edge, heroes too;
    colour is information, inset on them (.q-band); big numbers are light and tabular; a
    single-choice filter row is text tabs; icons are tinted glyphs; the day
-   strip's chosen day sits on a quiet plate. ([data-look] twice where the kit's
+   strip's chosen day sits on a quiet plate. ([data-app] twice where the kit's
    own rule is as specific.) -- */
-html[data-look='native'] :is(.q-card, .q-rowcard, .q-list, .q-rail-card, .q-action) {
+html[data-app] :is(.q-card, .q-rowcard, .q-list, .q-rail-card, .q-action) {
   background: var(--nv-card);
   box-shadow: inset 0 0 0 0.5px var(--nv-edge), inset 0 1px 0 rgba(255, 255, 255, 0.035), var(--nv-lift);
 }
 /* (Weight by role; big numbers light and tabular.) */
-html[data-look='native'] .q-section-head h2 {
+html[data-app] .q-section-head h2 {
   font: 600 21px/26px var(--q-font);
   letter-spacing: -0.015em;
 }
 /* (A list's own label stays quiet: the line above outweighed .q-list-head's and drew every group's
    label, 智慧帶入's 用你記過的 77 筆重猜 and the like, as a page's section head: Jay 12-11 "legacy".) */
-html[data-look='native'] .q-section-head.q-list-head h2 {
+html[data-app] .q-section-head.q-list-head h2 {
   font: 600 15px/20px var(--q-font);
   letter-spacing: 0;
 }
-html[data-look='native'] .q-ritem-title {
+html[data-app] .q-ritem-title {
   font-weight: 500;
 }
-html[data-look='native'] :is(.q-focus-value, .q-hc-big) {
+html[data-app] :is(.q-focus-value, .q-hc-big) {
   font-family: var(--nv-display);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
 }
-html[data-look='native'] :is(.num, .q-ritem-value) {
+html[data-app] :is(.num, .q-ritem-value) {
   font-variant-numeric: tabular-nums;
 }
 /* (A hero is a graphite card like the rest, never filled with the app's
    colour: colour is information, inset on it (.q-band below), and the app's
    colour marks only what's live and the main action. Jay 2026-11-03.) */
-html[data-look='native'] :is(.q-hero-card, .q-focus) {
+html[data-app] :is(.q-hero-card, .q-focus) {
   --q-focus-2: var(--q-label-2);
   background: var(--nv-card);
   color: var(--q-label);
   box-shadow: inset 0 0 0 0.5px var(--nv-edge), inset 0 1px 0 rgba(255, 255, 255, 0.035), var(--nv-lift);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) :is(.q-hc-sub, .q-focus-label, .q-focus-sub, .q-focus-figs small) {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) :is(.q-hc-sub, .q-focus-label, .q-focus-sub, .q-focus-figs small) {
   color: var(--q-label-2);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-focus-value {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-value {
   color: var(--q-label);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-hc-pill {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-pill {
   background: var(--q-fill-3);
   color: var(--q-label);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-hc-pill > i {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-pill > i {
   background: var(--q-accent);
   color: #ffffff;
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-hc-btn {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-btn {
   background: var(--q-accent);
   color: #ffffff;
   box-shadow: none;
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-hc-btn.ghost {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-btn.ghost {
   background: var(--q-fill-3);
   color: var(--q-label);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-focus-bar {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-bar {
   background: var(--q-fill-3);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-focus-bar > i {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-bar > i {
   background: var(--q-accent);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-focus-bar.over > i {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-bar.over > i {
   background: var(--q-red);
 }
-html[data-look='native'][data-look='native'] :is(.q-hero-card, .q-focus) .q-focus-figs b.in {
+html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-figs b.in {
   color: var(--q-good);
 }
 /* (An inset coloured row, .q-band with --band: a team, a bus line, a
    category or a class on its own colour, white over it, a mark at its start;
    the Sports hero's club rows, as Jay liked them.) */
-html[data-look='native'] .q-band {
+html[data-app] .q-band {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -7973,7 +7973,7 @@ html[data-look='native'] .q-band {
   background: linear-gradient(100deg, color-mix(in srgb, var(--band, var(--q-gray)) 92%, var(--nv-deep)) 0%, color-mix(in srgb, var(--band, var(--q-gray)) 62%, var(--nv-deep)) 100%);
   color: #ffffff;
 }
-html[data-look='native'] .q-band-mark {
+html[data-app] .q-band-mark {
   display: grid;
   flex: none;
   place-items: center;
@@ -7984,26 +7984,26 @@ html[data-look='native'] .q-band-mark {
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
   font: 700 15px/1 var(--q-font);
 }
-html[data-look='native'] .q-band-text {
+html[data-app] .q-band-text {
   display: grid;
   flex: 1;
   gap: 1px;
   min-width: 0;
 }
-html[data-look='native'] .q-band-text b {
+html[data-app] .q-band-text b {
   overflow: hidden;
   font: 600 17px/22px var(--q-font);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-html[data-look='native'] .q-band-text small {
+html[data-app] .q-band-text small {
   overflow: hidden;
   color: rgba(255, 255, 255, 0.74);
   font: 500 13px/17px var(--q-font);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-html[data-look='native'] .q-band-end {
+html[data-app] .q-band-end {
   flex: none;
   font: 600 20px/1 var(--q-font);
   font-variant-numeric: tabular-nums;
@@ -8011,7 +8011,7 @@ html[data-look='native'] .q-band-end {
 }
 /* (A single-choice filter row, .q-chips.q-texttabs: text tabs, the chosen one
    underlined. A multiple choice, a pin's weekdays, stays chips.) */
-html[data-look='native'] .q-chips.q-texttabs > .q-chip {
+html[data-app] .q-chips.q-texttabs > .q-chip {
   min-height: 36px;
   padding: 0 2px;
   margin-right: 18px;
@@ -8021,30 +8021,30 @@ html[data-look='native'] .q-chips.q-texttabs > .q-chip {
   color: var(--q-label-2);
   font: 500 16px/1 var(--q-font);
 }
-html[data-look='native'][data-look='native'] .q-chips.q-texttabs > .q-chip:is([aria-pressed='true'], [aria-selected='true'], .on) {
+html[data-app][data-app] .q-chips.q-texttabs > .q-chip:is([aria-pressed='true'], [aria-selected='true'], .on) {
   background: transparent;
   color: var(--q-label);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--q-label);
 }
 /* (The day strip: today's capsules, the chosen day on a quiet plate, today's date in the app's colour.) */
-html[data-look='native'][data-look='native'] .q-day-strip .q-chip.day:not([aria-pressed='true']) {
+html[data-app][data-app] .q-day-strip .q-chip.day:not([aria-pressed='true']) {
   background: transparent;
 }
-html[data-look='native'][data-look='native'] .q-day-strip .q-chip.day[aria-pressed='true'] {
+html[data-app][data-app] .q-day-strip .q-chip.day[aria-pressed='true'] {
   background: var(--q-fill-3);
   color: var(--q-label);
   box-shadow: none;
 }
-html[data-look='native'][data-look='native'] .q-day-strip .q-chip.day[aria-pressed='true'] > span,
-html[data-look='native'][data-look='native'] .q-day-strip .q-chip.day[aria-pressed='true'] small {
+html[data-app][data-app] .q-day-strip .q-chip.day[aria-pressed='true'] > span,
+html[data-app][data-app] .q-day-strip .q-chip.day[aria-pressed='true'] small {
   color: var(--q-label);
 }
-html[data-look='native'][data-look='native'] .q-day-strip .q-chip.day.is-today:not([aria-pressed='true']) small {
+html[data-app][data-app] .q-day-strip .q-chip.day.is-today:not([aria-pressed='true']) small {
   color: var(--accent, var(--q-accent));
 }
 /* (Tags are text: grey for a fact, its colour for an exception; only .solid is filled.) */
-html[data-look='native'] .q-tag:not(.solid) {
+html[data-app] .q-tag:not(.solid) {
   min-height: 0;
   padding-inline: 0;
   background: none;
@@ -8052,13 +8052,13 @@ html[data-look='native'] .q-tag:not(.solid) {
 }
 /* (A tag at a row's end is the row's value: the size of .q-ritem-value, not a
    12 px whisper beside a 16 px title. Tags under the title stay small.) */
-html[data-look='native'] :is(.q-ritem, .q-cell) > .q-tag:not(.solid) {
+html[data-app] :is(.q-ritem, .q-cell) > .q-tag:not(.solid) {
   flex: none;
   font: 500 15px/20px var(--q-font);
   font-variant-numeric: tabular-nums;
 }
 /* (Icons: the glyph in its colour on a faint wash of it, never a filled square.) */
-html[data-look='native'] .q-tile:not(.q-place) {
+html[data-app] .q-tile:not(.q-place) {
   background: color-mix(in srgb, var(--t) var(--nv-wash), transparent);
   color: color-mix(in srgb, var(--t) var(--nv-glyph-a), var(--nv-glyph));
   box-shadow: none;
@@ -8067,13 +8067,13 @@ html[data-look='native'] .q-tile:not(.q-place) {
    is for what floats over a map or a picture; inside a surface it read as old 3D buttons
    (Jay 2026-11-03, Transit's 路線 sheet: "the glassy 3D button design still quite a lot of
    places"). A button that floats over a map inside one keeps it with .q-glass.) */
-html[data-look='native'] :is(.q-sheet, .q-rowcard, .q-list, .q-section) :is(.q-icon-btn, .q-close):not(.q-glass) {
+html[data-app] :is(.q-sheet, .q-rowcard, .q-list, .q-section) :is(.q-icon-btn, .q-close):not(.q-glass) {
   background: var(--q-fill-3);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
 }
-html[data-look='native'] :is(.q-sheet, .q-rowcard, .q-list, .q-section) .q-icon-btn:not(.q-glass):is(:active, [data-q-press]):not(:disabled) {
+html[data-app] :is(.q-sheet, .q-rowcard, .q-list, .q-section) .q-icon-btn:not(.q-glass):is(:active, [data-q-press]):not(:disabled) {
   transform: scale(0.94);
   background: var(--q-fill-2);
 }
@@ -8171,7 +8171,7 @@ html[data-look='native'] :is(.q-sheet, .q-rowcard, .q-list, .q-section) .q-icon-
 .q-reorder-lift .q-grip {
   color: var(--q-accent);
 }
-html[data-look='native'] :is(.q-reorder-lift, .q-reorder-land) {
+html[data-app] :is(.q-reorder-lift, .q-reorder-land) {
   background: linear-gradient(var(--q-fill-4), var(--q-fill-4)), var(--nv-card);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -9213,10 +9213,10 @@ html[data-app] :is(.q-rowcard, .q-rows, .q-list) { box-shadow: none; }
   --nv-card-up: #1f2126;
 }
 /* A coloured row (a team, a bus line, a category) is one flat colour, not a sweep. */
-html[data-app][data-look][data-look] .q-band {
+html[data-app][data-app][data-app] .q-band {
   background: color-mix(in srgb, var(--band, var(--q-gray)) 80%, var(--nv-deep, #000));
 }
-html[data-app][data-look][data-look][data-look] .hero-game .hc-side {
+html[data-app][data-app][data-app][data-app] .hero-game .hc-side {
   background: color-mix(in srgb, var(--tc, #3a3a3c) 80%, #000);
 }
 /* Floating layers (a toast, a menu, a banner) are opaque too: no blur behind. */
@@ -9226,7 +9226,7 @@ html[data-app] :is(.q-ask, .q-banner, .q-toast, .q-net, .q-menu, .q-moved) {
 }
 html[data-app] .q-moved { background: var(--q-page); }
 html[data-app] :is(.mn-entry .mn-amount, .sym-hero, .ot-plan.on, .nv-now),
-html[data-app][data-look] .hero-game {
+html[data-app][data-app] .hero-game {
   background-image: none;
 }
 html[data-app] .q-suite-sheet .q-sw-activities .q-sw-row.live {
@@ -9256,8 +9256,8 @@ html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg) { box-shadow: none; }
   --key-r: 999px;
 }
 html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card, .q-action, .q-hero-card, .q-focus),
-html[data-app][data-look] .q-hero-card.hero-game,
-html[data-app][data-look][data-look] .home-board .hb-low .tm-row {
+html[data-app][data-app] .q-hero-card.hero-game,
+html[data-app][data-app][data-app] .home-board .hb-low .tm-row {
   box-shadow: none;
 }
 html[data-app] .q-section-head h2 { font-weight: 700; letter-spacing: -0.02em; }
@@ -9313,7 +9313,7 @@ html[data-app] .q-day-bar .q-day-strip {
   padding-inline: 0;
   scroll-padding-inline: 0;
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day {
   gap: 1px;
   min-height: 50px;
   padding: 6px 4px;
@@ -9321,25 +9321,25 @@ html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day {
   background: transparent;
   box-shadow: none;
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day > span {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day > span {
   color: var(--q-label-2);
   font: 600 11px/1.2 var(--q-font);
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day small {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day small {
   color: var(--q-label);
   font: 700 17px/1.15 var(--q-font);
   letter-spacing: -0.02em;
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
   color: var(--accent, var(--q-accent));
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
   background: var(--accent, var(--q-accent));
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
   color: #ffffff;
 }
-html[data-app][data-look] .q-day-bar .q-day-pick {
+html[data-app][data-app] .q-day-bar .q-day-pick {
   align-self: stretch;
   min-width: 48px;
   min-height: 50px;
@@ -9419,17 +9419,17 @@ html[data-app] :is(.q-nav-title, .q-page-head h1, .q-large-title) {
   font: 700 32px/38px var(--q-font);
   letter-spacing: -0.025em;
 }
-html[data-app][data-look] .q-section-head h2,
+html[data-app][data-app] .q-section-head h2,
 html[data-app] .q-section-head h2 {
   font: 700 20px/26px var(--q-font);
   letter-spacing: -0.02em;
 }
-html[data-app][data-look][data-look] .q-section-head.q-list-head h2 {
+html[data-app][data-app][data-app] .q-section-head.q-list-head h2 {
   color: var(--q-label-2);
   font: 600 13px/18px var(--q-font);
   letter-spacing: 0.01em;
 }
-html[data-app][data-look] :is(.q-focus-value, .q-hc-big) {
+html[data-app][data-app] :is(.q-focus-value, .q-hc-big) {
   font-family: var(--q-font);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -9466,17 +9466,17 @@ html[data-app][data-app] .q-day-strip-wrap {
   background: var(--q-fill-4);
   box-shadow: none;
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
   background: var(--o2-raised);
   box-shadow: var(--o2-depth-up);
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
   color: var(--q-label);
 }
-html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
   color: var(--o2-ink);
 }
-html[data-app][data-look] .q-day-bar .q-day-pick {
+html[data-app][data-app] .q-day-bar .q-day-pick {
   background: transparent;
 }
 
