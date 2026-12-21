@@ -30,22 +30,22 @@
   /* San Francisco (and PingFang for Chinese) on Apple's devices; the
      nearest system face elsewhere. Rounded for big numbers. */
   --q-font: -apple-system, BlinkMacSystemFont, system-ui, 'SF Pro Text', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', sans-serif;
-  --q-font-rounded: 'Q Han', ui-rounded, 'SF Pro Rounded', var(--q-font);
+  --q-font-rounded: var(--q-font);
   --q-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* The iOS 26/27 palette, light. */
-  --q-red: #ff383c;
-  --q-orange: #ff8d28;
-  --q-yellow: #ffcc00;
-  --q-green: #34c759;
-  --q-mint: #00c8b3;
-  --q-teal: #00c3d0;
-  --q-cyan: #00c0e8;
-  --q-blue: #0088ff;
-  --q-indigo: #6155f5;
-  --q-purple: #cb30e0;
-  --q-pink: #ff2d55;
-  --q-brown: #ac7f5e;
+  --q-red: #d24c49;
+  --q-orange: #ee7a1f;
+  --q-yellow: #e9b60b;
+  --q-green: #0e9a3f;
+  --q-mint: #029678;
+  --q-teal: #029393;
+  --q-cyan: #058eaf;
+  --q-blue: #1881e1;
+  --q-indigo: #6b71e3;
+  --q-purple: #9f5dcb;
+  --q-pink: #cb4b80;
+  --q-brown: #a17557;
   --q-gray: #8e8e93;
   --q-gray-2: #aeaeb2;
   --q-gray-3: #c7c7cc;
@@ -55,20 +55,20 @@
 
   /* Labels, fills, backgrounds, separators: iOS's semantic colours. */
   --q-label: #000000;
-  --q-label-2: rgba(60, 60, 67, 0.6);
-  --q-label-3: rgba(60, 60, 67, 0.3);
+  --q-label-2: rgba(60, 60, 67, 0.74);
+  --q-label-3: rgba(60, 60, 67, 0.4);
   --q-label-4: rgba(60, 60, 67, 0.18);
   --q-fill-1: rgba(120, 120, 128, 0.2);
   --q-fill-2: rgba(120, 120, 128, 0.16);
   --q-fill-3: rgba(118, 118, 128, 0.12);
   --q-fill-4: rgba(116, 116, 128, 0.08);
   --q-bg: #ffffff;
-  --q-bg-2: #f2f2f7;
+  --q-bg-2: #f3f4f6;
   --q-bg-3: #ffffff;
-  --q-grouped: #f2f2f7;
+  --q-grouped: #f3f4f6;
   --q-grouped-2: #ffffff;
-  --q-grouped-3: #f2f2f7;
-  --q-sep: rgba(60, 60, 67, 0.29);
+  --q-grouped-3: #f3f4f6;
+  --q-sep: rgba(17, 24, 39, 0.1);
   --q-sep-opaque: #c6c6c8;
   --q-elevated: #ffffff;
 
@@ -89,12 +89,12 @@
   /* One radius for every container on the page (hero, row card, list,
      card); cells and tiles inside take --q-r-cell; controls are capsules.
      (docs/DESIGN.md: one shape family, so nothing looks templated.) */
-  --q-r-card: 22px;
+  --q-r-card: 20px;
   --q-r-cell: 12px;
-  --q-r-sheet: 38px;
+  --q-r-sheet: 28px;
   --q-r-alert: 34px;
   --q-r-icon: 8px;
-  --q-margin: 16px;
+  --q-margin: 20px;
   --q-row: 52px;
   --q-hairline: 0.5px;
   /* Space: a 4-point scale. 8 inside a group, 16 a card's padding and the
@@ -121,8 +121,8 @@
   --q-t-caption2: 400 11px/13px var(--q-font);
   /* The one number a screen is about (.q-focus, .q-hc-big), and a figure
      beside it: rounded, the only 700 on the screen besides a large title. */
-  --q-t-focal: 700 44px/50px var(--q-font-rounded);
-  --q-t-figure: 600 17px/22px var(--q-font-rounded);
+  --q-t-focal: 600 44px/50px var(--q-font);
+  --q-t-figure: 600 17px/22px var(--q-font);
 
   /* Movement: SwiftUI's springs (response, bounce), sampled as linear(). */
   --q-spring-smooth: linear(0, 0.0204, 0.0708, 0.1387, 0.2155, 0.2951, 0.3734, 0.448, 0.5173, 0.5805, 0.6375, 0.6882, 0.7329, 0.772, 0.806, 0.8354, 0.8607, 0.8824, 0.901, 0.9167, 0.9301, 0.9415, 0.951, 0.9591, 0.9659, 0.9716, 0.9763, 0.9803, 0.9837, 0.9864, 0.9888, 0.9907, 0.9923, 0.9936, 0.9947, 0.9956, 0.9964, 0.997, 0.9976, 0.998, 1);
@@ -142,7 +142,7 @@
   --q-sunken: var(--q-fill-3);
   --q-sheet: var(--q-grouped);
   --q-text: var(--q-label);
-  --q-text-2: rgba(60, 60, 67, 0.85);
+  --q-text-2: rgba(60, 60, 67, 0.88);
   --q-muted: var(--q-label-2);
   --q-border: transparent;
   --q-divider: rgba(60, 60, 67, 0.2);
@@ -152,7 +152,7 @@
   --q-bad: #e5272c;
   --q-warn: #c25e00;
   --q-shadow-sm: none;
-  --q-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.1);
+  --q-shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 6px 20px -10px rgba(17, 24, 39, 0.14);
   --q-radius: var(--q-r-card);
   --q-radius-sm: 16px;
   --q-fill: var(--q-fill-3);
@@ -169,96 +169,96 @@
    each page, orbitSession() too), from kit/brand.mjs. */
 /* app-colours */
 :where(:root[data-app='match']) {
-  --q-accent: #ea580c;
+  --q-accent: #bd4d00;
 }
 :where(:root[data-app='transit']) {
-  --q-accent: #10b981;
+  --q-accent: #038a5a;
 }
 :where(:root[data-app='weather']) {
-  --q-accent: #6366f1;
+  --q-accent: #5569d1;
 }
 :where(:root[data-app='orbit']) {
-  --q-accent: #0ea5e9;
+  --q-accent: #037eaf;
 }
 :where(:root[data-app='money']) {
-  --q-accent: #ca8a04;
+  --q-accent: #bb7e05;
 }
 :where(:root[data-app='news']) {
-  --q-accent: #7c3aed;
+  --q-accent: #7d5cc7;
 }
 :where(:root[data-app='vocab']) {
-  --q-accent: #db2777;
+  --q-accent: #b84379;
 }
 :where(:root[data-app='beats']) {
-  --q-accent: #c026d3;
+  --q-accent: #9e4eab;
 }
 :where(:root[data-app='law']) {
-  --q-accent: #4f46e5;
+  --q-accent: #3d70d1;
 }
 :where(:root[data-app='stock']) {
-  --q-accent: #0d9488;
+  --q-accent: #04877c;
 }
 @media (prefers-color-scheme: dark) {
   :where(:root[data-app='match']:not([data-theme='light'])) {
-    --q-accent: #f48940;
+    --q-accent: #f28c5c;
   }
   :where(:root[data-app='transit']:not([data-theme='light'])) {
-    --q-accent: #3fd09c;
+    --q-accent: #47c58c;
   }
   :where(:root[data-app='weather']:not([data-theme='light'])) {
-    --q-accent: #848df7;
+    --q-accent: #8ea5fe;
   }
   :where(:root[data-app='orbit']:not([data-theme='light'])) {
-    --q-accent: #46bcf3;
+    --q-accent: #38b8f6;
   }
   :where(:root[data-app='money']:not([data-theme='light'])) {
-    --q-accent: #e4b526;
+    --q-accent: #f2af48;
   }
   :where(:root[data-app='news']:not([data-theme='light'])) {
-    --q-accent: #a078f5;
+    --q-accent: #b298f9;
   }
   :where(:root[data-app='vocab']:not([data-theme='light'])) {
-    --q-accent: #ea68a6;
+    --q-accent: #ee83af;
   }
   :where(:root[data-app='beats']:not([data-theme='light'])) {
-    --q-accent: #d869e8;
+    --q-accent: #d48bdf;
   }
   :where(:root[data-app='law']:not([data-theme='light'])) {
-    --q-accent: #7a7df1;
+    --q-accent: #7caafe;
   }
   :where(:root[data-app='stock']:not([data-theme='light'])) {
-    --q-accent: #1db4a4;
+    --q-accent: #04c5b5;
   }
 }
 :where(:root[data-app='match'][data-theme='dark']) {
-  --q-accent: #f48940;
+  --q-accent: #f28c5c;
 }
 :where(:root[data-app='transit'][data-theme='dark']) {
-  --q-accent: #3fd09c;
+  --q-accent: #47c58c;
 }
 :where(:root[data-app='weather'][data-theme='dark']) {
-  --q-accent: #848df7;
+  --q-accent: #8ea5fe;
 }
 :where(:root[data-app='orbit'][data-theme='dark']) {
-  --q-accent: #46bcf3;
+  --q-accent: #38b8f6;
 }
 :where(:root[data-app='money'][data-theme='dark']) {
-  --q-accent: #e4b526;
+  --q-accent: #f2af48;
 }
 :where(:root[data-app='news'][data-theme='dark']) {
-  --q-accent: #a078f5;
+  --q-accent: #b298f9;
 }
 :where(:root[data-app='vocab'][data-theme='dark']) {
-  --q-accent: #ea68a6;
+  --q-accent: #ee83af;
 }
 :where(:root[data-app='beats'][data-theme='dark']) {
-  --q-accent: #d869e8;
+  --q-accent: #d48bdf;
 }
 :where(:root[data-app='law'][data-theme='dark']) {
-  --q-accent: #7a7df1;
+  --q-accent: #7caafe;
 }
 :where(:root[data-app='stock'][data-theme='dark']) {
-  --q-accent: #1db4a4;
+  --q-accent: #04c5b5;
 }
 /* /app-colours */
 /* What a colour means, the same in every app. Taiwan's market convention:
@@ -280,42 +280,42 @@
 /* Dark: iOS's dark palette, black grouped background, lifted cells. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --q-red: #ff4245;
-    --q-orange: #ff9230;
-    --q-yellow: #ffd600;
-    --q-green: #30d158;
-    --q-mint: #00dac3;
-    --q-teal: #00d2e0;
-    --q-cyan: #3cd3fe;
-    --q-blue: #0091ff;
-    --q-indigo: #6d7cff;
-    --q-purple: #db34f2;
-    --q-pink: #ff375f;
-    --q-brown: #b78a66;
+    --q-red: #f47b74;
+    --q-orange: #fa934e;
+    --q-yellow: #faca4b;
+    --q-green: #59be6c;
+    --q-mint: #0dc09b;
+    --q-teal: #08bcbc;
+    --q-cyan: #09b6df;
+    --q-blue: #59a8fe;
+    --q-indigo: #909afe;
+    --q-purple: #c188ea;
+    --q-pink: #ed79a4;
+    --q-brown: #c8997b;
     --q-gray-2: #636366;
     --q-gray-3: #48484a;
     --q-gray-4: #3a3a3c;
-    --q-gray-5: #2c2c2e;
-    --q-gray-6: #1c1c1e;
+    --q-gray-5: #1f2126;
+    --q-gray-6: #16181c;
     --q-label: #ffffff;
-    --q-label-2: rgba(235, 235, 245, 0.6);
-    --q-label-3: rgba(235, 235, 245, 0.3);
+    --q-label-2: rgba(235, 235, 245, 0.7);
+    --q-label-3: rgba(235, 235, 245, 0.38);
     --q-label-4: rgba(235, 235, 245, 0.16);
     --q-fill-1: rgba(120, 120, 128, 0.36);
     --q-fill-2: rgba(120, 120, 128, 0.32);
     --q-fill-3: rgba(118, 118, 128, 0.24);
     --q-fill-4: rgba(118, 118, 128, 0.18);
-    --q-bg: #000000;
-    --q-bg-2: #1c1c1e;
-    --q-bg-3: #2c2c2e;
-    --q-grouped: #000000;
-    --q-grouped-2: #1c1c1e;
-    --q-grouped-3: #2c2c2e;
-    --q-sep: rgba(84, 84, 88, 0.65);
-    --q-sep-opaque: #38383a;
-    --q-elevated: #1c1c1e;
-    --q-glass: rgba(34, 34, 37, 0.7);
-    --q-glass-strong: rgba(40, 40, 43, 0.8);
+    --q-bg: #0c0d10;
+    --q-bg-2: #16181c;
+    --q-bg-3: #1f2126;
+    --q-grouped: #0c0d10;
+    --q-grouped-2: #16181c;
+    --q-grouped-3: #1f2126;
+    --q-sep: rgba(255, 255, 255, 0.08);
+    --q-sep-opaque: #2a2c31;
+    --q-elevated: #1a1c21;
+    --q-glass: #1a1c21;
+    --q-glass-strong: #1f2126;
     --q-glass-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.08), inset 1px 0 1px -0.5px rgba(255, 255, 255, 0.14), inset -1px 0 1px -0.5px rgba(255, 255, 255, 0.14), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07), inset 0 0 16px rgba(255, 255, 255, 0.04);
     --q-glass-drop: 0 0.5px 1px rgba(0, 0, 0, 0.3), 0 6px 22px rgba(0, 0, 0, 0.42);
     --q-glass-edge: rgba(255, 255, 255, 0.1);
@@ -323,54 +323,54 @@
     --q-dim: rgba(0, 0, 0, 0.48);
     --q-sheet: var(--q-grouped-2);
     --q-sheet-cell: var(--q-grouped-3);
-    --q-text-2: rgba(235, 235, 245, 0.86);
-    --q-divider: rgba(84, 84, 88, 0.55);
+    --q-text-2: rgba(235, 235, 245, 0.9);
+    --q-divider: rgba(255, 255, 255, 0.08);
     --q-good: #30d158;
     --q-ai: #a5b4fc;
     --q-ai-2: #c4b5fd;
     --q-bad: #ff4245;
     --q-warn: #ff9230;
-    --q-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -12px rgba(0, 0, 0, 0.6);
+    --q-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -12px rgba(0, 0, 0, 0.7);
     --q-accent-wash: color-mix(in srgb, var(--q-accent) 20%, transparent);
   }
 }
 :root[data-theme='dark'] {
-  --q-red: #ff4245;
-  --q-orange: #ff9230;
-  --q-yellow: #ffd600;
-  --q-green: #30d158;
-  --q-mint: #00dac3;
-  --q-teal: #00d2e0;
-  --q-cyan: #3cd3fe;
-  --q-blue: #0091ff;
-  --q-indigo: #6d7cff;
-  --q-purple: #db34f2;
-  --q-pink: #ff375f;
-  --q-brown: #b78a66;
+  --q-red: #f47b74;
+  --q-orange: #fa934e;
+  --q-yellow: #faca4b;
+  --q-green: #59be6c;
+  --q-mint: #0dc09b;
+  --q-teal: #08bcbc;
+  --q-cyan: #09b6df;
+  --q-blue: #59a8fe;
+  --q-indigo: #909afe;
+  --q-purple: #c188ea;
+  --q-pink: #ed79a4;
+  --q-brown: #c8997b;
   --q-gray-2: #636366;
   --q-gray-3: #48484a;
   --q-gray-4: #3a3a3c;
-  --q-gray-5: #2c2c2e;
-  --q-gray-6: #1c1c1e;
+  --q-gray-5: #1f2126;
+  --q-gray-6: #16181c;
   --q-label: #ffffff;
-  --q-label-2: rgba(235, 235, 245, 0.6);
-  --q-label-3: rgba(235, 235, 245, 0.3);
+  --q-label-2: rgba(235, 235, 245, 0.7);
+  --q-label-3: rgba(235, 235, 245, 0.38);
   --q-label-4: rgba(235, 235, 245, 0.16);
   --q-fill-1: rgba(120, 120, 128, 0.36);
   --q-fill-2: rgba(120, 120, 128, 0.32);
   --q-fill-3: rgba(118, 118, 128, 0.24);
   --q-fill-4: rgba(118, 118, 128, 0.18);
-  --q-bg: #000000;
-  --q-bg-2: #1c1c1e;
-  --q-bg-3: #2c2c2e;
-  --q-grouped: #000000;
-  --q-grouped-2: #1c1c1e;
-  --q-grouped-3: #2c2c2e;
-  --q-sep: rgba(84, 84, 88, 0.65);
-  --q-sep-opaque: #38383a;
-  --q-elevated: #1c1c1e;
-  --q-glass: rgba(34, 34, 37, 0.7);
-  --q-glass-strong: rgba(40, 40, 43, 0.8);
+  --q-bg: #0c0d10;
+  --q-bg-2: #16181c;
+  --q-bg-3: #1f2126;
+  --q-grouped: #0c0d10;
+  --q-grouped-2: #16181c;
+  --q-grouped-3: #1f2126;
+  --q-sep: rgba(255, 255, 255, 0.08);
+  --q-sep-opaque: #2a2c31;
+  --q-elevated: #1a1c21;
+  --q-glass: #1a1c21;
+  --q-glass-strong: #1f2126;
   --q-glass-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.08), inset 1px 0 1px -0.5px rgba(255, 255, 255, 0.14), inset -1px 0 1px -0.5px rgba(255, 255, 255, 0.14), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07), inset 0 0 16px rgba(255, 255, 255, 0.04);
   --q-glass-drop: 0 0.5px 1px rgba(0, 0, 0, 0.3), 0 6px 22px rgba(0, 0, 0, 0.42);
   --q-glass-edge: rgba(255, 255, 255, 0.1);
@@ -378,14 +378,14 @@
   --q-dim: rgba(0, 0, 0, 0.48);
   --q-sheet: var(--q-grouped-2);
   --q-sheet-cell: var(--q-grouped-3);
-  --q-text-2: rgba(235, 235, 245, 0.86);
-  --q-divider: rgba(84, 84, 88, 0.55);
+  --q-text-2: rgba(235, 235, 245, 0.9);
+  --q-divider: rgba(255, 255, 255, 0.08);
   --q-good: #30d158;
   --q-ai: #a5b4fc;
   --q-ai-2: #c4b5fd;
   --q-bad: #ff4245;
   --q-warn: #ff9230;
-  --q-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -12px rgba(0, 0, 0, 0.6);
+  --q-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -12px rgba(0, 0, 0, 0.7);
   --q-accent-wash: color-mix(in srgb, var(--q-accent) 20%, transparent);
 }
 
@@ -397,8 +397,8 @@ html[data-look='native'][data-look='native'] {
   --nv-display: -apple-system, 'SF Pro Display', BlinkMacSystemFont, system-ui, 'PingFang TC', 'Noto Sans TC', sans-serif;
   --nv-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, 'PingFang TC', sans-serif;
   --q-r-card: 20px;
-  --nv-edge: rgba(0, 0, 0, 0.06);
-  --nv-lift: 0 1px 1px rgba(0, 0, 0, 0.03), 0 10px 24px -16px rgba(19, 28, 48, 0.24);
+  --nv-edge: rgba(17, 24, 39, 0.08);
+  --nv-lift: 0 1px 2px rgba(17, 24, 39, 0.05), 0 6px 20px -10px rgba(17, 24, 39, 0.14);
   --nv-card: #ffffff;
   --nv-card-up: #ffffff;
   --nv-edge-up: rgba(0, 0, 0, 0.06);
@@ -409,15 +409,15 @@ html[data-look='native'][data-look='native'] {
 }
 @media (prefers-color-scheme: dark) {
   html[data-look='native'][data-look='native']:not([data-theme='light']) {
-    --q-bg-2: #151517;
-    --q-grouped-2: #151517;
-    --q-grouped-3: #1f1f22;
-    --q-elevated: #1d1d20;
+    --q-bg-2: #16181c;
+    --q-grouped-2: #16181c;
+    --q-grouped-3: #1f2126;
+    --q-elevated: #1a1c21;
     --q-sep: rgba(255, 255, 255, 0.08);
     --nv-edge: rgba(255, 255, 255, 0.1);
     --nv-lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px -14px rgb(0 0 0 / 60%);
-    --nv-card: linear-gradient(180deg, #202125, #16171a);
-    --nv-card-up: linear-gradient(180deg, #2b2c31, #212226);
+    --nv-card: #16181c;
+    --nv-card-up: #1f2126;
     --nv-edge-up: rgba(255, 255, 255, 0.11);
     --nv-glyph: #ffffff;
     --nv-glyph-a: 80%;
@@ -425,15 +425,15 @@ html[data-look='native'][data-look='native'] {
   }
 }
 html[data-look='native'][data-look='native'][data-theme='dark'] {
-  --q-bg-2: #151517;
-  --q-grouped-2: #151517;
-  --q-grouped-3: #1f1f22;
-  --q-elevated: #1d1d20;
+  --q-bg-2: #16181c;
+  --q-grouped-2: #16181c;
+  --q-grouped-3: #1f2126;
+  --q-elevated: #1a1c21;
   --q-sep: rgba(255, 255, 255, 0.08);
   --nv-edge: rgba(255, 255, 255, 0.1);
   --nv-lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px -14px rgb(0 0 0 / 60%);
-  --nv-card: linear-gradient(180deg, #202125, #16171a);
-  --nv-card-up: linear-gradient(180deg, #2b2c31, #212226);
+  --nv-card: #16181c;
+  --nv-card-up: #1f2126;
   --nv-edge-up: rgba(255, 255, 255, 0.11);
   --nv-glyph: #ffffff;
   --nv-glyph-a: 80%;
@@ -7908,7 +7908,7 @@ html[data-look='native'] .q-ritem-title {
 }
 html[data-look='native'] :is(.q-focus-value, .q-hc-big) {
   font-family: var(--nv-display);
-  font-weight: 300;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
 }
@@ -9204,13 +9204,13 @@ html[data-app] .q-tabbar.q-tabbar::before {
 html[data-app] :is(.q-rowcard, .q-rows, .q-list) { box-shadow: none; }
 @media (prefers-color-scheme: dark) {
   :root[data-app][data-app][data-app][data-app]:not([data-theme='light']) {
-    --nv-card: #1c1c1f;
-    --nv-card-up: #26272b;
+    --nv-card: #16181c;
+    --nv-card-up: #1f2126;
   }
 }
 :root[data-app][data-app][data-app][data-app][data-theme='dark'] {
-  --nv-card: #1c1c1f;
-  --nv-card-up: #26272b;
+  --nv-card: #16181c;
+  --nv-card-up: #1f2126;
 }
 /* A coloured row (a team, a bus line, a category) is one flat colour, not a sweep. */
 html[data-app][data-look][data-look] .q-band {
@@ -9250,10 +9250,10 @@ html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg) { box-shadow: none; }
    colour that gives a little when pressed; every other control is a flat tint. Bigger corners,
    heavier heads. */
 :root[data-app][data-app][data-app][data-app] {
-  --q-r-card: 24px;
+  --q-r-card: 20px;
   --nv-edge: transparent;
   --nv-edge-up: transparent;
-  --key-r: 16px;
+  --key-r: 999px;
 }
 html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card, .q-action, .q-hero-card, .q-focus),
 html[data-app][data-look] .q-hero-card.hero-game,
@@ -9355,4 +9355,143 @@ html[data-app] dialog.q-sheet.q-sheet { background-image: none; }
 html[data-app] dialog.q-sheet.q-sheet .q-sheet-head {
   background: var(--q-sheet);
   border-bottom: 0;
+}
+
+
+/* ==== Orbit 2: calm premium (Jay 12-21: the look was "oddly ugly, plain,
+   simple, not professional"; docs/DESIGN.md §2–§6, §11) ====
+   One system over the layers above, the last word at their strength:
+   - Surfaces: page, card, raised, sheet, each a tonal step (orbit.css
+     tokens); a card has a soft depth, a hairline and a lift, never glass.
+   - Colour: the tuned palette (one lightness for every hue); a fill only on
+     the screen's one focus and its main action; elsewhere a tint or neutral.
+   - Type: one face, one scale; big numbers semibold and tabular, never thin.
+   - Space: a 20 px page margin, 16 inside a card, 28 between sections; three
+     radii (12 cell, 20 card, 28 sheet); controls are capsules. */
+:root[data-app][data-app][data-app][data-app] {
+  --o2-card: #ffffff;
+  --o2-raised: #ffffff;
+  --o2-depth: 0 0 0 1px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px -14px rgba(17, 24, 39, 0.16);
+  --o2-depth-up: 0 0 0 1px rgba(17, 24, 39, 0.07), 0 2px 4px rgba(17, 24, 39, 0.05), 0 14px 32px -16px rgba(17, 24, 39, 0.22);
+  --o2-tint: color-mix(in oklab, var(--q-accent) 12%, var(--q-surface));
+  --o2-ink: color-mix(in oklab, var(--q-accent) 82%, #000);
+  --nv-card: var(--o2-card);
+  --nv-card-up: var(--o2-raised);
+  --q-sheet: #f6f7f9;
+  --q-r-cell: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-app][data-app][data-app][data-app]:not([data-theme='light']) {
+    --o2-card: #16181c;
+    --o2-raised: #1f2126;
+    --o2-depth: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 0 0 1px rgba(255, 255, 255, 0.055);
+    --o2-depth-up: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --o2-ink: color-mix(in oklab, var(--q-accent) 70%, #fff);
+    --q-sheet: #121418;
+  }
+}
+:root[data-app][data-app][data-app][data-app][data-theme='dark'] {
+  --o2-card: #16181c;
+  --o2-raised: #1f2126;
+  --o2-depth: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 0 0 1px rgba(255, 255, 255, 0.055);
+  --o2-depth-up: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --o2-ink: color-mix(in oklab, var(--q-accent) 70%, #fff);
+  --q-sheet: #121418;
+}
+/* On a sheet a card is the raised step. */
+html[data-app] :is(.q-sheet, .q-raised) {
+  --o2-card: var(--o2-raised);
+  --nv-card: var(--o2-raised);
+}
+
+/* Cards: soft depth. */
+/* (At an app's own strength, html[data-app] .x: an app's rule after it wins, as .wx-places' cards.) */
+html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-rail-card, .q-action, .q-hero-card, .q-focus) {
+  background: var(--o2-card);
+  box-shadow: var(--o2-depth);
+}
+html[data-app] :where(.q-sheet) :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-rail-card, .q-action) {
+  box-shadow: var(--o2-depth-up);
+}
+
+/* Type: the page's title, the sections' heads, the numbers. */
+html[data-app] :is(.q-nav-title, .q-page-head h1, .q-large-title) {
+  font: 700 32px/38px var(--q-font);
+  letter-spacing: -0.025em;
+}
+html[data-app][data-look] .q-section-head h2,
+html[data-app] .q-section-head h2 {
+  font: 700 20px/26px var(--q-font);
+  letter-spacing: -0.02em;
+}
+html[data-app][data-look][data-look] .q-section-head.q-list-head h2 {
+  color: var(--q-label-2);
+  font: 600 13px/18px var(--q-font);
+  letter-spacing: 0.01em;
+}
+html[data-app][data-look] :is(.q-focus-value, .q-hc-big) {
+  font-family: var(--q-font);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+html[data-app] :is(.num, .q-ritem-value) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons: the main action a capsule of the app's colour; the rest a tint. */
+html[data-app][data-app] .q-btn.primary {
+  border-radius: 999px;
+  background: var(--q-accent);
+  color: #fff;
+}
+html[data-app][data-app] .q-btn:not(.primary):not(.plain):not(.danger) {
+  border-radius: 999px;
+}
+html[data-app][data-app] .q-btn.tint {
+  background: var(--o2-tint);
+  color: var(--o2-ink);
+}
+
+/* Chips: the chosen one is the label colour, quiet and certain; the rest a fill. */
+html[data-app][data-app] .q-chips:not(.q-texttabs) .q-chip[aria-pressed='true']:not(.day) {
+  background: var(--q-label);
+  color: var(--q-bg);
+  box-shadow: none;
+}
+
+/* The day strip: one quiet track; the chosen day a raised tile with its date
+   in ink, today's date in the app's colour (a fill there was a loud orange pill
+   on every Sports and Class screen). */
+html[data-app][data-app] .q-day-strip-wrap {
+  background: var(--q-fill-4);
+  box-shadow: none;
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
+  background: var(--o2-raised);
+  box-shadow: var(--o2-depth-up);
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
+  color: var(--q-label);
+}
+html[data-app][data-look][data-look] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
+  color: var(--o2-ink);
+}
+html[data-app][data-look] .q-day-bar .q-day-pick {
+  background: transparent;
+}
+
+/* The tab bar: an opaque raised bar, the chosen tab a tint pill in the app's colour. */
+html[data-app] .q-tabbar.q-tabbar.q-tabbar {
+  background: var(--o2-raised);
+  box-shadow: var(--o2-depth-up), 0 12px 30px -18px rgba(0, 0, 0, 0.35);
+}
+
+/* Sheets: the sheet's own colour, a plain head. */
+html[data-app] dialog.q-sheet.q-sheet,
+html[data-app] dialog.q-sheet.q-sheet .q-sheet-head {
+  background: var(--q-sheet);
+}
+html[data-app] dialog.q-sheet.q-sheet .q-sheet-head h2 {
+  font: 700 19px/24px var(--q-font);
+  letter-spacing: -0.015em;
 }

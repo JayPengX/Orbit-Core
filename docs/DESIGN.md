@@ -17,112 +17,98 @@ loud things mean something.
 ## 1. One focal point per screen
 
 - Every tab answers one question (RULEBOOK §2). The answer is the focal point:
-  the biggest type on the screen, with the most space around it. Money's
-  月曆: what I spent this month. Weather: how warm it is now. Sports: the
-  game on now.
-- **The focus is a card.** The focal block (`.q-focus`: a quiet label, the
-  number at `--q-t-focal`, one line under it, at most three small figures)
-  is a graphite card, the same surface as `.q-hero-card`, with colour only
-  inset on what it names (§11; until 2026-11-03 it wore the app's colour).
-  What's *on* it stays calm: one big number, plain words, no capsules. Jay
-  2026-10-27: an open, card-less focus made every screen "feel so empty".
-- At most **one** coloured surface per screen. A second one means two
-  things are shouting; demote one.
-- Everything else steps down: section heads, then rows, then captions. If
-  two things on one screen are the same size and weight, ask which matters
-  more and shrink the other.
+  the biggest type on the screen, with the most space around it. Weather: now.
+  Transit: the next trip or the chosen way. Sports: the live or next game.
+  Money: 還能花. Class: the class now. News: the lead story. Words: today's
+  practice. Beats: the player. Law: search. Securities: 總資產.
+- **The focus is a card** (`.q-focus`, `.q-hero-card`): a quiet label, the
+  number at `--q-t-focal`, one line under it, at most three small figures.
+- **Colour fills one thing per screen at most: the focus** (or the main
+  action). Everything else is a tint or neutral. Two filled surfaces are two
+  things shouting; demote one.
+- Everything else steps down: section heads, then rows, then captions.
 
-## 2. Type: few sizes, two weights
+## 2. Type: one face, one scale
 
-| Role | Token | Use |
+Orbit 2 (Jay 2026-12-21, "calm premium"): one face (`--q-font`) for words and
+numbers; `--q-font-rounded` is the same face.
+
+| Role | Size / weight | Use |
 | --- | --- | --- |
-| Focal | `--q-t-focal` (44/50 rounded 700) | the one number a screen is about |
-| Large title | `--q-t-large` (34, 700) | a tab's name, non-home tabs only |
-| Section | `--q-t-title3` (20, 600) | a part of the page |
-| List label | `.q-list-head` (15, 600, grey) | the name of a group of rows |
+| Focal | `--q-t-focal` (44/50, 600) | the one number a screen is about |
+| Title | 32/38, 700 | a tab's name (`.q-nav-title`, `.q-page-head h1`) |
+| Section | 20/26, 700 | a part of the page (`.q-section-head h2`) |
+| Sheet title | 19/24, 700 | a sheet's head |
+| Headline | 17, 600 | a card's or row's name |
 | Body | 16–17, 400 / 500 | row titles, values |
-| Secondary | `--q-t-subhead` (15, 400, `--q-label-2`) | the line under something |
-| Caption | `--q-t-footnote` / `--q-t-caption` (13 / 12, grey) | labels over figures, small print |
-| Figure | `--q-t-figure` (17, 600 rounded) | a number beside the focal one |
+| Secondary | 14–15, 400, `--q-label-2` | the line under something |
+| Caption | 12–13, `--q-label-2` | labels over figures, small print; a list's label (13, 600) |
 
-- **700 is for two things only:** the focal number and a large title. A
-  screen with five bold numbers has no bold number.
-- Row values are 500, not bold: the row's *name* is what you scan for.
-- Grey (`--q-label-2`) is the second voice: labels, units, the line under.
-  Never grey on grey (grey text on a `--q-fill` box); put grey text on the
-  page or a white cell.
-- Numbers are tabular (`font-variant-numeric: tabular-nums`) and
-  right-aligned in one column, so they line up down a list.
-- No letter-spaced caps over-lines (`700 13px, 0.04em`): they read as a
-  template. A label is a plain word in grey.
+- **Big numbers are semibold and tabular**, never light or thin (a weight-300
+  number beside 800 titles was half of why screens looked unfinished).
+- Secondary text is `--q-label-2`, strong enough to read (4.5:1); never grey
+  on grey.
+- Numbers are tabular and right-aligned in one column.
+- No letter-spaced caps over-lines; a label is a plain word in grey.
 
-## 3. Colour with a meaning
+## 3. Colour: one tuned palette
 
-- **Neutral by default.** Text is black (white in dark) and grey; surfaces
-  are the grouped background and white cells.
-- **The app's colour is a pointer, not paint.** It marks: the chosen tab,
-  the primary action, the selected item, what is live, and *one* highlight that
-  tells the person something (Money's big days). If a screen uses the
-  accent on more than about four things, take it off the ones that only
-  decorate.
+- **The palette is tuned** (`--q-red` … `--q-brown`): every hue at one
+  lightness in OKLCH, chroma capped, so any two sit together (raw iOS colours
+  differed wildly in brightness and clashed). Each app's colour is tuned the
+  same way (`kit/brand.mjs` `UI_ACCENT`, written by `tools/accent-css.mjs`);
+  the brand colour stays the icon's.
+- **Each colour has four uses:** a *fill* (solid, white words), a *tint*
+  (about 12–16 % over the card, `--o2-tint`), an *ink* (its words on the
+  tint, `--o2-ink`) and nothing else. A subject, a category, a topic, a line
+  is a tint with a mark in its fill; it is a fill only where it is the focus.
+- **Real-world colours stay exact on their own mark** (an MRT or bus line's
+  badge, a club's crest and gradient head), never as a whole surface.
 - **Meaning colours** only where the value carries the meaning: red/green
-  for up/down (Taiwan's way, `--q-up` / `--q-down`), `--q-good` for money
-  in, red for over budget or empty, `--q-live` for live. Never as decoration.
-- **Keep the surfaces.** The hero and focus cards are graphite cards lit
-  from above (§11); a class, a subject, a team or a line wears its own
-  colour as an inset band or badge on them. Calm comes from what's on a card
-  (fewer capsules, weights and accent marks), never from stripping cards
-  away (Jay 2026-10-27).
-- **AI is quiet** (Jay 2026-11-14: the purple AI button was "disruptive and
-  ugly"). An AI action on a tap (重點摘要, 白話解釋) is the app's own grey
-  bordered button with Orbit AI's mark (kit `aiTap`, `.q-ai-tap`): the mark
-  is its one touch of colour. Never a gradient, a filled AI colour or a
-  purple bubble; what AI wrote sits on the page's own cells.
-- Icon tiles (white glyph on a colour squircle) say *which kind* (a
-  category, an account). Not on every row or heading, and a group that's all
-  the same kind needs none.
+  for up/down (`--q-up` / `--q-down`), `--q-good` for money in, red for over
+  budget or trouble, `--q-live` for live.
+- **AI is quiet**: the app's own grey bordered button with Orbit AI's mark
+  (`aiTap`, `.q-ai-tap`); never a gradient or a purple bubble.
 
-## 4. Space: a 4-point scale, used as a rhythm
+## 4. Surfaces, space and rhythm
 
-Tokens `--q-s-1` … `--q-s-7` = 4, 8, 12, 16, 24, 32, 48.
+- **Four surface levels, opaque, soft depth.** Dark: page `#0c0d10` (never
+  pure black), card `#16181c`, raised `#1f2126`, sheet `#121418`; a card has
+  a faint light top edge and a hairline (`--o2-depth`). Light: page
+  `#f3f4f6`, white cards with a hairline and a two-layer soft shadow. On a
+  sheet a card is the raised step. No glass, nothing see-through.
+- Tokens `--q-s-1` … `--q-s-7` = 4, 8, 12, 16, 24, 32, 48.
+- **20: the page margin** (`--q-margin`); 16 inside a card; 4–8 between
+  things that belong together; 24–28 between sections. Never a gap bigger
+  than the thing it separates.
+- **Group by space before lines, and by lines before boxes.** Equal gaps for
+  equal relationships.
 
-- 16: the page margin and a card's padding. Everything lines up on that
-  one left edge (16 + 16 inside a card).
-- 4–8: things that belong together (a label over its number, a list label
-  over its rows).
-- 16: after the focal block, and between groups of one list (現金 / 銀行帳戶).
-- 24: between sections (`.q-section`). Never more between two parts of
-  one page: a gap bigger than the thing it separates reads as a hole
-  (Jay 2026-10-27, "so much gap for IDK what" on Money 帳戶 and Sports
-  首頁). A line naming what follows (Sports' 今天 · 11 場) sits 8 above it.
-- **Group by space before lines, and by lines before boxes.** Closer = related.
-  If a hairline already separates two rows, they don't also need two cards.
-- Equal gaps for equal relationships. A random 14 here and 10 there is
-  what makes a screen feel assembled rather than designed.
+## 5. Shapes: three radii
 
-## 5. Shapes: one family
+- 12 for a cell or a control inside a card (`--q-r-cell`), 20 for a card
+  (`--q-r-card`), 28 for a sheet (`--q-r-sheet`). Buttons and chips are
+  capsules.
+- **Don't box single things.** No card inside a card, no box around a
+  section head.
 
-- One container radius, `--q-r-card` (22): the hero, row cards, lists,
-  cards. `--q-r-cell` (12) for tiles and cells inside. Capsules for
-  controls only (buttons, chips, the segmented control, search).
-- **Don't box single things.** A card holds rows that belong together. One
-  number doesn't need a card; one row can sit in a list with its siblings.
-- No card inside a card. No box around a section head.
-
-## 6. A chip or plain text?
-
-A capsule says "tap me" or "this is a state". So:
+## 6. Controls
 
 | It is… | Use |
 | --- | --- |
-| a filter or a choice you tap | chip (`.q-chip`); chosen = accent text on its wash |
+| the screen's main action | a capsule in the app's colour (`.q-btn.primary`) |
+| a second action | a capsule tint (`.q-btn.tint`) or plain |
+| a filter or a choice you tap | chip (`.q-chip`); the chosen one is the label colour, solid |
 | switching a whole tab's view (≤ 4) | segmented (`.q-seg`) |
-| a status that's the exception (逾期, 直播中, 已停售) | one tag (`.q-tag`) |
-| a fact (平均每天 NT$645, 3 站, 20 日繳款) | plain text, grey |
-| on every row | not a tag: it's a column, write it as text |
+| a single-choice filter row | text tabs (`.q-chips.q-texttabs`) |
+| a status that's the exception (逾期, 直播中) | one tag (`.q-tag`) |
+| a fact (平均每天 NT$645, 3 站) | plain text, grey |
 
-At most one tag per row. A row of three tags is a sentence; write the
-sentence.
+- **The tab bar** is opaque and raised; the chosen tab a tint pill of the
+  app's colour. **The day strip** is one quiet track; the chosen day a raised
+  tile, today's date in the app's ink.
+- **Icon tiles** are one size family: the glyph in its ink on its tint.
+- At most one tag per row; a row of three tags is a sentence.
 
 ## 7. Maps: weight by relevance
 
@@ -287,41 +273,19 @@ and `--q-col-r` (beside it), `--q-mid` (its middle); never `100vw`.
 
 ## 11. Orbit's own look: every app
 
-Jay 2026-11-03 (RULEBOOK §3): a whole UX redesign of all nine apps, every
-tab, sheet, detail page, settings and empty screen, every feature kept,
-shown to Jay beside today's; he said go for all nine ("Ship all nine",
-09:12Z) and they shipped together. The apps share one design system (this
-kit: type, spacing, components, tabs, the dark theme, motion); each app's
-home is laid out for its own job, in its own colour: Sports' live game
-cards, Weather's forecast, Transit's one board, Money's budget and entries,
-Words' practice, Law's search, Class's next class, Beats' player,
-Securities' 總資產 and markets. Every app's page is `<html
-data-look="native">`, its own look CSS linked after its stylesheet (no
-switch); the kit's layer (the end of `orbit.css`) applies there. A later
-pass may fold the layer into the kit's own rules and drop the mark.
+Orbit 2 (Jay 2026-12-21: the look was "oddly ugly, plain, simple, not
+professional"; he chose calm premium, all apps at once, built on 開發版).
+The old layers (原生 native and its `data-look` mark, Premium, Shell,
+Adaptive, the bold flat look) said different things: colour only inset, then
+solid colour blocks, then flat grey slabs on black. They are replaced by the
+one system in §1–§6, the last layer of `kit/orbit.css` ("Orbit 2"), at the
+strength of an app's own rules so an app's later rule still wins. Each app's
+home is laid out for its own job in its own colour (§1's focus list).
 
-- **Today's dark page is the base.** The page is the app's own background,
-  never a sky, a photo or a colour filling the screen.
-- **Colour is information, inset on a dark card.** Cards are graphite
-  (`--nv-card`, `--nv-edge`: white with a soft lift in light). Colour goes
-  only on what identifies something inside a card (a team, a bus line, a
-  spending category, a class, a market), as an inset row, band or badge
-  (`.q-band` with `--band`). Never a whole card filled with the app's
-  colour, never two colours blended on one surface (Jay: the Sports hero's
-  two rows, each club on its own colour, beat the orange-filled card). The
-  app's colour is for what's live or now and the main action.
+- **The page is the app's own background**, never a sky, a photo or a
+  colour filling the screen.
 - **A card is shaped like its content.** Two teams, two rows; a line, its
   badge and its stops; a day, one line with now lit.
-- **Big numbers are light.** A temperature, a score, the focus: the display
-  face, light, tabular (`--nv-display`). Names and labels carry the weight.
-- **Filters are text tabs.** A single-choice filter row is text with the
-  chosen one underlined (`.q-chips.q-texttabs`); a multiple choice stays chips.
-- **The day strip is quiet.** The chosen day on a soft plate, today's date
-  in the app's colour (`dayBar`).
-- **Tags are text.** Grey for a fact, its colour for an exception; only
-  `.q-tag.solid` is filled.
-- **Icons are tinted glyphs**: the glyph in its colour on a faint wash of it,
-  never a filled square, and never a grid of them as a home's menu.
 - **Nothing drawn after another app.** No layout or signature look taken
   from Apple's Weather, Sports or Stocks, or anyone's.
 - **A logo is on its tile.** Every logo sits on the logo tile
@@ -352,16 +316,14 @@ pass may fold the layer into the kit's own rules and drop the mark.
 - **Adding is the plus alone.** An add row is a `+` and its words in the
   row's own colours (`.q-add`), never a filled pill; icon and close buttons
   sit flat inside sheets and cards (glass only over a map).
-- **Flat, bold, no slab.** Every button is a solid fill that gives a little
-  when pressed: no edge or shadow under it, no shine, no gradient (Jay
-  12-17: "I don't like this kind of fat button"); no stripe along a card's
-  edge, no line-and-dot track ("abandon the line or dot or orbit design").
+- **No slab.** A button gives a little when pressed: no edge or shadow
+  under it, no shine, no gradient (Jay 12-17: "I don't like this kind of fat
+  button"); no stripe along a card's edge, no line-and-dot track ("abandon
+  the line or dot or orbit design").
 - **A team's head is its gradient** (Sports' team, player and driver heads):
   its club's colour in the corner fading into the card, as before the flat
   look; never a solid fill of it (Jay 12-20: "ugly as fuck, bring back the
   original 漸層"). The one gradient in the family.
-- **A card on a sheet** is a shade lifted from the sheet in dark, with a
-  stronger edge, so it never blends into it.
 - **Switches move like a switch** (`.q-switch`): the knob glides on a
   spring, stretches while pressed, can be dragged across, and is felt
   (`haptic`). Never an app's own switch.
