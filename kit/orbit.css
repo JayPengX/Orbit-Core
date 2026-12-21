@@ -9432,4 +9432,10 @@ html[data-app] dialog.q-sheet.q-sheet .q-sheet-head {
 html[data-app] dialog.q-sheet.q-sheet .q-sheet-head h2 {
   font: 700 19px/24px var(--q-font);
   letter-spacing: -0.015em;
+  /* A long title wraps at 320, never cut (Class's 歡迎使用 Orbit Class beside the close button). */
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: balance;
 }
