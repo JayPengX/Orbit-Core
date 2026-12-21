@@ -299,19 +299,19 @@ export function cleanDev(x = {}) {
 // brand colour in light, halfway to its lighter `from` in dark. At no
 // specificity, so an app's own :root { --q-accent } still wins.
 // Orbit 2 (Jay 12-21, "calm premium"): each app's colour tuned in OKLCH to one
-// lightness (light 0.56, dark 0.74; Money's amber a step up so it stays amber),
+// lightness (light 0.56, dark 0.655, deep enough for white words; Money's amber a step up so it stays amber),
 // so the apps sit together; the brand colour stays the icon's.
 const UI_ACCENT = {
-  match: ['#bd4d00', '#f28c5c'],
-  transit: ['#038a5a', '#47c58c'],
-  weather: ['#5569d1', '#8ea5fe'],
-  orbit: ['#037eaf', '#38b8f6'],
-  money: ['#bb7e05', '#f2af48'],
-  news: ['#7d5cc7', '#b298f9'],
-  vocab: ['#b84379', '#ee83af'],
-  beats: ['#9e4eab', '#d48bdf'],
-  law: ['#3d70d1', '#7caafe'],
-  stock: ['#04877c', '#04c5b5']
+  match: ['#bd4d00', '#de6b30'],
+  transit: ['#038a5a', '#00ab71'],
+  weather: ['#5569d1', '#7087f1'],
+  orbit: ['#037eaf', '#049cd8'],
+  money: ['#bb7e05', '#e39a02'],
+  news: ['#7d5cc7', '#9979e7'],
+  vocab: ['#b84379', '#d96196'],
+  beats: ['#9e4eab', '#bd6bca'],
+  law: ['#3d70d1', '#588df1'],
+  stock: ['#04877c', '#0ba79a']
 };
 const mix = (a, b) => `#${[1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('')}`;
 export const accentOf = (id, dark = false) => UI_ACCENT[id]?.[dark ? 1 : 0] || (dark ? mix(BRANDS[id].color || BRANDS[id].ink, BRANDS[id].from) : BRANDS[id].color || BRANDS[id].ink);

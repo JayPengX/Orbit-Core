@@ -200,65 +200,65 @@
 }
 @media (prefers-color-scheme: dark) {
   :where(:root[data-app='match']:not([data-theme='light'])) {
-    --q-accent: #f28c5c;
+    --q-accent: #de6b30;
   }
   :where(:root[data-app='transit']:not([data-theme='light'])) {
-    --q-accent: #47c58c;
+    --q-accent: #00ab71;
   }
   :where(:root[data-app='weather']:not([data-theme='light'])) {
-    --q-accent: #8ea5fe;
+    --q-accent: #7087f1;
   }
   :where(:root[data-app='orbit']:not([data-theme='light'])) {
-    --q-accent: #38b8f6;
+    --q-accent: #049cd8;
   }
   :where(:root[data-app='money']:not([data-theme='light'])) {
-    --q-accent: #f2af48;
+    --q-accent: #e39a02;
   }
   :where(:root[data-app='news']:not([data-theme='light'])) {
-    --q-accent: #b298f9;
+    --q-accent: #9979e7;
   }
   :where(:root[data-app='vocab']:not([data-theme='light'])) {
-    --q-accent: #ee83af;
+    --q-accent: #d96196;
   }
   :where(:root[data-app='beats']:not([data-theme='light'])) {
-    --q-accent: #d48bdf;
+    --q-accent: #bd6bca;
   }
   :where(:root[data-app='law']:not([data-theme='light'])) {
-    --q-accent: #7caafe;
+    --q-accent: #588df1;
   }
   :where(:root[data-app='stock']:not([data-theme='light'])) {
-    --q-accent: #04c5b5;
+    --q-accent: #0ba79a;
   }
 }
 :where(:root[data-app='match'][data-theme='dark']) {
-  --q-accent: #f28c5c;
+  --q-accent: #de6b30;
 }
 :where(:root[data-app='transit'][data-theme='dark']) {
-  --q-accent: #47c58c;
+  --q-accent: #00ab71;
 }
 :where(:root[data-app='weather'][data-theme='dark']) {
-  --q-accent: #8ea5fe;
+  --q-accent: #7087f1;
 }
 :where(:root[data-app='orbit'][data-theme='dark']) {
-  --q-accent: #38b8f6;
+  --q-accent: #049cd8;
 }
 :where(:root[data-app='money'][data-theme='dark']) {
-  --q-accent: #f2af48;
+  --q-accent: #e39a02;
 }
 :where(:root[data-app='news'][data-theme='dark']) {
-  --q-accent: #b298f9;
+  --q-accent: #9979e7;
 }
 :where(:root[data-app='vocab'][data-theme='dark']) {
-  --q-accent: #ee83af;
+  --q-accent: #d96196;
 }
 :where(:root[data-app='beats'][data-theme='dark']) {
-  --q-accent: #d48bdf;
+  --q-accent: #bd6bca;
 }
 :where(:root[data-app='law'][data-theme='dark']) {
-  --q-accent: #7caafe;
+  --q-accent: #588df1;
 }
 :where(:root[data-app='stock'][data-theme='dark']) {
-  --q-accent: #04c5b5;
+  --q-accent: #0ba79a;
 }
 /* /app-colours */
 /* What a colour means, the same in every app. Taiwan's market convention:
@@ -280,18 +280,18 @@
 /* Dark: iOS's dark palette, black grouped background, lifted cells. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --q-red: #f47b74;
-    --q-orange: #fa934e;
-    --q-yellow: #faca4b;
-    --q-green: #59be6c;
-    --q-mint: #0dc09b;
-    --q-teal: #08bcbc;
-    --q-cyan: #09b6df;
-    --q-blue: #59a8fe;
-    --q-indigo: #909afe;
-    --q-purple: #c188ea;
-    --q-pink: #ed79a4;
-    --q-brown: #c8997b;
+    --q-red: #e36b65;
+    --q-orange: #ed8641;
+    --q-yellow: #f3c443;
+    --q-green: #48ae5d;
+    --q-mint: #0dae8c;
+    --q-teal: #03abab;
+    --q-cyan: #0da5cb;
+    --q-blue: #4798ee;
+    --q-indigo: #8189ef;
+    --q-purple: #b178d9;
+    --q-pink: #dc6995;
+    --q-brown: #b78a6c;
     --q-gray-2: #636366;
     --q-gray-3: #48484a;
     --q-gray-4: #3a3a3c;
@@ -335,18 +335,18 @@
   }
 }
 :root[data-theme='dark'] {
-  --q-red: #f47b74;
-  --q-orange: #fa934e;
-  --q-yellow: #faca4b;
-  --q-green: #59be6c;
-  --q-mint: #0dc09b;
-  --q-teal: #08bcbc;
-  --q-cyan: #09b6df;
-  --q-blue: #59a8fe;
-  --q-indigo: #909afe;
-  --q-purple: #c188ea;
-  --q-pink: #ed79a4;
-  --q-brown: #c8997b;
+  --q-red: #e36b65;
+  --q-orange: #ed8641;
+  --q-yellow: #f3c443;
+  --q-green: #48ae5d;
+  --q-mint: #0dae8c;
+  --q-teal: #03abab;
+  --q-cyan: #0da5cb;
+  --q-blue: #4798ee;
+  --q-indigo: #8189ef;
+  --q-purple: #b178d9;
+  --q-pink: #dc6995;
+  --q-brown: #b78a6c;
   --q-gray-2: #636366;
   --q-gray-3: #48484a;
   --q-gray-4: #3a3a3c;
