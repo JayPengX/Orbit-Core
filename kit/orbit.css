@@ -6845,22 +6845,31 @@ html.q-wide .q-day-bar .q-day-strip {
   opacity: 0;
   cursor: pointer;
 }
-.q-day-swipe.swiping > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips) {
+/* A .q-day-frame stays put while what's in it slides (Class's week card: the card, its colour and
+   corners kept, the week inside it going, Jay 12-21: "the whole part moves"). */
+.q-day-swipe.swiping > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
+.q-day-swipe.swiping > .q-day-frame > * {
   transform: translateX(var(--swipe, 0));
   opacity: var(--swipe-fade, 1);
+}
+.q-day-frame {
+  overflow: clip;
 }
 /* Let go short of a swipe (or with nothing beside): it glides home, never
    snaps (ui.mjs daySwipe, SWIPE_BACK_MS). The slide in is the Web Animations
    API's (slideIn); the classes below are the old way, for a browser without it. */
-.q-day-swipe.swipe-back > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips) {
+.q-day-swipe.swipe-back > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
+.q-day-swipe.swipe-back > .q-day-frame > * {
   transition:
     transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.q-day-swipe.day-in-next > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips) {
+.q-day-swipe.day-in-next > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
+.q-day-swipe.day-in-next > .q-day-frame > * {
   animation: q-day-in-next 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.q-day-swipe.day-in-prev > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips) {
+.q-day-swipe.day-in-prev > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
+.q-day-swipe.day-in-prev > .q-day-frame > * {
   animation: q-day-in-prev 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes q-day-in-next {

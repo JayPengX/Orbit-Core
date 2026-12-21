@@ -184,6 +184,18 @@ test('a part that stays put (the day bar) never slides', () => {
   assert.equal(part.anims.length, 1);
 });
 
+test('a frame stays while what’s in it slides (Class’s week card, Jay 12-21: "the whole part moves")', () => {
+  const panel = new El();
+  const frame = new El('q-day-frame');
+  const week = new El('grid');
+  frame.append(week);
+  panel.append(frame);
+  daySwipe(panel, () => true);
+  drag(panel, -200);
+  assert.equal(frame.anims.length, 0);
+  assert.equal(week.anims.length, 1);
+});
+
 test('the page’s empty space swipes too, never a bar beside the panel or a hidden tab (Jay 2026-11-06, an iPad)', () => {
   const root = new El('root');
   const main = new El('page');

@@ -455,6 +455,8 @@ function slideIn(panel, dir) {
   const t0 = globalThis.performance?.now?.() ?? Date.now();
   const go = (el, done = 0) => {
     if (el.nodeType !== 1 || el.matches?.(DAY_STILL)) return;
+    // (A frame stays; what's in it slides.)
+    if (el.matches?.('.q-day-frame')) return [...el.children].forEach(n => go(n, done));
     const a = el.animate(frames, { duration: SWIPE_IN_MS, delay: -done, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     panel.slides.push(a);
   };
@@ -463,10 +465,11 @@ function slideIn(panel, dir) {
     ? new MutationObserver(list => {
         const done = (globalThis.performance?.now?.() ?? Date.now()) - t0;
         if (done >= SWIPE_IN_MS) return panel.slideStop?.();
-        for (const m of list) for (const n of m.addedNodes) if (n.parentNode === panel) go(n, done);
+        for (const m of list) for (const n of m.addedNodes) if (n.parentNode === panel || (n.parentNode?.parentNode === panel && n.parentNode.matches?.('.q-day-frame'))) go(n, done);
       })
     : null;
   watch?.observe(panel, { childList: true });
+  for (const f of [...panel.children].filter(n => n.matches?.('.q-day-frame'))) watch?.observe(f, { childList: true });
   const timer = setTimeout(() => panel.slideStop?.(), SWIPE_IN_MS + 40);
   panel.slideStop = () => {
     watch?.disconnect();
