@@ -85,7 +85,10 @@ export async function buildSide({ name, ref = 'work', refs = {}, apps, dir: fina
   made.kit = { version: kitVersion.version, files: kitVersion.files };
   // (In its own process: every side is built in the same folder, and a module imported once is
   // that one for good, its own imports (hash.mjs) too.)
-  const stampApp = opts => sh(process.execPath, ['--input-type=module', '-e', `const { stampApp } = await import(${JSON.stringify(pathToFileURL(join(dir, 'Orbit-Core/kit/stamp-app.mjs')).href)}); await stampApp(JSON.parse(process.argv[1]));`, JSON.stringify(opts)]);
+  // (The options by the environment: an argument after `-e` is no file, and stamp-app's own
+  // "run as a script" check read it as one.)
+  const stampApp = opts =>
+    sh(process.execPath, ['--input-type=module', '-e', `const { stampApp } = await import(${JSON.stringify(pathToFileURL(join(dir, 'Orbit-Core/kit/stamp-app.mjs')).href)}); await stampApp(JSON.parse(process.env.ORBIT_STAMP_OPTS));`], { env: { ...process.env, ORBIT_STAMP_OPTS: JSON.stringify(opts) } });
   for (const key of apps) {
     const a = APPS[key];
     const to = join(dir, a.repo);
@@ -148,6 +151,11 @@ function keyOf(method, url, body) {
   u.searchParams.sort();
   return `${method} ${u.toString()}${body?.length ? ` ${createHash('sha1').update(body).digest('hex').slice(0, 12)}` : ''}`;
 }
+// Live asks of our own proxy while recording: this many at once, this far apart, a refusal (429)
+// asked again this many times.
+const LIVE_AT_ONCE = 3;
+const LIVE_GAP_MS = 120;
+const LIVE_TRIES = 3;
 export function recorder(file, { live = true } = {}) {
   const map = new Map();
   if (existsSync(file))
@@ -159,7 +167,7 @@ export function recorder(file, { live = true } = {}) {
       } catch {}
     }
   const pending = new Map();
-  const stats = { replayed: 0, recorded: 0, missed: 0 };
+  const stats = { replayed: 0, recorded: 0, missed: 0, failed: 0 };
   // Each source's answer as the proxy gave it (a read alone, or an item of a
   // batch), by its own address: a read the app now makes from the device
   // (kit DEVICE_FIRST) replays what the other side was given through the proxy.
@@ -181,11 +189,31 @@ export function recorder(file, { live = true } = {}) {
       } catch {}
   };
   for (const r of map.values()) noteUpstream(r);
+  // Our own proxy asked gently: its dev door turns a burst away (429), and a tap that asks 46
+  // things at once recorded refusals, not answers (Transit's 交通, 12-22). A few at a time, a
+  // refusal waited out and asked again; one still refused, or failing, is answered the same for
+  // the rest of this run (never kept in the file), not asked again on every retry of the app's.
+  const gate = { now: 0, queue: [], last: 0 };
+  const ours = url => String(url).startsWith(LIVE_API);
+  const enter = async () => {
+    if (gate.now >= LIVE_AT_ONCE) await new Promise(res => gate.queue.push(res));
+    else gate.now++;
+    const wait = gate.last + LIVE_GAP_MS - Date.now();
+    gate.last = Math.max(Date.now(), gate.last + LIVE_GAP_MS);
+    if (wait > 0) await new Promise(res => setTimeout(res, wait));
+  };
+  const leave = () => {
+    const next = gate.queue.shift();
+    if (next) next();
+    else gate.now--;
+  };
+  const failed = new Map();
   // `fetchFn(url, init)` → the live answer; kept with the Worker's own time (Server-Timing w;dur).
   const get = async (method, url, body, fetchLive) => {
     const key = keyOf(method, url, body);
     if (map.has(key)) return (stats.replayed++, map.get(key));
     if (method === 'GET' && upstream.has(url)) return (stats.replayed++, { key, status: 200, headers: { 'content-type': 'application/json;charset=UTF-8', 'access-control-allow-origin': '*' }, body: Buffer.from(upstream.get(url)).toString('base64'), ms: 0 });
+    if (failed.has(key)) return (stats.failed++, failed.get(key));
     if (!live) return (stats.missed++, null);
     if (!pending.has(key))
       pending.set(
@@ -194,22 +222,35 @@ export function recorder(file, { live = true } = {}) {
           const t0 = performance.now();
           let r;
           try {
-            r = await fetchLive();
+            for (let tries = 0; ; tries++) {
+              const gated = ours(url);
+              if (gated) await enter();
+              try {
+                r = await fetchLive();
+              } finally {
+                if (gated) leave();
+              }
+              if (r.status !== 429 || !gated || tries >= LIVE_TRIES) break;
+              const after = Number(r.headers.get('retry-after'));
+              await new Promise(res => setTimeout(res, Math.min(10_000, (after > 0 ? after : 2 ** tries) * 1000)));
+            }
           } catch (e) {
-            return { key, status: 599, headers: {}, body: '', ms: 0, note: String(e?.message || e).slice(0, 100) };
+            const rec = { key, status: 599, headers: {}, body: '', ms: 0, note: String(e?.message || e).slice(0, 100) };
+            failed.set(key, rec);
+            return rec;
           }
           const buf = Buffer.from(await r.arrayBuffer());
           const ms = Math.round(performance.now() - t0);
           const keep = {};
-          for (const h of ['content-type', 'cache-control', 'server-timing', 'access-control-allow-origin', 'x-sports-proxy-cache', 'age']) if (r.headers.get(h)) keep[h] = r.headers.get(h);
+          for (const h of ['content-type', 'cache-control', 'server-timing', 'access-control-allow-origin', 'x-sports-proxy-cache', 'age', 'etag', 'last-modified']) if (r.headers.get(h)) keep[h] = r.headers.get(h);
           const rec = { key, status: r.status, headers: keep, body: buf.toString('base64'), ms, at: Date.now() };
-          // (A failure isn't kept: asked again next time.)
+          // (A failure isn't kept in the file: asked again on the next run, the same answer till then.)
           if (r.status < 500 && r.status !== 429) {
             map.set(key, rec);
             noteUpstream(rec);
             appendFileSync(file, JSON.stringify(rec) + '\n');
             stats.recorded++;
-          }
+          } else failed.set(key, rec);
           return rec;
         })().finally(() => pending.delete(key))
       );
@@ -283,6 +324,12 @@ export function siteHandler({ rec }) {
     const type = r.headers['content-type'] || 'application/octet-stream';
     const headers = { ...r.headers };
     delete headers['server-timing'];
+    // (A tag as the server gives it: the recorded one, else for the family's data (R2's, data.js),
+    // which always has one, one from its body. Asked "changed?" with it: a 304, as the proxy answers.
+    // Recorded without one, every reopen downloaded Sports' season packs and News' whole index
+    // again, which no phone does: 12-22.)
+    if (r.status === 200 && !headers.etag && kind === 'api' && /^GET https:\/\/api\.jaypengx\.com\/data\//.test(r.key)) headers.etag = etagOf(body);
+    if (r.status === 200 && headers.etag && String(req.headers['if-none-match'] || '').split(',').some(t => t.trim().replace(/^W\//, '') === headers.etag.replace(/^W\//, ''))) return { status: 304, headers, chunks: [], serverMs: kind === 'api' ? workerMs(r) : 25, kind, raw: 0 };
     if (/x-ndjson/.test(type) && dev?.side?.gzipLines && /\bgzip\b/.test(req.accepts || '')) {
       const g = dev.side.gzipLines();
       const parts = String(body).split(/(?<=\n)/).map(l => g.write(Buffer.from(l)));

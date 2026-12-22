@@ -182,14 +182,20 @@ home screen: the time until a screen is up for good, which version, how many
 page loads). For each: the time to the first screen (`#loading`
 gone, not held) and until the page settles, KB and requests (the app's own files,
 the proxy's, other sites'), CPU, long tasks, layouts, nodes redrawn, memory,
+how far the screen jumped (CLS), a tap's wait to its next paint (`tap ms`, the
+longest of the step's; under 16 ms reads 0), dropped frames while scrolling,
 and the proxy's requests with their estimated Worker CPU.
 
 Every answer from outside is fetched live once and recorded (`record.jsonl`
 beside the results), then replayed to both sides, at one fixed moment
 (`clock.json`; `--at <ISO>` sets it), so the two ask the same world.
+Our own proxy is asked gently while recording (3 at a time, a refusal (429)
+waited out and asked again), and an answer still refused or failing is the
+same for the rest of the run, never kept, so it's asked again next run.
 `--refresh-after <regex>`: those addresses are read fresh for the after
 side (a change on the server: a slimmer pack). `--warm` records each app
-once first, so no live read is timed.
+once first, so no live read is timed; a step that did wait on a live read
+is named at the top of `results.md`.
 
 `--orbit`: the app as a person opens it since 11-15, inside Orbit's window
 (`/app/?open=/<slug>/`: the window, then the app in its frame); its steps
@@ -197,7 +203,10 @@ are `open` and `reopen` unless `--steps` says, the time is to the app's
 first screen from the tap, and the row also says when Orbit asked for the
 app's page (`shellMs`). Without it an app is measured alone, as a tool's
 browser sees it. With it, `--steps home,rehome` times Orbit's own list of
-apps, first and again. `--screen phone|ipad|desktop` (390×844 CPU ×4,
+apps, first and again, and `--steps open,keep --keep weather,news,transit --idle 600`
+opens those apps in the window too, shows the app again, and counts for `--idle`
+seconds what each app asks while it isn't shown (a line under its table).
+`--screen phone|ipad|desktop` (390×844 CPU ×4,
 1180×820 ×2, 1440×900 ×1; `--cpu` overrides), `--net slow4g` (1.6 Mbps,
 150 ms: Chrome's Slow 4G). `--trace <steps>` records those steps' main
 thread and says where its time went (by kind of work, by file, by
@@ -306,7 +315,7 @@ importScripts('../Orbit-Core/kit/sw.js');
 | Tool | What |
 | --- | --- |
 | `node tools/kit-find.mjs [--css] [--apps] <word…>` | What the kit already has: its exports and `orbit.css` classes and tokens whose name or comment has every word; `--apps` adds the apps' own definitions of that name (a copy to move into the kit). Run it before writing a helper, a component or a style |
-| `sh tools/push.sh` (from an app: `sh ../Orbit-Core/tools/push.sh`) | The one way to push: rebases onto origin/main, runs what the deploy runs (`npm test` against main's kit, Class's build), walks the app's showcase tour and in-app guide on its demo's recorded answers (Orbit-Showcase `scripts/demo/check.mjs`) and pushes main only if they pass, so no deploy goes red and mails Jay; fast on purpose (Jay 11-15) |
+| `sh tools/push.sh` (from an app: `sh ../Orbit-Core/tools/push.sh`) | The one way to push: rebases onto origin/main, runs what the deploy runs (`npm test` against main's kit, Class's build), walks the app's showcase tour and in-app guide on its demo's recorded answers (Orbit-Showcase `scripts/demo/check.mjs`) and pushes main only if they pass, so no deploy goes red and mails Jay; fast on purpose (Jay 11-15). `--trial`: the same onto the trial branch (`kit/brand.mjs` TRIAL, 開發版) instead of main, then starts the trial's build (`development.yml`) |
 | `node tools/test-apps.mjs [app…]` | Every app's tests (checkouts beside this one) against this kit; run before pushing a kit change, since each app's deploy tests against main's kit and a break mails Jay |
 | `node tools/picks-backtest.mjs [sports stock law beats] [--root <dir>] [--seeds 5] [--why]` | Every app's picks replayed day by day on real data (Sports' season packs, Securities' catalog, Law's index and rulings, Beats' grooves) with made-up people, the app's own ranking code and the kit's engine as the app wires them: opened, best (against the best they could have shown), first, wrong 常看. Before and after: a checkout of main in `--root <dir>` (with `Orbit-Core`, `Orbit-<App>` in it), then here. Sports' seasons are read once into `/tmp/orbit-seasons` (`--data`) |
 | `node tools/accent-css.mjs` | Write each app's accent colours (`kit/brand.mjs`) into `kit/orbit.css`; run after changing a brand colour |

@@ -52,7 +52,7 @@ const opt = (name, def) => {
   return i >= 0 ? argv[i + 1] : def;
 };
 const flags = new Set(argv.filter(a => a.startsWith('--')).map(a => a.slice(2)));
-const valued = new Set(['before', 'after', 'net', 'cpu', 'steps', 'idle', 'out', 'only', 'runs', 'record', 'at', 'refresh-after', 'screen', 'trace']);
+const valued = new Set(['before', 'after', 'net', 'cpu', 'steps', 'idle', 'out', 'only', 'runs', 'record', 'at', 'refresh-after', 'screen', 'trace', 'keep']);
 const named = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--') && valued.has(argv[i - 1].slice(2))));
 const apps = named.includes('all') || !named.length ? Object.keys(APPS) : named;
 for (const a of apps) if (!APPS[a]) throw new Error(`no app ${a}: ${Object.keys(APPS).join(' ')}`);
@@ -74,6 +74,12 @@ const framed = orbit && screenName !== 'desktop';
 const cpu = Number(opt('cpu', screen.cpu));
 const steps = opt('steps', orbit ? 'open,reopen' : 'open,idle,tabs,scroll,away,reopen').split(',');
 const idleS = Number(opt('idle', 30));
+// --orbit --steps open,keep --keep weather,news,transit --idle 600: those apps opened in Orbit's
+// window too (built with the rest), the app back on screen, and for --idle seconds what each app
+// asks while it isn't shown (Orbit keeps the 3 last used, suite.mjs KEEP).
+const keepApps = (opt('keep') || '').split(',').filter(Boolean);
+for (const k of keepApps) if (!APPS[k]) throw new Error(`--keep ${k}: ${Object.keys(APPS).join(' ')}`);
+if (steps.includes('keep') && !(framed && keepApps.length)) throw new Error('--steps keep: with --orbit on a phone or an iPad, and --keep <apps>');
 const out = resolve(opt('out', join(tmpdir(), 'orbit-speed', new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''))));
 const work = join(tmpdir(), 'orbit-speed-build');
 mkdirSync(out, { recursive: true });
@@ -98,7 +104,7 @@ const sides = [
 const built = {};
 for (const [name, ref] of sides) {
   const t = Date.now();
-  built[name] = await buildSide({ name, ref, apps, dir: join(work, name) });
+  built[name] = await buildSide({ name, ref, apps: [...new Set([...apps, ...keepApps])], dir: join(work, name) });
   console.log(`built ${name} (${ref}): kit ${built[name].kit.version}, ${apps.map(a => `${a} ${built[name].apps[a].sha}`).join(', ')} in ${Math.round((Date.now() - t) / 1000)} s`);
   // The deploy the update step lands: this side's code with a push's worth of change.
   if (steps.includes('update') || steps.includes('relaunch')) built[`${name}-next`] = await buildSide({ name: `${name}-next`, ref, apps, dir: join(work, `${name}-next`), next: true });
@@ -317,6 +323,10 @@ async function step(name, page, cdp, dev, fn, { settle = true, max = 60_000 } = 
     mutations: r1.s.mut - (extra.resetMut ? 0 : r0.s.mut),
     longTasks: long.length,
     blockingMs: long.reduce((s, [, d]) => s + Math.max(0, d - 50), 0),
+    // How far the screen jumped (layout shift, as Chrome counts it), and a tap's wait to its next
+    // paint: the longest of the step's taps (Event Timing; under 16 ms isn't recorded: 0).
+    cls: +Math.max(0, (r1.s.cls || 0) - (extra.resetMut ? 0 : r0.s.cls || 0)).toFixed(3),
+    tapMs: Math.max(0, ...(r1.s.events || []).filter(([, t]) => t >= (extra.pageT0 ?? pageT0)).map(([, , d]) => d)),
     nodes: r1.m.Nodes || 0,
     heapMB: await heapMB(cdp),
     ...extra.more,
@@ -414,6 +424,36 @@ async function runApp(app, side, { prof = profile, rate = cpu, idle = idleS } = 
           return { readyMs: 0 };
         }, { settle: false })
       );
+    if (steps.includes('keep')) {
+      // Each other app opened as a person does in Orbit (its host's go), its first screen waited
+      // for, then this one shown again: the frames left open behind it are counted from here.
+      const others = keepApps.filter(k => k !== app);
+      for (const k of [...others, app]) {
+        await page.evaluate(id => globalThis.ORBIT_HOST?.go(id), APPS[k].id);
+        await waitFramed(page, k, 60_000);
+      }
+      await quietFor(page, dev, { max: 30_000 });
+      results.push(
+        await step(`keep ${idleS}s`, page, cdp, dev, async () => {
+          const byApp = {};
+          const onRequest = req => {
+            let from = '';
+            try {
+              from = req.frame().url();
+            } catch {}
+            const slug = /^https:\/\/[^/]+\/([^/?#]+)/.exec(from)?.[1] || 'orbit';
+            const v = (byApp[slug === 'app' ? 'orbit' : slug] ||= { requests: 0, api: 0 });
+            v.requests++;
+            if (/^https:\/\/[^/]+\/api\//.test(req.url()) || /^https:\/\/api\.jaypengx\.com\//.test(req.url())) v.api++;
+          };
+          page.on('request', onRequest);
+          await page.waitForTimeout(idleS * 1000);
+          page.off('request', onRequest);
+          const kept = page.frames().filter(f => f !== page.mainFrame() && /^https:\/\/[^/]+\/[^/]+\//.test(f.url())).length;
+          return { readyMs: 0, more: { byApp, kept, minutes: +(idleS / 60).toFixed(1) } };
+        }, { settle: false })
+      );
+    }
     tabs = await probe(page, dev).evaluate(() => [...document.querySelectorAll('.q-tab[data-tab]')].map(b => b.dataset.tab)).catch(() => []);
     if (steps.includes('tabs'))
       for (const tab of tabs.slice(1).concat(tabs.slice(0, 1))) {
@@ -552,7 +592,9 @@ for (const app of apps)
       console.log(`${app} ${side}: warmed, ${rec.stats.recorded - before} new answers recorded (${Math.round((Date.now() - t) / 1000)} s)`);
     }
     const t = Date.now();
+    const liveBefore = rec.stats.recorded + rec.stats.failed;
     const r = await runApp(app, side);
+    r.liveWhileTimed = rec.stats.recorded + rec.stats.failed - liveBefore;
     all.push(r);
     writeFileSync(join(out, 'results.json'), JSON.stringify({ net: profile.name, cpu, screen: screenName, orbit, at: new Date().toISOString(), sides: Object.fromEntries(sides), record: rec.stats, runs: all }, null, 1));
     const open = r.results.find(x => x.name === 'open');
@@ -562,18 +604,26 @@ await close();
 
 // ---- The table ----
 const fmtS = ms => (ms == null ? '—' : `${(ms / 1000).toFixed(1)} s`);
-const lines = [`# Speed: ${screenName}${orbit ? (framed ? ' in Orbit' : ' as a person') : ''}, ${profile.name}, CPU ×${cpu}`, '', `${new Date().toISOString()} · before ${sides.find(s => s[0] === 'before')?.[1] || '—'} · after ${sides.find(s => s[0] === 'after')?.[1] || '—'} · replayed ${rec.stats.replayed}, recorded ${rec.stats.recorded}`, ''];
+const lines = [`# Speed: ${screenName}${orbit ? (framed ? ' in Orbit' : ' as a person') : ''}, ${profile.name}, CPU ×${cpu}`, '', `${new Date().toISOString()} · before ${sides.find(s => s[0] === 'before')?.[1] || '—'} · after ${sides.find(s => s[0] === 'after')?.[1] || '—'} · replayed ${rec.stats.replayed}, recorded ${rec.stats.recorded}${rec.stats.failed ? `, refused or failed ${rec.stats.failed}` : ''}`, ''];
+// (A step that waited on the live proxy timed the network of the day, not the app: said, by app.)
+const liveTimed = all.filter(r => r.liveWhileTimed > 0).map(r => `${r.app} ${r.side} ${r.liveWhileTimed}`);
+if (liveTimed.length) lines.push(`Asked live while timed (run again, or with --warm, to time from the recording alone): ${liveTimed.join(', ')}`, '');
 for (const app of apps) {
-  lines.push(`## ${app}`, '', '| step | side | ready | settled | KB | req | CPU ms | blocking ms | layouts | redraw nodes | heap MB | proxy req | proxy CPU ms |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  lines.push(`## ${app}`, '', '| step | side | ready | settled | KB | req | CPU ms | blocking ms | tap ms | CLS | layouts | redraw nodes | heap MB | proxy req | proxy CPU ms |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   const runs = all.filter(r => r.app === app);
   const names = [...new Set(runs.flatMap(r => r.results.map(x => x.name)))];
   for (const n of names)
     for (const r of runs) {
       const x = r.results.find(y => y.name === n);
       if (!x) continue;
-      lines.push(`| ${n} | ${r.side} | ${fmtS(x.readyMs)} | ${fmtS(x.settledMs)}${x.timedOut ? '+' : ''} | ${x.kb} | ${x.requests} | ${x.cpuMs} | ${x.blockingMs} | ${x.layouts} | ${x.mutations} | ${x.heapMB ?? '—'} | ${Object.values(x.api).reduce((s, v) => s + v, 0)} | ${x.workerCpuMs} |`);
+      lines.push(`| ${n} | ${r.side} | ${fmtS(x.readyMs)} | ${fmtS(x.settledMs)}${x.timedOut ? '+' : ''} | ${x.kb} | ${x.requests} | ${x.cpuMs} | ${x.blockingMs} | ${x.tapMs ?? '—'} | ${x.cls ?? '—'} | ${x.layouts} | ${x.mutations} | ${x.heapMB ?? '—'} | ${Object.values(x.api).reduce((s, v) => s + v, 0)} | ${x.workerCpuMs} |`);
     }
   lines.push('');
+  // The keep step: what each app asked while another was on screen.
+  for (const r of runs) {
+    const k = r.results.find(x => x.byApp);
+    if (k) lines.push(`Asked while ${app} was shown, ${k.minutes} min (${r.side}), by app: ${Object.entries(k.byApp).map(([a, v]) => `${a} ${v.requests} (${v.api} to the proxy)`).join(', ') || 'nothing'}`, '');
+  }
 }
 writeFileSync(join(out, 'results.md'), lines.join('\n'));
 console.log(`\n${out}/results.md`);

@@ -450,7 +450,7 @@ async function geminiCheck(env, model = GEMINI_ALLOWED_MODELS[0]) {
     });
     const j = await res.json().catch(() => null);
     // (A real call against Google's limits like any other: counted as the panel's check.)
-    await logCall(env, { feature: 'check', model, status: res.status, usage: j?.usageMetadata });
+    await logCall(env, { feature: 'check', model, status: res.status, usage: j?.usageMetadata, ms: Date.now() - t });
     const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
     return { ok: res.ok && !!text, status: res.status, model, via: env.RELAY ? 'relay (Taiwan)' : 'direct', ms: Date.now() - t, reply: text.slice(0, 20), tokens: j?.usageMetadata?.totalTokenCount ?? null, error: res.ok ? undefined : String(j?.error?.message || '').slice(0, 160) };
   } catch (e) {
@@ -649,6 +649,7 @@ function buildGenerationConfig(model, schema, thinking = null) {
 // request before a single byte reaches the browser.
 // (timeoutMs: given up on after that long; Orbit Law's asks, a few seconds' work.)
 async function proxyGeminiRequest(model, parts, schema, env, headers, ctx, feature, timeoutMs, thinking = null) {
+  const t0 = Date.now();
   try {
     const upstream = await geminiFetch(env, geminiUrl(model, env), {
       method: 'POST',
@@ -661,11 +662,11 @@ async function proxyGeminiRequest(model, parts, schema, env, headers, ctx, featu
     });
     let body = upstream.body;
     // (A call Google turned down counts too: a refusal (429) or a failure is still a call against its limits.)
-    if (!upstream.ok && ctx) ctx.waitUntil(logCall(env, { feature, model, status: upstream.status }));
+    if (!upstream.ok && ctx) ctx.waitUntil(logCall(env, { feature, model, status: upstream.status, ms: Date.now() - t0 }));
     if (upstream.ok && body && ctx) {
       const [toClient, toLog] = body.tee();
       body = toClient;
-      ctx.waitUntil(logGeminiUsage(toLog, feature, model, env, ctx));
+      ctx.waitUntil(logGeminiUsage(toLog, feature, model, env, ctx, t0));
     }
     return new Response(body, {
       status: upstream.status,
@@ -673,7 +674,7 @@ async function proxyGeminiRequest(model, parts, schema, env, headers, ctx, featu
     });
   } catch (error) {
     // (Given up on, or the line failed: a failed call too, 504 in the log, so the panel and geminiAnswer see it.)
-    if (ctx) ctx.waitUntil(logCall(env, { feature, model, status: 504 }));
+    if (ctx) ctx.waitUntil(logCall(env, { feature, model, status: 504, ms: Date.now() - t0 }));
     return upstreamFailed(error, headers);
   }
 }
@@ -684,6 +685,7 @@ async function proxyGeminiRequest(model, parts, schema, env, headers, ctx, featu
 // whole reply as the plain call's JSON, so callers read it the same way.
 // (firstMs: given up on when no text has come by then, a model stuck in Google's line.)
 async function streamGeminiRequest(model, parts, schema, env, headers, ctx, feature, timeoutMs, onText = null, thinking = null, firstMs = 0) {
+  const t0 = Date.now();
   const stop = new AbortController();
   let text = '';
   const slow = firstMs ? setTimeout(() => text || stop.abort(new Error(`no answer from ${model} in ${firstMs / 1000} s`)), firstMs) : null;
@@ -696,7 +698,7 @@ async function streamGeminiRequest(model, parts, schema, env, headers, ctx, feat
       signal: timeoutMs ? AbortSignal.any([stop.signal, AbortSignal.timeout(timeoutMs)]) : stop.signal
     });
     if (!upstream.ok || !upstream.body) {
-      if (ctx) ctx.waitUntil(logCall(env, { feature, model, status: upstream.status }));
+      if (ctx) ctx.waitUntil(logCall(env, { feature, model, status: upstream.status, ms: Date.now() - t0 }));
       return new Response(upstream.body, { status: upstream.status, headers: { ...headers, 'Content-Type': 'application/json' } });
     }
     const reader = upstream.body.getReader();
@@ -728,10 +730,10 @@ async function streamGeminiRequest(model, parts, schema, env, headers, ctx, feat
     }
     take(buf.trim());
     const body = JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason: finish }], usageMetadata: usage || {} });
-    if (ctx) ctx.waitUntil(logGeminiUsage(new Response(body).body, feature, model, env, ctx));
+    if (ctx) ctx.waitUntil(logGeminiUsage(new Response(body).body, feature, model, env, ctx, t0));
     return new Response(body, { status: 200, headers: { ...headers, 'Content-Type': 'application/json' } });
   } catch (error) {
-    if (ctx) ctx.waitUntil(logCall(env, { feature, model, status: 504 }));
+    if (ctx) ctx.waitUntil(logCall(env, { feature, model, status: 504, ms: Date.now() - t0 }));
     return upstreamFailed(error, headers);
   } finally {
     clearTimeout(slow);
@@ -810,13 +812,14 @@ async function geminiOnly(model, parts, schema, env, headers, ctx, feature, { ti
 // is already streaming (see proxyGeminiRequest), so it adds no latency; see
 // it with `wrangler tail` or the Cloudflare dashboard's Workers logs. Only
 // counts are logged - never the prompt, the schedule, or the reply text.
-async function logGeminiUsage(stream, feature, model, env = null, ctx = null) {
+// (t0: when the call was asked; its time is to the reply's last byte, 問法律's planning wait among them.)
+async function logGeminiUsage(stream, feature, model, env = null, ctx = null, t0 = null) {
   let usage = {};
   try {
     usage = JSON.parse(await new Response(stream).text()).usageMetadata || {};
   } catch {}
   // Counted too, a row a call (gemini-use.js): the admin panel's AI 今天, Google's day and its bill.
-  if (env) await logCall(env, { feature, model, status: 200, usage });
+  if (env) await logCall(env, { feature, model, status: 200, usage, ms: t0 == null ? null : Date.now() - t0 });
   try {
     console.log(
       JSON.stringify({

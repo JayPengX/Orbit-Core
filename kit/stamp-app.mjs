@@ -109,7 +109,16 @@ export async function stampApp({ root, version, kitDir, minify = true, kit = und
   return { files: hashes.size, kit: baked?.version || null };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+// Run as a script (node <kit>/stamp-app.mjs <version> [root]). Imported, or under `node -e`
+// whose first argument is no file at all, it isn't (realpathSync threw there: tools/speed.mjs).
+const asScript = () => {
+  try {
+    return Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+};
+if (asScript()) {
   const [version, root = 'public'] = process.argv.slice(2);
   if (!version) throw new Error('usage: node <kit>/stamp-app.mjs <version> [site folder]');
   const done = await stampApp({ root: resolve(root), version, kitDir: fileURLToPath(new URL('./', import.meta.url)) });
