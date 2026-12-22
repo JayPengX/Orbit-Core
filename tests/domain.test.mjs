@@ -9,7 +9,7 @@ test('domain: one is always set; the old GitHub Pages address may not call', () 
   assert.ok(isAllowedOrigin('https://orbit.jaypengx.com'));
 });
 
-test('domain: a page on it reaches the proxy at its own /api; anywhere else, workers.dev', () => {
+test('domain: a page on it reaches the proxy at its own /api; anywhere else, api.<domain>', () => {
   const on = homes('Example.TW', 'orbit.example.tw');
   assert.ok(on.on);
   assert.equal(on.api, 'https://orbit.example.tw/api');
@@ -25,7 +25,7 @@ test('domain: a page on it reaches the proxy at its own /api; anywhere else, wor
   assert.ok(homes('example.tw', 'example.tw').on, 'the bare domain (the showcase)');
   assert.ok(!homes('example.tw', 'other.example.tw').on, 'another subdomain is not the family');
   assert.ok(on.isApi('https://api.example.tw/law-chat'));
-  assert.ok(on.isApi('https://api.jaypengx.com/eco'));
+  assert.ok(on.isApi('https://orbit-workers-proxy.example.workers.dev/eco'));
   assert.ok(!on.isApi('https://example.tw/Orbit-Law/'));
   const old = homes('example.tw', 'jaypengx.github.io');
   assert.equal(old.api, WORKERS_DEV);

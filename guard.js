@@ -432,9 +432,9 @@ export async function stopWorker(env, fetcher, name, saved) {
   if (gone.length) saved[ROUTES(name)] = [...new Map([...(saved[ROUTES(name)] || []), ...gone].map(r => [r.pattern, r])).values()];
   return { addressWasOn: !!sub?.enabled || doms.length > 0 || gone.length > 0, crons: crons.length };
 }
-// Back on: the address, and the crons it had.
+// Back on: its custom domains and routes, and the crons it had.
 export async function startWorker(env, fetcher, name, saved) {
-  await cf(env, fetcher, 'POST', `${name}/subdomain`, { enabled: true });
+  // (Never the workers.dev address: it stays off, wrangler.toml workers_dev = false.)
   for (const d of saved?.[DOMAINS(name)] || []) await cfAt(env, fetcher, 'PUT', 'workers/domains', { environment: 'production', hostname: d.hostname, service: name, zone_id: d.zone_id });
   for (const r of saved?.[ROUTES(name)] || []) await cfZone(env, fetcher, 'POST', r.zone_id, '', { pattern: r.pattern, script: name }).catch(e => { if (!/exist|duplicate/i.test(e.message)) throw e; });
   if (saved?.[name]?.length) await cf(env, fetcher, 'PUT', `${name}/schedules`, saved[name].map(cron => ({ cron })));

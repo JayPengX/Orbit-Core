@@ -126,13 +126,14 @@ test('at 90% of a count: both proxies off the air, crons kept; back on when the 
   cf2.workers['orbit-workers-proxy'] = cf.workers['orbit-workers-proxy'];
   await guardRun(env, { fetcher: cf2.fetcher, kv, now: T('2026-10-30T00:05:00Z') });
   assert.equal(cf.workers['orbit-site'].on, false);
-  // The new period: the counts start again, the addresses and crons come back.
+  // The new period: the counts start again, the crons come back.
   const cf3 = fakeCf({ requests: 1000 });
   cf3.workers['orbit-site'] = cf.workers['orbit-site'];
   cf3.workers['orbit-workers-proxy'] = cf.workers['orbit-workers-proxy'];
   const back = await guardRun(env, { fetcher: cf3.fetcher, kv, now: T('2026-11-13T00:05:00Z') });
   assert.equal(back.stopped, null);
-  assert.ok(cf.workers['orbit-site'].on && cf.workers['orbit-workers-proxy'].on);
+  // (The workers.dev addresses stay off: only domains, routes and crons come back.)
+  assert.ok(!cf.workers['orbit-site'].on && !cf.workers['orbit-workers-proxy'].on);
   assert.deepEqual(cf.workers['orbit-workers-proxy'].crons, ['*/2 * * * *', '1-59/2 * * * *']);
   assert.deepEqual(cf.workers['orbit-site'].crons, ['* * * * SUN']);
 });
@@ -227,7 +228,7 @@ test('a Worker that is not there (orbit-site without a domain) never keeps the p
   cf2.workers['orbit-workers-proxy'] = cf.workers['orbit-workers-proxy'];
   const back = await guardRun(env, { fetcher: cf2.fetcher, kv, now: T('2026-11-13T00:05:00Z') });
   assert.equal(back.stopped, null);
-  assert.ok(cf.workers['orbit-workers-proxy'].on);
+  assert.equal(cf.workers['orbit-workers-proxy'].on, false, 'its workers.dev address stays off');
 });
 
 test('pacing: only real use paces, past its mark and only while the last days\' rate would reach the stop before the period ends (the owner, 2026-11-05: a forecast alone never rate-limits); up at once, down 5 points under or 10 under the stop', async () => {

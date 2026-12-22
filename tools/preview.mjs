@@ -449,7 +449,7 @@ async function external(req, res) {
 }
 // (ESPN's and MLB's own data, which the page reads itself (kit DEVICE_FIRST), comes through here
 // too: a browser of a tool's own, live-scroll's, has no way out but this server.)
-const pointFetch = `(()=>{const f=window.fetch;window.fetch=(i,o={})=>{const u=typeof i==='string'?i:i.url;return (/^https:\\/\\/(orbit-workers-proxy|sports-proxy)\\.jaypengx\\.workers\\.dev\\//.test(u)${live ? "&&!/api\\.jaypengx\\.com\\/(transit|weather)/.test(u)" : ''})||/^https:\\/\\/(site\\.api\\.espn\\.com|site\\.web\\.api\\.espn\\.com|statsapi\\.mlb\\.com)\\//.test(u)?f('/__ext?u='+encodeURIComponent(u),{method:o.method||i.method||'GET',body:o.body,headers:o.headers}):f(i,o)}})();`;
+const pointFetch = `(()=>{const f=window.fetch;window.fetch=(i,o={})=>{const u=typeof i==='string'?i:i.url;return (/^https:\\/\\/api\\.jaypengx\\.com\\//.test(u)${live ? "&&!/api\\.jaypengx\\.com\\/(transit|weather)/.test(u)" : ''})||/^https:\\/\\/(site\\.api\\.espn\\.com|site\\.web\\.api\\.espn\\.com|statsapi\\.mlb\\.com)\\//.test(u)?f('/__ext?u='+encodeURIComponent(u),{method:o.method||i.method||'GET',body:o.body,headers:o.headers}):f(i,o)}})();`;
 const h2Cert = () => {
   const dir = join(tmpdir(), `orbit-h2-${process.pid}`);
   mkdirSync(dir, { recursive: true });
