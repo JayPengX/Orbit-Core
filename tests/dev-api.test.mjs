@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import front, { devFront, OWN, LIVE, Runner } from '../dev-api-worker.js';
 import { TRIAL } from '../kit/brand.mjs';
-import { DOMAIN } from '../kit/domain.mjs';
+import { DOMAIN, TRIAL_ROOT, homes } from '../kit/domain.mjs';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const answer = (body, init) => new Response(body, init);
@@ -97,6 +97,9 @@ test('its config: the apps\' host at /__dev/api only, no workers.dev, no crons, 
   assert.match(toml, /^preview_urls = false$/m);
   const routes = [...toml.matchAll(/pattern = "([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(routes, [`orbit.${DOMAIN}/__dev/api/*`]);
+  // (Where 開發版's pages ask: kit/domain.mjs.)
+  const asks = new URL(homes(DOMAIN, `orbit.${DOMAIN}`, `${TRIAL_ROOT}/money/`).api);
+  assert.equal(`${asks.host}${asks.pathname}/*`, routes[0]);
   assert.doesNotMatch(toml, /^\[triggers\]|^crons|\[\[send_email\]\]/m);
   assert.match(toml, /^RUNNER_CRONS = "off"$/m);
   assert.match(toml, /^TRIAL_SERVER = "on"$/m);

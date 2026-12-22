@@ -11,20 +11,26 @@
 // proxy's address off the domain (a local preview, the Workers themselves);
 // its workers.dev address is off (wrangler.toml workers_dev = false).
 export const DOMAIN = 'jaypengx.com';
+// 開發版's pages (the round on trial: kit/brand.mjs BUILDS.development, built from TRIAL.branch), on
+// orbit.<DOMAIN> only. They reach their own proxy at /__dev/api (orbit-api-dev, dev-api-worker.js):
+// a route on trial runs the trial's code there, every other one goes on to the proxy.
+export const TRIAL_ROOT = '/__dev/b/development';
 
 export const WORKERS_DEV = 'https://api.jaypengx.com';
 // The address people add for the AI apps' door, kept when it went live (Jay 12-18: "無縫接入正式版"):
 // 開發版's server answered it first (dev-mcp-worker.js), the proxy since.
 export const MCP = `https://mcp.${DOMAIN}`;
 
-// The addresses for a domain, as seen from a page on `host`.
-export function homes(domain, host) {
+// The addresses for a domain, as seen from a page on `host` at `path`.
+export function homes(domain, host, path = '') {
   const d = String(domain || '').trim().toLowerCase();
   if (!d) throw new Error('no domain');
   const h = String(host || '').toLowerCase();
   // On the domain: the apps' host, or the bare domain (the showcase loads the kit too).
   // (And the owner's panel's own host, admin.<domain>, and the mailbox's, mail.<domain>: deploy/cf-site.mjs.)
   const on = h === `orbit.${d}` || h === d || h === `admin.${d}` || h === `mail.${d}`;
+  const trial = h === `orbit.${d}` && String(path || '').startsWith(`${TRIAL_ROOT}/`);
+  const proxyPath = /^\/(?:__dev\/)?api\//;
   return {
     domain: d,
     // Where the apps live now: the address shared, put in a QR code or a notice.
@@ -40,17 +46,18 @@ export function homes(domain, host) {
     origins: [`https://orbit.${d}`, `https://${d}`, `https://admin.${d}`, `https://mail.${d}`],
     // The proxy, as this page should reach it: from a page on the domain, at
     // the page's own address under /api (a Cloudflare route to the proxy: no
-    // second connection, no CORS preflight; api.<domain> still answers);
-    // api.<domain> from anywhere else (a local preview, the Workers themselves).
-    api: on ? `https://${h}/api` : WORKERS_DEV,
+    // second connection, no CORS preflight; api.<domain> still answers), and
+    // 開發版's under /__dev/api (its own, TRIAL_ROOT); api.<domain> from
+    // anywhere else (a local preview, the Workers themselves).
+    api: on ? `https://${h}${trial ? '/__dev/api' : '/api'}` : WORKERS_DEV,
     // This page is on the domain.
     on,
-    // A URL on the proxy, either address.
+    // A URL on the proxy, any of its addresses (開發版's included).
     isApi: url => {
       try {
         const u = new URL(url, globalThis.location?.href);
         const h = u.hostname;
-        return h.endsWith('.workers.dev') || h === `api.${d}` || ((h === `orbit.${d}` || h === d || h === `admin.${d}` || h === `mail.${d}`) && u.pathname.startsWith('/api/'));
+        return h.endsWith('.workers.dev') || h === `api.${d}` || ((h === `orbit.${d}` || h === d || h === `admin.${d}` || h === `mail.${d}`) && proxyPath.test(u.pathname));
       } catch {
         return false;
       }
@@ -58,7 +65,7 @@ export function homes(domain, host) {
   };
 }
 
-const here = homes(DOMAIN, globalThis.location?.hostname);
+const here = homes(DOMAIN, globalThis.location?.hostname, globalThis.location?.pathname);
 export const SITE = here.site;
 export const HOME = here.home;
 export const ADMIN = here.admin;

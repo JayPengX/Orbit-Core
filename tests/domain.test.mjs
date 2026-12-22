@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homes, WORKERS_DEV } from '../kit/domain.mjs';
+import { homes, WORKERS_DEV, TRIAL_ROOT } from '../kit/domain.mjs';
+import { BUILDS } from '../kit/brand.mjs';
 import { isAllowedOrigin } from '../http.js';
 
 test('domain: one is always set; the old GitHub Pages address may not call', () => {
@@ -32,4 +33,26 @@ test('domain: a page on it reaches the proxy at its own /api; anywhere else, api
   assert.equal(old.site, 'https://orbit.example.tw');
   assert.equal(homes('example.tw', undefined).api, WORKERS_DEV, 'the Workers themselves');
   assert.ok(!homes('example.tw', 'api.example.tw.evil.com').on);
+});
+
+test("domain: 開發版's pages reach their own proxy at /__dev/api (orbit-api-dev), on the apps' host only; every other page, the proxy", () => {
+  assert.equal(BUILDS.development, TRIAL_ROOT, 'the round on trial');
+  const trial = homes('example.tw', 'orbit.example.tw', `${TRIAL_ROOT}/money/`);
+  assert.equal(trial.api, 'https://orbit.example.tw/__dev/api');
+  assert.equal(homes('example.tw', 'orbit.example.tw', `${TRIAL_ROOT}/app/`).api, 'https://orbit.example.tw/__dev/api', "Orbit's window too");
+  assert.equal(homes('example.tw', 'orbit.example.tw', '/money/').api, 'https://orbit.example.tw/api', '穩定版');
+  assert.equal(homes('example.tw', 'orbit.example.tw', '/__dev/money/').api, 'https://orbit.example.tw/api', 'another build');
+  assert.equal(homes('example.tw', 'orbit.example.tw', `${TRIAL_ROOT}x/money/`).api, 'https://orbit.example.tw/api');
+  assert.equal(homes('example.tw', 'orbit.example.tw').api, 'https://orbit.example.tw/api', 'no path: the proxy');
+  assert.equal(homes('example.tw', 'example.tw', `${TRIAL_ROOT}/x/`).api, 'https://example.tw/api', "its server's route is on the apps' host only");
+  assert.equal(homes('example.tw', 'jaypengx.github.io', `${TRIAL_ROOT}/x/`).api, WORKERS_DEV);
+  // Both addresses are the proxy's, from any page (the network watch, the AI routes' patience).
+  for (const on of [trial, homes('example.tw', 'orbit.example.tw', '/money/')]) {
+    assert.ok(on.isApi('https://orbit.example.tw/__dev/api/law-chat'));
+    assert.ok(on.isApi('https://orbit.example.tw/api/eco'));
+    assert.ok(!on.isApi(`https://orbit.example.tw${TRIAL_ROOT}/law/`));
+    assert.ok(!on.isApi('https://orbit.example.tw/__dev/apis/x'));
+    assert.ok(!on.isApi('https://orbit.example.tw/__dev/law/api/x'));
+    assert.ok(!on.isApi('https://other.example.tw/__dev/api/x'));
+  }
 });

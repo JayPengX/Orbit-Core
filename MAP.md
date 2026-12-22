@@ -207,7 +207,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
   `/config` 2×/3×. Priority passes (`sec.priority`, token `p: 1`) skip
   every per-session limit (`limitOf`).
 - **Same origin:** a page calls `orbit.jaypengx.com/api/…` (`kit/domain.mjs`
-  `API`; worker.js `viaSite` takes `/api` off); `api.` answers too.
+  `API`; worker.js `viaSite` takes `/api` off), 開發版's `/__dev/api/…`; `api.` too.
 - **Dev doors:** a request with `Origin: http://localhost:<port>` and no
   pass gets a dev session on `/sports-proxy`, `/transit`, `/weather` and
   `/flight` (per address; Google's as `dev:<sku>`, half a free month at most;
@@ -253,7 +253,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 
 | Worker | File, toml | What |
 | --- | --- | --- |
-| `orbit-api-dev` | `dev-api-worker.js`, `wrangler.api-dev.toml`, `api-dev.yml` | 開發版's proxy (`/__dev/api/`): `OWN` routes run the trial, the rest go to `PROXY` |
+| `orbit-api-dev` | `dev-api-worker.js`, `wrangler.api-dev.toml`, `api-dev.yml` | 開發版's proxy: `OWN` routes run the trial, the rest go to `PROXY` |
 | `orbit-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
 | `orbit-relay` | `relay.js`, `wrangler.relay.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
 | `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |

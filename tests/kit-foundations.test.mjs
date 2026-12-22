@@ -409,6 +409,15 @@ test("a file under its hash is kept only when it's that file: the CDN's old copy
   assert.equal(await (await w.go('https://x.test/App/x.mjs?v=abc123')).text(), old);
 });
 
+test("the proxy's answers are the app's, never this cache's: at the page's own /api/, and 開發版's /__dev/api/ from a build under /__dev", async () => {
+  const w = runWorker({ cache: 'app-a-v2', route: () => 'pageFirst' }, { '/api/data/a.json': '{}', '/__dev/api/data/a.json': '{}' });
+  w.self.location.pathname = '/__dev/App/sw.js';
+  assert.equal(await w.go('https://x.test/__dev/api/data/a.json'), undefined, 'left to the browser');
+  w.self.location.pathname = '/App/sw.js';
+  assert.equal(await w.go('https://x.test/api/data/a.json'), undefined);
+  assert.equal(w.asked.length, 0);
+});
+
 test("an app's own routes: its data kept-first, its samples answered its way", async () => {
   const w = runWorker({ cache: 'app-a-v2', route: (r, u) => (u.pathname.includes('/data/') ? 'pageFirst' : u.pathname.includes('/samples/') ? Promise.resolve(new Response('mine')) : null) }, { '/App/data/a.json': '{"a":1}' });
   assert.equal(await (await w.go('https://x.test/App/samples/kick.wav')).text(), 'mine');
@@ -428,11 +437,11 @@ test("the files a page lists are kept, never over a newer version kept for its u
     await work;
   };
   const kept = () => [...w.store.get('app-a-v2').keys()].filter(k => k.includes('/App/app.mjs')).sort();
-  // A first visit: what the page loaded before the worker was in charge, kept (its reads through /api/ never).
-  await tell([was, 'https://x.test/App/x.json', 'https://x.test/api/data/x.json?qt=1']);
+  // A first visit: what the page loaded before the worker was in charge, kept (its reads through /api/, or 開發版's /__dev/api/, never).
+  await tell([was, 'https://x.test/App/x.json', 'https://x.test/api/data/x.json?qt=1', 'https://x.test/__dev/api/data/x.json?qt=1']);
   assert.deepEqual(kept(), [was]);
   assert.ok(w.store.get('app-a-v2').has('https://x.test/App/x.json'));
-  assert.ok(!w.asked.some(a => a.path.startsWith('/api/')));
+  assert.ok(!w.asked.some(a => /^\/(__dev\/)?api\//.test(a.path)));
   // The update fetches the new version (the old one dropped)…
   assert.equal(await (await w.go(now)).text(), fresh);
   assert.deepEqual(kept(), [now]);

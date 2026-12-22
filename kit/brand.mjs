@@ -7,7 +7,7 @@
 // `id` stays what the apps and the pass store under (stock, match,
 // vocab…); only the names and looks are the brand's.
 
-import { SITE, HOME, onDomain } from './domain.mjs';
+import { SITE, HOME, onDomain, TRIAL_ROOT } from './domain.mjs';
 
 // Jay's tools beside the family, on his homepage (not Orbit apps: no notices, no Pass sheet of
 // their own), by the address their icon is at. Absolute: the admin panel is on a host of its own
@@ -45,7 +45,7 @@ export const repoPathOf = id => (BRANDS[id] ? `/${BRANDS[id].repo}/` : '/');
 export const shortPathOf = id => (BRANDS[id] ? `/${BRANDS[id].slug}/` : '/');
 // Only the separately built development kit uses the alternate app folders.
 // Only reviewed builds can run with a Pass. A wallet value is never a URL.
-export const BUILDS = Object.freeze({ 'design/orbit-ui': '/__dev', 'development': '/__dev/b/development' });
+export const BUILDS = Object.freeze({ 'design/orbit-ui': '/__dev', 'development': TRIAL_ROOT });
 // The round on trial is named for what's in it, never "development" (Jay 12-21): every repo's git
 // branch of this name is what it builds (development.yml, mcp-dev.yml), and the setting shows its name
 // in both languages, never a round number (Jay 12-21: the name says which). ('development' above and in a

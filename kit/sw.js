@@ -33,6 +33,8 @@
 const SW = { spare: [], route: () => null, prune: () => true, ...(self.ORBIT_SW || {}) };
 const CACHE = SW.cache || 'orbit-app';
 const PREFIX = SW.prefix || CACHE.replace(/v\d+$/, '');
+// The proxy under the site's own address: /api/, and 開發版's /__dev/api/ (kit/domain.mjs).
+const PROXY_PATH = /^\/(?:__dev\/)?api\//;
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['./'])).then(() => self.skipWaiting()));
@@ -330,9 +332,9 @@ const ROUTES = { pageFirst, cacheFirst, networkFirst, versionFirst, pictureFirst
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  // (The proxy at the page's own /api/: its answers are the app's to keep, never this cache's.)
+  // (The proxy at the page's own /api/, 開發版's at /__dev/api/: its answers are the app's to keep, never this cache's.)
   const scopeOf = path => path?.match(/^\/__dev(?:\/b\/development)?\//)?.[0] || '';
-  if (request.method !== 'GET' || url.origin !== self.location.origin || scopeOf(url.pathname) !== scopeOf(self.location.pathname) || url.pathname.endsWith('/release.json') || url.pathname.startsWith('/api/') || url.pathname.endsWith('/version.json')) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || scopeOf(url.pathname) !== scopeOf(self.location.pathname) || url.pathname.endsWith('/release.json') || PROXY_PATH.test(url.pathname) || url.pathname.endsWith('/version.json')) return;
   // What runs on after the answer: the event is kept alive until it's all done
   // (a save started while another was awaited is waited for too).
   const tail = [];
@@ -387,7 +389,7 @@ self.addEventListener('fetch', event => {
 const ownFile = u => {
   try {
     const url = new URL(u);
-    return url.origin === self.location.origin && !url.pathname.startsWith('/api/') && !url.pathname.endsWith('/version.json');
+    return url.origin === self.location.origin && !PROXY_PATH.test(url.pathname) && !url.pathname.endsWith('/version.json');
   } catch {
     return false;
   }
