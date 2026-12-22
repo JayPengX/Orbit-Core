@@ -34,6 +34,8 @@ for (const p of ['playwright', '/opt/node22/lib/node_modules/playwright', `${pro
 const click = (...a) => a.flatMap(s => ['--click', s]);
 const tabClick = id => click(`js:document.getElementById('tab-${id}')?.click()`);
 const page = (app, name) => PAGES[app][name].args || [];
+// (A source this machine can't reach makes the kit's capsule say 沒有網路連線: never in a guide's picture.)
+const NO_NET = ['--css', '.q-net{display:none!important}'];
 const passTab = n => click('.q-account', wait(1500), `js:document.querySelectorAll('.q-pass-tabs [role=tab]')[${n}]?.click()`, wait(1200), "js:[...document.querySelectorAll('dialog[open]')].pop().scrollTop=0");
 const APPS = {
   pass: { app: 'weather', account: 'shots/accounts/weather-pins.txt', wait: 6000, stops: { first: ['--fresh', ...click(wait(1500))], pass: passTab(0), looks: passTab(1), apps: passTab(2) } },
@@ -46,7 +48,7 @@ const APPS = {
   vocab: { app: 'words', account: 'shots/accounts/words-demo.txt', wait: 7000, stops: { quiz: page('words', 'answered') } },
   beats: { app: 'beats', wait: 6000, stops: { game: [...page('beats', 'game'), ...click(wait(10000))] }, hash: { game: 'create' } },
   news: { app: 'news', wait: 9000, stops: {} },
-  law: { app: 'law', wait: 8000, stops: { article: [], ask: [] }, hash: { article: 'law=B0000001&a=184', laws: 'tab=laws', rulings: 'tab=rulings', bills: 'tab=bills', mine: 'tab=mine', ask: 'tab=ask' } },
+  law: { app: 'law', wait: 8000, stops: { article: [], ask: [] }, hash: { article: 'law=B0000001&a=184', laws: 'tab=laws', rulings: 'tab=laws&side=rulings', bills: 'tab=bills', mine: 'tab=mine', ask: 'tab=ask' } },
   stock: { app: 'securities', account: 'shots/accounts/securities-demo.txt', wait: 12000, stops: { stock: page('securities', 'stock') } }
 };
 
@@ -88,7 +90,7 @@ for (const id of apps) {
         const hash = a.hash?.[stop] || '';
         const how = a.stops[stop] ?? tabClick(stop);
         const acc = accountFile(a);
-        tasks.push({ id, stop, lang, theme, dir, argv: [join(HERE, 'preview.mjs'), a.app, ...(hash ? [hash] : []), '--live', '--width', '390', '--height', '844', '--lang', lang, '--wait', String(a.wait), '--out', dir, ...(theme === 'dark' ? ['--dark'] : []), ...(acc ? ['--payload', acc] : []), ...(a.args || []), ...how] });
+        tasks.push({ id, stop, lang, theme, dir, argv: [join(HERE, 'preview.mjs'), a.app, ...(hash ? [hash] : []), '--live', '--width', '390', '--height', '844', '--lang', lang, '--wait', String(a.wait), '--out', dir, ...(theme === 'dark' ? ['--dark'] : []), ...(acc ? ['--payload', acc] : []), ...NO_NET, ...(a.args || []), ...how] });
       }
 }
 console.log(`${tasks.length} shots → ${work}`);

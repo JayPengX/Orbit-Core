@@ -556,7 +556,7 @@ export const HELP = {
         '修過的條文會標出來，點開看修法前後對照。'
       ]],
       ['rulings', '裁判', [
-        '憲法法庭的每號釋字和憲判字、最高法院和最高行政法院的判決，依法條連到它。每份裁判有 AI 說明：判了什麼、為什麼、影響誰，每一點都附段落。'
+        '在「法規」上方切到「裁判」：憲法法庭的每號釋字和憲判字、最高法院、最高行政法院和各級法院的判決，一個法院一格，依法條連到它。每份裁判有 AI 說明：判了什麼、為什麼、影響誰，每一點都附段落。'
       ]],
       ['bills', '立法', [
         '法案一案一頁：走到哪一階段、誰提的、條文對照表（改了哪裡）、表決紀錄和各黨怎麼投。還有行政院的預告、立委（依縣市或政黨）、議程和立法院正在直播的。'
@@ -581,7 +581,7 @@ export const HELP = {
         'Amended articles are marked; tap for before and after.'
       ]],
       ['rulings', 'Rulings', [
-        'The Constitutional Court’s every interpretation and judgment, and the Supreme Court’s and Supreme Administrative Court’s rulings, linked from the articles. Each has an AI note: what was decided, why and whom it affects, every point citing its paragraphs.'
+        'At the top of Laws, switch to Rulings: the Constitutional Court’s every interpretation and judgment, and the rulings of the top and lower courts, a tile a court, linked from the articles. Each has an AI note: what was decided, why and whom it affects, every point citing its paragraphs.'
       ]],
       ['bills', 'Bills', [
         'A page a bill: its stage, who proposed it, the comparison table (what changes), the votes and how each party voted. Also the Executive Yuan’s draft notices, legislators by county or party, the agenda and what the Legislative Yuan streams now.'
@@ -741,7 +741,7 @@ export const TOURS = {
       ['home', '首頁', ['一個欄位：打字搜尋法規，或按「問法律」用白話問。下面是試試這樣問（之後是你最近找過的）、繼續閱讀、立法院今天的議程和直播，和生活情境。']],
       ['laws', '法規', ['搜尋法規名稱、簡稱、條文或生活問題，或依生活情境、類別一路找下去。']],
       ['article', '讀法條', ['每條法規可以讀全文、目錄和沿革；條文裡提到的條號都能點，按「白話解釋」看這條在說什麼。']],
-      ['rulings', '裁判', ['憲法法庭和大法官的每一號、最高法院、最高行政法院和各級法院的判決，從法條就連得到；每份都有 AI 說明判了什麼、為什麼。']],
+      ['rulings', '裁判', ['法規的另一面：憲法法庭和大法官的每一號、最高法院、最高行政法院和各級法院的判決，一個法院一格，從法條就連得到；每份都有 AI 說明判了什麼、為什麼。']],
       ['bills', '立法', ['立法院的法案一階段一階段走到哪裡，還有議程、行政院的預告、表決、立委和總預算。']],
       ['ask', '問法律', ['旁邊的圓鈕：用白話問，AI 只用找到的條文回答，每一點都附出處可以點開核對。']]
     ],
@@ -749,7 +749,7 @@ export const TOURS = {
       ['home', 'Home', ['One field: type to search the laws, or Ask the law in plain words. Below: questions to try (later, your recent finds), where you were reading, the Legislative Yuan’s agenda and streams today, and life situations.']],
       ['laws', 'Laws', ['Search law names, short names, text or an everyday problem, or browse by life situation and kind.']],
       ['article', 'Reading a law', ['Each law with its text, contents and history; every article it names is a link, and Explain says what one means.']],
-      ['rulings', 'Rulings', ['Every Constitutional Court judgment and interpretation, and rulings of the top and lower courts, linked from the articles; an AI note on each says what was decided and why.']],
+      ['rulings', 'Rulings', ['The other side of Laws: every Constitutional Court judgment and interpretation, and rulings of the top and lower courts, a tile a court, linked from the articles; an AI note on each says what was decided and why.']],
       ['bills', 'Bills', ['Bills in the Legislative Yuan stage by stage, plus the agenda, draft notices, votes, legislators and the budget.']],
       ['ask', 'Ask the law', ['The round button beside the tabs: ask in plain words; the AI answers only from the articles it found, each point cited for you to check.']]
     ]
@@ -795,12 +795,12 @@ export const SHOTS = {
   'beats/game': 'f41628c1703c 0838140d725a 7941540da4e4 1e83234ed3ba',
   'beats/home': '4033166e8ac6 2722c5bd52b4 bcfbc7539a9f 60c09825ca6e',
   'beats/library': '18559b7768c2 7fad35057194 797a494aad12 93c8bafda699',
-  'law/article': '21fa8cad6606 6fc3f2d7af27 f65e769da58f 9dc7d7417dae',
-  'law/ask': '3d3f233540d5 fb5799da66c9 8fc3f530b986 2992185509c8',
-  'law/bills': '1c4ae0f152f0 3c91457e8483 c2445206cef2 27a66a04d554',
-  'law/home': 'cc2264e42c54 78b44ead8926 43fddf729c84 c6eae4e08b3f',
-  'law/laws': '27e2fe37ac93 9eb30dfe78d6 2b306ed9da77 add8fc9aa79f',
-  'law/rulings': '75dd8c0d9c17 a86b95b3d8a3 e0bb1648bc7f e94567f62edb',
+  'law/article': 'ab47d6c5c068 3c45fdab39ff 326ef809830c 406b727f3be9',
+  'law/ask': '580936a9529f c54a950ad62c 74c49e72993e 7393f7db7da4',
+  'law/bills': '2c2577a9c0da 0ea6096a2d6c 796d8394206d 5e2ef7184506',
+  'law/home': 'a2580e6677d8 2521a0eb3e08 cf96519016d4 aa2bc7fbf858',
+  'law/laws': 'b287413f6ed6 1bbd0ec6e081 caacf509b3f3 9f73a7e8bc2a',
+  'law/rulings': 'deae1c652d66 722691f89f1e d20dc8ba1a9c 7de1ed26b474',
   'match/following': 'b61ba3fda0c3 18d4ad744be9 eb3aa52c57de 4da51fa33d4f',
   'match/home': 'd115370f2dd1 039e1f7c434c 11c74ef51ee8 b12f1b02808f',
   'match/live': '21ba6e800338 c75314aa1c04 6b99dbf4e06e f8d894d87008',

@@ -393,6 +393,8 @@
       for (const el of all) {
         const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
         if (!m || (m[4] !== undefined && Number(m[4]) < 0.6) || Math.min(m[1], m[2], m[3]) < 225) continue;
+        // (A field or a way on a hero is on the hero's colour, not the dark page: Law's white search field, Jay 12-17.)
+        if (el.closest('.q-hero-card')) continue;
         // (A plate under artwork with no dark version, a lottery's or a company's logo, is kept: only ESPN's and NBA's have one.)
         const pic = el.tagName === 'IMG' ? el : el.querySelector('img');
         if (pic && !/espncdn\.com|cdn\.nba\.com/.test(pic.currentSrc || pic.src)) continue;

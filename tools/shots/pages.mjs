@@ -440,6 +440,9 @@ export const PAGES = {
     default: ['tabs'],
     // (What tools/layout-check.mjs looks at beside every tab: the sheets that matter.)
     check: ['article', 'ruling', 'bill-diff', 'card'],
+    // 法規's other side, 裁判 (Jay 12-22: a side of 法規, as 地方 is of 立法): the courts as tiles, what's new; a court's page.
+    rulings: { hash: 'tab=laws&side=rulings', args: click(wait(4000)) },
+    court: { hash: 'tab=laws&side=rulings&f=cons', args: click(wait(3000)) },
     // 我的 with what a person follows (`--account follows`: two bills, two 立委, a law), and a 立委 and a bill tapped there: each a sheet over 我的.
     mine: { hash: 'tab=mine', args: click(wait(5000)) },
     'mine-person': { hash: 'tab=mine', args: click(wait(5000), '#mine-people .lw-track-head', wait(2500)) },
