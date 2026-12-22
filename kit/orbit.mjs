@@ -1968,13 +1968,20 @@ function watchScreen() {
 // black), so the theme colour is the strip's: one colour from the top of the
 // screen down to the page, never a black band with a seam under it. Kept in
 // step with light and dark and with an app recolouring the strip.
+// (A colour mixed in CSS, the glow's, reads back as color(srgb r g b): the tag is given plain rgb.)
+export const plainColour = c => {
+  const m = /^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.]+))?\)$/.exec(String(c || '').trim());
+  if (!m) return c;
+  if (m[4] !== undefined && Number(m[4]) === 0) return 'transparent';
+  return `rgb(${m.slice(1, 4).map(v => Math.round(Math.min(1, Math.max(0, Number(v))) * 255)).join(', ')})`;
+};
 function syncThemeColor() {
   // (Called by observers and listeners that can outlive their page: a test's
   // torn-down document, a colour-scheme change after it's gone.)
   if (typeof document === 'undefined' || !document?.head) return;
   const bar = document.querySelector('.q-statusbar');
   if (!bar || typeof getComputedStyle !== 'function') return;
-  const colour = getComputedStyle(bar).backgroundColor;
+  const colour = plainColour(getComputedStyle(bar).backgroundColor);
   if (!colour || /^rgba\(.*,\s*0\)$|^transparent$/.test(colour)) return;
   const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
   if (metas.length === 1 && !metas[0].media && metas[0].content === colour) return;

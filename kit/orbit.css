@@ -170,33 +170,63 @@
 /* app-colours */
 :where(:root[data-app='match']) {
   --q-accent: #bd4d00;
+  --q-hero-b: #b24901;
+  --q-hero-a: #7e3505;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='transit']) {
   --q-accent: #038a5a;
+  --q-hero-b: #037a51;
+  --q-hero-a: #04583d;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='weather']) {
   --q-accent: #5569d1;
+  --q-hero-b: #5063c5;
+  --q-hero-a: #3a478e;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='orbit']) {
   --q-accent: #037eaf;
+  --q-hero-b: #03729f;
+  --q-hero-a: #045273;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='money']) {
   --q-accent: #bb7e05;
+  --q-hero-b: #e39a02;
+  --q-hero-a: #d18e02;
+  --q-hero-on: #111318;
 }
 :where(:root[data-app='news']) {
   --q-accent: #7d5cc7;
+  --q-hero-b: #7657bc;
+  --q-hero-a: #543f88;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='vocab']) {
   --q-accent: #b84379;
+  --q-hero-b: #b14175;
+  --q-hero-a: #7d3056;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='beats']) {
   --q-accent: #9e4eab;
+  --q-hero-b: #984ba5;
+  --q-hero-a: #6c3777;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='law']) {
   --q-accent: #3d70d1;
+  --q-hero-b: #3968c1;
+  --q-hero-a: #294b8b;
+  --q-hero-on: #ffffff;
 }
 :where(:root[data-app='stock']) {
   --q-accent: #04877c;
+  --q-hero-b: #04786f;
+  --q-hero-a: #045652;
+  --q-hero-on: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :where(:root[data-app='match']:not([data-theme='light'])) {
@@ -389,17 +419,13 @@
   --q-accent-wash: color-mix(in srgb, var(--q-accent) 20%, transparent);
 }
 
-/* 原生 Native's tokens (DESIGN §11), for every app's page (<html data-app>):
-   the display face for big numbers, the graphite surface and its hairline
-   edge, what a band's colour deepens to, the tinted glyph's wash.
-   Dark: graphite, not black and grey. */
+/* The page's tokens for every app (<html data-app>): the display face for
+   big numbers, the graphite surface and its hairline edge, what a band's
+   colour deepens to. Dark: graphite, not black and grey. */
 html[data-app][data-app] {
   --nv-display: -apple-system, 'SF Pro Display', BlinkMacSystemFont, system-ui, 'PingFang TC', 'Noto Sans TC', sans-serif;
   --nv-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, 'PingFang TC', sans-serif;
   --nv-deep: #000000;
-  --nv-glyph: #000000;
-  --nv-glyph-a: 88%;
-  --nv-wash: 14%;
 }
 @media (prefers-color-scheme: dark) {
   html[data-app][data-app]:not([data-theme='light']) {
@@ -411,9 +437,6 @@ html[data-app][data-app] {
     --nv-edge: rgba(255, 255, 255, 0.1);
     --nv-lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px -14px rgb(0 0 0 / 60%);
     --nv-edge-up: rgba(255, 255, 255, 0.11);
-    --nv-glyph: #ffffff;
-    --nv-glyph-a: 80%;
-    --nv-wash: 17%;
   }
 }
 html[data-app][data-app][data-theme='dark'] {
@@ -425,9 +448,6 @@ html[data-app][data-app][data-theme='dark'] {
   --nv-edge: rgba(255, 255, 255, 0.1);
   --nv-lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px -14px rgb(0 0 0 / 60%);
   --nv-edge-up: rgba(255, 255, 255, 0.11);
-  --nv-glyph: #ffffff;
-  --nv-glyph-a: 80%;
-  --nv-wash: 17%;
 }
 
 /* On a sheet (dark: the sheet is the cards' own grey), a card is a shade
@@ -4880,53 +4900,47 @@ html.q-recording body::after {
   color: var(--q-accent);
 }
 
-/* (.q-focus shares the hero's colour: the screen's answer on the app's colour.) */
+/* ---- The hero (DESIGN §1, §3; Jay 12-22 "rich hero + glow"): the screen's
+   answer, one card in its colour. Its colour (--q-hc-b), a deeper foot
+   (--q-hc-a) and its words (--q-hc-on: white, or near-black on amber) are
+   kit/brand.mjs heroColors': the app's from the app colours below (--q-hero-*),
+   a content hero's (a club, a subject, the sky) set by hero()/heroCardHtml().
+   The colour is already deep enough for its words, so one look in light and
+   dark; the quiet words are the words at 88 % (QUIET), solid, never
+   see-through. No shine: the colour, deepening toward its foot.
+   .q-focus is the same card (the focal list: label, value, bar, figures). */
 .q-hero-card,
 .q-focus {
-  --q-hc-a: color-mix(in srgb, var(--q-accent) 62%, #0b1020);
-  --q-hc-b: var(--q-accent);
-  --q-hc-glow: color-mix(in srgb, var(--q-accent) 45%, #ffffff);
+  --q-hc-b: var(--q-hero-b, var(--q-accent));
+  --q-hc-a: var(--q-hero-a, color-mix(in srgb, var(--q-hc-b) 70%, #05070d));
+  --q-hc-on: var(--q-hero-on, #ffffff);
+  --q-hc-quiet: color-mix(in srgb, var(--q-hc-on) 88%, var(--q-hc-b));
+  --q-focus-2: var(--q-hc-quiet);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding: 16px;
+  padding: 18px;
   overflow: hidden;
   border: 0;
   border-radius: var(--q-r-card);
-  /* The app's colour, lit from the corner (Jay 2026-10-27: a screen
-     without it "feels so empty"). It is the screen's one coloured surface. */
-  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--q-hc-glow) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--q-hc-a), var(--q-hc-b));
-  color: #ffffff;
+  background: linear-gradient(155deg, var(--q-hc-b) 0%, var(--q-hc-b) 30%, var(--q-hc-a) 100%);
+  color: var(--q-hc-on);
   font: inherit;
   text-align: left;
   text-decoration: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 36px -20px color-mix(in srgb, var(--q-hc-b) 80%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 18px 34px -20px color-mix(in srgb, var(--q-hc-b) 75%, transparent);
   -webkit-tap-highlight-color: transparent;
-}
-/* In dark the accents brighten; the card keeps a deep colour so white type
-   stays readable. :where() keeps this at one-class weight so an app that sets
-   its own --q-hc-a/b on its hero class still wins. */
-@media (prefers-color-scheme: dark) {
-  :where(:root:not([data-theme='light'])) :is(.q-hero-card, .q-focus) {
-    --q-hc-a: color-mix(in srgb, var(--q-accent) 38%, #05070d);
-    --q-hc-b: color-mix(in srgb, var(--q-accent) 72%, #05070d);
-    --q-hc-glow: color-mix(in srgb, var(--q-accent) 60%, transparent);
-  }
-}
-:where(:root[data-theme='dark']) :is(.q-hero-card, .q-focus) {
-  --q-hc-a: color-mix(in srgb, var(--q-accent) 38%, #05070d);
-  --q-hc-b: color-mix(in srgb, var(--q-accent) 72%, #05070d);
-  --q-hc-glow: color-mix(in srgb, var(--q-accent) 60%, transparent);
 }
 .q-hc-eyebrow {
   display: flex;
   align-items: center;
   gap: 6px;
+  color: var(--q-hc-quiet);
   font: 500 15px/20px var(--q-font);
-  opacity: 0.78;
 }
 .q-hc-eyebrow svg {
+  flex: none;
   width: 16px;
   height: 16px;
 }
@@ -4942,9 +4956,10 @@ html.q-recording body::after {
 }
 .q-hc-sub {
   margin: 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--q-hc-quiet);
   font: var(--q-t-subhead);
 }
+/* (The ask pill and the second button: the foot's colour, a step toward the words.) */
 .q-hc-pill {
   display: flex;
   align-items: center;
@@ -4952,8 +4967,8 @@ html.q-recording body::after {
   min-height: 44px;
   padding: 0 6px 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.85);
+  background: color-mix(in srgb, var(--q-hc-on) 14%, var(--q-hc-a));
+  color: var(--q-hc-on);
   font: 15px/20px var(--q-font);
 }
 .q-hc-pill > span {
@@ -4968,8 +4983,8 @@ html.q-recording body::after {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #fff;
-  color: var(--q-hc-b);
+  background: var(--q-hc-on);
+  color: var(--q-hc-a);
 }
 .q-hc-pill svg {
   width: 18px;
@@ -4980,6 +4995,8 @@ html.q-recording body::after {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* (The main action: the words' colour tinted with the hero's, never a bright
+   white slab (10-21), its words the deep foot; the second: the foot's.) */
 .q-hc-btn {
   display: inline-flex;
   align-items: center;
@@ -4989,28 +5006,20 @@ html.q-recording body::after {
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: #fff;
-  color: var(--q-hc-b);
+  background: color-mix(in srgb, var(--q-hc-on) 88%, var(--q-hc-b));
+  color: var(--q-hc-a);
   font: 600 15px/1 var(--q-font);
   text-decoration: none;
   cursor: pointer;
 }
-/* Dark: the hero's button is glass, never a white slab (the owner, 2026-10-21). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .q-hc-btn:not(.ghost) {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-  }
-}
-:root[data-theme='dark'] .q-hc-btn:not(.ghost) {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
 .q-hc-btn.ghost {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--q-hc-on) 14%, var(--q-hc-a));
+  color: var(--q-hc-on);
 }
 
+/* ---- Icon tiles (tile(), DESIGN §6): the colour solid, the glyph white (near-black
+   on a colour too light for white, --t-on, ui.mjs); 28 in a dense one-line list
+   (.sm), 40 on a row or card, 48 in a tile grid (.lg). No sheen. */
 .q-tile {
   --t: var(--q-accent);
   flex: none;
@@ -5019,11 +5028,10 @@ html.q-recording body::after {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--t) 82%, #fff), var(--t) 60%);
-  color: #ffffff;
+  background: var(--t);
+  color: var(--t-on, #ffffff);
   font-size: 20px;
   line-height: 1;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
 }
 .q-tile svg {
   width: 22px;
@@ -5035,24 +5043,32 @@ html.q-recording body::after {
   object-fit: contain;
 }
 .q-tile.sm {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  font-size: 16px;
-}
-.q-tile.sm svg {
-  width: 18px;
-  height: 18px;
-}
-.q-tile.lg {
-  width: 52px;
-  height: 52px;
-  border-radius: 15px;
-  font-size: 26px;
-}
-.q-tile.lg svg {
   width: 28px;
   height: 28px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.q-tile.sm svg {
+  width: 17px;
+  height: 17px;
+}
+.q-tile.sm img {
+  width: 19px;
+  height: 19px;
+}
+.q-tile.lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 24px;
+}
+.q-tile.lg svg {
+  width: 26px;
+  height: 26px;
+}
+.q-tile.lg img {
+  width: 30px;
+  height: 30px;
 }
 .q-tile.soft {
   background: color-mix(in srgb, var(--t) 16%, transparent);
@@ -5395,7 +5411,7 @@ div.q-ritem {
    .pro, .q-empty-tile); nothing above changes for markup that predates them.
    - .q-section-head.q-shd / .q-sh-count / .q-sh-more: a head with a count and a 44px link;
    - .q-logo: a team or company logo, the hero of its card;
-   - .q-match, .q-live-strip, .q-actions-grid: home and game cards;
+   - .q-match, .q-live-strip: home and game cards;
    - .q-sheet-hero, .q-sheet-foot.q-sf: a sheet's hero and its sticky action bar;
    - .q-ask.pro, .q-empty-tile: the dialog and the empty state with an icon tile;
    - .q-stake, .q-balls: an amount to stake, lottery balls;
@@ -5638,54 +5654,6 @@ div.q-ritem {
   font: 700 20px/1 var(--q-font);
   font-variant-numeric: tabular-nums;
   text-align: right;
-}
-
-/* -- Quick actions as colour tiles (actionGrid) -- */
-.q-actions-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 16px;
-}
-.q-action {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 76px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--q-surface);
-  color: var(--q-label);
-  font: 500 13px/1.2 var(--q-font);
-}
-.q-action .q-tile {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-}
-.q-action .q-tile svg {
-  width: 20px;
-  height: 20px;
-}
-.q-action .q-badge {
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  font: 600 11px/18px var(--q-font);
-}
-@media (max-width: 340px) {
-  .q-action {
-    min-height: 68px;
-    font-size: 12px;
-  }
 }
 
 /* -- A hero inside a sheet (sheetHero) -- */
@@ -6188,7 +6156,6 @@ dialog.q-sheet[data-detent='large'] {
 /* ---- Home parts (r4) ----
    - .q-ring: a progress ring with its label centred (ui.mjs progressRing);
    - .q-cal: a month grid, Sunday first, streak dots and today ringed (monthCalendar);
-   - .q-panels / .q-panel: a two-column grid of small data tiles (panelGrid);
    - .q-league: a 56px logo over a name, for a rail (leagueTile).
    Colours come from --t on the part (default the accent); dark mode follows the tokens. */
 .q-ring {
@@ -6297,57 +6264,6 @@ button.q-cal-d {
 }
 .q-cal-d.today {
   font-weight: 700;
-}
-.q-panels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.q-panel {
-  --t: var(--q-accent);
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-  padding: 14px 16px;
-  border-radius: var(--q-r-card);
-  background: var(--q-surface);
-  color: var(--q-label);
-}
-.q-panel-l {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--q-label-2);
-  font: var(--q-t-footnote);
-  font-weight: 500;
-}
-.q-panel-l > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.q-panel-l i {
-  display: inline-grid;
-  flex: none;
-  color: var(--t);
-  font-style: normal;
-}
-.q-panel-l svg {
-  width: 16px;
-  height: 16px;
-}
-.q-panel-v {
-  overflow: hidden;
-  font: var(--q-t-title2);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.q-panel-s {
-  color: var(--q-label-2);
-  font: var(--q-t-footnote);
 }
 .q-league {
   display: grid;
@@ -6460,44 +6376,6 @@ button.q-cal-d {
 .q-sheet-head:has(> .q-sheet-sub) > :not(.q-sheet-sub) {
   grid-row: 1;
 }
-.q-panel[role='button'] {
-  cursor: pointer;
-}
-.q-panel-u {
-  margin-inline-start: 2px;
-  color: var(--q-label-2);
-  font: var(--q-t-footnote);
-  font-weight: 500;
-}
-.q-panel-lv {
-  /* (A level is a fact: grey text, no capsule; up/down colour it with meaning. docs/DESIGN.md §6) */
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--q-label-2);
-  font: var(--q-t-caption);
-  font-weight: 500;
-}
-.q-panel-lv.up {
-  color: var(--q-up);
-}
-.q-panel-lv.down {
-  color: var(--q-down);
-}
-.q-panel-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-.q-panel-row > .q-panel-v {
-  min-width: 0;
-}
-.q-panel-art {
-  display: inline-grid;
-  flex: none;
-  color: var(--t);
-}
 .q-ring-check {
   display: inline-grid;
   color: var(--t, var(--q-accent));
@@ -6604,10 +6482,9 @@ html.q-kb .q-kb-docked {
 /* A grid of like tiles that never ends on a part row (orbit.mjs fullRows): the tiles past its last full row. */
 .q-rows-full > .q-cut { display: none; }
 
-/* ---- Grids that never leave a hole: the kit's panels, and any app grid
+/* ---- Grids that never leave a hole: any app grid
    marked .q-even (2 columns) or .q-even3 (3): a lone last card spans the
    row, two left in a row of three share it ---- */
-.q-panels > :last-child:nth-child(odd),
 .q-even > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
@@ -6633,7 +6510,6 @@ html.q-kb .q-kb-docked {
 }
 /* Cards in a row are as tall as the tallest, so what each holds is spread
    down it, not left in its top half. */
-.q-panels > .q-panel,
 .q-even > *,
 .q-even3 > * {
   align-content: space-between;
@@ -7556,35 +7432,24 @@ dialog.q-sheet.q-sheet-wide {
 /* A menu over a sheet: solid, so its rows never mix with what's under them (Money's 付款方式 over the keypad). */
 dialog[open] .q-menu { background: var(--q-sheet); }
 
-/* ---- The focal point, on the app's colour (docs/DESIGN.md) ----
-   A screen's one answer: a quiet label, the number, one line under it, a
-   thin bar if there's a limit, and at most three figures beside it, on the
-   app's colour lit from the corner, as the hero card (Jay 2026-10-27: open
-   on the page, then on a grey card, it "feels so empty"). The content stays
-   calm: no capsules on it, one big number.
+/* ---- The focal list (.q-focus, docs/DESIGN.md §1): a hero (its colour and
+   words above) laid out as a quiet label, the number, one line under it, a
+   thin bar if there's a limit, and at most three figures beside it.
    .q-focus > .q-focus-label, .q-focus-value, .q-focus-bar > i,
    .q-focus-sub, .q-focus-figs > div > small + b (.in / .out on b: meaning). */
 .q-focus {
-  position: relative;
-  display: grid;
   gap: var(--q-s-1);
   min-width: 0;
   padding: var(--q-s-4) 18px 18px;
-  overflow: hidden;
-  border-radius: var(--q-r-card);
-  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--q-hc-glow) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--q-hc-a), var(--q-hc-b));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 36px -20px color-mix(in srgb, var(--q-hc-b) 80%, transparent);
-  color: #ffffff;
-  --q-focus-2: rgba(255, 255, 255, 0.78);
 }
 .q-focus-label {
-  color: var(--q-focus-2);
+  color: var(--q-hc-quiet);
   font: 500 15px/20px var(--q-font);
 }
 .q-focus-value {
   display: block;
   max-width: 100%;
-  color: #ffffff;
+  color: var(--q-hc-on);
   font: var(--q-t-focal);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -7592,7 +7457,7 @@ dialog[open] .q-menu { background: var(--q-sheet); }
 }
 /* The rest of a value ("/ 6,169", a unit): smaller and softer beside it. */
 .q-focus-value .dim {
-  color: var(--q-focus-2);
+  color: var(--q-hc-quiet);
   font-size: 0.5em;
   font-weight: 500;
   letter-spacing: 0;
@@ -7602,19 +7467,19 @@ dialog[open] .q-menu { background: var(--q-sheet); }
   margin-top: var(--q-s-2);
   overflow: hidden;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.24);
+  background: color-mix(in srgb, var(--q-hc-on) 24%, var(--q-hc-a));
 }
 .q-focus-bar > i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #ffffff;
+  background: var(--q-hc-on);
 }
 .q-focus-bar.over > i {
-  background: color-mix(in srgb, var(--q-red) 40%, #ffffff);
+  background: color-mix(in srgb, var(--q-red) 45%, var(--q-hc-on));
 }
 .q-focus-sub {
-  color: var(--q-focus-2);
+  color: var(--q-hc-quiet);
   font: var(--q-t-subhead);
   font-variant-numeric: tabular-nums;
 }
@@ -7629,16 +7494,13 @@ dialog[open] .q-menu { background: var(--q-sheet); }
   min-width: 0;
 }
 .q-focus-figs small {
-  color: var(--q-focus-2);
+  color: var(--q-hc-quiet);
   font: var(--q-t-footnote);
 }
 .q-focus-figs b {
   font: var(--q-t-figure);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.q-focus-figs b.in {
-  color: color-mix(in srgb, var(--q-good) 40%, #ffffff);
 }
 
 /* ---- A list's own label (.q-section-head.q-list-head): names a group of
@@ -7871,7 +7733,7 @@ html:not(.q-kb) dialog.q-sheet[open]:not([data-detent]):not(.q-leaving) {
    single-choice filter row is text tabs; icons are tinted glyphs; the day
    strip's chosen day sits on a quiet plate. ([data-app] twice where the kit's
    own rule is as specific.) -- */
-html[data-app] :is(.q-card, .q-rowcard, .q-list, .q-rail-card, .q-action) {
+html[data-app] :is(.q-card, .q-rowcard, .q-list, .q-rail-card) {
   background: var(--nv-card);
   box-shadow: inset 0 0 0 0.5px var(--nv-edge), inset 0 1px 0 rgba(255, 255, 255, 0.035), var(--nv-lift);
 }
@@ -7883,50 +7745,6 @@ html[data-app] .q-ritem-title {
 }
 html[data-app] :is(.q-focus-value, .q-hc-big) {
   font-variant-numeric: tabular-nums;
-}
-/* (A hero is a graphite card like the rest, never filled with the app's
-   colour: colour is information, inset on it (.q-band below), and the app's
-   colour marks only what's live and the main action. Jay 2026-11-03.) */
-html[data-app] :is(.q-hero-card, .q-focus) {
-  --q-focus-2: var(--q-label-2);
-  background: var(--nv-card);
-  color: var(--q-label);
-  box-shadow: inset 0 0 0 0.5px var(--nv-edge), inset 0 1px 0 rgba(255, 255, 255, 0.035), var(--nv-lift);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) :is(.q-hc-sub, .q-focus-label, .q-focus-sub, .q-focus-figs small) {
-  color: var(--q-label-2);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-value {
-  color: var(--q-label);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-pill {
-  background: var(--q-fill-3);
-  color: var(--q-label);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-pill > i {
-  background: var(--q-accent);
-  color: #ffffff;
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-btn {
-  background: var(--q-accent);
-  color: #ffffff;
-  box-shadow: none;
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-hc-btn.ghost {
-  background: var(--q-fill-3);
-  color: var(--q-label);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-bar {
-  background: var(--q-fill-3);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-bar > i {
-  background: var(--q-accent);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-bar.over > i {
-  background: var(--q-red);
-}
-html[data-app][data-app] :is(.q-hero-card, .q-focus) .q-focus-figs b.in {
-  color: var(--q-good);
 }
 /* (An inset coloured row, .q-band with --band: a team, a bus line, a
    category or a class on its own colour, white over it, a mark at its start;
@@ -8025,12 +7843,6 @@ html[data-app] :is(.q-ritem, .q-cell) > .q-tag:not(.solid) {
   flex: none;
   font: 500 15px/20px var(--q-font);
   font-variant-numeric: tabular-nums;
-}
-/* (Icons: the glyph in its colour on a faint wash of it, never a filled square.) */
-html[data-app] .q-tile:not(.q-place) {
-  background: color-mix(in srgb, var(--t) var(--nv-wash), transparent);
-  color: color-mix(in srgb, var(--t) var(--nv-glyph-a), var(--nv-glyph));
-  box-shadow: none;
 }
 /* (Inside a sheet or a card a button lies flat: a quiet fill, no glass, rim or drop. Glass
    is for what floats over a map or a picture; inside a surface it read as old 3D buttons
@@ -9208,8 +9020,7 @@ html[data-app] :is(.q-btn:not(.primary), .q-chip, .q-seg) { box-shadow: none; }
   --nv-edge-up: transparent;
   --key-r: 999px;
 }
-html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card, .q-action, .q-hero-card, .q-focus),
-html[data-app][data-app] .q-hero-card.hero-game,
+html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-raised, .q-rail-card),
 html[data-app][data-app][data-app] .home-board .hb-low .tm-row {
   box-shadow: none;
 }
@@ -9296,13 +9107,13 @@ html[data-app] dialog.q-sheet.q-sheet .q-sheet-head {
 }
 
 
-/* ==== Orbit 2: calm premium (Jay 12-21: the look was "oddly ugly, plain,
-   simple, not professional"; docs/DESIGN.md §2–§6, §11) ====
+/* ==== Orbit 2 (Jay 12-22: "rich hero + glow"; docs/DESIGN.md) ====
    One system over the layers above, the last word at their strength:
-   - Surfaces: page, card, raised, sheet, each a tonal step (orbit.css
-     tokens); a card has a soft depth, a hairline and a lift, never glass.
-   - Colour: the tuned palette (one lightness for every hue); a fill only on
-     the screen's one focus and its main action; elsewhere a tint or neutral.
+   - Surfaces: page, card, raised, sheet, each a tonal step; a card has a
+     soft depth and a hairline, never glass.
+   - Colour that means something: the glow at the top of every screen, one
+     hero per screen in its colour (the hero, above), solid icon tiles, the
+     main action filled with the hero's colour and words; elsewhere a tint.
    - Type: one face, one scale; big numbers semibold and tabular, never thin.
    - Space: a 20 px page margin, 16 inside a card, 28 between sections; three
      radii (12 cell, 20 card, 28 sheet); controls are capsules. */
@@ -9344,11 +9155,11 @@ html[data-app] :is(.q-sheet, .q-raised) {
 
 /* Cards: soft depth. */
 /* (At an app's own strength, html[data-app] .x: an app's rule after it wins, as .wx-places' cards.) */
-html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-rail-card, .q-action, .q-hero-card, .q-focus) {
+html[data-app] :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-rail-card) {
   background: var(--o2-card);
   box-shadow: var(--o2-depth);
 }
-html[data-app] :where(.q-sheet) :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-rail-card, .q-action) {
+html[data-app] :where(.q-sheet) :is(.q-card, .q-rowcard, .q-rows, .q-list, .q-rail-card) {
   box-shadow: var(--o2-depth-up);
 }
 
@@ -9376,11 +9187,16 @@ html[data-app] :is(.num, .q-ritem-value) {
   font-variant-numeric: tabular-nums;
 }
 
-/* Buttons: the main action a capsule of the app's colour; the rest a tint. */
+/* Buttons: the main action a capsule of the hero's colour and words (Money's
+   amber with dark words, never white on amber); the rest a tint. */
 html[data-app][data-app] .q-btn.primary {
   border-radius: 999px;
-  background: var(--q-accent);
-  color: #fff;
+  background: var(--q-hero-b, var(--q-accent));
+  color: var(--q-hero-on, #fff);
+}
+html[data-app] .q-tab-action {
+  background: var(--q-hero-b, var(--q-accent));
+  color: var(--q-hero-on, #fff);
 }
 html[data-app][data-app] .q-btn:not(.primary):not(.plain):not(.danger) {
   border-radius: 999px;
@@ -9438,4 +9254,139 @@ html[data-app] dialog.q-sheet.q-sheet .q-sheet-head h2 {
   overflow: visible;
   text-overflow: clip;
   text-wrap: balance;
+}
+
+/* ---- The glow (DESIGN §1): a wash of the screen's colour at its top, under
+   the status bar and behind the header, fading into the page by about 360 px.
+   The strip under the status bar takes its top colour, so there is no seam
+   and the browser's bar follows (orbit.mjs syncThemeColor). Fixed: it stays
+   while the page scrolls under it, behind every card, never over words.
+   --q-glow: the app's hero colour unless a screen sets its own (ui.mjs
+   setGlow); html.q-no-glow (setGlow(false)): none, for a full map. An app's
+   own --q-status-bg still wins (no specificity here). */
+:where(html[data-app]) {
+  --q-glow: var(--q-hero-b, var(--q-accent));
+  --q-glow-k: 14%;
+  --q-glow-top: color-mix(in srgb, var(--q-glow) var(--q-glow-k), var(--q-page));
+  --q-status-bg: var(--q-glow-top);
+}
+@media (prefers-color-scheme: dark) {
+  :where(html[data-app]:not([data-theme='light'])) {
+    --q-glow-k: 22%;
+  }
+}
+:where(html[data-app][data-theme='dark']) {
+  --q-glow-k: 22%;
+}
+:where(html.q-no-glow) {
+  --q-glow-top: var(--q-page);
+}
+html[data-app] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(var(--q-top, 0px) + 360px);
+  background: linear-gradient(to bottom, var(--q-glow-top) 0, var(--q-glow-top) var(--q-top, 0px), color-mix(in srgb, var(--q-glow-top) 62%, transparent) calc(var(--q-top, 0px) + 120px), color-mix(in srgb, var(--q-glow-top) 22%, transparent) calc(var(--q-top, 0px) + 250px), transparent 100%);
+  pointer-events: none;
+}
+html.q-no-glow body::before {
+  content: none;
+}
+
+/* ---- The header's line of facts (navTitle / pageHead { line }, DESIGN §1):
+   under the title, quiet, wrapping whole words; the title's shrink-to-fit
+   never touches it (its own size). */
+.q-nav-line,
+.q-page-line {
+  display: block;
+  margin: 2px 0 0;
+  overflow: visible;
+  color: var(--q-label-2);
+  font: 500 15px/20px var(--q-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: normal;
+  text-wrap: pretty;
+}
+html[data-app] .q-nav-title:has(> .q-nav-line) {
+  padding-bottom: 12px;
+}
+
+/* ---- A grid of tiles (tileGrid, DESIGN §1): two across on a phone, up to
+   four when wide; each a card holding its icon tile, a name, one live line,
+   and a figure at its top end. The rows kept whole (fullRows, .q-rows-keep). */
+.q-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(148px, calc((100% - 30px) / 4)), 1fr));
+  gap: 10px;
+}
+.q-tcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 116px;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--q-r-card);
+  background: var(--o2-card, var(--q-surface));
+  box-shadow: var(--o2-depth, none);
+  color: var(--q-label);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.q-tcard > .q-tile {
+  margin-bottom: auto;
+}
+.q-tcard > strong {
+  max-width: 100%;
+  margin-top: 12px;
+  font: 600 16px/21px var(--q-font);
+  white-space: nowrap;
+}
+.q-tcard > small {
+  max-width: 100%;
+  margin-top: 2px;
+  color: var(--q-label-2);
+  font: 400 14px/19px var(--q-font);
+  font-variant-numeric: tabular-nums;
+}
+.q-tcard > .q-tcard-v {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  font: 600 17px/22px var(--q-font);
+  font-variant-numeric: tabular-nums;
+}
+.q-tcard:is(a, button) {
+  cursor: pointer;
+  transition: transform var(--q-dur-quick, 0.15s) var(--q-ease, ease);
+}
+.q-tcard:is(a, button):active {
+  transform: scale(0.97);
+}
+
+/* ---- Nothing here (empty, DESIGN §13): the picture over its line, or until
+   it's drawn the icon as a large tile in a soft glow of its colour. */
+.q-empty-art {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 4px;
+  object-fit: contain;
+}
+html[data-app] .q-empty .q-empty-tile {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  border-radius: 22px;
+  box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--t) 60%, transparent);
+}
+html[data-app] .q-empty .q-empty-tile svg {
+  width: 34px;
+  height: 34px;
 }

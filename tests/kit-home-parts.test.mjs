@@ -1,12 +1,12 @@
-// Home parts (r4): ring, month calendar, panel grid, league tile.
+// Home parts: ring, month calendar, tile grid, hero, league tile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as ui from '../kit/ui.mjs';
-import { FakeEl, classesOfHtml, classesOfTree, sorted, withCls, px } from './fake-dom.mjs';
+import { classesOfHtml, classesOfTree, sorted, withCls, px } from './fake-dom.mjs';
 
 // ---- exports ----
-test('every r4 builder is exported (panelGrid also as HTML)', () => {
-  for (const name of ['progressRing', 'monthCalendar', 'monthGrid', 'panelGrid', 'panelGridHtml', 'leagueTile']) assert.equal(typeof ui[name], 'function', name);
+test('every home builder is exported (the grid and the hero also as HTML)', () => {
+  for (const name of ['progressRing', 'monthCalendar', 'monthGrid', 'tileGrid', 'tileGridHtml', 'hero', 'heroCardHtml', 'leagueTile']) assert.equal(typeof ui[name], 'function', name);
 });
 
 // ---- ring ----
@@ -66,21 +66,38 @@ test('monthCalendar: onPick makes day buttons', () => {
   assert.deepEqual(got, ['2026-10-19']);
 });
 
-// ---- panels ----
-test('panelGrid: label with icon, big, sub; twin matches and escapes', () => {
-  const items = [{ label: '體感', big: '27°', sub: '偏熱', icon: 'clock', tint: '#ff9500' }, { label: '<濕度>', big: '80%' }];
-  const g = ui.panelGrid(items);
-  assert.equal(g.className, 'q-panels');
-  const panels = withCls(g, 'q-panel');
-  assert.equal(panels.length, 2);
-  assert.equal(px(panels[0], '--t'), '#ff9500');
-  assert.equal(withCls(panels[0], 'q-panel-v')[0].textContent, '27°');
-  assert.equal(withCls(panels[0], 'q-panel-s')[0].textContent, '偏熱');
-  assert.equal(withCls(panels[1], 'q-panel-s').length, 0);
-  const html = ui.panelGridHtml(items);
-  assert.ok(html.includes('&#60;濕度&#62;') && !html.includes('<濕度>'));
-  assert.ok(html.includes('<i aria-hidden="true"><svg'), 'an icons key draws its glyph');
+// ---- tile grid ----
+test('tileGrid: a tile an item, its twin the same tiles, every word escaped', () => {
+  const items = [{ icon: 'clock', color: '#ff9500', name: '到期提醒', line: '2 天後', value: '3', tap: 'due' }, { name: '<匯出>', line: 'CSV', href: '#export' }];
+  const g = ui.tileGrid(items.map(({ tap, ...it }) => ({ ...it, onTap: tap ? () => {} : null })));
+  assert.equal(g.children.length, 2);
+  assert.equal(g.children[0].find('q-tcard-v').textContent, '3');
+  assert.equal(g.children[0].find('q-tile').style.props['--t'], '#ff9500');
+  const html = ui.tileGridHtml(items);
+  assert.ok(html.includes('data-tap="due"') && html.includes('href="#export"'));
+  assert.ok(html.includes('&#60;匯出&#62;') && !html.includes('<匯出>'));
   assert.deepEqual(sorted(classesOfHtml(html)), sorted(classesOfTree(g)));
+});
+
+test('a light tile colour takes a dark glyph, a deep one keeps white', () => {
+  assert.equal(ui.tile('star', '#ffd60a').style.props['--t-on'], '#111318', 'yellow: white would not show');
+  assert.equal(ui.tile('star', '#1d4ed8').style.props['--t-on'], undefined);
+  assert.ok(ui.tileHtml('star', '#ffd60a').includes('--t-on:#111318'));
+  assert.equal(ui.tile('star', 'var(--q-blue)').style.props['--t-on'], undefined, 'a CSS colour is left to the stylesheet');
+});
+
+// ---- hero ----
+test('hero: a content colour brings words that read on it; the twin matches', () => {
+  const amber = ui.hero({ eyebrow: '還能花', big: 'NT$4,554', color: '#f5b301' });
+  assert.equal(amber.style.props['--q-hc-on'], '#111318', 'amber keeps its light, the words go dark');
+  const blue = ui.hero({ eyebrow: '下一班', big: '7 分', color: '#2563eb', actions: [{ label: '出發', onTap() {} }] });
+  assert.equal(blue.style.props['--q-hc-on'], '#ffffff');
+  assert.equal(blue.tag, 'div', 'a card with its own buttons is not a button');
+  assert.equal(ui.hero({ big: '1', onTap() {} }).tag, 'button');
+  assert.equal(ui.hero({ big: '1' }).style.props['--q-hc-b'], undefined, 'no colour: the app\'s, from the stylesheet');
+  const html = ui.heroCardHtml({ eyebrow: '下一班', big: '7 分', color: '#2563eb', actions: [{ label: '出發', tap: 'go' }] });
+  assert.ok(html.includes('--q-hc-on:#ffffff'));
+  assert.deepEqual(sorted(classesOfHtml(html)), sorted(classesOfTree(blue)));
 });
 
 // ---- league tile ----
@@ -100,37 +117,7 @@ test('leagueTile: 56px logo over the name', () => {
   assert.match(none.innerHTML, /<svg/);
 });
 
-// ---- additions: panel tiles, trailing calendar, done ring ----
-test('panelGrid: unit, level, art, data, onOpen (and the twin: open, art as HTML)', () => {
-  let opened = 0;
-  const art = new FakeEl('svg');
-  const items = [{ label: '雨量', big: '12', unit: 'mm', level: { text: '偏多', tone: 'up' }, art, data: { k: 'rain' }, onOpen: () => opened++ }, { label: 'UV', big: '3', level: '低', art: '<svg class="spk"></svg>' }, { label: '平', big: '1' }];
-  const g = ui.panelGrid(items);
-  const [a, b, c] = withCls(g, 'q-panel');
-  assert.equal(withCls(a, 'q-panel-v')[0].textContent, '12mm');
-  assert.equal(withCls(a, 'q-panel-u')[0].tag, 'small');
-  assert.equal(withCls(a, 'q-panel-lv')[0].className, 'q-panel-lv up');
-  assert.equal(withCls(b, 'q-panel-lv')[0].className, 'q-panel-lv');
-  assert.equal(a.getAttribute('data-k'), 'rain');
-  assert.equal(a.getAttribute('role'), 'button');
-  assert.equal(a.getAttribute('tabindex'), '0');
-  a.dispatch('click');
-  a.dispatch('keydown', { key: 'Enter' });
-  const sp = a.dispatch('keydown', { key: ' ' });
-  assert.equal(opened, 3);
-  assert.equal(sp.defaultPrevented, true, 'Space does not scroll');
-  assert.equal(withCls(a, 'q-panel-art')[0].children[0], art);
-  assert.ok(withCls(b, 'q-panel-art')[0].innerHTML.includes('spk'));
-  assert.equal(c.getAttribute('role'), null);
-  assert.equal(withCls(c, 'q-panel-row').length + withCls(c, 'q-panel-lv').length, 0, 'a plain tile is as before');
-  const html = ui.panelGridHtml([{ ...items[0], art: '<i class="x"></i>', open: 'rain' }, items[1], { label: '<x>', big: '1', unit: '<u>', level: '<l>' }]);
-  assert.ok(html.includes('role="button" tabindex="0" data-open="rain" data-k="rain"'));
-  assert.ok(html.includes('<small class="q-panel-u">mm</small>') && html.includes('<i class="x"></i>') && html.includes('q-panel-lv up'));
-  assert.ok(html.includes('&#60;u&#62;') && html.includes('&#60;l&#62;') && !html.includes('<u>'));
-  const twinDom = ui.panelGrid([{ ...items[0], art: '<i class="x"></i>' }, items[1], { label: '<x>', big: '1', unit: '<u>', level: '<l>' }]);
-  assert.deepEqual(sorted(classesOfHtml(html)), sorted(classesOfTree(twinDom)));
-});
-
+// ---- additions: trailing calendar, done ring ----
 test('monthCalendar: last N days ending today, Sunday-first rows, blanks, marks, pick', () => {
   const opts = { last: 35, today: '2026-10-19', lang: 'en', marks: { '2026-10-19': 'done', '2026-09-15': 'part' } };
   const c = ui.monthCalendar(opts);

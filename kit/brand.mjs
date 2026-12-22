@@ -320,9 +320,72 @@ const UI_ACCENT = {
 };
 const mix = (a, b) => `#${[1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('')}`;
 export const accentOf = (id, dark = false) => UI_ACCENT[id]?.[dark ? 1 : 0] || (dark ? mix(BRANDS[id].color || BRANDS[id].ink, BRANDS[id].from) : BRANDS[id].color || BRANDS[id].ink);
+// ---- Words on colour (DESIGN.md §3) ----
+// contrast(a, b): WCAG's ratio of two colours (#rgb, #rrggbb, rrggbb or
+// rgb(r, g, b)). heroColors(c): a hero's start (b), its deep foot (a) and its
+// words (on), so even its quiet line (the words at 88 %, QUIET) reads 4.5:1
+// or better wherever it sits: white on the colour deepened as far as it needs
+// (never past a fifth, so a colour stays itself, never brown), else
+// near-black on it (amber, yellow and lime keep their light). null for what
+// isn't a colour.
+export const INK_ON = '#111318';
+export const QUIET = 0.88;
+export function hexOf(c) {
+  const s = String(c ?? '').trim();
+  let m = /^#?([0-9a-f]{3})$/i.exec(s);
+  if (m) return `#${[...m[1]].map(x => x + x).join('')}`.toLowerCase();
+  if ((m = /^#?([0-9a-f]{6})$/i.exec(s))) return `#${m[1]}`.toLowerCase();
+  if ((m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(s))) return toHex(m.slice(1, 4).map(Number));
+  return null;
+}
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const toHex = rgb => `#${rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
+export const mixHex = (a, b, t) => {
+  const x = rgbOf(a);
+  const y = rgbOf(b);
+  return toHex(x.map((v, i) => v + (y[i] - v) * t));
+};
+const lum = h => {
+  const [r, g, b] = rgbOf(h).map(c => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export function contrast(a, b) {
+  const x = hexOf(a);
+  const y = hexOf(b);
+  if (!x || !y) return 0;
+  const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p);
+  return (hi + 0.05) / (lo + 0.05);
+}
+const reads = (b, on) => contrast(mixHex(b, on, QUIET), b) >= 4.5;
+export function heroColors(color, brighter = '') {
+  const c = hexOf(color);
+  if (!c) return null;
+  for (let i = 0; i <= 10; i++) {
+    const b = i ? mixHex(c, '#05070d', i * 0.02) : c;
+    if (reads(b, '#ffffff')) return { b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' };
+  }
+  // (Near-black words: on the brighter twin where there is one, Money's amber.)
+  const base = hexOf(brighter) || c;
+  for (let i = 0; i <= 12; i++) {
+    const b = i ? mixHex(base, '#ffffff', i * 0.04) : base;
+    if (reads(b, INK_ON) && reads(mixHex(b, '#000000', 0.08), INK_ON)) return { b, a: mixHex(b, '#000000', 0.08), on: INK_ON };
+  }
+  // (Neither reads: a mid grey-blue of no hue. White on it deepened a third.)
+  const b = mixHex(c, '#05070d', 0.34);
+  return { b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' };
+}
+export const onColor = color => heroColors(color)?.on || '#ffffff';
+// An app's hero: its colour, or its brighter twin when the words go dark.
+export const appHero = id => heroColors(accentOf(id), accentOf(id, true));
+
 export function accentCss() {
   const ids = Object.keys(BRANDS);
-  const rules = dark => ids.map(id => `:where(:root[data-app='${id}']${dark}) {\n  --q-accent: ${accentOf(id, Boolean(dark))};\n}`).join('\n');
+  // (The hero, and the glow drawn from it: one colour in light and dark.)
+  const hero = id => {
+    const { b, a, on } = appHero(id);
+    return `\n  --q-hero-b: ${b};\n  --q-hero-a: ${a};\n  --q-hero-on: ${on};`;
+  };
+  const rules = dark => ids.map(id => `:where(:root[data-app='${id}']${dark}) {\n  --q-accent: ${accentOf(id, Boolean(dark))};${dark ? '' : hero(id)}\n}`).join('\n');
   return `${rules('')}\n@media (prefers-color-scheme: dark) {\n${rules(":not([data-theme='light'])").replace(/^/gm, '  ')}\n}\n${rules("[data-theme='dark']")}`;
 }
 

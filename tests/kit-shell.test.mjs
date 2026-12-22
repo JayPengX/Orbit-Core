@@ -113,9 +113,9 @@ test('empty(): an accent tile, one line, one button; an emoji and a node action 
   assert.equal(ui.empty({ title: 't', action: mine }).children.at(-1), mine);
 });
 
-// ---- data-* on actionGrid / sectionHead ----
-test('actionGrid and sectionHead take data-* attributes, in both forms', () => {
-  const grid = ui.actionGrid([{ icon: 'live', label: '場中', data: { tab: 'ipo', n: 3 } }, { icon: 'ticket', label: '彩券', data: { tab: null } }]);
+// ---- data-* on tileGrid / sectionHead ----
+test('tileGrid and sectionHead take data-* attributes, in both forms', () => {
+  const grid = ui.tileGrid([{ icon: 'live', name: '場中', data: { tab: 'ipo', n: 3 } }, { icon: 'ticket', name: '彩券', data: { tab: null } }]);
   assert.equal(grid.children[0].getAttribute('data-tab'), 'ipo');
   assert.equal(grid.children[0].getAttribute('data-n'), '3');
   assert.equal(grid.children[1].hasAttribute('data-tab'), false);
@@ -136,6 +136,26 @@ test('navTitle: a large title that scrolls away with the page, no bar', () => {
   h1.setTitle('比賽');
   assert.equal(h1.textContent, '比賽');
   assert.equal(body.querySelector('.q-navbar'), null);
+});
+
+test('navTitle and pageHead: a line of facts under the title, changed or taken away', () => {
+  const h1 = ui.navTitle('交通', { line: '週二 12/22 · 2 段行程' });
+  assert.equal(h1.find('q-nav-line').textContent, '週二 12/22 · 2 段行程');
+  h1.setTitle('行程');
+  assert.equal(h1.find('q-nav-line')?.textContent, '週二 12/22 · 2 段行程', 'renaming keeps the line');
+  assert.ok(h1.textContent.startsWith('行程'));
+  h1.setLine('今天 1 段');
+  assert.equal(h1.find('q-nav-line').textContent, '今天 1 段');
+  h1.setLine('');
+  assert.equal(h1.find('q-nav-line'), null);
+  assert.equal(h1.textContent, '行程');
+  assert.equal(ui.navTitle('賽程').find('q-nav-line'), null, 'no line asked, none drawn');
+  assert.match(ui.navTitleHtml('<x>', { line: '今天 13 場' }), /<h1 class="q-nav-title" data-q-nav>&#60;x&#62;<span class="q-nav-line">今天 13 場<\/span><\/h1>/);
+  const head = ui.pageHead('法規', { line: '12,803 部' });
+  assert.equal(head.find('q-page-line').textContent, '12,803 部');
+  head.setLine('');
+  assert.equal(head.find('q-page-line'), null);
+  assert.equal(ui.pageHead('法規').find('q-page-line'), null);
 });
 
 // ---- pull to refresh ----

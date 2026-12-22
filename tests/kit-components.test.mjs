@@ -7,7 +7,7 @@ import * as orbit from '../kit/orbit.mjs';
 import './fake-dom.mjs';
 
 test('every new export exists', () => {
-  for (const name of ['sectionHead', 'logoTile', 'matchCard', 'liveStrip', 'actionGrid', 'sheetHero', 'sheetFoot', 'confirm', 'stakeInput', 'ballRow', 'placeTile']) {
+  for (const name of ['sectionHead', 'logoTile', 'matchCard', 'liveStrip', 'tileGrid', 'hero', 'setGlow', 'sheetHero', 'sheetFoot', 'confirm', 'stakeInput', 'ballRow', 'placeTile']) {
     assert.equal(typeof ui[name], 'function', name);
   }
   for (const name of ['work', 'school', 'chevron']) assert.match(ui.icons[name], /^<svg/, `icons.${name}`);
@@ -32,10 +32,15 @@ test('components build their markup', () => {
   assert.equal(ui.matchCard({ tag: { text: '', tone: 'orange' }, sides: [{ name: 'A' }, { name: 'B' }] }).find('q-tag'), null, 'a tag with no text is no capsule');
 
   assert.equal(ui.liveStrip([{ min: "45'", rows: [{ name: 'A', score: 1 }, { name: 'B', score: 0 }] }]).className, 'q-live-strip');
-  const grid = ui.actionGrid([{ icon: 'live', tint: 'red', label: '場中', badge: 0 }, { icon: 'ticket', label: '彩券', badge: 3 }]);
-  assert.equal(grid.className, 'q-actions-grid');
-  assert.equal(grid.children[0].find('q-badge'), null, 'a badge of 0 is hidden');
-  assert.ok(grid.children[1].find('q-badge'));
+  let tapped = 0;
+  const grid = ui.tileGrid([{ icon: 'live', color: '#e5484d', name: '場中', line: '今天 3 場', onTap: () => tapped++ }, { icon: 'ticket', name: '彩券', href: '#lotto' }, { name: '說明' }, null]);
+  assert.equal(grid.children.length, 3, 'one tile an item, nothing for a missing one');
+  assert.deepEqual(grid.children.map(t => t.tag), ['button', 'a', 'div'], 'a tap is a button, a place a link, a fact still');
+  assert.equal(grid.children[1].getAttribute('href'), '#lotto');
+  grid.children[0].dispatch('click');
+  assert.equal(tapped, 1);
+  assert.ok(grid.children[0].find('q-tile') && grid.children[0].textContent.includes('今天 3 場'));
+  assert.equal(grid.children[2].find('q-tile'), null, 'no icon, no empty tile');
 
   const hero = ui.sheetHero({ eyebrow: 'e', big: 'NT$1', sub: 's', tint: 'green', tags: ['a'] });
   assert.ok(hero.find('q-sh-big') && hero.find('q-sh-row'));

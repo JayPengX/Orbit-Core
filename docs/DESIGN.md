@@ -16,12 +16,14 @@ confidence, on an Orbit page that stays calm.
 
 Every screen, top to bottom:
 
-1. **The glow.** A soft wash of the screen's colour at the top of the page,
-   fading into the page by about 360 px (dark 22 %, light 14 %). The kit
-   draws it behind the header and in the strip under the status bar, so
-   there is no seam. Its colour is `--q-glow`: the app's colour unless the
-   screen sets its hero's (`setGlow(color)`, `null` back to the app's). No
-   glow on a full map.
+1. **The glow.** A soft wash of the screen's colour at the top of the
+   screen, fading into the page by about 360 px (dark 22 %, light 14 %). The
+   kit draws it behind every card (fixed, so the page scrolls over it) and in
+   the strip under the status bar, so there is no seam. Its colour is
+   `--q-glow`: the app's hero colour unless the screen sets its own
+   (`setGlow(color)`, `null` back to the app's, `false` for none: a full
+   map). An app that colours the status strip itself (`--q-status-bg`)
+   breaks the seam: only a full map does.
 2. **The header.** The tab's title, then one line of real facts under it:
    `navTitle(title, { line })` or `pageHead(title, { line })`. 週二 12/22 ·
    2 段行程; 今天 13 場; 6,169 字 · 精熟 128. Never an explanation, never the
@@ -68,7 +70,7 @@ face.
   aligned in one column.
 - Secondary text is `--q-label-2`, 4.5:1 on its surface; never grey on grey.
 - On colour, words are the colour's own `on` (white or near-black, §3), the
-  quiet line the same at 80 %.
+  quiet line the same at 88 %, mixed solid (`--q-hc-quiet`).
 - No letter-spaced caps over-lines; a label is a plain word.
 
 ## 3. Colour: meaningful, confident, tuned
@@ -78,12 +80,13 @@ face.
   colour is tuned the same way (`kit/brand.mjs` `UI_ACCENT`, written by
   `tools/accent-css.mjs`); the brand colour stays the icon's.
 - **Where colour goes:**
-  - the hero: the colour as a gradient, lit from its top corner, deep at
-    its foot (`--q-hc-b` → `--q-hc-a`);
+  - the hero: the colour, deepening toward its foot (`--q-hc-b` →
+    `--q-hc-a`), no shine;
   - the glow at the page's top (§1);
-  - every icon tile: the colour as a solid fill, the glyph white;
-  - the main action (`.q-btn.primary`), the chosen tab's pill, the chosen
-    chip, a chart's line;
+  - every icon tile: the colour as a solid fill, the glyph white (near-black
+    on a colour too light for it, `--t-on`);
+  - the main action (`.q-btn.primary`) and the round action, in the hero's
+    colour and words; the chosen tab's pill, a chart's line;
   - meaning: red/green for up/down (`--q-up` / `--q-down`), `--q-good` for
     money in, red for over budget or trouble, `--q-live` for live.
 - **Whose colour.** The app's by default; the content's where the screen is
@@ -95,11 +98,16 @@ face.
   or kind keeps its colour on its tile, its hero, its chart slice and its
   sheet. A colour never decorates: two tiles side by side differ in colour
   because they are different kinds.
-- **Words on colour** are picked, not hoped for: `onColor(color)` in
-  `kit/brand.mjs` gives white or near-black at 4.5:1 at least, and
-  `deepOf(color)` the gradient's deep end; bright hues (amber, yellow, lime)
-  keep near-black words instead of going brown. Dense grids (the week)
-  use a tint with ink words (`--o2-tint`, `--o2-ink`).
+- **Words on colour** are picked, not hoped for: `heroColors(color)` in
+  `kit/brand.mjs` gives the hero's colour (deepened only as far as its words
+  need, never past a fifth), its deep foot and its words, white or
+  near-black, so even the quiet line (the words at 88 %, `QUIET`, solid)
+  reads 4.5:1 (`onColor`, `contrast` beside it; `tests/kit-colour.test.mjs`
+  runs it over 4,096 colours). Bright hues (amber, yellow, lime) keep
+  near-black words instead of going brown. `hero({ color })` and
+  `heroCardHtml({ color })` use it; each app's own is written into orbit.css
+  (`--q-hero-b`, `--q-hero-a`, `--q-hero-on`). Dense grids (the week) use a
+  tint with ink words (`--o2-tint`, `--o2-ink`).
 - **AI is quiet**: the app's own bordered button with Orbit AI's mark
   (`aiTap`, `.q-ai-tap`); never a gradient or a purple bubble.
 
@@ -144,7 +152,8 @@ face.
 | a fact (平均每天 NT$645, 3 站) | plain text, quiet |
 
 - **Icon tiles** (`tile(icon, color, size)`): the colour solid, the glyph
-  white; one size family: 28 in a row, 40 on a card, 48 in a tile grid.
+  white; one size family: 28 in a dense one-line list (`sm`), 40 on a row
+  or a card (the default), 48 in a tile grid (`lg`).
 - **The tab bar** is opaque and raised; the chosen tab a tint pill of the
   app's colour; at most four tabs and one round action. **The day strip**
   is one quiet track; the chosen day a raised tile, today's date in the

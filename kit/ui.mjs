@@ -9,8 +9,8 @@
 //
 //   import { segmented, sheet, menu, toast, list, cell, search, toggle, empty, view } from '#kit/ui.mjs';
 //   and icons, tile, pageHead, rowCard, tag, rail, stats, section, sectionHead, logoTile,
-//   matchCard, liveStrip, actionGrid, sheetHero, sheetFoot, confirm, stakeInput, stockRow,
-//   ballRow, placeTile, progressRing, monthCalendar, panelGrid, leagueTile, ready (lift the
+//   matchCard, liveStrip, hero, tileGrid, setGlow, sheetHero, sheetFoot, confirm, stakeInput, stockRow,
+//   ballRow, placeTile, progressRing, monthCalendar, leagueTile, ready (lift the
 //   loading screen), reorder + grip (a list put in order by dragging); toast's action / batch
 //   and segmented's count (see each below).
 
@@ -20,6 +20,7 @@ import { DASH, pct, price as fmtPrice, twDay, addDays as dayAdd } from './format
 // (A live redraw never moves the page: the kit holds every scroller's place, hold-place.mjs.)
 export { scrollBusy, freshScreen, preserveScrollPosition } from './hold-place.mjs';
 import { letGo, keepScroll } from './hold-place.mjs';
+import { heroColors, contrast, hexOf, INK_ON } from './brand.mjs';
 
 const dataProps = (data = null) => Object.fromEntries(Object.entries(data || {}).filter(([, v]) => v != null && v !== false).map(([k, v]) => [`data-${String(k).replace(/[^a-z0-9-]/gi, '')}`, v === true ? '' : String(v)]));
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -1156,9 +1157,15 @@ export function reorder(container, { items = ':scope > [data-q-key]', onChange =
 // of body, one button: `action` is { label, onTap | href, data } (a .q-btn.primary;
 // `data`: data-* attributes for a tap wired by delegation) or a node the app made.
 // (No icon given: the list's own, so an empty state is never a bare sentence.)
+// art: its picture's name (DESIGN §13: 'money-books' is kit/art/money-books.webp),
+// drawn in the icon's place once it's in ART; until then the icon, as a large tile.
 // cls: the app's own class beside .q-empty.
-export function empty({ icon = 'list', tint = '', title = '', body = '', action = null, cls = '' } = {}) {
-  const mark = !icon ? null : isIcon(icon) ? tinted(h('span', { class: 'q-tile q-empty-tile', 'aria-hidden': 'true', html: icons[icon] }), tint || 'var(--q-accent)') : h('span', { class: 'q-empty-icon', 'aria-hidden': 'true', text: icon });
+export const ART = new Set([]);
+const artSrc = name => (name && ART.has(name) ? new URL(`./art/${name}.webp`, import.meta.url).href : '');
+const ART_ATTRS = { alt: '', width: '160', height: '160', loading: 'lazy', decoding: 'async' };
+export function empty({ icon = 'list', tint = '', title = '', body = '', action = null, art = '', cls = '' } = {}) {
+  const src = artSrc(art);
+  const mark = src ? h('img', { class: 'q-empty-art', src, ...ART_ATTRS }) : !icon ? null : isIcon(icon) ? tinted(h('span', { class: 'q-tile q-empty-tile', 'aria-hidden': 'true', html: icons[icon] }), tint || 'var(--q-accent)') : h('span', { class: 'q-empty-icon', 'aria-hidden': 'true', text: icon });
   const button = action && !(action instanceof Node) ? h(action.href ? 'a' : 'button', { class: 'q-btn primary', ...(action.href ? { href: action.href } : { type: 'button', onclick: action.onTap }), ...dataProps(action.data), text: action.label || '' }) : action;
   return h('div', { class: cls ? `q-empty ${cls}` : 'q-empty' }, [mark, title ? h('strong', { text: title }) : null, body ? h('p', { text: body }) : null, button]);
 }
@@ -1236,15 +1243,33 @@ export function waiting(shape, { keep = '' } = {}) {
 }
 
 // ---- A large title (iOS's navigation title) ----
-// navTitle('賽程') is the 34pt title at a tab's top; it scrolls away with the
-// page (no bar takes its place). For a tab that isn't the first: the first
-// tab has no large title (it opens straight onto content). Returns the <h1>:
-// put it in the tab's panel; setTitle(text) renames it.
+// navTitle('賽程', { line: '今天 13 場' }): the tab's title at its top, then one
+// line of real facts under it (DESIGN §1: never an explanation, never the
+// app's name); it scrolls away with the page (no bar takes its place). A first
+// tab may open straight onto its hero instead. Returns the <h1>: put it in
+// the tab's panel; setTitle(text) renames it, setLine(text) changes the line
+// ('' takes it away).
 export function bindNavTitle(el) {
-  return Object.assign(el, { dispose() {}, setTitle: t => void (el.textContent = t) });
+  const lineOf = () => [...el.children].find(c => c.classList?.contains('q-nav-line'));
+  return Object.assign(el, {
+    dispose() {},
+    setTitle(t) {
+      const line = lineOf();
+      el.textContent = t ?? '';
+      if (line) el.append(line);
+    },
+    setLine(t) {
+      let line = lineOf();
+      if (!t) return void line?.remove();
+      if (!line) el.append((line = h('span', { class: 'q-nav-line' })));
+      line.textContent = t;
+    }
+  });
 }
-export function navTitle(title = '') {
-  return bindNavTitle(h('h1', { class: 'q-nav-title', 'data-q-nav': '', text: title }));
+export function navTitle(title = '', { line = '' } = {}) {
+  const el = bindNavTitle(h('h1', { class: 'q-nav-title', 'data-q-nav': '', text: title }));
+  if (line) el.setLine(line);
+  return el;
 }
 
 // ---- Pull to refresh (iOS's) ----
@@ -1414,7 +1439,7 @@ const glyphHtml = x => (typeof x === 'string' && x.trim().startsWith('<svg') ? x
 const elOf = (href, tap, base) => (href ? ['a', ` href="${E(href)}"`] : tap != null ? ['button', ` type="button"${dataOf(base)}`] : ['div', '']);
 
 export function tileHtml(icon, color = '', size = '') {
-  return `<span class="${clsOf('q-tile', size && E(size))}" aria-hidden="true"${styleOf(['--t', color])}>${glyphHtml(icon)}</span>`;
+  return `<span class="${clsOf('q-tile', size && E(size))}" aria-hidden="true"${styleOf(['--t', color], ['--t-on', glyphOn(color)])}>${glyphHtml(icon)}</span>`;
 }
 const tagObjHtml = t => {
   const o = typeof t === 'string' ? { text: t } : t;
@@ -1440,8 +1465,9 @@ export function summaryHtml(words = '') {
 export function tagHtml(text, tone = '', color = '') {
   return tagObjHtml({ text, tone: color ? `${tone} tint` : tone, color });
 }
-export function emptyHtml({ icon = 'list', tint = '', title = '', body = '', action = null, cls = '' } = {}) {
-  const mark = !icon ? '' : isIcon(icon) ? `<span class="q-tile q-empty-tile" aria-hidden="true"${styleOf(['--t', tint || 'var(--q-accent)'])}>${icons[icon]}</span>` : `<span class="q-empty-icon" aria-hidden="true">${E(icon)}</span>`;
+export function emptyHtml({ icon = 'list', tint = '', title = '', body = '', action = null, art = '', cls = '' } = {}) {
+  const src = artSrc(art);
+  const mark = src ? `<img class="q-empty-art" src="${E(src)}"${Object.entries(ART_ATTRS).map(([k, v]) => ` ${k}="${v}"`).join('')}>` : !icon ? '' : isIcon(icon) ? `<span class="q-tile q-empty-tile" aria-hidden="true"${styleOf(['--t', tint || 'var(--q-accent)'])}>${icons[icon]}</span>` : `<span class="q-empty-icon" aria-hidden="true">${E(icon)}</span>`;
   const button = !action ? '' : typeof action === 'string' ? action : action.href ? `<a class="q-btn primary" href="${E(action.href)}"${dataOf(action.data)}>${E(action.label)}</a>` : `<button class="q-btn primary" type="button"${dataOf({ tap: action.tap, ...action.data })}>${E(action.label)}</button>`;
   return `<div class="${clsOf('q-empty', cls)}">${mark}${title ? `<strong>${E(title)}</strong>` : ''}${body ? `<p>${E(body)}</p>` : ''}${button}</div>`;
 }
@@ -1450,9 +1476,9 @@ export function moreHtml({ more = kitW('顯示更多', 'Show more'), less = kitW
   const on = Boolean(open && less != null);
   return `<button type="button" class="${clsOf('q-more', cls)}" aria-expanded="${on}"${attr ? ` ${attr}` : ''}><span>${E(on ? less : more)}</span>${CHEV_DOWN}</button>`;
 }
-// navTitleHtml(title), then wireNavTitles(root) once it's in the page.
-export function navTitleHtml(title = '') {
-  return `<h1 class="q-nav-title" data-q-nav>${E(title)}</h1>`;
+// navTitleHtml(title, { line }), then wireNavTitles(root) once it's in the page.
+export function navTitleHtml(title = '', { line = '' } = {}) {
+  return `<h1 class="q-nav-title" data-q-nav>${E(title)}${line ? `<span class="q-nav-line">${E(line)}</span>` : ''}</h1>`;
 }
 export function wireNavTitles(root = document) {
   for (const el of root.querySelectorAll('[data-q-nav]:not([data-q-bound])')) {
@@ -1460,10 +1486,20 @@ export function wireNavTitles(root = document) {
     bindNavTitle(el);
   }
 }
+// ---- The hero (DESIGN §1, §3): the screen's answer, one card in its colour ----
+// Its colour deepened only as far as its words need, a deeper foot, and the
+// words in white or near-black, 5:1 or better (kit/brand.mjs heroColors):
+// amber stays amber with dark words, never brown. No colour: the app's
+// (orbit.css --q-hero-*). color2: the foot's own colour (two clubs).
+const heroVars = (color, color2) => {
+  if (!color) return color2 ? [['--q-hc-a', color2]] : [];
+  const c = heroColors(color);
+  return c ? [['--q-hc-b', c.b], ['--q-hc-a', color2 || c.a], ['--q-hc-on', c.on]] : [['--q-hc-b', color], ['--q-hc-a', color2]];
+};
 // heroCardHtml({ eyebrow, icon (svg), title, big, sub, pill, actions: [{ label, tap, href, ghost }], tap, href, color, color2 }, childrenHtml)
 export function heroCardHtml({ eyebrow = '', icon = '', title = '', big = '', sub = '', pill = '', actions = [], href = '', tap = null, color = '', color2 = '' } = {}, childrenHtml = '') {
   const [tag, at] = elOf(href, tap, { tap });
-  return `<${tag} class="${clsOf('q-hero-card', tag !== 'div' && 'q-press')}"${at}${styleOf(['--q-hc-b', color], ['--q-hc-a', color2])}>${eyebrow || icon ? `<span class="q-hc-eyebrow">${icon || ''}<span>${E(eyebrow)}</span></span>` : ''}${big !== '' && big != null ? `<strong class="q-hc-big">${E(big)}</strong>` : ''}${title ? `<strong class="q-hc-title">${E(title)}</strong>` : ''}${sub ? `<p class="q-hc-sub">${E(sub)}</p>` : ''}${pill ? `<span class="q-hc-pill"><span>${E(pill)}</span><i>${icons.send}</i></span>` : ''}${
+  return `<${tag} class="${clsOf('q-hero-card', tag !== 'div' && 'q-press')}"${at}${styleOf(...heroVars(color, color2))}>${eyebrow || icon ? `<span class="q-hc-eyebrow">${icon || ''}<span>${E(eyebrow)}</span></span>` : ''}${big !== '' && big != null ? `<strong class="q-hc-big">${E(big)}</strong>` : ''}${title ? `<strong class="q-hc-title">${E(title)}</strong>` : ''}${sub ? `<p class="q-hc-sub">${E(sub)}</p>` : ''}${pill ? `<span class="q-hc-pill"><span>${E(pill)}</span><i>${icons.send}</i></span>` : ''}${
     actions.length
       ? `<div class="q-hc-row">${actions
           .map(a => {
@@ -1473,6 +1509,24 @@ export function heroCardHtml({ eyebrow = '', icon = '', title = '', big = '', su
           .join('')}</div>`
       : ''
   }${joinHtml(childrenHtml)}</${tag}>`;
+}
+
+// hero({ eyebrow, icon, title, big, sub, pill, actions: [{ label, onTap, href, ghost, data }], href, onTap, color, color2, cls }, children):
+// heroCardHtml's DOM twin. A card with actions of its own takes a tap anywhere else on it as onTap (or href).
+export function hero({ eyebrow = '', icon = '', title = '', big = '', sub = '', pill = '', actions = [], href = '', onTap = null, color = '', color2 = '', cls = '' } = {}, children = []) {
+  const acts = (actions || []).filter(Boolean);
+  const tag = acts.length ? 'div' : href ? 'a' : onTap ? 'button' : 'div';
+  const el = h(tag, { class: clsOf('q-hero-card', (href || onTap) && 'q-press', cls), ...(tag === 'a' ? { href } : {}), ...(tag === 'button' ? { type: 'button', onclick: onTap } : {}) });
+  for (const [k, v] of heroVars(color, color2)) if (v) el.style.setProperty(k, v);
+  if (eyebrow || icon) el.append(h('span', { class: 'q-hc-eyebrow', html: `${icon ? (isIcon(icon) ? icons[icon] : glyphHtml(icon)) : ''}<span>${E(eyebrow)}</span>` }));
+  if (big !== '' && big != null) el.append(h('strong', { class: 'q-hc-big', text: String(big) }));
+  if (title) el.append(h('strong', { class: 'q-hc-title', text: title }));
+  if (sub) el.append(h('p', { class: 'q-hc-sub', text: sub }));
+  if (pill) el.append(h('span', { class: 'q-hc-pill' }, [h('span', { text: pill }), h('i', { html: icons.send })]));
+  if (acts.length) el.append(h('div', { class: 'q-hc-row' }, acts.map(a => h(a.href ? 'a' : 'button', { class: clsOf('q-hc-btn', a.ghost && 'ghost'), ...(a.href ? { href: a.href } : { type: 'button', onclick: a.onTap }), ...dataProps(a.data), text: a.label }))));
+  if (acts.length && (onTap || href)) el.addEventListener('click', e => !e.target.closest?.('.q-hc-btn') && (onTap ? onTap(e) : globalThis.location?.assign(href)));
+  for (const c of [].concat(children)) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
 }
 export function statsHtml(items) {
   return `<div class="q-stats"${styleOf(['--q-stats-n', Math.min(items.length, 3)])}>${items
@@ -1633,7 +1687,14 @@ export const icons = {
 };
 const isIcon = x => typeof x === 'string' && Object.hasOwn(icons, x);
 const glyph = x => (typeof x === 'string' && x.trim().startsWith('<svg') ? { html: x } : { text: x == null ? '' : String(x) });
-const tinted = (n, color) => (color && n.style.setProperty('--t', color), n);
+// (A colour too light for a white glyph, under a picture's 3:1: a near-black one, --t-on.)
+const glyphOn = c => (hexOf(c) && contrast(c, '#ffffff') < 3 ? INK_ON : '');
+const tinted = (n, color) => {
+  if (!color) return n;
+  n.style.setProperty('--t', color);
+  if (glyphOn(color)) n.style.setProperty('--t-on', glyphOn(color));
+  return n;
+};
 
 // A colour tile holding a glyph (an icons.x string, an emoji, an <img>).
 export function tile(icon, color = '', size = '') {
@@ -1641,9 +1702,33 @@ export function tile(icon, color = '', size = '') {
   if (icon instanceof Node) t.append(icon);
   return t;
 }
-// The page's own head: a small grey line over its large title.
-export function pageHead(title, { over = '', tint = false, trailing = null } = {}) {
-  return h('header', { class: 'q-page-head' }, [over ? h('p', { class: `q-over${tint ? ' tint' : ''}`, text: over }) : null, h('h1', { text: title }), trailing]);
+// The page's own head: its large title, the line of facts under it (DESIGN
+// §1; setLine(text) changes it), and a small grey word over it where the
+// page needs one (over).
+export function pageHead(title, { over = '', tint = false, line = '', trailing = null } = {}) {
+  const name = h('h1', { text: title });
+  let words = line ? h('p', { class: 'q-page-line', text: line }) : null;
+  const head = h('header', { class: 'q-page-head' }, [over ? h('p', { class: `q-over${tint ? ' tint' : ''}`, text: over }) : null, name, words, trailing]);
+  return Object.assign(head, {
+    setLine(t) {
+      if (!t) return void (words?.remove(), (words = null));
+      if (!words) name.after((words = h('p', { class: 'q-page-line' })));
+      words.textContent = t;
+    }
+  });
+}
+
+// ---- The glow (DESIGN §1, Jay 12-22 "rich hero + glow") ----
+// The wash of colour at the screen's top, under the status bar and behind
+// the header: the app's colour unless a screen sets its hero's.
+// setGlow(color): the hero's colour (a sky, a club, a subject); setGlow(null):
+// back to the app's; setGlow(false): none (a full map).
+export function setGlow(color) {
+  const root = globalThis.document?.documentElement;
+  if (!root?.style) return;
+  root.classList.toggle('q-no-glow', color === false);
+  if (color) root.style.setProperty('--q-glow', heroColors(color)?.b || String(color));
+  else root.style.removeProperty('--q-glow');
 }
 // A card of rows: [{ icon, color, title, sub, value, tags, href, onClick,
 // chevron, trailing }]; a row with neither href nor onClick stays still.
@@ -1951,16 +2036,38 @@ export function liveStrip(items) {
   );
 }
 
-// Quick actions as colour tiles: actionGrid([{ icon (an icons key), tint,
-// label, badge, onTap | data: { tab: 'ipo' } }]). A badge of 0 is not drawn.
-export function actionGrid(items) {
+// ---- A grid of tiles (DESIGN §1, Jay 12-22) ----
+// tileGrid([{ icon, color, name, line, value, href, onTap, data }], { cls }):
+// tools, places, leagues and kinds as tiles, two across on a phone and up to
+// four when wide, the rows kept whole (fullRows, .q-rows-keep: a lone last
+// tile takes the row). Each: its 48 px icon tile (an icons key, an svg, an <img>),
+// the name, one live line (26 個, 2 天後, 猜中 24 %); value: a figure at its
+// top end. tileGridHtml: its twin (tap: a data-tap name).
+const tileIcon = x => (isIcon(x) ? icons[x] : x);
+const hasVal = v => v != null && v !== '';
+export function tileGrid(items, { cls = '' } = {}) {
   return h(
     'div',
-    { class: 'q-actions-grid' },
-    items.map(it =>
-      h('button', { class: 'q-action', type: 'button', onclick: it.onTap, ...dataProps(it.data) }, [tile(icons[it.icon] || it.icon, it.tint), h('span', { text: it.label }), it.badge ? h('span', { class: 'q-badge', text: String(it.badge) }) : null])
-    )
+    { class: clsOf('q-tiles q-rows-full q-rows-keep', cls) },
+    (items || []).filter(Boolean).map(it => {
+      const tag = it.href ? 'a' : it.onTap || it.data ? 'button' : 'div';
+      return h(tag, { class: 'q-tcard', ...(it.href ? { href: it.href } : {}), ...(tag === 'button' ? { type: 'button', onclick: it.onTap } : {}), ...dataProps(it.data) }, [
+        hasVal(it.icon) ? tile(tileIcon(it.icon), it.color, 'lg') : null,
+        hasVal(it.value) ? h('b', { class: 'q-tcard-v', text: String(it.value) }) : null,
+        h('strong', { text: it.name ?? '' }),
+        it.line ? h('small', { text: it.line }) : null
+      ]);
+    })
   );
+}
+export function tileGridHtml(items, { cls = '' } = {}) {
+  return `<div class="${clsOf('q-tiles q-rows-full q-rows-keep', cls)}">${(items || [])
+    .filter(Boolean)
+    .map(it => {
+      const [tag, at] = elOf(it.href, it.tap, { tap: it.tap });
+      return `<${tag} class="q-tcard"${at}${dataOf(it.data)}>${hasVal(it.icon) ? tileHtml(tileIcon(it.icon), it.color, 'lg') : ''}${hasVal(it.value) ? `<b class="q-tcard-v">${E(it.value)}</b>` : ''}<strong>${E(it.name ?? '')}</strong>${it.line ? `<small>${E(it.line)}</small>` : ''}</${tag}>`;
+    })
+    .join('')}</div>`;
 }
 
 // A hero inside a sheet, under its head: sheetHero({ eyebrow, big, sub, tint,
@@ -2161,11 +2268,9 @@ export function placeTile(kind = 'pin', size = '') {
   return t;
 }
 
-// ---- Home parts: ring, month calendar, panels, league tile (orbit.css "Home parts (r4)") ----
+// ---- Home parts: ring, month calendar, league tile (orbit.css "Home parts (r4)") ----
 const clamp01 = v => (Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : 0);
 const pad2 = n => String(n).padStart(2, '0');
-// An icon slot: an icons key or an svg string is a glyph, anything else text.
-const iconHtml = x => (isIcon(x) ? icons[x] : glyphHtml(x ?? ''));
 
 // -- Progress ring --
 const ringSvg = (v, size, stroke) => {
@@ -2230,37 +2335,6 @@ export function monthCalendar({ year, month, marks = {}, today, lang, onPick = n
     root.append(el);
   }
   return root;
-}
-
-// -- Panel grid --
-// panelGrid([{ label, big, sub, icon (an icons key / svg / text), tint, unit, level, art, data, onOpen }]): two columns of tiles.
-// unit: a <small> right after the big number ('°', 'mm'); level: a small tag (a string or { text, tone }); art: a node
-// (or trusted HTML) drawn beside the big value, e.g. a sparkline; data: data-* attributes; onOpen makes the tile a
-// role=button (Enter/Space too). The twin: `open` (a value) makes it role=button tabindex=0 data-open.
-const panelTone = t => (typeof t === 'object' && t && t.tone ? String(t.tone).replace(/[^\w-]/g, '') : '');
-const panelLevel = t => (typeof t === 'object' && t ? t.text : t);
-const hasLevel = t => { const x = panelLevel(t); return x != null && x !== ''; };
-export function panelGrid(items) {
-  return h('div', { class: 'q-panels' }, (items || []).map(it => {
-    const lv = hasLevel(it.level) ? h('span', { class: clsOf('q-panel-lv', panelTone(it.level)), text: String(panelLevel(it.level)) }) : null;
-    const big = h('b', { class: 'q-panel-v' }, [String(it.big ?? ''), it.unit != null && it.unit !== '' ? h('small', { class: 'q-panel-u', text: String(it.unit) }) : null]);
-    const art = it.art == null || it.art === '' ? null : typeof it.art === 'string' ? h('span', { class: 'q-panel-art', 'aria-hidden': 'true', html: it.art }) : h('span', { class: 'q-panel-art', 'aria-hidden': 'true' }, [it.art]);
-    const el = h('div', { class: 'q-panel', ...(it.onOpen ? { role: 'button', tabindex: '0', onclick: it.onOpen, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { if (e.key === ' ') e.preventDefault?.(); it.onOpen(e); } } } : {}), ...dataProps(it.data) }, [
-      h('span', { class: 'q-panel-l' }, [it.icon ? h('i', { 'aria-hidden': 'true', html: iconHtml(it.icon) }) : null, h('span', { text: it.label ?? '' }), lv]),
-      art ? h('div', { class: 'q-panel-row' }, [big, art]) : big,
-      it.sub ? h('small', { class: 'q-panel-s', text: it.sub }) : null
-    ]);
-    if (it.tint) el.style.setProperty('--t', it.tint);
-    return el;
-  }));
-}
-export function panelGridHtml(items) {
-  return `<div class="q-panels">${(items || []).map(it => {
-    const lv = hasLevel(it.level) ? `<span class="${clsOf('q-panel-lv', E(panelTone(it.level)))}">${E(panelLevel(it.level))}</span>` : '';
-    const big = `<b class="q-panel-v">${E(it.big ?? '')}${it.unit != null && it.unit !== '' ? `<small class="q-panel-u">${E(it.unit)}</small>` : ''}</b>`;
-    const art = typeof it.art === 'string' && it.art ? `<span class="q-panel-art" aria-hidden="true">${it.art}</span>` : '';
-    return `<div class="q-panel"${it.open != null ? ` role="button" tabindex="0"${dataOf({ open: it.open })}` : ''}${dataOf(it.data)}${styleOf(['--t', it.tint])}><span class="q-panel-l">${it.icon ? `<i aria-hidden="true">${iconHtml(it.icon)}</i>` : ''}<span>${E(it.label ?? '')}</span>${lv}</span>${art ? `<div class="q-panel-row">${big}${art}</div>` : big}${it.sub ? `<small class="q-panel-s">${E(it.sub)}</small>` : ''}</div>`;
-  }).join('')}</div>`;
 }
 
 // -- League tile --
