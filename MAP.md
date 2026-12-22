@@ -1,7 +1,7 @@
 # Orbit: the family's map
 
-Read §3 for UI, §4–5 for routes and data. Keep architecture changes here in the same commit
-(`tests/claude-map.test.mjs`). Each app has its own `MAP.md`. See `docs/RULEBOOK.md` for rules.
+§3: UI; §4–5: routes and data. Architecture changes land here in the same commit
+(`tests/claude-map.test.mjs`). Each app has its own `MAP.md`; rules: `docs/RULEBOOK.md`.
 
 ## 1. The system
 
@@ -207,7 +207,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
   `/config` 2×/3×. Priority passes (`sec.priority`, token `p: 1`) skip
   every per-session limit (`limitOf`).
 - **Same origin:** a page calls `orbit.jaypengx.com/api/…` (`kit/domain.mjs`
-  `API`; worker.js `viaSite` takes `/api` off). `api.`, workers.dev answer too.
+  `API`; worker.js `viaSite` takes `/api` off); `api.` answers too.
 - **Dev doors:** a request with `Origin: http://localhost:<port>` and no
   pass gets a dev session on `/sports-proxy`, `/transit`, `/weather` and
   `/flight` (per address; Google's as `dev:<sku>`, half a free month at most;
@@ -253,6 +253,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 
 | Worker | File, toml | What |
 | --- | --- | --- |
+| `orbit-api-dev` | `dev-api-worker.js`, `wrangler.api-dev.toml`, `api-dev.yml` | 開發版's proxy (`/__dev/api/`): `OWN` routes run the trial, the rest go to `PROXY` |
 | `orbit-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
 | `orbit-relay` | `relay.js`, `wrangler.relay.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
 | `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |
@@ -300,7 +301,7 @@ A read (`kit proxyJson`) goes down these until one answers:
 | Edge cache | (Cache API) | The data proxy's answers by tier, `/sports-today`, TDX's reads and routes (`transit.js`), the weather blend's cells (`weather.js`), `/law-live`, `/law-page`, `/config` |
 | Services | `RELAY`, `LAW_SITE`, `GUARD` | The relay; Orbit Law's site (its data, read by the proxy); the guard's `/errors` |
 
-D1 and R2 are bound at deploy (`deploy.yml` adds them to `wrangler.toml`).
+D1 and R2 are bound at deploy (`deploy.yml` into `wrangler.toml`, `api-dev.yml`).
 A new Cloudflare product goes into `guard.js` `PLAN` with it.
 
 ### 5.3 The Pass and each app's data (sync)
@@ -367,7 +368,7 @@ A season is kept until the next one's first game.
 
 - **A pass** is made at sign-in by its owner, its email proved and its name
   given (`create-start`, `create`; `passNewDay`; `passName`, `name`: `sec.name`,
-  shown in every app's Pass sheet and the admin panel); none handed out since
+  shown in Pass sheets and admin); none handed out since
   12-09 (one still unused is replaced at first sign-in: `freshPass`). One kind of account;
   **Orbit AI allowances** (`ai-allow.js` `ruleOf`): an account's own (自訂 AI) or
   every account's, a day, a month or in all, until a date; without its own, a
@@ -437,9 +438,8 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 - Never a cancelling `concurrency:` (a cancel mails Jay): a `queue` job that
   `uses:` `queue.yml`; builds check out main's tip. Actions by commit, one exact wrangler
   (`WRANGLER`), `permissions:` in each (`tests/ci-pins.test.mjs`).
-- **Only what must stay secret is a secret** (the rest: code, tomls). Every
-  secret by where it lives (GitHub, copied into the Workers by `deploy.yml`
-  and `deploy-guard.yml`, or typed on the proxy by hand): `HANDOFF.md` §3.2.
+- **Only what must stay secret is a secret** (the rest: code, tomls); each
+  by where it lives, and what copies it: `HANDOFF.md` §3.2.
 - **The domain:** `kit/domain.mjs` `DOMAIN` (jaypengx.com), the one place
   it is set. Each repo publishes its built site with `deploy/cf-site.mjs`
   (§4.2; `SITE_HEADERS`: no other site's frame): `orbit.<DOMAIN>/<slug>/` every app (`slug`,
@@ -447,7 +447,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
-  `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy (`deploy.yml`): privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links in one tap: `box-privacy`), others refused. `deploy.yml`
+  `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy: privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links: `box-privacy`), others refused. `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
 - **Moving Orbit** (another account, host or agent): `HANDOFF.md`.

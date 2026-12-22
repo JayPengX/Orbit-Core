@@ -1,0 +1,64 @@
+# 開發版's own server (dev-api-worker.js, 12-22: "Add a thin dev proxy"): the development build's pages
+# reach the proxy at orbit.<domain>/__dev/api/ (kit/domain.mjs), answered here. Deployed from the
+# branch on trial by api-dev.yml, never from main and never over orbit-workers-proxy. A route on trial
+# runs the trial's code (dev-api-worker.js OWN, in this Worker's own Runner); every other request goes
+# on to the live proxy (PROXY), so no key only Cloudflare holds is ever copied. No crons, no mail.
+# The D1 STORE and R2 DATA (the same orbit-store and orbit-data), ECO_TOKEN_SECRET (checked to be the
+# proxy's) and the AI keys GitHub holds are added by api-dev.yml, as deploy.yml adds them to the proxy.
+name = "orbit-api-dev"
+main = "dev-api-worker.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_als"]
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "orbit.jaypengx.com/__dev/api/*", zone_name = "jaypengx.com" }
+]
+
+# The live proxy: every route that isn't on trial.
+[[services]]
+binding = "PROXY"
+service = "orbit-workers-proxy"
+
+# The proxy's own helpers, as wrangler.toml binds them: AI calls and Taiwan-only pages from Taiwan,
+# and the apps' published files.
+[[services]]
+binding = "RELAY"
+service = "orbit-relay"
+
+[[services]]
+binding = "LAW_SITE"
+service = "orbit-law"
+
+[[services]]
+binding = "WORDS_SITE"
+service = "orbit-words"
+
+[[services]]
+binding = "HOME_SITE"
+service = "orbit-home"
+
+# A heavy route in the Runner, as on the proxy; never a cron (there are none here). TRIAL_SERVER: its
+# calls never count toward a source's health or a route's errors (worker.js handle): the owner's
+# alerts stay the live proxy's.
+[vars]
+RUNNER_ROUTES = "on"
+RUNNER_CRONS = "off"
+TRIAL_SERVER = "on"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "8b24d75fbe0a4a69aef0f35cb7a8d847"
+
+# Every request logged (a few a day: the owner's 開發版), for its timings against the live proxy's.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[[durable_objects.bindings]]
+name = "RUNNER"
+class_name = "Runner"
+
+[[migrations]]
+tag = "runner-dev-1"
+new_sqlite_classes = ["Runner"]

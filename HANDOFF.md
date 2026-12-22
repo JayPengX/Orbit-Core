@@ -97,7 +97,9 @@ Values are never written anywhere else. The admin panel's system report and
   (batch jobs and `agent.yml` only).
   `deploy.yml` and `deploy-guard.yml` copy the Worker ones into the Workers.
   `mcp-dev.yml` copies `ECO_TOKEN_SECRET` into 開發版's `orbit-mcp-dev`, only when it
-  matches the proxy's (the `deploy:eco` fingerprint).
+  matches the proxy's (the `deploy:eco` fingerprint); `api-dev.yml` copies it, checked the same
+  way, with `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, into 開發版's proxy `orbit-api-dev`. The keys
+  typed by hand below never leave the proxy: a route that needs one stays the proxy's.
   The free plans' watch (`free-watch.yml`, 3-hourly) tells the proxy, whose
   alert mail tells Jay, when either Cloudflare token is refused or ends within 21 days.
 - **GitHub › Orbit-Law:** `CLOUDFLARE_API_TOKEN`, `LAW_BUILD_KEY` (the same

@@ -1,0 +1,72 @@
+name: The development build's server
+# dev-api-worker.js on its own Worker (orbit-api-dev, wrangler.api-dev.toml) at /__dev/api/, from the
+# branch on trial only (brand.mjs TRIAL.branch: change both together) (12-22: "Add a thin dev proxy").
+# It never touches orbit-workers-proxy or main. ECO_TOKEN_SECRET goes only if it is the one the proxy
+# runs on (deploy.yml's fingerprint in KV); the AI keys are GitHub's own, the ones deploy.yml gives the
+# proxy. No value is ever printed, and a key only Cloudflare holds is never copied: its routes stay
+# the live proxy's.
+on:
+  push:
+    branches: ['orbit-2']
+    # (Everything the proxy runs, as deploy.yml's list: the trial's routes are its code.)
+    paths:
+      - '*.js'
+      - 'builders/**'
+      - 'kit/**'
+      - 'locales/**'
+      - 'wrangler.api-dev.toml'
+      - '.github/workflows/api-dev.yml'
+  workflow_dispatch:
+concurrency:
+  group: 'api-dev'
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/orbit-2'
+    runs-on: ubuntu-latest
+    steps:
+      - name: The account
+        run: |
+          id=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result[0].id)}catch{console.log("")}})')
+          [ -n "$id" ] || { echo "the token sees no account"; exit 1; }
+          echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: orbit-2
+      - name: The same store and data
+        run: |
+          id=$(npx --yes wrangler@4.164.0 d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const d=JSON.parse(s).find(x=>x.name==="orbit-store");console.log(d?d.uuid:"")}catch{console.log("")}})')
+          [ -n "$id" ] || { echo "no orbit-store: nothing deployed"; exit 1; }
+          printf '\n[[d1_databases]]\nbinding = "STORE"\ndatabase_name = "orbit-store"\ndatabase_id = "%s"\n' "$id" >> wrangler.api-dev.toml
+          printf '\n[[r2_buckets]]\nbinding = "DATA"\nbucket_name = "orbit-data"\n' >> wrangler.api-dev.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: The Pass's secret is the proxy's
+        run: |
+          [ -n "$ECO_TOKEN_SECRET" ] || { echo "no ECO_TOKEN_SECRET in GitHub: not deployed"; exit 1; }
+          fp=$(printf 'orbit-eco-pepper|%s' "$ECO_TOKEN_SECRET" | sha256sum | cut -c1-32)
+          kv="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/8b24d75fbe0a4a69aef0f35cb7a8d847/values/deploy%3Aeco"
+          was=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$kv")
+          [ "$was" = "$fp" ] || { echo "GitHub's ECO_TOKEN_SECRET is not the proxy's: not deployed"; exit 1; }
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ECO_TOKEN_SECRET: ${{ secrets.ECO_TOKEN_SECRET }}
+      - name: Deploy
+        run: npx --yes wrangler@4.164.0 deploy --config wrangler.api-dev.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Its secrets
+        run: |
+          node -e 'const o={};for(const k of ["ECO_TOKEN_SECRET","ANTHROPIC_API_KEY","OPENAI_API_KEY"])if(process.env[k])o[k]=process.env[k];require("fs").writeFileSync("/tmp/s.json",JSON.stringify(o));console.log(Object.keys(o).length+" secrets")'
+          npx --yes wrangler@4.164.0 secret bulk /tmp/s.json --config wrangler.api-dev.toml
+          rm -f /tmp/s.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ECO_TOKEN_SECRET: ${{ secrets.ECO_TOKEN_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

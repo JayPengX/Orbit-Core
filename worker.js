@@ -2048,16 +2048,19 @@ async function handle(request, env, ctx) {
     const headers = corsHeaders(origin, request.cf?.colo);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const t0 = Date.now();
+    // (開發版's server, orbit-api-dev, wrangler.api-dev.toml: a route on trial is tried there, never
+    // counted as the family's, neither a source's health nor a route's errors; its Workers Logs keep all.)
+    const trial = env.TRIAL_SERVER === 'on';
     try {
       // (Our tools' calls, a page on localhost, never count as a source's health: sources.js.)
-      const res = await (LOCAL_ORIGIN.test(origin) ? asSourceCall({ quiet: true }, () => route(request, env, ctx, headers, origin)) : route(request, env, ctx, headers, origin));
+      const res = await (LOCAL_ORIGIN.test(origin) || trial ? asSourceCall({ quiet: true }, () => route(request, env, ctx, headers, origin)) : route(request, env, ctx, headers, origin));
       // (Not R2 switched off (data.js, X-Data-Off): every phone's read of the outage was a D1 write, 7,000 of the Free plan's 100,000 rows on 2026-11-13; free-watch reports it.)
-      if (res.status >= 500 && !res.headers.get('X-Data-Off')) countError(env, ctx, request);
+      if (res.status >= 500 && !res.headers.get('X-Data-Off') && !trial) countError(env, ctx, request);
       return timed(res, t0);
     } catch (error) {
       if (badShape(error)) return timed(badShapeAnswer(headers), t0);
       console.log('route failed', new URL(request.url).pathname, String(error?.message || error).slice(0, 200));
-      countError(env, ctx, request);
+      if (!trial) countError(env, ctx, request);
       return timed(errorJson('WORKER_FAILED', 500, headers, request), t0);
     } finally {
       flushSources(env, ctx);
