@@ -5058,6 +5058,17 @@ html[data-app] :is(.q-hero-card, .q-focus) .q-seg > button:is([aria-pressed='tru
   background: var(--q-hc-well);
   color: var(--q-hc-on);
 }
+/* (A ring on the colour, progressRing: the arc in the words' colour on its well.) */
+:is(.q-hero-card, .q-focus) .q-ring {
+  --t: var(--q-hc-on);
+  color: var(--q-hc-on);
+}
+:is(.q-hero-card, .q-focus) .q-ring-track {
+  stroke: var(--q-hc-well);
+}
+:is(.q-hero-card, .q-focus) .q-ring-s {
+  color: var(--q-hc-quiet);
+}
 /* (heroWays(): the ways in as big tiles on the hero, each on its well, the
    glyph on the words' colour; what each takes only where it fits on one line.
    The ones left (an AI way gone with no Orbit AI) share the width.) */
@@ -6407,7 +6418,7 @@ button.q-cal-d {
 
 /* ---- Foundations (design review) ----
    - .q-toast-text / .q-toast-action: a toast's text and its button (ui.mjs toast's action);
-   - .q-seg-count: the small badge after a segmented label (segmented / segHtml count);
+   - .q-seg-count: the small badge after a segmented label or a chip's (segmented / pickSeg / segHtml count);
    - .loading.q-lift: the loading cover fading as the first screen is ready (ui.mjs ready). */
 .q-toast-text {
   min-width: 0;
@@ -6448,6 +6459,21 @@ button.q-cal-d {
 .q-seg > button[aria-pressed='true'] .q-seg-count {
   background: var(--q-accent);
   color: #ffffff;
+}
+/* (On a chip: a step darker than the chip; the chosen chip, the label colour, holds it in the page's.) */
+.q-chip .q-seg-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--q-fill-2);
+  color: var(--q-label-2);
+  font: 600 12px/20px var(--q-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.q-chip[aria-pressed='true'] .q-seg-count {
+  background: var(--q-bg);
+  color: var(--q-label);
 }
 .loading.q-lift {
   opacity: 0;
@@ -9510,28 +9536,29 @@ html[data-app] .q-nav-title:has(> .q-nav-line) {
   font-variant-numeric: tabular-nums;
 }
 /* A lone tile lies on its side, its mark beside its name and line: never a tall
-   card with an empty half (Sports' 愛爾達節目表 under 轉播's hero). */
-.q-tiles > .q-tcard:only-child {
+   card with an empty half (Sports' 愛爾達節目表 under 轉播's hero); so does a tile
+   alone in its row (.q-alone, fullRows: Words' 用新字聊天 under two). */
+.q-tiles > .q-tcard:is(:only-child, .q-alone) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
   column-gap: 14px;
   min-height: 0;
 }
-.q-tiles > .q-tcard:only-child > :is(.q-tile, .q-logo, .q-tcard-logo) {
+.q-tiles > .q-tcard:is(:only-child, .q-alone) > :is(.q-tile, .q-logo, .q-tcard-logo) {
   grid-row: span 2;
   align-self: center;
   margin: 0;
 }
-.q-tiles > .q-tcard:only-child > strong {
+.q-tiles > .q-tcard:is(:only-child, .q-alone) > strong {
   align-self: end;
   margin-top: 0;
 }
-.q-tiles > .q-tcard:only-child > strong:last-child {
+.q-tiles > .q-tcard:is(:only-child, .q-alone) > strong:last-child {
   grid-row: span 2;
   align-self: center;
 }
-.q-tiles > .q-tcard:only-child > small {
+.q-tiles > .q-tcard:is(:only-child, .q-alone) > small {
   align-self: start;
 }
 .q-tcard:is(a, button) {

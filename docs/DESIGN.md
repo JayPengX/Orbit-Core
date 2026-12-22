@@ -45,8 +45,8 @@ Every screen, top to bottom:
    one quiet line under it, a value at the end.
 6. **Tile grids** (`tileGrid`): tools, places, leagues and kinds as tiles,
    two across on a phone and three or four when wide (`evenGrid`): an icon
-   tile, a name and one live line (26 個, 2 天後, 猜中 24 %, 今天 10 場).
-   A tools tab's hero is its ways in (`heroWays`: Money's 拍照記帳 / 用說的 /
+   tile, a name and one live line (26 個, 2 天後, 猜中 24 %, 今天 10 場);
+   a tile alone, or alone in its row, lies on its side. A tools tab's hero is its ways in (`heroWays`: Money's 拍照記帳 / 用說的 /
    問我的帳, Class's 編輯課表 / AI 課表編輯 / 拍照匯入) as big tiles on it.
 7. **Empty states** (`empty({ art })`): a picture (§13), one line, one
    main action. Never a sentence alone.
@@ -151,7 +151,7 @@ face.
 | --- | --- |
 | the screen's main action | a capsule in the colour (`.q-btn.primary`); on a hero, the hero's `on` colour |
 | a second action | a capsule tint (`.q-btn.tint`) or plain |
-| a filter or a choice you tap | chip (`.q-chip`); the chosen one solid |
+| a filter or a choice you tap | chip (`.q-chip`), a count as its badge (`count`); the chosen one solid |
 | switching a whole tab's view (≤ 4) | segmented (`.q-seg`) |
 | a single-choice filter row | text tabs (`.q-chips.q-texttabs`) |
 | a status that's the exception (逾期, 直播中) | one tag (`.q-tag`) |

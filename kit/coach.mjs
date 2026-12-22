@@ -68,7 +68,7 @@ export const GUIDES = {
   vocab: [
     { say: ['6,169 個大考單字：記憶模型算出你快忘記的時候，那時才考你。', '6,169 exam words: a memory model asks each one just before you’d forget it.'] },
     { show: '.q-hc-btn', say: ['每天的字從這裡開始', 'Each day’s words start here'] },
-    { tap: '#tab-list', wait: 1200, say: ['6,169 個字都在這裡', 'All 6,169 words'] },
+    { tap: '#tab-list', wait: 1200, say: ['6,169 個字都在這裡，答錯的字也在這裡複習', 'All 6,169 words, and the ones to go back over'] },
     { tap: '#tab-progress', wait: 1200, say: ['你記住了多少', 'How many you know'] }
   ],
   beats: [

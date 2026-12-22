@@ -698,18 +698,16 @@ export const TOURS = {
   },
   vocab: {
     zh: [
-      ['today', '今天', ['今天的目標和連續天數，一鍵開始這一輪；下面是今日單字、繼續（新字、該複習、上次錯的）和練習模式。']],
+      ['today', '今天', ['今天的字和連續天數，按開始就練這一輪；下面是今日單字、繼續（該複習、背新字、弱點快測、用新字聊天）和練習模式。']],
       ['quiz', '一題', ['選中文、選英文、聽音選字、填空、拼字…答完馬上看對錯和這個字的意思。']],
-      ['review', '複習', ['答錯、該複習、學習中、收藏的字分開列，寫著每個字錯在哪裡；用卡片翻一遍再測驗。']],
-      ['list', '單字', ['全部的字，照級別和狀態篩選，英文或中文都能搜尋；點一個字看它的卡片。']],
-      ['progress', '進度', ['等級和點數、正確率、最近 14 天、接下來要複習多少，和最常忘的字。']]
+      ['list', '單字', ['全部的字，英文或中文都能搜尋，也能拍課本找字；答錯、該複習、學習中、收藏各一顆，點了用卡片翻一遍再測驗。']],
+      ['progress', '進度', ['精熟了幾個字、占多少，等級和點數、正確率、最近 14 天、接下來要複習多少，和最常忘的字。']]
     ],
     en: [
-      ['today', 'Today', ['Today’s goal and streak, one tap to start the round; then the word of the day, what to continue (new, due, missed) and the ways to practise.']],
+      ['today', 'Today', ['Today’s words and streak, one tap to start the round; then the word of the day, where to pick up (due, new words, weak words, a chat with them) and the ways to practise.']],
       ['quiz', 'A question', ['Pick the meaning, the word, by ear, fill the gap, spell it… each answer shows at once with the word’s meaning.']],
-      ['review', 'Review', ['Missed, due, learning and starred words apart, each with what went wrong; flip through them as cards, then a test.']],
-      ['list', 'Words', ['Every word, by level and state, searched in English or Chinese; tap one for its card.']],
-      ['progress', 'Progress', ['Level and points, accuracy, the last 14 days, what’s due next and the words you forget most.']]
+      ['list', 'Words', ['Every word, searched in English or Chinese or found from a photo; missed, due, learning and saved words each a chip, to flip through as cards, then a test.']],
+      ['progress', 'Progress', ['How many words you’ve mastered and their share, level and points, accuracy, the last 14 days, what’s due next and the words you forget most.']]
     ]
   },
   beats: {
@@ -835,11 +833,10 @@ export const SHOTS = {
   'transit/go': '075aacb40624 c6665bbec2d2 1782ea194836 46fee4dc52f9',
   'transit/map': '27bc137fbd0b f4e069a205a9 e7ceead2093f 8fcd55fe4c0a',
   'transit/times': '161bd2f4d912 3286dc88a782 56c3f114c4e1 cccf5371dc29',
-  'vocab/list': 'de8ce2646173 bda927a0053b e40be4310314 3fe891905b70',
-  'vocab/progress': '8094e331e1fb c515cca20341 3722028492a1 5396f0619ab5',
-  'vocab/quiz': 'c8f069d8709e 47564a8654ed 76f369c9b00d 1e998650f5d8',
-  'vocab/review': '80dba7871ed2 39b5be299c4a 22d247223707 ab83c34eb456',
-  'vocab/today': '9d9072a4e4a8 4cb023e10c75 c6abddc35d63 e37ff214e3d2',
+  'vocab/list': '4d9750a3f13a 2127a979d737 1c092c1524ad 46d7bbf11c62',
+  'vocab/progress': '6fdd8ee18f6f d4cbf2c65ff4 4dc3c8112116 53bb7e9c0d30',
+  'vocab/quiz': '8198e619d197 e4d91b56f00a 38cf43fa2e69 97b653d2ff30',
+  'vocab/today': 'a21411da5f8e 5797ae16d777 02898adf0f59 c8a53ab212b1',
   'weather/day': 'fd0071c138bd 9d68c3b8d523 c8b80ab3ab0b 930963b2e9a8',
   'weather/now': 'e237e71c0acd 17ecdefda8bf 040511162bc0 f4d36bd2fa7a',
   'weather/places': '0397d3f16d0c 35b5639f5790 a1b383293863 e5027bfb49d3',

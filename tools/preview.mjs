@@ -1772,7 +1772,8 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
   // skeleton, a sheet gone blank, never past the key's read): the loading
   // screen up, or a placeholder in sight.
   const stuck = await page.evaluate(() => {
-    const seen = el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return false; for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; } return true; };
+    // (A tab not chosen keeps its drawing but out of sight: content-visibility, the kit's tabBar.)
+    const seen = el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return false; for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.contentVisibility === 'hidden') return false; } return true; };
     const out = [];
     const boot = document.getElementById('loading');
     if (boot && seen(boot)) out.push('the loading screen');

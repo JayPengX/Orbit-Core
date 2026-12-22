@@ -6266,7 +6266,8 @@ export function fitNames(root = document) {
 // every row full: as few rows as fit, their sizes as even as can be, the
 // fuller first, each tile a span of one grid (seven on an iPad: four, then
 // three a little wider; eight at three across: 3, 3, 2, the last two each half
-// the row: Money's tools, Jay's iPad 2026-11-11).
+// the row: Money's tools, Jay's iPad 2026-11-11); a tile alone in its row lies
+// on its side (.q-alone), as a lone tile does.
 // Redone with the names (a turned phone, a tile more).
 export function fullRows(root = document) {
   for (const grid of root.querySelectorAll?.('.q-rows-full') || []) {
@@ -6276,7 +6277,7 @@ export function fullRows(root = document) {
     if (!grid.clientWidth || grid.dataset.qRows === key) continue;
     grid.dataset.qRows = key;
     for (const k of kids) k.classList.remove('q-cut');
-    for (const k of kids) if (k.classList.contains('q-span')) (k.classList.remove('q-span'), (k.style.gridColumn = ''));
+    for (const k of kids) if (k.classList.contains('q-span')) (k.classList.remove('q-span', 'q-alone'), (k.style.gridColumn = ''));
     grid.style.gridTemplateColumns = '';
     const n = kids.length;
     const fit = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
@@ -6299,7 +6300,7 @@ export function fullRows(root = document) {
       const tracks = sizes.reduce((a, b) => (a * b) / gcd(a, b), 1);
       grid.style.gridTemplateColumns = `repeat(${tracks}, minmax(0, 1fr))`;
       let i = 0;
-      for (const size of sizes) for (let j = 0; j < size; j++, i++) (kids[i].classList.add('q-span'), (kids[i].style.gridColumn = `span ${tracks / size}`));
+      for (const size of sizes) for (let j = 0; j < size; j++, i++) (kids[i].classList.add('q-span'), kids[i].classList.toggle('q-alone', size === 1), (kids[i].style.gridColumn = `span ${tracks / size}`));
       continue;
     }
     if (!cols && grid.classList.contains('q-rows-keep')) {
