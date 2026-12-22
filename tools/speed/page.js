@@ -39,6 +39,10 @@
   else document.addEventListener('readystatechange', start, { once: true });
   // The first screen: the kit's loading cover gone (Class: its booting class off).
   const isReady = () => {
+    // (In Orbit's window, a frame held hidden until the Pass's word is in is not on screen yet.)
+    try {
+      if (window.frameElement?.parentElement?.style.opacity === '0') return false;
+    } catch {}
     const box = document.getElementById('loading');
     // (A cover the app hid but boot.js still holds for its update check is still up: q-boot-hold.)
     if (box) return !box.classList.contains('q-boot-hold') && (box.hidden || getComputedStyle(box).display === 'none' || box.style.opacity === '0');

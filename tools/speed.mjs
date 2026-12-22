@@ -203,7 +203,7 @@ const M = list => Object.fromEntries(list.metrics.map(m => [m.name, m.value]));
 // ---- --trace: the main thread's work in a step ----
 const traced = new Set((opt('trace') || '').split(',').filter(Boolean));
 async function traceStart(cdp) {
-  await cdp.send('Tracing.start', { transferMode: 'ReturnAsStream', traceConfig: { includedCategories: ['devtools.timeline', 'v8.execute', 'disabled-by-default-v8.compile', 'blink.user_timing', 'loading'], excludedCategories: ['*'] } });
+  await cdp.send('Tracing.start', { transferMode: 'ReturnAsStream', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'v8.execute', 'disabled-by-default-v8.compile', 'blink.user_timing', 'loading'], excludedCategories: ['*'] } });
   // (The scripts' own time by function: V8's sampler, every 0.2 ms.)
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
@@ -260,7 +260,20 @@ async function traceEnd(cdp, file) {
     fns[fn] = (fns[fn] || 0) + us;
   }
   const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${k} ${Math.round(v / 1000)}`).join(', ');
-  return { kinds: top(kinds, 14), files: top(files, 16), functions: top(fns, 24), busyMs: Math.round(busy / 1000) };
+  // (A layout or a style pass a script forced, by reading a size before the frame's own: the
+  // function that read, from the event's stack, with how many times.)
+  const forced = {};
+  const times = {};
+  for (const e of mine) {
+    if (e.name !== 'Layout' && e.name !== 'UpdateLayoutTree') continue;
+    const f = (e.args?.beginData?.stackTrace || e.args?.data?.stackTrace || [])[0];
+    if (!f) continue;
+    const at = `${f.functionName || '(anonymous)'} ${String(f.url || '').replace(/^https:\/\/[^/]+/, '').replace(/\?.*$/, '')}:${(f.lineNumber ?? 0) + 1}`;
+    forced[at] = (forced[at] || 0) + e.dur;
+    times[at] = (times[at] || 0) + 1;
+  }
+  const forcedTop = Object.entries(forced).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${Math.round(v / 1000)} (${times[k]}×)`).join(', ');
+  return { kinds: top(kinds, 14), files: top(files, 16), functions: top(fns, 24), forced: forcedTop, busyMs: Math.round(busy / 1000) };
 }
 // Where the app runs: Orbit's frame of it (--orbit on a phone or an iPad), else the page itself.
 const appFrame = (page, app) => page.frames().find(f => f !== page.mainFrame() && new RegExp(`^https://[^/]+/${APPS[app].slug}/`).test(f.url())) || null;
@@ -297,7 +310,7 @@ async function step(name, page, cdp, dev, fn, { settle = true, max = 60_000 } = 
   const extra = (await fn()) || {};
   if (tracing) {
     const t = await traceEnd(cdp, join(out, `${dev.app}-${dev.sideName}-${name.replace(/\W+/g, '-')}.trace.json`)).catch(e => ({ kinds: String(e.message || e), files: '', functions: '', busyMs: 0 }));
-    console.log(`  ${dev.app} ${dev.sideName} ${name}: main thread busy ${t.busyMs} ms (as slowed)\n    by kind (ms): ${t.kinds}\n    scripts by file (ms): ${t.files}\n    functions (ms): ${t.functions || ''}`);
+    console.log(`  ${dev.app} ${dev.sideName} ${name}: main thread busy ${t.busyMs} ms (as slowed)\n    by kind (ms): ${t.kinds}\n    scripts by file (ms): ${t.files}\n    functions (ms): ${t.functions || ''}${t.forced ? `\n    layouts forced by (ms): ${t.forced}` : ''}`);
     extra.more = { ...extra.more, trace: t };
   }
   const q = settle ? await quietFor(page, dev, { max }) : { timedOut: false };
@@ -473,7 +486,23 @@ async function runApp(app, side, { prof = profile, rate = cpu, idle = idleS } = 
           } else await page.waitForTimeout(idleS * 1000);
           page.off('request', onRequest);
           const kept = page.frames().filter(f => f !== page.mainFrame() && /^https:\/\/[^/]+\/[^/]+\//.test(f.url())).length;
-          return { readyMs: 0, more: { byApp, kept, minutes: +(idleS / 60).toFixed(1), ...(deployed ? { sinceDeploy } : {}) } };
+          // (What still moves while nothing happens, in Orbit's window and each frame: each running
+          // animation once, by name and the element it's on. A page that should sit still redrew every frame, 12-22.)
+          const moving = {};
+          for (const f of page.frames()) {
+            const slug = /^https:\/\/[^/]+\/([^/?#]+)/.exec(f.url())?.[1] || 'orbit';
+            const got = await f
+              .evaluate(() =>
+                [...new Set(document.getAnimations().filter(a => a.playState === 'running').map(a => {
+                  const el = a.effect?.target;
+                  const name = a.animationName || a.transitionProperty || a.id || 'script';
+                  return `${name} on ${el ? `${el.localName}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).slice(0, 3).join('.')}` : ''}` : '?'}`;
+                }))].slice(0, 12)
+              )
+              .catch(() => []);
+            if (got.length) moving[slug === 'app' ? 'orbit' : slug] = got;
+          }
+          return { readyMs: 0, more: { byApp, kept, moving, minutes: +(idleS / 60).toFixed(1), ...(deployed ? { sinceDeploy } : {}) } };
         }, { settle: false })
       );
     }
@@ -646,6 +675,7 @@ for (const app of apps) {
   for (const r of runs) {
     const k = r.results.find(x => x.byApp);
     if (k) lines.push(`Asked while ${app} was shown, ${k.minutes} min (${r.side}), by app: ${Object.entries(k.byApp).map(([a, v]) => `${a} ${v.requests} (${v.api} to the proxy)`).join(', ') || 'nothing'}${k.sinceDeploy ? `; after the deploy halfway: ${Object.entries(k.sinceDeploy).map(([a, n]) => `${a} ${n}`).join(', ') || 'nothing'}` : ''}`, '');
+    if (k?.moving) lines.push(`Still moving at the end (${r.side}): ${Object.entries(k.moving).map(([a, list]) => `${a}: ${list.join('; ')}`).join(' | ') || 'nothing'}`, '');
   }
 }
 writeFileSync(join(out, 'results.md'), lines.join('\n'));

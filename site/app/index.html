@@ -305,7 +305,16 @@ try {
   // 2.1 s into a first opening on slow 4G and 0.7 s into every later one, 2026-11-18.)
   // This Orbit (kit/orbit-mine.mjs): its name, look and apps. (An older kit without it: every app, as before.)
   const [brand, suite, mine, onDomain] = await Promise.all([import('#kit/brand.mjs'), import('#kit/suite.mjs'), import('#kit/orbit-mine.mjs').catch(() => null), import('#kit/domain.mjs').then(m => m.onDomain, () => undefined)]);
-  await mine?.watchRelease?.();
+  // The Pass's word on 開發版 (asked in this page's first lines, orbit-mine.mjs watchRelease, at most
+  // EARLY_WAIT): on Stable, with this device's copy on Stable too, the app is asked for at once and
+  // shown once the word is in (hold, below); gone to the other build, nothing here shows. Asked for
+  // after the word, every opening waited a round trip more (12-22). A copy on 開發版 waits for the
+  // word first, as before: the word decides which build's page the app is.
+  const released = mine?.watchRelease?.();
+  const early = Boolean(released && mine.devOn && !mine.devOn() && !mine.activeBuild);
+  let worded = !early;
+  if (early) released.then(() => (worded = true), () => (worded = true));
+  else await released;
   const { APP_ORDER, BRANDS, appIcon, pathOf } = brand;
   let installGate, isPhoneOrTablet, isStandalone, storedAccount, orbitSession, accountSheet, signInScreen, ui;
   let lang = 'zh';
@@ -356,7 +365,14 @@ try {
     try {
       sessionStorage.setItem('orbit.launch', String(Date.now()));
     } catch {}
-    held = suite.host(document.getElementById('frames'), { first: { ...first, app }, list: () => (myApps().length === 1 ? openApp(myApps()[0]) : showList()), onShow: id => addressOf(id), mine: myApps, edit: setup.apps.length > 1 ? () => editApps() : null });
+    // (Asked for before the Pass's word: hidden until it's in, never seen from a build it moves off.)
+    const box = document.getElementById('frames');
+    if (!worded) {
+      box.style.opacity = '0';
+      const shown = () => box.style.removeProperty('opacity');
+      released.then(shown, shown);
+    }
+    held = suite.host(box, { first: { ...first, app }, list: () => (myApps().length === 1 ? openApp(myApps()[0]) : showList()), onShow: id => addressOf(id), mine: myApps, edit: setup.apps.length > 1 ? () => editApps() : null });
   };
   // The list of apps, the one used last on top (over the apps held, on a return).
   const icon = id => Object.assign(document.createElement('img'), { className: 'door-icon', src: `data:image/svg+xml,${encodeURIComponent(appIcon(id, { crisp: true }))}`, alt: '' });

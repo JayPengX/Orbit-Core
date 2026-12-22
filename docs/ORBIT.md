@@ -83,8 +83,11 @@ on Stable, waited up to 4.5 s for the Pass, then went to 開發版 and loaded ev
 An Orbit installed on its own keeps storage of its own, so its copy can be behind (Jay 12-18:
 on in Sports, Weather alone stayed on Stable): the same first lines ask the Worker for the
 switch (`/eco` op `build`, with the device's refresh token, which it leaves as it is), and
-`watchRelease` waits for the answer up to 1.5 s from then, before any app is asked for. A
-newer choice becomes the copy and the window goes to that build then, its app not loaded yet.
+`watchRelease` waits for the answer up to 1.5 s from then. With the copy on Stable, the app is
+asked for at once and its frames stay hidden until the answer is in (12-22: every launch waited
+the round trip first); with the copy on 開發版, the window waits for the answer before any app is
+asked for. A newer choice becomes the copy and the window goes to that build then, nothing of
+the old one shown.
 No answer in time: the copy decides. `devBuild` is the one setting never locked (vault.mjs and
 eco.js `OPEN_SETTINGS`), so the Worker can read it; one an older kit locked is saved open once.
 Each app's frame opens from the same build. The Pass is read in the background, never holding

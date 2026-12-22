@@ -254,8 +254,10 @@ async function pageFirst(request, later) {
 async function freshPage(res, kit) {
   const html = await res.clone().text();
   const ok = kit?.version && kit.files;
+  // (__orbitFreshKit: the kit's version read with the page, so boot.js, finding the loader on it,
+  // doesn't read both again.)
   const note = `<script>window.__orbitFresh=${Date.now()};${
-    ok ? `try{localStorage.setItem('orbit.kit',${JSON.stringify(kit.version)});localStorage.setItem('orbit.kitFiles',${JSON.stringify(JSON.stringify({ version: kit.version, files: kit.files }))})}catch(e){}` : ''
+    ok ? `window.__orbitFreshKit=${JSON.stringify(kit.version)};try{localStorage.setItem('orbit.kit',${JSON.stringify(kit.version)});localStorage.setItem('orbit.kitFiles',${JSON.stringify(JSON.stringify({ version: kit.version, files: kit.files }))})}catch(e){}` : ''
   }</script>`;
   const at = html.indexOf('<head>');
   if (at < 0) return res;

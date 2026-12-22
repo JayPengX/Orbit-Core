@@ -193,6 +193,8 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
   let at = -1;
   let target = null;
   let raf = 0;
+  let slow = 0;
+  let stirred = Date.now(); // (something last moved: a step, a scroll, the ring or the bubble)
   let turn = 0;
   let moving = false;
   let brought = 0; // (when the guide last brought the target into view)
@@ -212,12 +214,23 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
     const k = (el === ring ? 'r' : 'b') + prop;
     if (wrote.get(k) === v) return;
     wrote.set(k, v);
+    stirred = Date.now();
     el.style.setProperty(prop, v);
   };
   const shown = (el, on) => el.hidden === on && (el.hidden = !on);
   const flag = (el, c, on) => el.classList.contains(c) !== on && el.classList.toggle(c, on);
+  // (Every frame only while something moves, and for a moment after; still, 5 times a second; out of
+  // sight, not at all, and at once back on screen. Every frame, a guide left open had the phone redraw
+  // the page 60 times a second: 5.6 s of every 30 on a slowed phone, 12-22.)
+  const again = () => {
+    raf = slow = 0;
+    if (document.visibilityState === 'hidden') return;
+    if (Date.now() - Math.max(stirred, touched, brought) < 1200) raf = requestAnimationFrame(place);
+    else slow = setTimeout(() => ((slow = 0), (raf = requestAnimationFrame(place))), 200);
+  };
+  const back = () => document.visibilityState !== 'hidden' && !raf && !slow && ((stirred = Date.now()), (raf = requestAnimationFrame(place)));
   const place = () => {
-    raf = requestAnimationFrame(place);
+    again();
     // (Its sheet closed or closing under it, or another sheet opened over it: moved to where it's seen.)
     const home = bubble.parentNode;
     const top = [...document.querySelectorAll('dialog[open]:not(.q-leaving)')].pop() || document.body;
@@ -321,12 +334,14 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
   const keys = e => e.key === 'Escape' && end(false);
   // (A scroll still moving after the finger is gone counts as theirs: not one the guide began, nor
   // one the app makes by itself, only from a finger in the last 3 s.)
-  const scrolls = () => Date.now() - hand < 3000 && Date.now() - brought > 1000 && (touched = Date.now());
+  const scrolls = () => ((stirred = Date.now()), Date.now() - hand < 3000 && Date.now() - brought > 1000 && (touched = Date.now()));
   const wheel = () => (hand = touched = Date.now());
   for (const ev of HANDS) addEventListener(ev, shield, true);
   document.addEventListener('keydown', keys, true);
   addEventListener('scroll', scrolls, { capture: true, passive: true });
   addEventListener('wheel', wheel, { capture: true, passive: true });
+  addEventListener('resize', scrolls);
+  document.addEventListener('visibilitychange', back);
 
   // (why: 'lost' when it stopped by itself, its screen not the one it knows; else the person's.)
   function end(finished, why = '') {
@@ -334,6 +349,9 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
     running = null;
     turn++;
     cancelAnimationFrame(raf);
+    clearTimeout(slow);
+    document.removeEventListener('visibilitychange', back);
+    removeEventListener('resize', scrolls);
     for (const ev of HANDS) removeEventListener(ev, shield, true);
     document.removeEventListener('keydown', keys, true);
     removeEventListener('scroll', scrolls, true);
@@ -346,6 +364,7 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
 
   async function go(i) {
     const mine = ++turn;
+    stirred = Date.now();
     moving = false;
     brought = 0;
     lost = 0;

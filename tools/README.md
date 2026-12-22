@@ -208,14 +208,16 @@ app's page (`shellMs`). Without it an app is measured alone, as a tool's
 browser sees it. With it, `--steps home,rehome` times Orbit's own list of
 apps, first and again, and `--steps open,keep --keep weather,news,transit --idle 600`
 opens those apps in the window too, shows the app again, and counts for `--idle`
-seconds what each app asks while it isn't shown (a line under its table);
+seconds what each app asks while it isn't shown (a line under its table),
+and what still animates at the end, in Orbit's window and each frame;
 `--deploy` lands a deploy halfway (the kit and every app, as `update`'s) and
 counts what each app asks after it apart.
 `--screen phone|ipad|desktop` (390×844 CPU ×4,
 1180×820 ×2, 1440×900 ×1; `--cpu` overrides), `--net slow4g` (1.6 Mbps,
 150 ms: Chrome's Slow 4G). `--trace <steps>` records those steps' main
 thread and says where its time went (by kind of work, by file, by
-function; `<app>-<side>-<step>.trace.json` and `.cpuprofile` beside the
+function, and which functions made the page lay itself out before its
+frame; `<app>-<side>-<step>.trace.json` and `.cpuprofile` beside the
 results); a traced step runs slower, so never compare its time.
 
 ```bash

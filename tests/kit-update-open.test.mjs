@@ -82,6 +82,7 @@ test('on a quick link an opening after a deploy is the new version at once, the 
   assert.match(html, /content="new"/, 'the server page, not the kept old one: the app starts once');
   assert.match(html, /__orbitFresh=/, 'boot.js told it is the newest');
   assert.match(html, /orbit\.kitFiles/, "the kit's newest files noted for its loader");
+  assert.match(html, /__orbitFreshKit="k2"/, "the kit's version read with the page: boot.js doesn't read both again");
   assert.ok(ms < 400, `${ms} ms`);
 });
 

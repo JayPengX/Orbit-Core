@@ -640,6 +640,15 @@
   // not read. Then the watch looks again at once, so the first opening after
   // a deploy gets it, not the next one.)
   window.__bootChecked = Date.now();
+  // (The service worker has just read this page from the server and the kit's
+  // newest version beside it, and noted that kit for the loader, which loaded
+  // it (kit sw.js freshPage): nothing newer to find, so neither is asked again.
+  // Every opening asked for both twice, 12-22.)
+  var freshKit = window.__orbitFreshKit;
+  if (freshKit && kit.version === freshKit && (Date.real ? Date.real() : Date.now()) - (window.__orbitFresh || 0) < 30000) {
+    window.__bootCheck = Promise.resolve('none');
+    return;
+  }
   hold();
   window.__bootCheck = Promise.all([read('./version.json'), kit.base ? read(kit.base + 'version.json') : null]).then(function (got) {
     var latest = got[0] && got[0].version;

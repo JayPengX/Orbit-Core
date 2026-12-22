@@ -292,3 +292,59 @@ test('the guide: a step already done is passed over; 結束 ends it; the page le
     await browser.close();
   }
 });
+
+// A guide left open asks for a frame only while something moves: still, 5 times a second, and out of
+// sight not at all (12-22: every frame, it had the phone redraw the page 60 times a second).
+test('the guide sits still when nothing moves, and stops out of sight', async t => {
+  if (!chromium || !existsSync(chromium.executablePath())) return t.skip('no Chromium here');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(() => {
+      window.frames_ = 0;
+      const ask = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = f => ask(t => ((window.frames_ += 1), f(t)));
+    });
+    await page.route('http://app.test/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.startsWith('/kit/')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(new URL(path.slice(5), kit)) });
+      return route.fulfill({ contentType: 'text/html', body: PAGE });
+    });
+    await page.goto('http://app.test/');
+    await page.waitForFunction(() => window.ready);
+    await page.evaluate(() => window.tour([{ tap: '#t1', say: ['一', 'One'] }, { say: ['二', 'Two'] }]));
+    await page.waitForFunction(() => document.querySelector('.q-coach-say')?.textContent === '一');
+    const frames = async ms => {
+      const from = await page.evaluate(() => window.frames_);
+      await page.waitForTimeout(ms);
+      return (await page.evaluate(() => window.frames_)) - from;
+    };
+    await page.waitForTimeout(1500);
+    const still = await frames(1000);
+    assert.ok(still <= 8, `still: ${still} frames in a second`);
+    // (A scroll moves the target: every frame again, so the ring keeps up.)
+    await page.evaluate(() => {
+      document.body.style.minHeight = '3000px';
+      let n = 0;
+      const step = () => (scrollBy(0, 4), ++n < 30 && setTimeout(step, 16));
+      step();
+    });
+    const moving = await frames(400);
+    assert.ok(moving >= 12, `moving: ${moving} frames in 0.4 s`);
+    assert.equal(await page.locator('.q-coach-ring').isHidden(), false);
+    // (Out of sight, as in Orbit's window behind another app: nothing at all; back, at once.)
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(400);
+    assert.equal(await frames(1000), 0, 'nothing while out of sight');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.ok((await frames(300)) >= 3, 'back on screen at once');
+  } finally {
+    await browser.close();
+  }
+});

@@ -1602,9 +1602,12 @@ function pressOnlyWhenPressed() {
       }
     }
   };
-  fixSheets();
-  addEventListener('load', fixSheets);
-  document.addEventListener('DOMContentLoaded', fixSheets);
+  // (When the start is done, not in it: every rule of every sheet read and the pressed ones
+  // rewritten cost the first screen 164 ms on a slowed phone, 12-22. A press before then does it first.)
+  const idle = () => (globalThis.requestIdleCallback ? requestIdleCallback(fixSheets, { timeout: 1500 }) : setTimeout(fixSheets, 300));
+  idle();
+  addEventListener('load', idle);
+  document.addEventListener('DOMContentLoaded', idle);
   let held = [];
   let timer = 0;
   let start = null;
@@ -1955,7 +1958,8 @@ function watchScreen() {
   // screen back on. A size change while hidden went unmeasured on an iPad,
   // the app laid out for the old one, its tab bar gone; Jay 11-14.)
   // (And again as it settles: back in an installed app, iOS's sizes come right a moment late, Jay 12-19.)
-  const back = () => (measureScreen(), [150, 450, 1000].forEach(ms => setTimeout(again, ms)));
+  // (In the next frame, before it's painted: measured at once, mid-start, it laid the page out an extra time, 12-22.)
+  const back = () => (again(), [150, 450, 1000].forEach(ms => setTimeout(again, ms)));
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && (back(), recOn() && setTimeout(() => rec('layers', layersNow()), 1000)));
   globalThis.addEventListener?.('pageshow', back);
   // (A mouse plugged into a tablet, or taken away.)
@@ -1975,7 +1979,19 @@ export const plainColour = c => {
   if (m[4] !== undefined && Number(m[4]) === 0) return 'transparent';
   return `rgb(${m.slice(1, 4).map(v => Math.round(Math.min(1, Math.max(0, Number(v))) * 255)).join(', ')})`;
 };
+// (Once a frame, as the browser works out the page's styles anyway: read at each change, a start-up
+// worked them out 6 times over for it, 12-22. Never in a frame, Orbit's window: only the top page's tag
+// colours the phone's strip. A page out of sight draws no frames: the timer.)
+let themeSoon = false;
 function syncThemeColor() {
+  if (themeSoon || globalThis.top !== globalThis) return;
+  themeSoon = true;
+  const go = () => themeSoon && ((themeSoon = false), themeColorNow());
+  const frames = typeof requestAnimationFrame === 'function';
+  if (frames) requestAnimationFrame(go);
+  setTimeout(go, frames ? 250 : 0);
+}
+function themeColorNow() {
   // (Called by observers and listeners that can outlive their page: a test's
   // torn-down document, a colour-scheme change after it's gone.)
   if (typeof document === 'undefined' || !document?.head) return;
@@ -5563,7 +5579,10 @@ const AWAY_MS = 5 * 60_000;
 // after, and the old version stayed until the next time away, 2026-11-12).
 const BACK_MS = 4_000;
 let watching = null;
-export function watchUpdates({ current, key, every = 15_000 } = {}) {
+// (Every minute while the app is on screen: every 15 s, an app left open asked for 2 files 480 times
+// an hour, 12-22. An update found still downloads behind the screen long before AWAY_MS, and each
+// opening, return and focus looks at once anyway.)
+export function watchUpdates({ current, key, every = 60_000 } = {}) {
   if (!current || current === 'dev' || typeof document === 'undefined') return;
   // Started already (by the kit itself, or an earlier call): one watch a page.
   if (watching) return;
@@ -6609,12 +6628,17 @@ function steadyTabBar() {
         localStorage.setItem(SAFE_KEY, JSON.stringify(seen));
       } catch {}
     }
-    root.style.setProperty('--q-safe-bottom', `${isStandalone() ? seen[side] || 0 : 0}px`);
+    // (Written only when it changes: each write had the whole page's styles worked out again.)
+    const v = `${isStandalone() ? seen[side] || 0 : 0}px`;
+    if (root.style.getPropertyValue('--q-safe-bottom') !== v) root.style.setProperty('--q-safe-bottom', v);
   };
+  // (One series at a time: a start's DOMContentLoaded and pageshow each began one, 12 looks for 6, 12-22.)
+  let later = [];
   const settle = () => {
     fix();
     requestAnimationFrame(fix);
-    for (const ms of [120, 400, 1000, 2000]) setTimeout(fix, ms);
+    later.forEach(clearTimeout);
+    later = [120, 400, 1000, 2000].map(ms => setTimeout(fix, ms));
   };
   for (const ev of ['resize', 'orientationchange', 'pageshow', 'focus']) window.addEventListener(ev, settle);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && settle());
