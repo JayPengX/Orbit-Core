@@ -10,7 +10,19 @@
   };
   watch('longtask', e => S.long.push([Math.round(e.startTime), Math.round(e.duration)]));
   watch('largest-contentful-paint', e => (S.lcp = Math.round(e.startTime)));
-  watch('layout-shift', e => !e.hadRecentInput && (S.cls += e.value));
+  // (And what moved: each shift's largest element, by how much it shifted, so a jump can be found.)
+  S.shifts = [];
+  const nameOf = n => {
+    if (!n || n.nodeType !== 1) return n?.nodeName || '?';
+    const cls = typeof n.className === 'string' ? n.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+    return `${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${cls ? `.${cls}` : ''}`;
+  };
+  watch('layout-shift', e => {
+    if (e.hadRecentInput) return;
+    S.cls += e.value;
+    const src = (e.sources || []).map(s => [nameOf(s.node), Math.round(Math.abs(s.currentRect.top - s.previousRect.top) + Math.abs(s.currentRect.height - s.previousRect.height))]).sort((a, b) => b[1] - a[1])[0];
+    if (S.shifts.length < 40) S.shifts.push([Math.round(e.startTime), +e.value.toFixed(3), src ? src[0] : '', src ? src[1] : 0]);
+  });
   // A tap's delay to its next paint (INP's events).
   watch('event', e => e.interactionId && S.events.push([e.name, Math.round(e.startTime), Math.round(e.duration)]), { durationThreshold: 16 });
   // How much the page redraws: nodes added or removed, text and attributes

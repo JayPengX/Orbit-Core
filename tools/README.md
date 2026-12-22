@@ -182,9 +182,12 @@ home screen: the time until a screen is up for good, which version, how many
 page loads). For each: the time to the first screen (`#loading`
 gone, not held) and until the page settles, KB and requests (the app's own files,
 the proxy's, other sites'), CPU, long tasks, layouts, nodes redrawn, memory,
-how far the screen jumped (CLS), a tap's wait to its next paint (`tap ms`, the
-longest of the step's; under 16 ms reads 0), dropped frames while scrolling,
-and the proxy's requests with their estimated Worker CPU.
+how far the screen jumped (CLS, and in `results.json` each jump's `shifts`:
+when, its score, the element that moved most and by how many pixels), a tap's
+wait to its next paint (`tap ms`, the longest of the step's; under 16 ms reads 0),
+dropped frames while scrolling, and the proxy's requests with their estimated
+Worker CPU. One run at a time: every run builds into the same folder and serves
+on port 443, so a second one stops before it builds.
 
 Every answer from outside is fetched live once and recorded (`record.jsonl`
 beside the results), then replayed to both sides, at one fixed moment
@@ -205,7 +208,9 @@ app's page (`shellMs`). Without it an app is measured alone, as a tool's
 browser sees it. With it, `--steps home,rehome` times Orbit's own list of
 apps, first and again, and `--steps open,keep --keep weather,news,transit --idle 600`
 opens those apps in the window too, shows the app again, and counts for `--idle`
-seconds what each app asks while it isn't shown (a line under its table).
+seconds what each app asks while it isn't shown (a line under its table);
+`--deploy` lands a deploy halfway (the kit and every app, as `update`'s) and
+counts what each app asks after it apart.
 `--screen phone|ipad|desktop` (390×844 CPU ×4,
 1180×820 ×2, 1440×900 ×1; `--cpu` overrides), `--net slow4g` (1.6 Mbps,
 150 ms: Chrome's Slow 4G). `--trace <steps>` records those steps' main

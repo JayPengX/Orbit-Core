@@ -34,6 +34,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { createServer as createNetServer } from 'node:net';
 
 // Node's fetch through this machine's proxy, where it has one (recording the live answers).
 if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
@@ -80,6 +81,9 @@ const idleS = Number(opt('idle', 30));
 const keepApps = (opt('keep') || '').split(',').filter(Boolean);
 for (const k of keepApps) if (!APPS[k]) throw new Error(`--keep ${k}: ${Object.keys(APPS).join(' ')}`);
 if (steps.includes('keep') && !(framed && keepApps.length)) throw new Error('--steps keep: with --orbit on a phone or an iPad, and --keep <apps>');
+// --deploy: halfway through the keep step, a deploy lands (the kit and every app, as the update
+// step's): what the apps left open ask once a newer version is out.
+const keepDeploy = steps.includes('keep') && flags.has('deploy');
 const out = resolve(opt('out', join(tmpdir(), 'orbit-speed', new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''))));
 const work = join(tmpdir(), 'orbit-speed-build');
 mkdirSync(out, { recursive: true });
@@ -101,13 +105,20 @@ const sides = [
 ].filter(([n]) => !opt('only') || opt('only') === n);
 
 // ---- Build each side ----
+// (Only one run at a time: every run builds into the same folder and serves on port 443, and a
+// second run rebuilt the first one's sites before it found the port taken, so the first run's
+// pages all changed under it (12-22: its kept apps saw a deploy and reloaded until it ended).)
+await new Promise((ok, no) => {
+  const probe = createNetServer().once('error', e => no(e.code === 'EADDRINUSE' ? new Error('speed: another run is going (port 443 is taken); wait for it to end, since both build into the same folder') : e));
+  probe.listen(443, '0.0.0.0', () => probe.close(ok));
+});
 const built = {};
 for (const [name, ref] of sides) {
   const t = Date.now();
   built[name] = await buildSide({ name, ref, apps: [...new Set([...apps, ...keepApps])], dir: join(work, name) });
   console.log(`built ${name} (${ref}): kit ${built[name].kit.version}, ${apps.map(a => `${a} ${built[name].apps[a].sha}`).join(', ')} in ${Math.round((Date.now() - t) / 1000)} s`);
   // The deploy the update step lands: this side's code with a push's worth of change.
-  if (steps.includes('update') || steps.includes('relaunch')) built[`${name}-next`] = await buildSide({ name: `${name}-next`, ref, apps, dir: join(work, `${name}-next`), next: true });
+  if (steps.includes('update') || steps.includes('relaunch') || keepDeploy) built[`${name}-next`] = await buildSide({ name: `${name}-next`, ref, apps: [...new Set([...apps, ...keepApps])], dir: join(work, `${name}-next`), next: true });
 }
 
 // ---- The server ----
@@ -268,7 +279,7 @@ async function quietFor(page, dev, { quiet = 1500, max = 60_000, since = now() }
 }
 async function readings(page, cdp, dev) {
   const m = M(await cdp.send('Performance.getMetrics'));
-  const s = await probe(page, dev).evaluate(() => ({ mut: __speed.mut, long: __speed.long.slice(), lastMut: __speed.lastMut, ready: __speed.ready, lcp: __speed.lcp, cls: __speed.cls, events: __speed.events.slice() })).catch(() => ({ mut: 0, long: [], events: [] }));
+  const s = await probe(page, dev).evaluate(() => ({ mut: __speed.mut, long: __speed.long.slice(), lastMut: __speed.lastMut, ready: __speed.ready, lcp: __speed.lcp, cls: __speed.cls, events: __speed.events.slice(), shifts: (__speed.shifts || []).slice() })).catch(() => ({ mut: 0, long: [], events: [], shifts: [] }));
   return { m, s, t: now() };
 }
 async function heapMB(cdp) {
@@ -327,6 +338,8 @@ async function step(name, page, cdp, dev, fn, { settle = true, max = 60_000 } = 
     // paint: the longest of the step's taps (Event Timing; under 16 ms isn't recorded: 0).
     cls: +Math.max(0, (r1.s.cls || 0) - (extra.resetMut ? 0 : r0.s.cls || 0)).toFixed(3),
     tapMs: Math.max(0, ...(r1.s.events || []).filter(([, t]) => t >= (extra.pageT0 ?? pageT0)).map(([, , d]) => d)),
+    // (The step's jumps: [ms in the page, its score, the element that moved most, px].)
+    shifts: (r1.s.shifts || []).filter(([t]) => t >= (extra.resetMut ? 0 : (extra.pageT0 ?? pageT0))).slice(0, 12),
     nodes: r1.m.Nodes || 0,
     heapMB: await heapMB(cdp),
     ...extra.more,
@@ -436,21 +449,31 @@ async function runApp(app, side, { prof = profile, rate = cpu, idle = idleS } = 
       results.push(
         await step(`keep ${idleS}s`, page, cdp, dev, async () => {
           const byApp = {};
+          // (With --deploy: what each app asked once the deploy was out, apart.)
+          const sinceDeploy = {};
+          let deployed = false;
           const onRequest = req => {
             let from = '';
             try {
               from = req.frame().url();
             } catch {}
             const slug = /^https:\/\/[^/]+\/([^/?#]+)/.exec(from)?.[1] || 'orbit';
-            const v = (byApp[slug === 'app' ? 'orbit' : slug] ||= { requests: 0, api: 0 });
+            const name = slug === 'app' ? 'orbit' : slug;
+            const v = (byApp[name] ||= { requests: 0, api: 0 });
             v.requests++;
             if (/^https:\/\/[^/]+\/api\//.test(req.url()) || /^https:\/\/api\.jaypengx\.com\//.test(req.url())) v.api++;
+            if (deployed) sinceDeploy[name] = (sinceDeploy[name] || 0) + 1;
           };
           page.on('request', onRequest);
-          await page.waitForTimeout(idleS * 1000);
+          if (keepDeploy && built[`${side}-next`]) {
+            await page.waitForTimeout((idleS * 1000) / 2);
+            dev.side = built[`${side}-next`];
+            deployed = true;
+            await page.waitForTimeout((idleS * 1000) / 2);
+          } else await page.waitForTimeout(idleS * 1000);
           page.off('request', onRequest);
           const kept = page.frames().filter(f => f !== page.mainFrame() && /^https:\/\/[^/]+\/[^/]+\//.test(f.url())).length;
-          return { readyMs: 0, more: { byApp, kept, minutes: +(idleS / 60).toFixed(1) } };
+          return { readyMs: 0, more: { byApp, kept, minutes: +(idleS / 60).toFixed(1), ...(deployed ? { sinceDeploy } : {}) } };
         }, { settle: false })
       );
     }
@@ -622,7 +645,7 @@ for (const app of apps) {
   // The keep step: what each app asked while another was on screen.
   for (const r of runs) {
     const k = r.results.find(x => x.byApp);
-    if (k) lines.push(`Asked while ${app} was shown, ${k.minutes} min (${r.side}), by app: ${Object.entries(k.byApp).map(([a, v]) => `${a} ${v.requests} (${v.api} to the proxy)`).join(', ') || 'nothing'}`, '');
+    if (k) lines.push(`Asked while ${app} was shown, ${k.minutes} min (${r.side}), by app: ${Object.entries(k.byApp).map(([a, v]) => `${a} ${v.requests} (${v.api} to the proxy)`).join(', ') || 'nothing'}${k.sinceDeploy ? `; after the deploy halfway: ${Object.entries(k.sinceDeploy).map(([a, n]) => `${a} ${n}`).join(', ') || 'nothing'}` : ''}`, '');
   }
 }
 writeFileSync(join(out, 'results.md'), lines.join('\n'));
