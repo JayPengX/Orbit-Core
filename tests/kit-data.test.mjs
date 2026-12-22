@@ -141,6 +141,18 @@ test("the family's packs: read from R2, kept under their own address, a missing 
   await assert.rejects(kit.packJson('sports/zzz/2026.json'), /404/);
 });
 
+// (12-22: one copy written every 4 s on a page never idle; Sports, open 15 s, had kept none of its
+// season packs, and every reopen asked for them all again.)
+test('a board of reads is kept within a few turns, not one copy a turn', async () => {
+  answer = url => new Response(JSON.stringify({ url }));
+  const paths = Array.from({ length: 40 }, (_, i) => `sports/board/${i}.json`);
+  await Promise.all(paths.map(p => kit.packJson(p)));
+  const own = p => k => k.includes(encodeURIComponent(`${kit.PACKS_URL}${p}`));
+  for (let i = 0; i < 4; i++) await settle();
+  const have = paths.filter(p => kept().some(own(p))).length;
+  assert.equal(have, paths.length, `${have} of ${paths.length} kept`);
+});
+
 test('signing out wipes the device but its language, safe area and kit version', async () => {
   for (const k of ['orbit.lang', 'orbit.safeBottom', 'orbit.kit', 'orbit.refresh', 'orbit.account', 'orbit.wallet', 'fx.day.v4']) localStorage.setItem(k, '1');
   kit.wipeDevice();
@@ -277,4 +289,44 @@ test("a big answer still coming on a slow link is read to its end; one that has 
   const t = Date.now();
   await assert.rejects(kit.packJson('slow/stalled.json', { timeout: 60 }), e => e?.name === 'TimeoutError');
   assert.ok(Date.now() - t < 140, `failed in ${Date.now() - t} ms`);
+});
+
+test('each answer is parsed once: an answer the same as the copy is the copy, a short-lived one is not written again, and a copy a new answer replaces is never parsed', async () => {
+  const url = 'https://example.test/board-same.json';
+  const own = k => String(k).includes(encodeURIComponent(url));
+  const body = JSON.stringify({ games: [7, 8, 9] });
+  const next = JSON.stringify({ games: [7, 8, 9, 10] });
+  answer = () => new Response(body);
+  assert.deepEqual(await kit.proxyJson(url, { ttl: 1, alone: true }), { games: [7, 8, 9] });
+  await until(() => kept().some(own));
+  // What each read parses (of these two answers) and writes (of this copy).
+  const parse = JSON.parse;
+  let parses = 0;
+  JSON.parse = (text, ...rest) => ((text === body || text === next) && (parses += 1), parse(text, ...rest));
+  const store = stores.get('orbit-data-v1');
+  let writes = 0;
+  store.set = (k, v) => ((writes += own(k) ? 1 : 0), Map.prototype.set.call(store, k, v));
+  const later = () => new Promise(r => setTimeout(r, 30));
+  try {
+    // The same page asks again (a live board every few seconds): the copy it has, nothing parsed or written.
+    await later();
+    assert.deepEqual(await kit.proxyJson(url, { ttl: 1, alone: true }), { games: [7, 8, 9] });
+    await later();
+    assert.deepEqual([parses, writes], [0, 0], 'an unchanged answer on the same page: no parse, no write');
+    // A reopen (a fresh page): the device's copy parsed once, the same answer never.
+    const fresh = await import('../kit/orbit.mjs?same-answer');
+    assert.deepEqual(await fresh.proxyJson(url, { ttl: 1, alone: true }), { games: [7, 8, 9] });
+    await later();
+    assert.deepEqual([parses, writes], [1, 0], 'one parse (the copy), and a short-lived copy unchanged is not written again');
+    // A changed answer on a fresh page: only it is parsed (never the old copy), and it is kept.
+    const changed = await import('../kit/orbit.mjs?new-answer');
+    parses = 0;
+    answer = () => new Response(next);
+    assert.deepEqual(await changed.proxyJson(url, { ttl: 1, alone: true }), { games: [7, 8, 9, 10] });
+    await until(() => writes > 0);
+    assert.deepEqual([parses, writes], [1, 1], 'the new answer parsed once and kept; the copy it replaced never parsed');
+  } finally {
+    JSON.parse = parse;
+    delete store.set;
+  }
 });

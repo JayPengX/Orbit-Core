@@ -6,8 +6,20 @@
 
 // Strips club-suffix boilerplate so ESPN's "Liverpool" matches Polymarket's
 // "Liverpool FC" and "AFC Bournemouth" matches "Bournemouth".
+// (Each name worked out once: a season's every game, both sides, asked the same few hundred names
+// thousands of times, 260 ms of a slowed phone's Sports reopen, 12-22.)
+const normalized = new Map();
 export function normalizeTeamName(name) {
-  return (name || '')
+  const key = name || '';
+  let n = normalized.get(key);
+  if (n !== undefined) return n;
+  n = normalizeNow(key);
+  if (normalized.size >= 8000) normalized.clear();
+  normalized.set(key, n);
+  return n;
+}
+function normalizeNow(name) {
+  return name
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')

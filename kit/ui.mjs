@@ -1896,7 +1896,20 @@ export function flowPut(f, parts) {
 export function flowColumns(root = document) {
   if (typeof document === 'undefined') return;
   const list = root?.classList?.contains('q-flow') ? [root] : [...(root?.querySelectorAll?.('.q-flow') || [])];
+  // (A screen under 600 px has no flow of two: one column, put without a size read, so drawing a page
+  // never lays it out halfway. Sports' home did, 8 times a draw, 450 ms of a slowed phone's reopen,
+  // 12-22. A flow still dealt in columns, as after a turn upright, goes the long way.)
+  const narrow = globalThis.innerWidth > 0 && globalThis.innerWidth < 600;
   for (const f of list) {
+    if (narrow && !f.classList.contains('q-flow-laid')) {
+      f.__qFlowN = f.__qFlowFull = 1;
+      const items = flowItemsNow(f);
+      f.__qItems = items;
+      watchFlow(f);
+      f.classList.remove('q-flow-measure');
+      if (f.children.length !== items.length || items.some((it, i) => f.children[i] !== it)) f.replaceChildren(...items);
+      continue;
+    }
     // (Not shown, it has no size: dealt when it's drawn again shown.)
     if (!f.getClientRects().length) continue;
     const n = flowCount(f.clientWidth, f.classList.contains('q-flow-2'));

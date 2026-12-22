@@ -182,9 +182,23 @@ export function parseElta(data) {
   return out.sort((a, b) => a.start - b.start);
 }
 // The days the list covers ('YYYY-MM-DD', Taiwan's): outside them nothing is known.
+// (In one pass, once a list: asked for every game drawn, the whole list sorted each time, 450 ms of a
+// slowed phone's Sports reopen, 12-22.)
+const daysOf = new WeakMap();
 export const eltaDays = programs => {
-  const days = programs.map(p => p.day).filter(Boolean).sort();
-  return days.length ? { from: days[0], to: days.at(-1) } : null;
+  const had = daysOf.get(programs);
+  if (had && had.n === programs.length) return had.days;
+  let from = '';
+  let to = '';
+  for (const p of programs) {
+    const d = p?.day;
+    if (!d) continue;
+    if (!from || d < from) from = d;
+    if (!to || d > to) to = d;
+  }
+  const days = from ? { from, to } : null;
+  daysOf.set(programs, { n: programs.length, days });
+  return days;
 };
 
 // ELTA's own names for clubs ours too far from to match (by ours): checked

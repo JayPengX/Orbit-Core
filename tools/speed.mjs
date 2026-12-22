@@ -613,6 +613,13 @@ async function runApp(app, side, { prof = profile, rate = cpu, idle = idleS } = 
     if (steps.includes('reopen')) {
       // The app closed (the browser gone, its service worker too) and opened
       // again 15 minutes later: what was kept on the phone, and what's asked again.
+      // (How many of the app's data copies were on the phone as it closed: a copy not yet
+      // written is asked for again.)
+      const kept = await probe(page, dev)
+        .evaluate(async () => (await (await caches.open('orbit-data-v1')).keys()).map(r => decodeURIComponent(r.url.replace('https://orbit.data/', ''))))
+        .catch(() => null);
+      if (kept && process.env.SPEED_KEPT) console.log(`  kept at close (${kept.length}):\n    ${kept.join('\n    ')}`);
+      dev.keptAtClose = kept?.length ?? null;
       await ctx.close();
       for (let t = Date.now(); dev.inflight > 0 && Date.now() - t < 30_000; ) await new Promise(r => setTimeout(r, 100));
       ctx = await launch(REOPEN_AFTER);

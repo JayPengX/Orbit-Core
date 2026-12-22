@@ -655,13 +655,34 @@ const DATA_KEEP_MS = 4 * 86_400_000;
 const memory = new Map();
 const dataKey = (url, trim) => `https://orbit.data/${trim ? `${trim}!` : ''}${encodeURIComponent(url)}`;
 const hasCaches = () => typeof caches !== 'undefined' && typeof Response !== 'undefined';
+// A copy as kept: its text, parsed when it's used and once (a copy too old to answer, that the
+// fresh answer replaces, is never parsed at all; one that can't be read has no data).
+function copyOf(at, text) {
+  let data;
+  let parsed = false;
+  return {
+    at,
+    text,
+    get data() {
+      if (!parsed) {
+        parsed = true;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = undefined;
+        }
+      }
+      return data;
+    }
+  };
+}
 async function persisted(key) {
   if (!hasCaches()) return null;
   try {
     const cache = await caches.open(DATA_CACHE);
     const hit = await cache.match(key);
     if (!hit) return null;
-    return { at: Number(hit.headers.get('x-at')) || 0, data: await hit.json() };
+    return copyOf(Number(hit.headers.get('x-at')) || 0, await hit.text());
   } catch {
     return null;
   }
@@ -683,21 +704,33 @@ async function persist(key, text) {
 // newest of each key; one a turn where there's no idle time, as Safari),
 // not in a block in the middle of a tab tap: a full board's
 // hundreds of answers kept at once were a quarter second of a phone's time.
+// (A few milliseconds at a time where the page is never idle, not one copy every 4 s: Sports, open
+// 15 s, had kept none of its 10 season packs, and every reopen asked for 590 KB of them again, 12-22.)
+// (And every copy still waiting as the page goes out of sight: the person may not come back to it.)
 const keeping = new Map();
 let keepTimer = 0;
+const keepSome = ms => {
+  const until = Date.now() + ms;
+  for (const [k, v] of keeping) {
+    keeping.delete(k);
+    persist(k, typeof v === 'string' ? v : JSON.stringify(v));
+    if (Date.now() >= until) break;
+  }
+};
 function keepLater(key, got) {
   keeping.set(key, got);
   if (keepTimer) return;
-  const idle = globalThis.requestIdleCallback ? f => globalThis.requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(() => f(null), 0);
+  const idle = globalThis.requestIdleCallback ? f => globalThis.requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(() => f(null), 0);
   const run = deadline => {
-    for (const [k, v] of keeping) {
-      keeping.delete(k);
-      persist(k, typeof v === 'string' ? v : JSON.stringify(v));
-      if (!deadline || deadline.timeRemaining() < 4) break;
-    }
+    keepSome(deadline && !deadline.didTimeout ? Math.max(1, deadline.timeRemaining() - 2) : 6);
     keepTimer = keeping.size ? idle(run) || 1 : 0;
   };
   keepTimer = idle(run) || 1;
+}
+if (typeof document !== 'undefined') {
+  const keepAll = () => keeping.size && keepSome(Infinity);
+  document.addEventListener?.('visibilitychange', () => document.visibilityState === 'hidden' && keepAll());
+  globalThis.addEventListener?.('pagehide', keepAll);
 }
 // Now and then (every 6 hours on this device, while it's idle), what's
 // older than a few days goes. It read every copy kept: at each app's open
@@ -787,12 +820,24 @@ async function dataToken(renew = false, read = false) {
 function patient(wait) {
   const ctl = new AbortController();
   let timer = 0;
+  let last = 0;
+  // (Each piece read gives it `wait` more, by when it came: one timer that looks again when it's due,
+  // not a timer cleared and set for every piece, thousands on a board of reads, 220 ms of a slowed
+  // phone's Sports reopen, 12-22.)
+  const due = () => {
+    const left = last + wait - Date.now();
+    timer = left > 0 ? setTimeout(due, left) : 0;
+    if (!timer) ctl.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+  };
   const arm = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => ctl.abort(new DOMException('The operation timed out.', 'TimeoutError')), wait);
+    last = Date.now();
+    if (!timer) timer = setTimeout(due, wait);
   };
   arm();
-  const done = () => clearTimeout(timer);
+  const done = () => {
+    clearTimeout(timer);
+    timer = 0;
+  };
   return {
     signal: ctl.signal,
     arm,
@@ -1176,6 +1221,12 @@ export function packJson(path, { ttl = 3 * 3_600_000, timeout = 30_000, valid = 
 // A live read (asked every few seconds) is kept on the device at most once a
 // minute: each copy is a whole answer's write (an MLB game's is 0.9 MB).
 const LIVE_KEEP_MS = 60_000;
+// An answer the same as the copy it replaces is taken as that copy (never parsed again: a live
+// game's unchanged board every few seconds, the day's lists at each opening), and one that lives
+// less than this isn't written again either: its copy is too old to answer by the next opening.
+// (Copies parsed twice and written again unchanged were a second of a slowed phone's Sports
+// reopen, 12-22.)
+const SAME_KEEP_MS = 10 * 60_000;
 const keptAt = new Map(); // key → when it was last written to the device
 // A read on its way this long is taken for lost (a network that swallowed it,
 // a body that never ended): asked anew, never waited on by every later ask.
@@ -1196,11 +1247,12 @@ function keptJson(url, key, { ttl, keep, valid = null }, read) {
   const promise = (entry.promise = (async () => {
     // The last answer this page had is the copy to fall back on: the
     // device's is read (and parsed) only for a key's first read here.
-    const saved = keep ? (hit?.data !== undefined ? { at: hit.dataAt, data: hit.data } : await persistedSoon(key)) : null;
-    if (saved && Date.now() - saved.at < ttl) return ((entry.data = saved.data), (entry.dataAt = saved.at), saved.data);
+    // (The device's copy is parsed only where it's used: `saved.data` reads it.)
+    const saved = keep ? (hit?.data !== undefined ? { at: hit.dataAt, data: hit.data, text: hit.text } : await persistedSoon(key)) : null;
+    if (saved && Date.now() - saved.at < ttl && saved.data !== undefined) return ((entry.data = saved.data), (entry.dataAt = saved.at), (entry.text = saved.text), saved.data);
     // Open somewhere else (quiet): the copy this page has, of any age, asked
     // again once live; none, the read waits till then (one for each key).
-    if (quietNow && saved) return ((entry.stale = true), (entry.data = saved.data), (entry.dataAt = saved.at), saved.data);
+    if (quietNow && saved && saved.data !== undefined) return ((entry.stale = true), (entry.data = saved.data), (entry.dataAt = saved.at), (entry.text = saved.text), saved.data);
     if (quietNow) {
       entry.waiting = true;
       await liveAgain();
@@ -1209,28 +1261,34 @@ function keptJson(url, key, { ttl, keep, valid = null }, read) {
     }
     let got;
     let data;
+    let same = false;
     try {
       got = await read();
+      // (The same text as the copy: that copy, parsed once if at all.)
+      same = typeof got === 'string' && saved?.text === got && saved.data !== undefined;
       // (An answer that isn't JSON, cut off or a captive portal's page, is a
       // failed read like any other: the device's copy answers, nothing saved.)
-      data = typeof got === 'string' ? JSON.parse(got) : got;
+      data = same ? saved.data : typeof got === 'string' ? JSON.parse(got) : got;
       // (Nor is one that isn't the source's shape: `valid`.)
       if (valid && !valid(data)) throw Object.assign(new Error('not the source’s shape'), { status: 0 });
     } catch (error) {
       // A fresh read failed: the copy this device has (of any age) is the
       // answer, and it's asked again soon. A league that read fine an hour
       // ago never turns into "no data" for a refused minute.
-      if (!saved) throw error;
+      if (!saved || saved.data === undefined) throw error;
       recFail(url, error);
       entry.stale = true;
       entry.data = saved.data;
       entry.dataAt = saved.at;
+      entry.text = saved.text;
       return saved.data;
     }
     entry.data = data;
     entry.dataAt = Date.now();
-    // Kept on the device off the critical path (a live one once a minute).
-    if (keep && (ttl >= LIVE_KEEP_MS || !(Date.now() - (keptAt.get(key) || 0) < LIVE_KEEP_MS))) {
+    entry.text = typeof got === 'string' ? got : undefined;
+    // Kept on the device off the critical path (a live one once a minute; a short-lived one that
+    // hasn't changed, not again).
+    if (keep && !(same && ttl < SAME_KEEP_MS) && (ttl >= LIVE_KEEP_MS || !(Date.now() - (keptAt.get(key) || 0) < LIVE_KEEP_MS))) {
       keptAt.set(key, Date.now());
       if (keptAt.size > 500) keptAt.delete(keptAt.keys().next().value);
       keepLater(key, got);
