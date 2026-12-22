@@ -5655,6 +5655,11 @@ export function watchUpdates({ current, key, every = 15_000 } = {}) {
   // An opening asks once: boot.js has just asked (window.__bootChecked), and
   // the page's first check, its pageshow and its focus come within seconds.
   let lastAt = globalThis.__bootChecked || 0;
+  // (The newer version this page has told the others of: each one told once. Every look that found
+  // it told them again, and each page told looked at once and told back: two of Orbit's frames
+  // asked for version.json six times a second, from a kit deploy until the one in sight swapped
+  // (12-22, tools/speed.mjs keep).)
+  let told = null;
   async function check(force = false) {
     if (checking || (!force && Date.now() - lastAt < 3000)) return;
     checking = true;
@@ -5668,7 +5673,10 @@ export function watchUpdates({ current, key, every = 15_000 } = {}) {
       const appNew = res.ok ? (await res.json())?.version : null;
       const latest = appNew && appNew !== current ? appNew : kitNew;
       if (!latest) return;
-      channel?.postMessage({ update: key || location.pathname });
+      if (latest !== told) {
+        told = latest;
+        channel?.postMessage({ update: key || location.pathname });
+      }
       await apply(latest);
     } catch {
     } finally {
@@ -5689,7 +5697,9 @@ export function watchUpdates({ current, key, every = 15_000 } = {}) {
     });
   if (boot?.then) boot.then(r => r !== 'boot' && r !== 'none' && settled().then(() => check(true)), () => settled().then(() => check(true)));
   else check();
-  channel?.addEventListener('message', () => check(true));
+  // (Told by another page: looked for by a page in sight only. One out of sight never swaps, and
+  // looks as soon as it's back.)
+  channel?.addEventListener('message', () => document.visibilityState !== 'hidden' && check(true));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       awaySince = Date.now();
