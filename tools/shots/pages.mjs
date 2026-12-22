@@ -374,14 +374,14 @@ export const PAGES = {
     // 記一筆 as it opens (its guess), then NT$25 typed: guessed again with the amount.
     entry: { args: click('[aria-label="記一筆"],[aria-label="Add an entry"]', wait(1500)) },
     'entry-typed': { args: click('[aria-label="記一筆"],[aria-label="Add an entry"]', wait(1500), "js:(i=>{i.value='25';i.dispatchEvent(new Event('input',{bubbles:true}));i.blur()})(document.querySelector('.mn-amount-in'))", wait(1000)) },
-    // 更多 › 智慧帶入: what 記一筆 guesses from, and how often it was right.
-    guessing: { hash: 'more', args: click(wait(800), "js:[...document.querySelectorAll('.mn-tool')].find(e=>/^(智慧帶入|Smart fill)/.test(e.textContent.trim())).click()", wait(1200)) },
-    // 更多 › 分類: the twelve, each with its subs.
-    cats: { hash: 'more', args: click(wait(800), "js:[...document.querySelectorAll('.mn-tool')].find(e=>/^(分類|Categories)/.test(e.textContent.trim())).click()", wait(1200)) },
+    // 工具 › 智慧帶入: what 記一筆 guesses from, and how often it was right.
+    guessing: { hash: 'tools', args: click(wait(800), '[data-tool=guess]', wait(1200)) },
+    // 工具 › 分類: the fifteen, each with its subs.
+    cats: { hash: 'tools', args: click(wait(800), '[data-tool=cats]', wait(1200)) },
     // 分類 with a category lifted mid-drag by its grip.
-    'cats-drag': { hash: 'more', args: click(wait(800), "js:[...document.querySelectorAll('.mn-tool')].find(e=>/^(分類|Categories)/.test(e.textContent.trim())).click()", wait(1200), lift('dialog[open]', 1), wait(700)) },
+    'cats-drag': { hash: 'tools', args: click(wait(800), '[data-tool=cats]', wait(1200), lift('dialog[open]', 1), wait(700)) },
     // 新增固定收支 scrolled to its foot (開始, the date field that once poked out sideways).
-    'repeat-new': { hash: 'more', args: click("js:[...document.querySelectorAll('.mn-tool')].find(e=>/^(固定收支|Repeats)/.test(e.textContent.trim())).click()", wait(1200), tap('新增固定收支|New repeat'), wait(1200), "js:[...document.querySelectorAll('dialog.q-sheet[open]')].pop().scrollTop=9999", wait(600)) }
+    'repeat-new': { hash: 'tools', args: click('[data-tool=repeats]', wait(1200), tap('新增固定收支|New repeat'), wait(1200), "js:[...document.querySelectorAll('dialog.q-sheet[open]')].pop().scrollTop=9999", wait(600)) }
   },
   words: {
     default: ['tabs'],

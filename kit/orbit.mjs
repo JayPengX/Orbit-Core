@@ -6251,7 +6251,12 @@ export function fitNames(root = document) {
 // are left out (.q-cut): a grid lists its most telling first. A grid whose
 // every tile must stay (.q-rows-keep: choices, a category or a station to
 // pick) is never cut: it takes the columns that leave its last row fullest,
-// and that row's tiles widen to fill it where they divide it evenly.
+// and that row's tiles widen to fill it where they divide it evenly. A grid
+// of tools or places (.q-rows-even, the kit's tileGrid) keeps every tile and
+// every row full: as few rows as fit, their sizes as even as can be, the
+// fuller first, each tile a span of one grid (seven on an iPad: four, then
+// three a little wider; eight at three across: 3, 3, 2, the last two each half
+// the row: Money's tools, Jay's iPad 2026-11-11).
 // Redone with the names (a turned phone, a tile more).
 export function fullRows(root = document) {
   for (const grid of root.querySelectorAll?.('.q-rows-full') || []) {
@@ -6277,6 +6282,16 @@ export function fullRows(root = document) {
     let cols = 0;
     const least = Math.max(2, Math.ceil(fit * 0.6));
     for (let c = fit - 1; c >= least; c--) if (n % c === 0) (cols ||= c);
+    if (!cols && grid.classList.contains('q-rows-even')) {
+      const rows = Math.ceil(n / fit);
+      const sizes = Array.from({ length: rows }, (_, r) => Math.floor(n / rows) + (r < n % rows ? 1 : 0));
+      const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+      const tracks = sizes.reduce((a, b) => (a * b) / gcd(a, b), 1);
+      grid.style.gridTemplateColumns = `repeat(${tracks}, minmax(0, 1fr))`;
+      let i = 0;
+      for (const size of sizes) for (let j = 0; j < size; j++, i++) (kids[i].classList.add('q-span'), (kids[i].style.gridColumn = `span ${tracks / size}`));
+      continue;
+    }
     if (!cols && grid.classList.contains('q-rows-keep')) {
       cols = fit;
       for (let c = fit - 1; c >= least; c--) if (n % c > n % cols) cols = c;

@@ -392,7 +392,7 @@ export const HELP = {
         '轉帳是錢在你自己的帳戶之間移動（提款、儲值悠遊卡、繳卡費），只有金額、從哪裡到哪裡、日期、手續費和備註，不算支出。固定收支（房租、薪水、訂閱）設一次，到日子自動記上。'
       ]],
       ['photo', '拍照記帳', [
-        '在記一筆或「更多」按「拍照」，拍或選一張照片：收據、發票、帳單、外送或付款 App 的截圖、轉帳通知、價格標籤都可以。AI 會讀出金額、日期、店家、品項，猜好分類和付款方式，你看過、改好再儲存。',
+        '在記一筆或「工具」按「拍照記帳」，拍或選一張照片：收據、發票、帳單、外送或付款 App 的截圖、轉帳通知、價格標籤都可以。AI 會讀出金額、日期、店家、品項，猜好分類和付款方式，你看過、改好再儲存。',
         '如果已經記過同一筆（同樣金額、差不到一天），會問你要不要合併：收據的店家和品項併進原本那筆，不會記兩次。一張截圖裡有好幾筆，會一起列出來給你看過。'
       ]],
       ['money', '錢怎麼算', [
@@ -408,7 +408,7 @@ export const HELP = {
         'A transfer moves money between your own accounts (a withdrawal, an EasyCard top-up, a card bill): just the amount, from and to, the day, a fee and a note; it isn’t spending. Repeats (rent, salary, subscriptions) are set once and added on their day.'
       ]],
       ['photo', 'Entries from a photo', [
-        'Tap Photo in a new entry or under More, then take or pick a picture: a receipt, an invoice, a bill, a delivery or payment app’s screenshot, a transfer notice, a price tag. AI reads the amount, day, store and items and guesses the category and way to pay, for you to check before saving.',
+        'Tap Photo in a new entry or under Tools, then take or pick a picture: a receipt, an invoice, a bill, a delivery or payment app’s screenshot, a transfer notice, a price tag. AI reads the amount, day, store and items and guesses the category and way to pay, for you to check before saving.',
         'If the same one is already in (same amount, within a day), you’re asked whether to merge: the store and items go onto the entry you made, so nothing is counted twice. A screenshot with several shows them all for a look first.'
       ]],
       ['money', 'Money', [
@@ -685,15 +685,15 @@ export const TOURS = {
       ['cal', '月曆', ['這個月花了多少（設了預算就是還能花多少）；每天格子下面是當天的支出，點一天看那天每一筆。']],
       ['entry', '記一筆', ['右下角的 ＋，每個分頁都有。種類、分類和付款方式依你的習慣先選好，金額點一下就填；也能拍照記帳。']],
       ['accts', '帳戶', ['現金、銀行、悠遊卡等儲值卡、電子支付和信用卡，各自的餘額和總資產。']],
-      ['stats', '統計', ['日、週、月、年的支出和收入：每個分類和細項占多少、跟上一期比、最大筆、在哪裡花最多。']],
-      ['more', '更多', ['拍照記帳、用說的記帳、問我的帳，和分類、智慧帶入（猜中幾成）、到期提醒、固定收支、匯出。']]
+      ['stats', '統計', ['日、週、月、年的支出和收入：每個分類和細項占多少、跟上一期比、最大筆、在哪裡花最多。最上面可以直接問我的帳。']],
+      ['tools', '工具', ['最上面是拍照記帳、用說的記帳和問我的帳；下面每個工具都寫著現況：分類幾個、智慧帶入猜中幾成、到期提醒、固定收支、預算和匯出。']]
     ],
     en: [
       ['cal', 'Calendar', ['What this month cost (with a budget, what’s left to spend); each day’s spending under it, a tap for every entry that day.']],
       ['entry', 'Add an entry', ['The ＋ at the bottom, on every tab. Kind, category and way to pay are guessed from your habits, the amount a tap away; or log from a photo.']],
       ['accts', 'Accounts', ['Cash, banks, stored-value cards, e-wallets and credit cards, each balance and your net worth.']],
-      ['stats', 'Stats', ['Spending and income by day, week, month or year: each category and sub’s share, against the period before, the largest, where you spent most.']],
-      ['more', 'More', ['Add from a photo, say what you spent, ask your books; categories, smart fill (and how often it guesses right), reminders, repeats and export.']]
+      ['stats', 'Stats', ['Spending and income by day, week, month or year: each category and sub’s share, against the period before, the largest, where you spent most. Ask your books from the top.']],
+      ['tools', 'Tools', ['On top: add from a photo, say what you spent, ask your books. Under them each tool says where it stands: categories, smart fill (how often it guesses right), reminders, repeats, budgets and export.']]
     ]
   },
   vocab: {
@@ -809,11 +809,11 @@ export const SHOTS = {
   'match/home': 'd115370f2dd1 039e1f7c434c 11c74ef51ee8 b12f1b02808f',
   'match/live': '469d2f6146e9 d9b4ea782f1c 74d087a170b5 8b77821d1177',
   'match/matches': 'a85b8a597349 b18778c085ee f962e3d056ea abadbfa0954c',
-  'money/accts': '61686910c045 2a5fb5b5c30d 04c2817e5fb8 e135c46175cd',
-  'money/cal': '0f43d945994c 0c95a0aebebe 864308f9d576 9e99905f8b17',
-  'money/entry': '98d56c925e06 8d8196af6aff ac44b2d0344f b9b55184a42b',
-  'money/more': '514f232564a8 b17051a6baa7 22f65d9cbd01 60b56294430c',
-  'money/stats': '755e150713fa 1203a048f573 aff0a266fad9 2d9c49d81e0c',
+  'money/accts': '5c1ead93768c e324aa3e576e 4e6f0cf19280 43ff5c3f33c4',
+  'money/cal': 'c482e8a58a87 1ed6dbf40e40 38d5a7d2ec4c 9348310cbcd7',
+  'money/entry': '088a2a113845 c8e3195ff50a 30e6c279967f 4293e776386e',
+  'money/stats': '419d45b3a004 43fed54d7e60 0a743017a804 78eb8aef65c5',
+  'money/tools': 'cb39e2c3c6bb 22913a3b0275 1b1da085caaf 7595b7353dd6',
   'news/outlets': '92cc4520a210 d4c5e10013d9 94b44445371f df46608e0d4f',
   'news/side': '0ab9d1c5225e ed5f79b5e4fd c9a945d46e3f 7e8fffe0c7af',
   'news/top': 'fe77c15542f6 7a0b92dd26f4 5b35fdd10234 2a6362c3610d',

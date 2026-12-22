@@ -30,6 +30,8 @@ const PAGE = `<!doctype html><html lang="zh-Hant" data-look="native"><head><meta
 </div>`)
   .join('')}
 <div id="lone" style="width:1000px"><div class="q-grid q-rows-full q-rows-snug">${card(40)}</div><div class="q-grid q-rows-full q-rows-snug">${card(40).repeat(3)}</div><div class="q-grid q-rows-full">${card(40)}</div></div>
+<div id="even" style="width:1000px">${[7, 5, 8].map(n => `<div class="q-tiles q-rows-full q-rows-even">${card(40).repeat(n)}</div>`).join('')}</div>
+<div id="even-phone" style="width:288px"><div class="q-tiles q-rows-full q-rows-even">${card(40).repeat(7)}</div></div>
 <div id="refit" style="width:640px"><div class="q-flow q-flow-refit">${[120, 300, 120, 120].map((n, i) => `<div class="card" id="part${i}" style="height:${n}px;background:#333"></div>`).join('')}</div></div>
 <script type="module">
 import { flowColumns } from '/kit/ui.mjs';
@@ -77,6 +79,27 @@ test('columns, grids, splits and flows count their own width', async t => {
     assert.ok(lone[0] <= 2 * 240 + 12, `a lone tile ${lone[0]} wide`);
     assert.ok(lone[1] > 300 && lone[1] < 340, `three tiles fill the row: ${lone[1]}`);
     assert.equal(lone[2], 1000);
+    // (Tools and places (.q-rows-even, the kit's tileGrid): every row full, the rows
+    // as even as can be: seven on an iPad four and three, five three and two, eight
+    // four and four; a phone two across, a lone seventh the whole row.)
+    const rowsOf = sel =>
+      page.evaluate(s =>
+        [...document.querySelectorAll(s)].map(g => {
+          const right = Math.round(g.getBoundingClientRect().right);
+          const rows = new Map();
+          for (const c of g.children) {
+            const r = c.getBoundingClientRect();
+            const row = rows.get(Math.round(r.top)) || { n: 0, right: 0 };
+            rows.set(Math.round(r.top), { n: row.n + 1, right: Math.max(row.right, Math.round(r.right)) });
+          }
+          return [...rows.values()].map(r => [r.n, r.right === right]);
+        }), sel);
+    assert.deepEqual(await rowsOf('#even .q-tiles'), [
+      [[4, true], [3, true]],
+      [[3, true], [2, true]],
+      [[4, true], [4, true]],
+    ]);
+    assert.deepEqual(await rowsOf('#even-phone .q-tiles'), [[[2, true], [2, true], [2, true], [1, true]]]);
     // (.q-flow-refit: a part that fills in after the deal deals the flow again,
     // so one column isn't left one class long beside a long one: Class's 今天, 2026-11-11.)
     const colOf = id => page.evaluate(i => [...document.querySelectorAll('#refit .q-flow-col')].indexOf(document.getElementById(i).parentNode), id);

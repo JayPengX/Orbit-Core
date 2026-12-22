@@ -9371,7 +9371,7 @@ html[data-app] .q-nav-title:has(> .q-nav-line) {
    and a figure at its top end. The rows kept whole (fullRows, .q-rows-keep). */
 .q-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(148px, calc((100% - 30px) / 4)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(132px, calc((100% - 30px) / 4)), 1fr));
   gap: 10px;
 }
 .q-tcard {

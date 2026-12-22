@@ -2054,8 +2054,8 @@ export function liveStrip(items) {
 // ---- A grid of tiles (DESIGN §1, Jay 12-22) ----
 // tileGrid([{ icon, color, name, line, value, href, onTap, data }], { cls }):
 // tools, places, leagues and kinds as tiles, two across on a phone and up to
-// four when wide, the rows kept whole (fullRows, .q-rows-keep: a lone last
-// tile takes the row). Each: its 48 px icon tile (an icons key, an svg, an <img>),
+// four when wide, every row full (fullRows, .q-rows-even: seven on an iPad
+// are four, then three a little wider). Each: its 48 px icon tile (an icons key, an svg, an <img>),
 // the name, one live line (26 個, 2 天後, 猜中 24 %); value: a figure at its
 // top end. tileGridHtml: its twin (tap: a data-tap name).
 const tileIcon = x => (isIcon(x) ? icons[x] : x);
@@ -2063,7 +2063,7 @@ const hasVal = v => v != null && v !== '';
 export function tileGrid(items, { cls = '' } = {}) {
   return h(
     'div',
-    { class: clsOf('q-tiles q-rows-full q-rows-keep', cls) },
+    { class: clsOf('q-tiles q-rows-full q-rows-even', cls) },
     (items || []).filter(Boolean).map(it => {
       const tag = it.href ? 'a' : it.onTap || it.data ? 'button' : 'div';
       return h(tag, { class: 'q-tcard', ...(it.href ? { href: it.href } : {}), ...(tag === 'button' ? { type: 'button', onclick: it.onTap } : {}), ...dataProps(it.data) }, [
@@ -2076,7 +2076,7 @@ export function tileGrid(items, { cls = '' } = {}) {
   );
 }
 export function tileGridHtml(items, { cls = '' } = {}) {
-  return `<div class="${clsOf('q-tiles q-rows-full q-rows-keep', cls)}">${(items || [])
+  return `<div class="${clsOf('q-tiles q-rows-full q-rows-even', cls)}">${(items || [])
     .filter(Boolean)
     .map(it => {
       const [tag, at] = elOf(it.href, it.tap, { tap: it.tap });
