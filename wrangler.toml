@@ -22,9 +22,9 @@ compatibility_flags = ["nodejs_als"]
 # One connection for an app and its server, no CORS preflight. api.<domain>
 # stays (old kits): deploy.yml attaches it. guard.js takes all of them off
 # with the proxy, and deploy.yml keeps them off while it's stopped.
-# (Kept on with the routes, which turn it off by default: old kits and local
-# previews call orbit-workers-proxy.<account>.workers.dev.)
-workers_dev = true
+# The workers.dev address is off (Jay 2026-12-22): everything calls the
+# proxy on the domain (api.<domain> or /api).
+workers_dev = false
 routes = [
   { pattern = "orbit.jaypengx.com/api/*", zone_name = "jaypengx.com" },
   { pattern = "jaypengx.com/api/*", zone_name = "jaypengx.com" },

@@ -7,8 +7,9 @@
 //   https://mcp.<DOMAIN>       the AI apps' door (the proxy; 開發版's at mcp-dev.<DOMAIN>, wrangler.mcp-dev.toml)
 //   https://mail.<DOMAIN>      Jay's mailbox (site/mail/: hello@ and jay@, and the apps' 聯絡 Orbit)
 //   hello@<DOMAIN>             the family's address for people (inbox.js); privacy@ is answered by code
-// deploy.yml attaches the hostnames to their Workers; workers.dev stays the
-// proxy's address off the domain (a local preview, the Workers themselves).
+// deploy.yml attaches the hostnames to their Workers; api.<DOMAIN> is the
+// proxy's address off the domain (a local preview, the Workers themselves);
+// its workers.dev address is off (wrangler.toml workers_dev = false).
 export const DOMAIN = 'jaypengx.com';
 
 export const WORKERS_DEV = 'https://api.jaypengx.com';
@@ -40,7 +41,7 @@ export function homes(domain, host) {
     // The proxy, as this page should reach it: from a page on the domain, at
     // the page's own address under /api (a Cloudflare route to the proxy: no
     // second connection, no CORS preflight; api.<domain> still answers);
-    // workers.dev from anywhere else (a local preview, the Workers themselves).
+    // api.<domain> from anywhere else (a local preview, the Workers themselves).
     api: on ? `https://${h}/api` : WORKERS_DEV,
     // This page is on the domain.
     on,
