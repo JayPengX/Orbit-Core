@@ -2083,7 +2083,8 @@ export function tileGridHtml(items, { cls = '' } = {}) {
   return `<div class="${clsOf('q-tiles q-rows-full q-rows-even', cls)}">${(items || [])
     .filter(Boolean)
     .map(it => {
-      const [tag, at] = elOf(it.href, it.tap, { tap: it.tap });
+      // (A tile with data for the app's own taps is a button, as tileGrid's is.)
+      const [tag, at] = elOf(it.href, it.tap ?? (it.data ? '' : null), { tap: it.tap });
       return `<${tag} class="q-tcard"${at}${dataOf(it.data)}>${tcardMarkHtml(it)}${hasVal(it.value) ? `<b class="q-tcard-v">${E(it.value)}</b>` : ''}<strong>${E(it.name ?? '')}</strong>${it.line ? `<small>${E(it.line)}</small>` : ''}</${tag}>`;
     })
     .join('')}</div>`;

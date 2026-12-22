@@ -495,16 +495,21 @@ export const PAGES = {
     ticket: { args: click('#tab-markets', '[data-action=product][data-id=tw]', wait(2500), "js:[...document.querySelectorAll('[data-action=open][data-symbol=\"2330.TW\"]')].find(e => e.offsetParent).click()", wait(3000), '[data-action=trade][data-side=buy]', wait(1500)) },
     // The ticket with 融資 picked (an account without a credit account: the way to open one).
     'ticket-credit': { args: click('#tab-markets', '[data-action=product][data-id=tw]', wait(2500), "js:[...document.querySelectorAll('[data-action=open][data-symbol=\"2330.TW\"]')].find(e => e.offsetParent).click()", wait(3000), '[data-action=trade][data-side=buy]', wait(1500), '[data-action=credit][data-credit="1"]', wait(800)) },
-    // 持股's 更多 card (組成, 配息, 定期定額, 提醒, 掛單中 with its count), scrolled into view;
+    // 資產's tiles (更多: 組成, 配息, 定期定額, 提醒, 掛單中 with its count), scrolled into view;
     // --account orders has one open order (a BTC sell at 200,000, placed in the preview).
     more: { args: click('#tab-portfolio', wait(2500), "js:document.querySelector('.pf-more')?.scrollIntoView({ block: 'center' })", wait(1200)) },
+    // 資產 further down: 現金 with 換匯, 融資與理財, 你的帳戶 (資金 folded in, 12-22).
+    money: { args: click('#tab-portfolio', wait(2500), "js:document.querySelector('.pf-cash')?.scrollIntoView({ block: 'start' })", wait(1200)) },
     alloc: { args: click('#tab-portfolio', '[data-action=tool][data-tool=alloc]', wait(1200)) },
-    rates: { args: click('#tab-fx', '[data-action=tool][data-tool=rates]', wait(1500)) },
-    td: { args: click('#tab-fx', '[data-action=tool][data-tool=td]', wait(1200)) },
-    access: { args: click('#tab-fx', '[data-action=tool][data-tool=access]', wait(1200)) },
-    truth: { args: click('#tab-fx', '[data-action=tool][data-tool=truth]', wait(1200)) },
+    // 換匯, the sheet (from 現金's head).
+    exchange: { args: click('#tab-portfolio', wait(2000), '[data-action=fx-open]', wait(1500)) },
+    // 市場 › 外匯: its rate as the hero, then the bank's board from the hero's 匯率表.
+    rates: { args: click('#tab-markets', '[data-action=product][data-id=fx]', wait(2500), '[data-action=tool][data-tool=rates]', wait(1500)) },
+    td: { args: click('#tab-portfolio', wait(2000), '[data-action=tool][data-tool=td]', wait(1200)) },
+    access: { args: click('#tab-portfolio', wait(2000), '[data-action=tool][data-tool=access]', wait(1200)) },
+    truth: { args: click('#tab-portfolio', wait(2000), '[data-action=tool][data-tool=truth]', wait(1200)) },
     // 開戶與交易資格 › 槓反期貨 ETF 檢核表, scrolled to the end: its pinned 簽署檢核表 over the sheet's bottom edge.
-    'li-check': { args: click('#tab-fx', '[data-action=tool][data-tool=access]', wait(1200), '[data-action=access-key][data-key=liFutures]', wait(1200), "js:document.querySelector('dialog[open]')?.scrollBy(0, 400)", wait(800)) },
+    'li-check': { args: click('#tab-portfolio', wait(2000), '[data-action=tool][data-tool=access]', wait(1200), '[data-action=access-key][data-key=liFutures]', wait(1200), "js:document.querySelector('dialog[open]')?.scrollBy(0, 400)", wait(800)) },
     // (Wide screens show 統計分析 beside the activity: no button of its own there.)
     // 首頁 further down (with --account demo: what's held and starred, then the markets).
     'home-lower': { args: click(wait(3000), "js:scrollTo(0, innerHeight * 0.85)", wait(1200)) },

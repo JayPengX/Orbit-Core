@@ -55,7 +55,7 @@ export const HELP = {
         '「登入與安全」可以登出其他所有裝置，或更換通行碼（舊的立刻失效，新的只顯示一次）。忘了通行碼：在登入畫面用救援信箱收驗證碼找回，或在還登入的裝置換一組。'
       ]],
       ['money', '錢在哪裡', [
-        'Orbit Pass 不放錢。餘額、每週薪水、紓困、財富等級和明細都在 Orbit Securities 的「資金」分頁。'
+        'Orbit Pass 不放錢。餘額、每週薪水、紓困、財富等級和明細都在 Orbit Securities 的「資產」分頁。'
       ]]
     ],
     en: [
@@ -96,7 +96,7 @@ export const HELP = {
         'Sign-in & security can sign out every other device or change the pass (the old one stops at once, the new one is shown once). Forgot it? Get back in with a code sent to your recovery email, or change it on a device that’s still signed in.'
       ]],
       ['money', 'Where the money is', [
-        'The Orbit Pass holds no money. Balance, weekly pay, relief, wealth levels and every entry are in Orbit Securities’ Money tab.'
+        'The Orbit Pass holds no money. Balance, weekly pay, relief, wealth levels and every entry are in Orbit Securities’ Portfolio tab.'
       ]]
     ]
   },
@@ -124,7 +124,7 @@ export const HELP = {
       ['more', '公債、融資、放空', [
         '公債有票面利率和到期日，價格跟殖利率反向；買進要付應計利息，配息照發行國預扣稅，到期自動還本。美國公債照即時殖利率曲線，其他國家用參考殖利率。',
         '買進時可以選「融資」：成交時券商借你一部分，買的股票就是擔保，賣出時先還融資（沒有單獨借現金這回事）。融資成數和券商一樣：台股上市 6 成、上櫃 5 成（借成交價金乘成數，未滿千元的部分不借），海外股票走複委託，只能用現金買賣，不能融資也不能放空；加密貨幣、基金、黃金存摺不能融資；公債 9 成、公司債 7 成。利息加在融資上，還款或賣出時一起付。持股會分開記「現股」和「融資」：融資買進的股票是券商的擔保品，只能融資賣出（賣得的錢先還融資）或用現金償還變成現股；賣出時先賣現股。融資到期、追繳沒補足或沒有信用帳戶時，券商只會處分融資的股票，不會動你的現股。融資的股票一樣有股東權益：配股配息、股東會、現金增資都有份。',
-        '融資、融券和加密貨幣放空都要先開「信用帳戶」（資金 › 融資）：沒有信用帳戶時，手上的融資和放空會被券商處分。開戶條件：證券帳戶滿 3 個月、最近一年成交 10 筆以上、成交金額達額度的一半；額度 50 萬、100 萬、200 萬、300 萬、500 萬，50 萬以上還要財力證明（總資產達額度 3 成）。台股的融資、融券各用自己的額度。外匯對賣出不算借券，不用信用帳戶。',
+        '融資、融券和加密貨幣放空都要先開「信用帳戶」（資產 › 信用帳戶）：沒有信用帳戶時，手上的融資和放空會被券商處分。開戶條件：證券帳戶滿 3 個月、最近一年成交 10 筆以上、成交金額達額度的一半；額度 50 萬、100 萬、200 萬、300 萬、500 萬，50 萬以上還要財力證明（總資產達額度 3 成）。台股的融資、融券各用自己的額度。外匯對賣出不算借券，不用信用帳戶。',
         '融資、融券期限 6 個月，到期前一個月內可以按「展延」再延 6 個月；到期沒展延，融資的股票會被賣出、融券會被買回。融券：要繳賣出金額 9 成的保證金（未滿百元以百元計），賣出的錢也押在券商，買回時一起退；另收 0.08% 融券手續費，不收借券利息；保證金和押著的賣出款有年息 0.2%，買回時付給你。融券要用融券買進（或現券償還）了結；股東會、除權息前要依規定強制回補。加密貨幣放空：借券年費 3%，開倉後資產要有欠款的 150%。',
         '現股當沖：當天買進再賣出，證交稅減半（0.15%，到 2027 年底；只算當天買賣配對的股數，零股不適用）。證券帳戶滿 3 個月、最近一年成交 10 筆，或已開信用帳戶，就能當沖（先買後賣、先賣後買都一樣）；先賣後買有每日當沖額度（淨資產的 2 倍，最少 NT$50 萬、最多 NT$5,000 萬），收盤前一定要買回，沒買回會被自動買回。13:25 起整股進收盤前集合競價：只收限價單，13:30 以收盤價撮合一次。收盤後零股 13:40、整股 14:00 起到 14:30 下的台股單進「盤後交易」（零股盤後、整股盤後定價），14:30 以收盤價撮合一次，沒成交就取消；13:30 到開放前送出的會被退回。',
         '維持率（整戶擔保維持率）＝（融資買進股票的市值＋融券的保證金和擔保價款）÷（融資金額＋融券股票的市值），現金不算在內。收盤時低於 130% 會追繳，兩個營業日內要補到 166%，或繳足通知的補繳差額；到期還低於 130%，融資買進的持股全部賣出（斷頭）；低於 100% 馬上強制處理。'
@@ -145,7 +145,7 @@ export const HELP = {
       ['money', '錢怎麼算', [
         '你的錢都在 Securities：新帳號開戶金 NT$200,000，每週一固定發薪 NT$10,000，跟薪水一樣，存多存少都一樣；那週第一次打開 App 時入帳，沒打開的週下次補發。系統發的錢只有這些：開戶金、週薪、財富等級獎勵和急難紓困，都以新台幣存入，算投入的本金，不算報酬。',
         '財富等級：身價（現金加持股）第一次到達一個等級時送一次獎勵：NT$30 萬小資族 NT$30,000、50 萬穩健 NT$50,000、百萬 NT$100,000、300 萬富裕 NT$250,000、千萬 NT$600,000、一億 NT$3,000,000。',
-        '「真相」（資金 › 真相）用你自己的紀錄算錢從哪裡來：系統發的、政府（證交稅、股利扣繳和二代健保，減去急難紓困）、和你自己的成績；還有一筆交易真正的成本。',
+        '「真相」（資產 › 真相）用你自己的紀錄算錢從哪裡來：系統發的、政府（證交稅、股利扣繳和二代健保，減去急難紓困）、和你自己的成績；還有一筆交易真正的成本。',
         '股利照各國規定預扣稅，除息日持有就有，現金在發放日入帳（有公布的照公布日期，否則台股約 4 週後、美股約 1 週後，遇假日順延到下一個交易日）；在那之前列為「待入帳」，算在淨值裡但不能花。',
         '餘額變負的（透支）時不能再花錢，每月計息 1%，「一鍵賣出補足」會找出最少要賣哪些來補。就像交割款沒付，2 天內沒補足就是違約交割：扣 7% 違約金、自動賣出持股，5 年內不能融資、融券。'
       ]],
@@ -176,7 +176,7 @@ export const HELP = {
       ['more', 'Bonds, margin, short selling', [
         'Bonds have a coupon and a maturity, and their price moves against their yield; a purchase pays accrued interest, coupons are paid less the issuer’s withholding, and the face value is repaid at maturity. US Treasuries follow the live yield curve; other countries’ use reference yields.',
         'Buy on margin by choosing Margin on the order: the broker lends part of it as it fills, the shares its collateral, and selling repays it first (there’s no borrowing cash on its own). How much is lent is a broker’s: Taiwan 60% listed, 50% OTC (of the trade’s value, the part under NT$1,000 not lent); foreign stocks go through sub-brokerage (複委託), cash only: no margin and no short selling; none on crypto, funds or the gold passbook; government bonds 90%, corporate 70%. Interest is added to the loan and paid when it’s repaid or the shares are sold. A holding keeps its own shares (Cash, 現股) and its margin shares (Margin, 融資) apart: shares bought on margin are the broker’s collateral, sold only as a margin sale (the money repays the loan first) or turned into your own by repaying in cash; a sale sells your own first. When margin is due, a call isn’t met or there’s no credit account, the broker sells only the margin shares, never your own. Margin shares keep every shareholder right: dividends, meetings and rights issues.',
-        'Margin, short sales and crypto shorts need a credit account first (Money › Loans); without one, the broker closes any margin or shorts held. To open one: the account 3 months old, 10 trades in the last year, and that year’s turnover at least half the limit; limits of NT$500k, 1M, 2M, 3M or 5M, above 500k with proof of means (net worth 30% of the limit). Taiwan margin and short sales each have their own limit. Selling a currency pair borrows nothing and needs no credit account.',
+        'Margin, short sales and crypto shorts need a credit account first (Portfolio › Credit account); without one, the broker closes any margin or shorts held. To open one: the account 3 months old, 10 trades in the last year, and that year’s turnover at least half the limit; limits of NT$500k, 1M, 2M, 3M or 5M, above 500k with proof of means (net worth 30% of the limit). Taiwan margin and short sales each have their own limit. Selling a currency pair borrows nothing and needs no credit account.',
         'Taiwan margin (融資) and short sales (融券) run six months; within the last month, Extend adds six more. Past due without one, margin shares are sold and shorts bought back. A short sale puts up 90% of the sale as a deposit (rounded up to NT$100), and the sale money stays with the broker too, both returned on buying back; it costs a 0.08% fee and no borrow interest, and the deposit and sale money earn 0.2% a year, paid when you buy back. A short sale is closed by buying back (or delivering shares you hold), and must be covered before shareholder meetings and ex-dates by the rules. A crypto short: a 3% a year borrow fee, and assets of 150% of what’s owed after opening.',
         'Day trading (現股當沖): bought and sold the same day, the sell tax is halved (0.15%, until the end of 2027; only on the shares matched within the day, never odd lots). Either way round needs the account 3 months old with 10 trades in the last year, or a credit account; selling first has a daily day-trade limit (twice net worth, NT$500,000 to NT$50 million) and must be bought back before the close or it’s bought back for you. From 13:25 whole lots go into the closing call auction: limit orders only, matched once at 13:30 at the close. After the close, Taiwan orders placed from 13:40 (odd lots) or 14:00 (whole lots) until 14:30 go to after-hours trading, matched once at 14:30 at the close; unfilled ones are cancelled, and ones sent before their session opens are refused.',
         'The maintenance ratio (整戶擔保維持率) is the margin shares’ value plus the short-sale deposit and sale money held, over the margin loan plus the shorted shares’ value; cash doesn’t count. Under 130% at the close, it’s a margin call: two business days to bring it back to 166% or pay the amount called in full; still under 130% at the deadline, margin-bought holdings are sold; under 100% they’re sold at once.'
@@ -197,7 +197,7 @@ export const HELP = {
       ['money', 'Money', [
         'Your money lives in Securities: a new account opens with NT$200,000, and every Monday pays a fixed NT$10,000, like a salary, the same however much you hold; it comes the first time that week you open the app, and a week you miss is paid when you’re back. The system gives money only as the opening money, the pay, wealth level rewards and emergency relief, all arriving as NT$ deposits, counted as money put in, not as return.',
         'Wealth levels: the first time what you’re worth (cash and holdings) reaches a level, its reward is paid once: NT$30,000 at NT$300,000, NT$50,000 at 500,000, NT$100,000 at a million, NT$250,000 at 3 million, NT$600,000 at 10 million and NT$3,000,000 at 100 million.',
-        'Truth (Money › Truth) works out from your own record where your money came from: what the system gave, the government (transaction tax, dividend withholding and the NHI premium, less relief) and your own result; and what a trade really costs.',
+        'Truth (Portfolio › Truth) works out from your own record where your money came from: what the system gave, the government (transaction tax, dividend withholding and the NHI premium, less relief) and your own result; and what a trade really costs.',
         'Dividends have each country’s withholding: held on the ex-date, the cash arrives on the pay day (the announced one where known, else about 4 weeks later in Taiwan and a week in the US, moved past holidays to the next trading day); until then it’s listed as on the way, counted in net worth but not spendable.',
         'With the balance below zero (an overdraft) nothing more can be spent, it costs 1% a month, and Sell to cover finds the fewest sales that cover it. Like an unpaid settlement, not covered within 2 days it’s a default: a 7% penalty, holdings sold, and no margin or short selling for 5 years.'
       ]],
@@ -759,16 +759,14 @@ export const TOURS = {
       ['home', '首頁', ['總資產和今天的漲跌，你持有和自選的，各市場今天怎麼走、漲跌幅排行和為你推薦。']],
       ['markets', '市場', ['搜尋（中文、英文或代號），和每種商品的完整清單：台股、期權、複委託、基金、債券、外匯、黃金、加密。']],
       ['stock', '標的頁', ['點任何一檔：走勢（線圖或 K 線）、公司資料、你的部位，和買進、賣出。']],
-      ['portfolio', '資產', ['淨值與走勢、配置、持股、各幣別現金、股利利息、定期定額和到價提醒。']],
-      ['fx', '資金', ['換匯、匯率看板、融資、信用帳戶、定存、借券；下面是你的帳戶：薪水、紓困、財富等級和「真相」。']],
+      ['portfolio', '資產', ['總報酬與走勢、持股和配置、股利利息、定期定額和到價提醒；各幣別現金和換匯，融資、信用帳戶、定存、借券，最後是你的帳戶：紓困、財富等級和「真相」。']],
       ['history', '紀錄', ['交易明細、委託、統計分析（報酬、費用與稅、和只買大盤比）和回測。']]
     ],
     en: [
       ['home', 'Home', ['Your total and today’s change, what you hold and watch, how each market moves today, the top movers and picks for you.']],
       ['markets', 'Markets', ['Search (Chinese, English or ticker) and every product’s whole list: Taiwan, futures and options, overseas, funds, bonds, forex, gold, crypto.']],
       ['stock', 'A symbol', ['Tap any one: its chart (line or candles), the company, your position, and buy or sell.']],
-      ['portfolio', 'Portfolio', ['Net worth and its history, allocation, holdings, cash in each currency, income, monthly plans and price alerts.']],
-      ['fx', 'Money', ['Exchange, the rates board, margin, the credit account, time deposits, lending shares; then your account: pay, relief, wealth levels and Truth.']],
+      ['portfolio', 'Portfolio', ['Total return and its history, holdings and allocation, income, monthly plans and price alerts; cash in each currency and Exchange, margin, the credit account, time deposits, lending shares, then your account: relief, wealth levels and Truth.']],
       ['history', 'History', ['Activity, orders, stats (returns, costs and taxes, you against just buying the index) and the backtest.']]
     ]
   }
@@ -824,12 +822,11 @@ export const SHOTS = {
   'pass/first': '6b11106b7c13 be8aa99d2b12 6d92dc715bdb 688e28227574',
   'pass/looks': 'f3ba5f25b23f 594a414fc1f3 0088a1537ce7 4fa19c463511',
   'pass/pass': '53a3f2ae6ec7 7f888f311bde 56197db932c8 ed0d1ac0998b',
-  'stock/fx': '3e3179802cd2 44788dfc33da 3cf30c7b4b2b 15580f84ed1f',
-  'stock/history': '7e241ed5be6b 97fe5d4c0186 7aa6115f9f5d 652ba12dcf54',
-  'stock/home': '5504e39051f9 642c81f03939 8b0d4088ede1 33c12f7a2775',
-  'stock/markets': '67e678407c9b 9f10270ce262 20448f645c73 06bebd3e211d',
-  'stock/portfolio': '2ad58bde17be 3b6956c036ed 9401e97db706 a7355df889f2',
-  'stock/stock': '513f46eedb61 9730152aa1c3 163b1ee7e32d 23f3247ec4d3',
+  'stock/history': 'd50c499dd5b4 a9867a08131d 714c1c529ad6 0ef3608ea84a',
+  'stock/home': '991db1f5463f 789596c3fd7d e8f196c2119f 30ba5429a899',
+  'stock/markets': 'b530dc7a816a 6676063db00f c9d72460c52a a53f464999b8',
+  'stock/portfolio': '852a2dc2b725 e34df32c4859 063d859bcd60 037dcd9440bf',
+  'stock/stock': '134936f4aa1d f62289b9ec77 43e1fa83c90e 7f06af7e18c8',
   'transit/go': '075aacb40624 c6665bbec2d2 1782ea194836 46fee4dc52f9',
   'transit/map': '27bc137fbd0b f4e069a205a9 e7ceead2093f 8fcd55fe4c0a',
   'transit/times': '161bd2f4d912 3286dc88a782 56c3f114c4e1 cccf5371dc29',
