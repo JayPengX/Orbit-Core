@@ -126,7 +126,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Typing | Nothing to call (`watchKeyboard`, `landField`); a sheet to type in focuses its field in the opening tap, never later. In Orbit a phone's frames keep the whole screen (suite `fit`); `--q-inset-bottom` is 0 with keys up |
 | A question | `ask()` / `tell()` (orbit.mjs), `confirm()` (ui.mjs): never the browser's popups; a one-tap delete gets a `toast` with 復原 |
 | Rows | `list` / `cell` (grouped), `rowCard`, `section` / `sectionHead` / `sectionHtml`, `.q-list-head` |
-| The hero, the glow | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), `.q-focus` (the same card as a focal list); `setGlow`; `stats`, `.q-fig` |
+| The hero, the glow | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), an app's own card `heroStyle`, `.q-focus` (a focal list); `setGlow`; `stats`, `.q-fig` |
 | Colour on a card | `.q-band` (`--band`): a row on the colour of what it identifies (a team, a line, a category) |
 | Tools, places, kinds | `tileGrid` / `tileGridHtml`: tiles with a live line |
 | Small pieces | `tile`/`tileHtml`, `tag`/`tagHtml` (one exception a row), `.q-chip` (taps only), `toggle` (`.q-switch`), `followButton` (`.q-follow`), `.q-add` (an add row), `search`, `menu`, `.q-badge`, `progressRing`, `monthCalendar`, `rail`, `leagueTile`, `matchCard`, `liveStrip`, `stockRow`, `movePill`, `placeTile`, `ballRow` |
@@ -139,7 +139,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Live data | `everyDev(key, fn)` beats at the owner's speeds (not while a finger is down); `data-q-live` + `liveChanged` pop a changed number; patch in place, never rebuild; `hold-place.mjs` keeps the reader's place; `steady-pics.mjs` the pictures |
 | Fitting | `fitNames` (`.q-fit`, `.q-fit-wrap`, `.q-fit-same`), `fitNumbers`/`watchFit`, `balanceRows` (`.q-balance`), `fullRows` (`.q-rows-full`/`-keep`/`-snug`), `.q-even`/`.q-even3` |
 | Every screen | `screenFit()` / `onScreen(fn)` mark `html.q-tabrail`, `q-float`, `q-desk`, `q-wide`, `q-w3`; `--q-page-max`, `--q-vw`. By their own width, anywhere: `.q-cols`, `.q-flow` + `flowColumns(root)` (even; `-refit`; redrawn: `flowPut`), `.q-grid`, `.q-split` (list|detail) (DESIGN §10) |
-| Pull to refresh, taps, links | `pullToRefresh`; `haptic()` / `tick()`; `PRESS_DELAY` / `pressSelector`; links out: `openLink` (Pass 連結) |
+| Pull to refresh, taps, links | `pullToRefresh`; `haptic()` / `tick()`; `PRESS_DELAY`, `pressSelector`; `openLink` (Pass 連結) |
 | Offline | `onlineOnly` (live apps: Securities, Transit, Sports), `keepOffline` (the rest open on what they kept), `netState` / `netVerdict` |
 | Picks for you | `rank` + `feedback.mjs` (`lifter`, `shown`, `picked`, `did`, `keep`); measured: `tools/picks-backtest.mjs` |
 | Language | `W`, `makeT`, `place` (lang.mjs): every page in one language |

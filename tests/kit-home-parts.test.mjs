@@ -6,7 +6,7 @@ import { classesOfHtml, classesOfTree, sorted, withCls, px } from './fake-dom.mj
 
 // ---- exports ----
 test('every home builder is exported (the grid and the hero also as HTML)', () => {
-  for (const name of ['progressRing', 'monthCalendar', 'monthGrid', 'tileGrid', 'tileGridHtml', 'hero', 'heroCardHtml', 'leagueTile']) assert.equal(typeof ui[name], 'function', name);
+  for (const name of ['progressRing', 'monthCalendar', 'monthGrid', 'tileGrid', 'tileGridHtml', 'hero', 'heroCardHtml', 'heroStyle', 'leagueTile']) assert.equal(typeof ui[name], 'function', name);
 });
 
 // ---- ring ----
@@ -99,6 +99,12 @@ test('hero: a content colour brings words that read on it; the twin matches', ()
   assert.ok(html.includes('--q-hc-on:#ffffff'));
   assert.deepEqual(sorted(classesOfHtml(html)), sorted(classesOfTree(blue)));
 });
+test('heroStyle: an app’s own card takes a colour with words that read on it', () => {
+  assert.match(ui.heroStyle('#f5b301'), /--q-hc-on:#111318/);
+  assert.match(ui.heroStyle('#2563eb'), /^--q-hc-b:#[0-9a-f]{6};--q-hc-a:#[0-9a-f]{6};--q-hc-on:#ffffff$/);
+  assert.equal(ui.heroStyle(''), '');
+});
+
 
 // ---- league tile ----
 test('leagueTile: 56px logo over the name', () => {

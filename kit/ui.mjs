@@ -1496,6 +1496,10 @@ const heroVars = (color, color2) => {
   const c = heroColors(color);
   return c ? [['--q-hc-b', c.b], ['--q-hc-a', color2 || c.a], ['--q-hc-on', c.on]] : [['--q-hc-b', color], ['--q-hc-a', color2]];
 };
+// An app's own card made a hero in a colour (Transit's next trip, Weather's
+// sky, Class's lesson): its class="q-hero-card" plus this, the colour, its foot
+// and its words as heroColors picks them ('' with no colour: the app's own).
+export const heroStyle = (color, color2) => styleOf(...heroVars(color, color2)).replace(/^ style="|"$/g, '');
 // heroCardHtml({ eyebrow, icon (svg), title, big, sub, pill, actions: [{ label, tap, href, ghost }], tap, href, color, color2 }, childrenHtml)
 export function heroCardHtml({ eyebrow = '', icon = '', title = '', big = '', sub = '', pill = '', actions = [], href = '', tap = null, color = '', color2 = '' } = {}, childrenHtml = '') {
   const [tag, at] = elOf(href, tap, { tap });
