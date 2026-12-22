@@ -315,6 +315,9 @@ export const PAGES = {
     search: { args: click('.wx-title', wait(1200)) },
     // 天氣 further down: the readings, the advice and the ten days.
     lower: { args: click('js:window.scrollTo(0, 900)', wait(800)) },
+    // 地點 further down (the other places' cards, 加入地點, the settings), and its 編輯 (each pin a row).
+    'places-lower': { args: click(wait(2500), tap('地點|Places'), wait(1500), 'js:window.scrollTo(0, 640)', wait(800)) },
+    'places-edit': { args: click(wait(2500), tap('地點|Places'), wait(1500), "js:document.querySelector('[data-act=edit-places]').click()", wait(800)) },
     // 地點's 版面: the cards with their switches and grips, then one lifted mid-drag.
     layout: { args: click(wait(2500), tap('地點|Places'), wait(1500), "js:document.querySelector('[data-act=layout]').click()", wait(1200)) },
     'layout-drag': { args: click(wait(2500), tap('地點|Places'), wait(1500), "js:document.querySelector('[data-act=layout]').click()", wait(1200), lift('dialog[open]'), wait(700)) }

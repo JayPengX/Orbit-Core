@@ -348,7 +348,7 @@ export const HELP = {
         'Orbit 的天氣 App：一個答案的天氣。中央氣象署、Google 和環境部的預報和測站的實測，合成一份約 1 公里的預報：會不會下雨、要不要帶傘、穿什麼、紫外線和空氣品質。沒有網路時打開上次的預報。'
       ]],
       ['pins', '釘選地點與我的行程', [
-        '在「地點」按「新增地點」：名稱、鄉鎮，和你在那裡的星期和時間；那段時間打開 App 會直接顯示那裡。打開「這是我的家」，沒有其他行程的時間就當作在家。按「編輯」改或排順序。',
+        '在「地點」按「加入地點」：名稱、鄉鎮，和你在那裡的星期和時間；那段時間打開 App 會直接顯示那裡。打開「這是我的家」，沒有其他行程的時間就當作在家。按「編輯」改或刪掉。',
         '「我的行程」每個小時取你那時在的地方的天氣，拼成一頁（例如平日 7 到 17 點在學校，其他時間在家）；手機發現你在別的地方，就用你真正在的地方。放假日不算學校的行程。'
       ]],
       ['notify', '設定與通知', [
@@ -367,7 +367,7 @@ export const HELP = {
         'Orbit’s weather app: one answer. The Central Weather Administration’s, Google’s and the Ministry of Environment’s forecasts and real station readings, blended into one forecast for about a square kilometre: will it rain, take an umbrella, what to wear, UV and air quality. Offline, it opens on the last forecast.'
       ]],
       ['pins', 'Pinned places and My day', [
-        'Add a place in Places: a name, a township, and the days and hours you’re there; opening the app in those hours shows it. Turn on This is my home, and any hour without another place counts as home. Edit changes or reorders them.',
+        'Add a place in Places: a name, a township, and the days and hours you’re there; opening the app in those hours shows it. Turn on This is my home, and any hour without another place counts as home. Edit changes or removes them.',
         'My day stitches each hour’s weather from where you’ll be then (school 7 to 17 on weekdays, home the rest, say); when the phone finds you somewhere else, where you really are is used. Holidays don’t count school.'
       ]],
       ['notify', 'Settings and notices', [
@@ -654,16 +654,16 @@ export const TOURS = {
   },
   weather: {
     zh: [
-      ['now', '天氣', ['一個地點一頁：現在的天氣、你的行程每一站到時幾度、每小時，和今日數據（降雨、紫外線、空氣）。', '點標題換地點。']],
+      ['now', '天氣', ['一個地點一頁：最上面是現在的天氣，顏色跟著天空（晴、多雲、下雨、夜晚），標題下是今天的降雨機率；再來是你的行程每一站到時幾度、每小時，和今日數據（降雨、紫外線、空氣）。', '點標題換地點。']],
       ['day', '一天', ['點最上面的天氣，或 10 天預報的任一天：那天的逐時溫度、降雨和建議（帶傘、穿著、曬衣）。上方換一天。']],
       ['rain', '大圖', ['今日數據點一行看大圖：每小時或每天的降雨、紫外線和空氣，按住圖表滑動看數字。']],
-      ['places', '地點', ['「我的行程」和釘選的地點，每個地方現在幾度；點一個打開它，也能新增或排順序。']]
+      ['places', '地點', ['正在看的地方在最上面；其他地點一格一格，各是自己天空的顏色：現在幾度、今天的高低溫，有雨的還有接下來 12 小時的雨。點一個打開它；最後一格加入地點，「編輯」改地點。']]
     ],
     en: [
-      ['now', 'Weather', ['One page a place: the weather now, how warm each stop of your day will be, the hours ahead and today’s readings (rain, UV, air).', 'Tap the title to change place.']],
+      ['now', 'Weather', ['One page a place: the weather now on top, coloured like the sky (sun, cloud, rain, night), today’s chance of rain under the title; then how warm each stop of your day will be, the hours ahead and today’s readings (rain, UV, air).', 'Tap the title to change place.']],
       ['day', 'A day', ['Tap the weather at the top, or any of the ten days: that day hour by hour, its rain and what to bring or wear. Change day on top.']],
       ['rain', 'Charts', ['Tap a reading for its chart: rain, UV and air by the hour or the day; hold and slide for the numbers.']],
-      ['places', 'Places', ['My day and your pinned places, each with its weather now; tap one to open it, or add and reorder them.']]
+      ['places', 'Places', ['The place you’re looking at comes first; your other places are tiles, each in its sky’s colour: the temperature now, today’s high and low, and the next 12 hours of rain where it comes. Tap one to open it; the last tile adds a place, Edit changes them.']]
     ]
   },
   orbit: {
@@ -841,8 +841,8 @@ export const SHOTS = {
   'vocab/review': '80dba7871ed2 39b5be299c4a 22d247223707 ab83c34eb456',
   'vocab/today': '9d9072a4e4a8 4cb023e10c75 c6abddc35d63 e37ff214e3d2',
   'weather/day': 'fd0071c138bd 9d68c3b8d523 c8b80ab3ab0b 930963b2e9a8',
-  'weather/now': '3b1a419a288a 01f000b462d9 2f8443f58072 05c3e608e4a9',
-  'weather/places': 'fc6cb683e844 f42c07fc2575 2c5eac0938e8 d1629155ec7b',
+  'weather/now': 'e237e71c0acd 17ecdefda8bf 040511162bc0 f4d36bd2fa7a',
+  'weather/places': '0397d3f16d0c 35b5639f5790 a1b383293863 e5027bfb49d3',
   'weather/rain': '6d8f721874a1 cac5a1beea2d 26a56ee99eee 8d1000304a75'
 };
 export const SHOT_SIZE = [360, 779];
