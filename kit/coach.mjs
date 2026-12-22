@@ -48,8 +48,8 @@ export const GUIDES = {
   orbit: [
     { say: ['課表、待辦和考試倒數放在一起；上課時，最上面倒數到下課。', 'Your timetable, to-dos and exam countdowns together; in class, the top counts down to the bell.'] },
     { tap: '.q-tab[data-tab="week"]', wait: 1200, say: ['整週課表', 'The whole week'] },
-    { tap: '.q-tab[data-tab="tools"]', wait: 1200, say: ['改課表、考試倒數', 'Edit it, count down to exams'] },
-    { show: '.cx-fly-card', say: ['專注讀書：跟著天上一架真的飛機，降落就是時間到', 'Study along with a real plane in the sky; it lands when time’s up'] }
+    { tap: '.q-tab[data-tab="tools"]', wait: 1200, say: ['改課表：自己改、說一句話，或拍張照片', 'Change it yourself, in a sentence, or from a photo'] },
+    { show: '[data-tool="flight"]', say: ['專注讀書：跟著天上一架真的飛機，降落就是時間到', 'Study along with a real plane in the sky; it lands when time’s up'] }
   ],
   money: [
     { say: ['每天花多少、還能花多少，一眼看到。', 'What you spend each day, and what’s left, at a glance.'] },

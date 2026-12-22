@@ -668,16 +668,16 @@ export const TOURS = {
   },
   orbit: {
     zh: [
-      ['today', '今天', ['現在這一節（或下一節）和還剩多久，今天的課排成一條線，還有幾節、幾點放學；下面選一天看那天的課，還有倒數活動。']],
+      ['today', '今天', ['現在這一節（或下一節）和還剩多久，整張卡是那一科的顏色；今天的課排成一排，還有幾節、幾點放學、接著上什麼；下面選一天看那天的課，還有倒數活動。']],
       ['class', '一節課', ['點一節課：老師、每週幾節、下次什麼時候、一週排在哪幾節，和調課；點圖示換一個。']],
-      ['week', '課表', ['整週的課表，單週、雙週切換；點星期幾看那天；下面是之後的調課。']],
-      ['tools', '工具', ['編輯課表、專注飛行、AI 課表編輯（用一句話改）、拍照匯入和分享金鑰。']]
+      ['week', '課表', ['整週的課表：標題下寫著單週或雙週和日期，用「這週／下週」切換；點星期幾看那天，下面是之後的調課；標題旁就能編輯課表。']],
+      ['tools', '工具', ['最上面是改課表的三種方式：編輯課表、AI 編輯（說一句話就改）和拍照匯入；下面是科目、節次、特殊時段和倒數活動各有幾個，再來是專注飛行、學校公告和分享金鑰。']]
     ],
     en: [
-      ['today', 'Today', ['The class on now (or next) and how long is left, the day’s classes on one line; pick a day below for its classes, and your countdowns.']],
+      ['today', 'Today', ['The class on now (or next) and how long is left, the whole card in its subject’s colour; the day’s classes in a row, how many are left, when school’s out and what’s after; pick a day below for its classes, and your countdowns.']],
       ['class', 'A class', ['Tap a class: its teacher, how many a week, when it’s next, where it sits in the week, and swapping it; tap its icon to change it.']],
-      ['week', 'Week', ['The whole week, odd or even; tap a day to open it; swaps to come below.']],
-      ['tools', 'Tools', ['Edit the timetable, focus flights, AI edits (one sentence), import from a photo and share keys.']]
+      ['week', 'Week', ['The whole week: under the title, odd or even and its dates, This week or Next week to switch; tap a day to open it, swaps to come below; edit it from beside the title.']],
+      ['tools', 'Tools', ['Three ways to change the timetable at the top: edit it, AI edit (one sentence) and import from a photo; then how many subjects, periods, breaks and countdowns it has, then focus flights, school news and share keys.']]
     ]
   },
   money: {
@@ -818,10 +818,10 @@ export const SHOTS = {
   'news/side': '0ab9d1c5225e ed5f79b5e4fd c9a945d46e3f 7e8fffe0c7af',
   'news/top': 'fe77c15542f6 7a0b92dd26f4 5b35fdd10234 2a6362c3610d',
   'news/tw': 'b3706533ab7c b014e701a247 c2a315c24cb6 07f4ed89e0a9',
-  'orbit/class': 'dd030089fc7c 65b3e012d6b7 09a90f9b6c1e 8ecfffc212e9',
-  'orbit/today': 'eb03e10bd666 e11dc83d50c7 d7c711fcaabc 13878b631a8c',
-  'orbit/tools': '869cf9706a80 44f390d028b0 7e76f177e6e3 babced64aebc',
-  'orbit/week': '9503d54f11cd b7cfe26ec4e2 51e5b7180d61 f6ec46deac7d',
+  'orbit/class': '4cea102a9188 4230b09b824f 4dedaf89715f 8a03c95c7efc',
+  'orbit/today': '5ca8e2a5029b 8c7ced2020c3 7718f25af197 99dc3b26a9d0',
+  'orbit/tools': 'd7d4facd1528 fe896cddb1f9 f037752da117 c8d8377343fc',
+  'orbit/week': 'cfd22f95f95f 8ab12cefa7ab d0fb610e5547 624fa6f9285a',
   'pass/apps': '6904464a5657 23f65170983f bfbaf74af212 56b13f5052fd',
   'pass/first': '6b11106b7c13 be8aa99d2b12 6d92dc715bdb 688e28227574',
   'pass/looks': 'f3ba5f25b23f 594a414fc1f3 0088a1537ce7 4fa19c463511',

@@ -46,6 +46,8 @@ Every screen, top to bottom:
 6. **Tile grids** (`tileGrid`): tools, places, leagues and kinds as tiles,
    two across on a phone and three or four when wide (`evenGrid`): an icon
    tile, a name and one live line (26 個, 2 天後, 猜中 24 %, 今天 10 場).
+   A tools tab's hero is its ways in (`heroWays`: Money's 拍照記帳 / 用說的 /
+   問我的帳, Class's 編輯課表 / AI 課表編輯 / 拍照匯入) as big tiles on it.
 7. **Empty states** (`empty({ art })`): a picture (§13), one line, one
    main action. Never a sentence alone.
 
@@ -106,9 +108,12 @@ face.
   near-black, so even the quiet line (the words at 88 %, `QUIET`, solid)
   reads 4.5:1 (`onColor`, `contrast` beside it; `tests/kit-colour.test.mjs`
   runs it over 4,096 colours). Bright hues (amber, yellow, lime) keep
-  near-black words instead of going brown. `hero({ color })` and
-  `heroCardHtml({ color })` use it; each app's own is written into orbit.css
-  (`--q-hero-b`, `--q-hero-a`, `--q-hero-on`). Dense grids (the week) use a
+  near-black words instead of going brown. A well on the card (a field, a
+  pill, a block: `--q-hc-well`) is the foot a step toward white, a bigger
+  step under near-black words (its `lift`), the quiet line 4.5:1 on it too.
+  `hero({ color })`, `heroCardHtml({ color })` and `heroStyle(color)` use it;
+  each app's own is written into orbit.css (`--q-hero-b`, `--q-hero-a`,
+  `--q-hero-on`, `--q-hero-lift`). Dense grids (the week) use a
   tint with ink words (`--o2-tint`, `--o2-ink`).
 - **AI is quiet**: the app's own bordered button with Orbit AI's mark
   (`aiTap`, `.q-ai-tap`; an ask on top of a tab as a field, `.field`:
@@ -319,7 +324,7 @@ they left behind is a bug.
 | Transit | 地圖 · 交通 · 查時刻 | the map · the next trip (time, from → to, 再 N 分) · the from/to card |
 | Sports | 首頁 · 賽事 · 轉播 · 追蹤 | the lead game (team heads) · the day's biggest game · what's on now or next · your next game |
 | Money | 月曆 · 帳戶 · 統計 · 工具 | 還能花 · 總資產 · the month's 支出 with its chart · the three ways to log |
-| Class | 今天 · 課表 · 工具 | the class now, in its subject's colour · the week grid · the timetable's parts |
+| Class | 今天 · 課表 · 工具 | the class now, in its subject's colour · the week grid · the ways to change it (its parts as tiles under) |
 | News | 頭條 · 台灣 · 國際 · 媒體 | the lead stories · the first story · the first story · what you read |
 | Words | 今天 · 單字 · 進度 | today's practice · the search · 精熟 with its ring |
 | Beats | 首頁 · 創作 · 資料庫 | the player · the jam · your songs |

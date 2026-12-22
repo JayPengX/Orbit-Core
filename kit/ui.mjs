@@ -1504,7 +1504,7 @@ export function wireNavTitles(root = document) {
 const heroVars = (color, color2) => {
   if (!color) return color2 ? [['--q-hc-a', color2]] : [];
   const c = heroColors(color);
-  return c ? [['--q-hc-b', c.b], ['--q-hc-a', color2 || c.a], ['--q-hc-on', c.on]] : [['--q-hc-b', color], ['--q-hc-a', color2]];
+  return c ? [['--q-hc-b', c.b], ['--q-hc-a', color2 || c.a], ['--q-hc-on', c.on], ['--q-hc-lift', `${Math.round(c.lift * 100)}%`]] : [['--q-hc-b', color], ['--q-hc-a', color2]];
 };
 // An app's own card made a hero in a colour (Transit's next trip, Weather's
 // sky, Class's lesson): its class="q-hero-card" plus this, the colour, its foot
@@ -2087,6 +2087,27 @@ export function tileGridHtml(items, { cls = '' } = {}) {
       return `<${tag} class="q-tcard"${at}${dataOf(it.data)}>${tcardMarkHtml(it)}${hasVal(it.value) ? `<b class="q-tcard-v">${E(it.value)}</b>` : ''}<strong>${E(it.name ?? '')}</strong>${it.line ? `<small>${E(it.line)}</small>` : ''}</${tag}>`;
     })
     .join('')}</div>`;
+}
+
+// ---- Ways in (DESIGN §1, Jay 12-22) ----
+// heroWays([{ icon, name, line, onTap, ai, data }], { label, cls }): a tab's hero
+// as the ways to do its one thing (Money's 拍照記帳 / 用說的 / 問我的帳, Class's
+// 編輯課表 / AI 課表編輯 / 拍照匯入): big tiles on the hero's colour, each its
+// glyph (an icons key or an svg) on the words' colour, its name and a word or
+// two of what it takes (shown where it fits on one line). ai: an Orbit AI way,
+// gone or locked with none on the account (aiLock); the ones left fill the card.
+export function heroWays(items, { label = '', cls = '' } = {}) {
+  return h(
+    'section',
+    { class: clsOf('q-hero-card q-ways', cls), ...(label ? { 'aria-label': label } : {}) },
+    (items || []).filter(Boolean).map(it =>
+      h('button', { class: 'q-way q-press', type: 'button', onclick: it.onTap, ...(it.ai ? { 'data-ai-tap': '' } : {}), ...dataProps(it.data) }, [
+        h('i', { class: 'q-way-mark', 'aria-hidden': 'true', html: tileIcon(it.icon) }),
+        h('b', { text: it.name ?? '' }),
+        it.line ? h('small', { text: it.line }) : null
+      ])
+    )
+  );
 }
 
 // A hero inside a sheet, under its head: sheetHero({ eyebrow, big, sub, tint,

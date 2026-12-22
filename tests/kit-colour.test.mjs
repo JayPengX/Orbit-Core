@@ -16,7 +16,7 @@ test('contrast: WCAG ratios of known pairs, any spelling of a colour', () => {
   assert.equal(hexOf('nope'), null);
 });
 
-test('every colour the helper is given: its words and its quiet line read on all of the card', () => {
+test('every colour the helper is given: its words and its quiet line read on all of the card and its wells', () => {
   const step = 17;
   let checked = 0;
   for (let r = 0; r < 256; r += step)
@@ -24,7 +24,8 @@ test('every colour the helper is given: its words and its quiet line read on all
       for (let b = 0; b < 256; b += step) {
         const c = `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
         const h = heroColors(c);
-        for (const at of [h.b, h.a]) {
+        // (The card's colour, its foot, and a well on it: a field, a pill, a choice.)
+        for (const at of [h.b, h.a, mixHex(h.a, '#ffffff', h.lift)]) {
           assert.ok(contrast(at, h.on) >= 4.5, `${c}: words on ${at}`);
           assert.ok(quiet(at, h.on) >= 4.5, `${c}: the quiet line on ${at}`);
         }

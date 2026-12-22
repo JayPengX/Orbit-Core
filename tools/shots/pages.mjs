@@ -345,14 +345,14 @@ export const PAGES = {
     // 課表 swiped to the other week; 今天 held mid-swipe (the card stays put, the day slides). With --account week.
     'week-swipe': { hash: 'week', args: click(wait(1500), swipe('#cx-grid', -160), wait(1200)) },
     'today-drag': { args: click(wait(2000), drag('#cx-list-sec', -200), wait(300)) },
-    flight: { hash: 'tools', args: click('.cx-fly-card', wait(2500)) },
+    flight: { hash: 'tools', args: click('[data-tool="flight"]', wait(2500)) },
     sim: { args: click('js:window.openTestPanel()', wait(1200)) },
-    // 待辦 and 學校公告 on 今天; a to-do's sheet; 工具's 學習: 學校公告, its school picker.
+    // 待辦 and 學校公告 on 今天; a to-do's sheet; 工具's 學校公告 tile, its school picker.
     // (Seeded: -- --store classFocusData=… with todos and school, --store class.news.v1=….)
     todos: { args: click(wait(2000), "js:document.querySelector('#cx-todos')?.scrollIntoView({block:'start'})", wait(800)) },
     todo: { args: click(wait(2000), "js:document.querySelector('#cx-todos .cx-todo')?.click()", wait(1200)) },
-    news: { hash: 'tools', args: click(wait(1500), '.cx-way.is-news', wait(1500)) },
-    school: { hash: 'tools', args: click(wait(1500), '.cx-way.is-news', wait(1500), '.cx-news-school', wait(1500)) }
+    news: { hash: 'tools', args: click(wait(1500), '[data-tool="news"]', wait(1500)) },
+    school: { hash: 'tools', args: click(wait(1500), '[data-tool="news"]', wait(1500), '.cx-news-school', wait(1500)) }
   },
   money: {
     default: ['tabs'],

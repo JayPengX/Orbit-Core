@@ -173,60 +173,70 @@
   --q-hero-b: #b24901;
   --q-hero-a: #7e3505;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='transit']) {
   --q-accent: #038a5a;
   --q-hero-b: #037a51;
   --q-hero-a: #04583d;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='weather']) {
   --q-accent: #5569d1;
   --q-hero-b: #5063c5;
   --q-hero-a: #3a478e;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='orbit']) {
   --q-accent: #037eaf;
   --q-hero-b: #03729f;
   --q-hero-a: #045273;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='money']) {
   --q-accent: #bb7e05;
   --q-hero-b: #e39a02;
   --q-hero-a: #d18e02;
   --q-hero-on: #111318;
+  --q-hero-lift: 26%;
 }
 :where(:root[data-app='news']) {
   --q-accent: #7d5cc7;
   --q-hero-b: #7657bc;
   --q-hero-a: #543f88;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='vocab']) {
   --q-accent: #b84379;
   --q-hero-b: #b14175;
   --q-hero-a: #7d3056;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='beats']) {
   --q-accent: #9e4eab;
   --q-hero-b: #984ba5;
   --q-hero-a: #6c3777;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='law']) {
   --q-accent: #3d70d1;
   --q-hero-b: #3968c1;
   --q-hero-a: #294b8b;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 :where(:root[data-app='stock']) {
   --q-accent: #04877c;
   --q-hero-b: #04786f;
   --q-hero-a: #045652;
   --q-hero-on: #ffffff;
+  --q-hero-lift: 14%;
 }
 @media (prefers-color-scheme: dark) {
   :where(:root[data-app='match']:not([data-theme='light'])) {
@@ -1890,7 +1900,8 @@ dialog.q-sheet.q-full {
 .q-btn.primary,
 .q-tab-action,
 .q-cell-icon,
-.q-tile {
+.q-tile,
+.q-way-mark {
   --q-ai: currentColor;
   --q-ai-2: currentColor;
 }
@@ -4928,8 +4939,10 @@ html.q-recording body::after {
   --q-hc-a: var(--q-hero-a, color-mix(in srgb, var(--q-hc-b) 70%, #05070d));
   --q-hc-on: var(--q-hero-on, #ffffff);
   --q-hc-quiet: color-mix(in srgb, var(--q-hc-on) 88%, var(--q-hc-b));
-  /* (A well on the colour: a field, a pill, a choice; the foot a step toward the words.) */
-  --q-hc-well: color-mix(in srgb, var(--q-hc-on) 14%, var(--q-hc-a));
+  /* (A well on the colour: a field, a pill, a choice; the foot a step toward
+     white, a bigger one under near-black words: heroColors' lift.) */
+  --q-hc-lift: var(--q-hero-lift, 14%);
+  --q-hc-well: color-mix(in srgb, #fff var(--q-hc-lift), var(--q-hc-a));
   --q-focus-2: var(--q-hc-quiet);
   position: relative;
   display: grid;
@@ -5044,6 +5057,63 @@ html[data-app] :is(.q-hero-card, .q-focus) .q-seg > button:is([aria-pressed='tru
 .q-hc-btn.ghost {
   background: var(--q-hc-well);
   color: var(--q-hc-on);
+}
+/* (heroWays(): the ways in as big tiles on the hero, each on its well, the
+   glyph on the words' colour; what each takes only where it fits on one line.
+   The ones left (an AI way gone with no Orbit AI) share the width.) */
+.q-hero-card.q-ways {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+}
+.q-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 100px;
+  padding: 12px 10px;
+  container-type: inline-size;
+  border: 0;
+  border-radius: 14px;
+  background: var(--q-hc-well);
+  color: var(--q-hc-on);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.q-way-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: auto;
+  border-radius: 12px;
+  background: var(--q-hc-on);
+  color: var(--q-hc-a);
+}
+.q-way-mark svg {
+  width: 22px;
+  height: 22px;
+}
+.q-way > b {
+  margin-top: 12px;
+  font: 600 15px/20px var(--q-font);
+  white-space: nowrap;
+}
+.q-way > small {
+  margin-top: 2px;
+  color: var(--q-hc-quiet);
+  font: 400 13px/17px var(--q-font);
+  white-space: nowrap;
+}
+@container (width < 128px) {
+  .q-way > small {
+    display: none;
+  }
 }
 
 /* ---- Icon tiles (tile(), DESIGN §6): the colour solid, the glyph white (near-black

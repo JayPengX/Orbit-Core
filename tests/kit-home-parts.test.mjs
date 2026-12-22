@@ -6,7 +6,7 @@ import { classesOfHtml, classesOfTree, sorted, withCls, px } from './fake-dom.mj
 
 // ---- exports ----
 test('every home builder is exported (the grid and the hero also as HTML)', () => {
-  for (const name of ['progressRing', 'monthCalendar', 'monthGrid', 'tileGrid', 'tileGridHtml', 'hero', 'heroCardHtml', 'heroStyle', 'leagueTile']) assert.equal(typeof ui[name], 'function', name);
+  for (const name of ['progressRing', 'monthCalendar', 'monthGrid', 'tileGrid', 'tileGridHtml', 'heroWays', 'hero', 'heroCardHtml', 'heroStyle', 'leagueTile']) assert.equal(typeof ui[name], 'function', name);
 });
 
 // ---- ring ----
@@ -79,6 +79,19 @@ test('tileGrid: a tile an item, its twin the same tiles, every word escaped', ()
   assert.deepEqual(sorted(classesOfHtml(html)), sorted(classesOfTree(g)));
 });
 
+test('heroWays: a way an item on one hero, an AI way marked for aiLock, a tap its own', () => {
+  let tapped = '';
+  const w = ui.heroWays([{ icon: 'camera', name: '拍照匯入', line: '照片、PDF', ai: true, data: { way: 'photo' }, onTap: () => (tapped = 'photo') }, { icon: 'pencil', name: '編輯課表' }, null], { label: '改課表' });
+  assert.ok(w.classList.contains('q-hero-card') && w.classList.contains('q-ways'));
+  assert.equal(w.getAttribute('aria-label'), '改課表');
+  assert.equal(w.children.length, 2);
+  assert.equal(w.children[0].getAttribute('data-ai-tap'), '');
+  assert.equal(w.children[0].getAttribute('data-way'), 'photo');
+  assert.equal(w.children[1].getAttribute('data-ai-tap'), null);
+  w.children[0].dispatch('click');
+  assert.equal(tapped, 'photo');
+});
+
 test('a light tile colour takes a dark glyph, a deep one keeps white', () => {
   assert.equal(ui.tile('star', '#ffd60a').style.props['--t-on'], '#111318', 'yellow: white would not show');
   assert.equal(ui.tile('star', '#1d4ed8').style.props['--t-on'], undefined);
@@ -101,7 +114,10 @@ test('hero: a content colour brings words that read on it; the twin matches', ()
 });
 test('heroStyle: an app’s own card takes a colour with words that read on it', () => {
   assert.match(ui.heroStyle('#f5b301'), /--q-hc-on:#111318/);
-  assert.match(ui.heroStyle('#2563eb'), /^--q-hc-b:#[0-9a-f]{6};--q-hc-a:#[0-9a-f]{6};--q-hc-on:#ffffff$/);
+  assert.match(ui.heroStyle('#2563eb'), /^--q-hc-b:#[0-9a-f]{6};--q-hc-a:#[0-9a-f]{6};--q-hc-on:#ffffff;--q-hc-lift:\d+%$/);
+  // (A well under near-black words a bigger step toward white than one under white words.)
+  const liftOf = css => Number(/--q-hc-lift:(\d+)%/.exec(css)[1]);
+  assert.ok(liftOf(ui.heroStyle('#f5b301')) > liftOf(ui.heroStyle('#2563eb')));
   assert.equal(ui.heroStyle(''), '');
 });
 

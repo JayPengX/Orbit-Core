@@ -357,22 +357,30 @@ export function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 const reads = (b, on) => contrast(mixHex(b, on, QUIET), b) >= 4.5;
+// A well on the card (a field, a pill, a choice; orbit.css --q-hc-well): the
+// foot a step toward white, as far as the quiet words still read on it. Near-
+// black words take a bigger step: a darker well under dark words read 3.6:1.
+const lift = (a, on, want) => {
+  for (let t = want; t > 0.005; t -= 0.02) if (reads(mixHex(a, '#ffffff', t), on)) return Math.round(t * 100) / 100;
+  return 0;
+};
+const withWell = c => ({ ...c, lift: lift(c.a, c.on, c.on === '#ffffff' ? 0.14 : 0.26) });
 export function heroColors(color, brighter = '') {
   const c = hexOf(color);
   if (!c) return null;
   for (let i = 0; i <= 10; i++) {
     const b = i ? mixHex(c, '#05070d', i * 0.02) : c;
-    if (reads(b, '#ffffff')) return { b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' };
+    if (reads(b, '#ffffff')) return withWell({ b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' });
   }
   // (Near-black words: on the brighter twin where there is one, Money's amber.)
   const base = hexOf(brighter) || c;
   for (let i = 0; i <= 12; i++) {
     const b = i ? mixHex(base, '#ffffff', i * 0.04) : base;
-    if (reads(b, INK_ON) && reads(mixHex(b, '#000000', 0.08), INK_ON)) return { b, a: mixHex(b, '#000000', 0.08), on: INK_ON };
+    if (reads(b, INK_ON) && reads(mixHex(b, '#000000', 0.08), INK_ON)) return withWell({ b, a: mixHex(b, '#000000', 0.08), on: INK_ON });
   }
   // (Neither reads: a mid grey-blue of no hue. White on it deepened a third.)
   const b = mixHex(c, '#05070d', 0.34);
-  return { b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' };
+  return withWell({ b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' });
 }
 export const onColor = color => heroColors(color)?.on || '#ffffff';
 // An app's hero: its colour, or its brighter twin when the words go dark.
@@ -382,8 +390,8 @@ export function accentCss() {
   const ids = Object.keys(BRANDS);
   // (The hero, and the glow drawn from it: one colour in light and dark.)
   const hero = id => {
-    const { b, a, on } = appHero(id);
-    return `\n  --q-hero-b: ${b};\n  --q-hero-a: ${a};\n  --q-hero-on: ${on};`;
+    const { b, a, on, lift: up } = appHero(id);
+    return `\n  --q-hero-b: ${b};\n  --q-hero-a: ${a};\n  --q-hero-on: ${on};\n  --q-hero-lift: ${Math.round(up * 100)}%;`;
   };
   const rules = dark => ids.map(id => `:where(:root[data-app='${id}']${dark}) {\n  --q-accent: ${accentOf(id, Boolean(dark))};${dark ? '' : hero(id)}\n}`).join('\n');
   return `${rules('')}\n@media (prefers-color-scheme: dark) {\n${rules(":not([data-theme='light'])").replace(/^/gm, '  ')}\n}\n${rules("[data-theme='dark']")}`;
