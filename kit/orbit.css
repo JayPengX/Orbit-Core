@@ -4915,6 +4915,8 @@ html.q-recording body::after {
   --q-hc-a: var(--q-hero-a, color-mix(in srgb, var(--q-hc-b) 70%, #05070d));
   --q-hc-on: var(--q-hero-on, #ffffff);
   --q-hc-quiet: color-mix(in srgb, var(--q-hc-on) 88%, var(--q-hc-b));
+  /* (A well on the colour: a field, a pill, a choice; the foot a step toward the words.) */
+  --q-hc-well: color-mix(in srgb, var(--q-hc-on) 14%, var(--q-hc-a));
   --q-focus-2: var(--q-hc-quiet);
   position: relative;
   display: grid;
@@ -4967,7 +4969,7 @@ html.q-recording body::after {
   min-height: 44px;
   padding: 0 6px 0 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--q-hc-on) 14%, var(--q-hc-a));
+  background: var(--q-hc-well);
   color: var(--q-hc-on);
   font: 15px/20px var(--q-font);
 }
@@ -4995,6 +4997,20 @@ html.q-recording body::after {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* (A segmented choice on the colour: the well, the chosen one the words' colour.) */
+html[data-app] :is(.q-hero-card, .q-focus) .q-seg {
+  background: var(--q-hc-well);
+}
+html[data-app] :is(.q-hero-card, .q-focus) .q-seg::before {
+  background: var(--q-hc-on);
+  box-shadow: none;
+}
+html[data-app] :is(.q-hero-card, .q-focus) .q-seg > button {
+  color: var(--q-hc-on);
+}
+html[data-app] :is(.q-hero-card, .q-focus) .q-seg > button:is([aria-pressed='true'], [aria-selected='true']) {
+  color: var(--q-hc-a);
+}
 /* (The main action: the words' colour tinted with the hero's, never a bright
    white slab (10-21), its words the deep foot; the second: the foot's.) */
 .q-hc-btn {
@@ -5013,7 +5029,7 @@ html.q-recording body::after {
   cursor: pointer;
 }
 .q-hc-btn.ghost {
-  background: color-mix(in srgb, var(--q-hc-on) 14%, var(--q-hc-a));
+  background: var(--q-hc-well);
   color: var(--q-hc-on);
 }
 
@@ -9311,6 +9327,43 @@ html.q-no-glow body::before {
 }
 html[data-app] .q-nav-title:has(> .q-nav-line) {
   padding-bottom: 12px;
+}
+/* The tab's one action beside its title (navTitle { act }): a solid pill in
+   the app's colour, level with the title's line. */
+.q-nav-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.q-nav-row > .q-nav-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.q-nav-act {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 3px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--q-hero-b, var(--q-accent));
+  color: var(--q-hero-on, #fff);
+  font: 700 15px/20px var(--q-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.q-nav-act svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- A grid of tiles (tileGrid, DESIGN §1): two across on a phone, up to

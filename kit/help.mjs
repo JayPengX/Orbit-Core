@@ -501,7 +501,7 @@ export const HELP = {
       ]],
       ['plan', '規劃路線', [
         '出發地可以換成釘選地點、搜尋的地點，或在地圖上選；可以設「出發時間」或「抵達時間」。每個方案都照公車實際的到站時間排好：你趕得上的那一班，後面的轉乘跟著調整，會錯過的火車會標出來。',
-        '台鐵、高鐵自動找最快的轉乘站；捷運、YouBike（全程騎、騎到車站、或下車後騎）都會一起比。YouBike 照站的位置規劃，從騎車開始的行程不會選現在沒有車的站。只用你在「我的」允許的交通方式；TPASS 涵蓋的算免費。按 ☆ 把行程存起來。'
+        '台鐵、高鐵自動找最快的轉乘站；捷運、YouBike（全程騎、騎到車站、或下車後騎）都會一起比。YouBike 照站的位置規劃，從騎車開始的行程不會選現在沒有車的站。只用你在「交通」的「偏好」允許的交通方式；TPASS 涵蓋的算免費。按 ☆ 把行程存起來。'
       ]],
       ['nav', '導航', [
         '地圖畫出整趟路線，畫面停在你走到的那一段：走路、騎車和等車時拉近看，坐上車看到下車的地方；你到了哪一段，就自動跳到哪一段（中途才開始也一樣）。下面列著每一步，點後面的一步可以先看。',
@@ -524,7 +524,7 @@ export const HELP = {
       ]],
       ['plan', 'Planning a trip', [
         'Start from where you are, a pinned place, a search or a spot on the map, leaving or arriving by a time. Every plan is timed by the buses’ real arrivals: the bus you’d really catch, the rest moved with it, a train you’d now miss marked.',
-        'Rail finds the fastest place to change; the metro and YouBike (all the way, to a station, or on from one) are weighed too. YouBike is planned by where stations are, but a trip that starts on a bike never picks a station with none there now. Only the ways you allow in Me are used, and what TPASS covers counts as free. ☆ saves a trip.'
+        'Rail finds the fastest place to change; the metro and YouBike (all the way, to a station, or on from one) are weighed too. YouBike is planned by where stations are, but a trip that starts on a bike never picks a station with none there now. Only the ways you allow in Transit’s Settings are used, and what TPASS covers counts as free. ☆ saves a trip.'
       ]],
       ['nav', 'Navigation', [
         'The map draws the whole trip and shows the step you’re at: close up on a walk, a bike or waiting at the stop, to where you get off once on board; it moves to the next step by itself (started half way too). Every step is listed below; tap one ahead to look at it.',
@@ -643,15 +643,13 @@ export const TOURS = {
   transit: {
     zh: [
       ['map', '地圖', ['YouBike、公車站和台鐵、高鐵、捷運站都在地圖上，點一個看它的車或剩幾台。', '下面的卡片往上拉：搜尋、常用和附近。']],
-      ['go', '交通', ['要去哪裡？我的路線（行程、釘選的公車和火車）下一班什麼時候到，和附近的公車。點一條就出發。']],
-      ['times', '查時刻', ['火車站到站的每一班（自動找最快的轉乘）、票價和誤點；公車用號碼或站名找，看每一站現在的車；還有捷運。']],
-      ['me', '我的', ['行程、地點、釘選的公車和火車，TPASS 和交通方式的偏好。']]
+      ['go', '交通', ['要去哪裡？最上面是你下一段行程：幾點出發、幾點到，點一下就出發。下面是你的地點、其他行程和釘選的公車、火車。', '「全部」「編輯」「管理」整理行程、地點和釘選；右上的「偏好」是 TPASS 和交通方式。']],
+      ['times', '查時刻', ['火車站到站的每一班（自動找最快的轉乘）、票價和誤點；公車用號碼或站名找，看每一站現在的車；還有捷運。']]
     ],
     en: [
       ['map', 'Map', ['YouBike docks, bus stops and every rail and metro station on the map; tap one for its next rides or bikes left.', 'Pull up the card below for search, favourites and what’s near.']],
-      ['go', 'Transit', ['Where to? When the next ride comes on your routes (trips, pinned buses and trains), and the buses near you. Tap one to go.']],
-      ['times', 'Times', ['Every train between two stations (the fastest change found for you), fares and delays; any bus by number or stop, with each stop’s buses now; and the metro.']],
-      ['me', 'Me', ['Trips, places, pinned buses and trains, TPASS and how you like to travel.']]
+      ['go', 'Transit', ['Where to? Your next trip comes first: when to leave and when you’re there; tap it to go. Under it, your places, your other trips and the buses and trains you pinned.', 'All, Edit and Manage sort your trips, places and pins; Settings, top right, holds TPASS and how you like to travel.']],
+      ['times', 'Times', ['Every train between two stations (the fastest change found for you), fares and delays; any bus by number or stop, with each stop’s buses now; and the metro.']]
     ]
   },
   weather: {
@@ -834,10 +832,9 @@ export const SHOTS = {
   'stock/markets': '67e678407c9b 9f10270ce262 20448f645c73 06bebd3e211d',
   'stock/portfolio': '2ad58bde17be 3b6956c036ed 9401e97db706 a7355df889f2',
   'stock/stock': '513f46eedb61 9730152aa1c3 163b1ee7e32d 23f3247ec4d3',
-  'transit/go': '77b09714ed77 e44c6df13cd5 462d273de03d a19fe7e6cb9d',
+  'transit/go': '075aacb40624 c6665bbec2d2 1782ea194836 46fee4dc52f9',
   'transit/map': '27bc137fbd0b f4e069a205a9 e7ceead2093f 8fcd55fe4c0a',
-  'transit/me': 'd254bee5d3ec 257fac10ac5b 0b4ecd19b23d c193c1f03667',
-  'transit/times': 'd7ce8e4a3841 826cb0f2751d b28302d73e18 3ee79f7f6a77',
+  'transit/times': '161bd2f4d912 3286dc88a782 56c3f114c4e1 cccf5371dc29',
   'vocab/list': 'de8ce2646173 bda927a0053b e40be4310314 3fe891905b70',
   'vocab/progress': '8094e331e1fb c515cca20341 3722028492a1 5396f0619ab5',
   'vocab/quiz': 'c8f069d8709e 47564a8654ed 76f369c9b00d 1e998650f5d8',

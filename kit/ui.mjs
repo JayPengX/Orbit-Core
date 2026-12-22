@@ -1266,11 +1266,19 @@ export function bindNavTitle(el) {
     }
   });
 }
-export function navTitle(title = '', { line = '' } = {}) {
+// `act`: the tab's one action beside its title (DESIGN §1), a solid pill in the
+// app's colour: { label, icon (an icons key or an svg), onTap }. Then the row
+// comes back, carrying the title's setTitle and setLine.
+export function navTitle(title = '', { line = '', act = null } = {}) {
   const el = bindNavTitle(h('h1', { class: 'q-nav-title', 'data-q-nav': '', text: title }));
   if (line) el.setLine(line);
-  return el;
+  if (!act) return el;
+  const row = h('div', { class: 'q-nav-row' }, [el, h('button', { class: 'q-nav-act q-press', type: 'button', html: navActInner(act), onclick: () => act.onTap?.() })]);
+  row.setTitle = el.setTitle;
+  row.setLine = el.setLine;
+  return row;
 }
+const navActInner = act => `${act.icon ? tileIcon(act.icon) : ''}<span>${E(act.label || '')}</span>`;
 
 // ---- Pull to refresh (iOS's) ----
 // The finger dragged down from the top of the page: a glass spinner follows it
@@ -1477,8 +1485,10 @@ export function moreHtml({ more = kitW('顯示更多', 'Show more'), less = kitW
   return `<button type="button" class="${clsOf('q-more', cls)}" aria-expanded="${on}"${attr ? ` ${attr}` : ''}><span>${E(on ? less : more)}</span>${CHEV_DOWN}</button>`;
 }
 // navTitleHtml(title, { line }), then wireNavTitles(root) once it's in the page.
-export function navTitleHtml(title = '', { line = '' } = {}) {
-  return `<h1 class="q-nav-title" data-q-nav>${E(title)}${line ? `<span class="q-nav-line">${E(line)}</span>` : ''}</h1>`;
+// (`act`: { label, icon, data: its data-* for the app's own tap handler }.)
+export function navTitleHtml(title = '', { line = '', act = null } = {}) {
+  const h1 = `<h1 class="q-nav-title" data-q-nav>${E(title)}${line ? `<span class="q-nav-line">${E(line)}</span>` : ''}</h1>`;
+  return act ? `<div class="q-nav-row">${h1}<button class="q-nav-act q-press" type="button"${dataOf(act.data)}>${navActInner(act)}</button></div>` : h1;
 }
 export function wireNavTitles(root = document) {
   for (const el of root.querySelectorAll('[data-q-nav]:not([data-q-bound])')) {
@@ -1681,6 +1691,7 @@ export const icons = {
   // The Pass sheet's 登入與安全: another device, everyone else signed out; the tester's tools.
   phone: g('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
   signout: g('<path d="M13.5 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h7.5M15.5 8l4 4-4 4M19.5 12H9.5"/>'),
+  sliders: g('<path d="M4 7.5h9M18 7.5h2M4 16.5h3M12 16.5h8"/><circle cx="15.5" cy="7.5" r="2.5"/><circle cx="9.5" cy="16.5" r="2.5"/>'),
   wrench: g('<path d="M14.5 4.5a4.5 4.5 0 0 0-4.2 6.1L4.5 16.4a2 2 0 0 0 2.8 2.8l5.8-5.8a4.5 4.5 0 0 0 6.1-4.2l-2.7 2.7-2.6-.5-.5-2.6z"/>'),
   shield: g('<path d="M12 3.5 5 6v5.5c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6z"/>'),
   target: g('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'),

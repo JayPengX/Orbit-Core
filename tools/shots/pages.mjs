@@ -292,12 +292,15 @@ export const PAGES = {
     'metro-station': { hash: 'times', args: click(wait(2500), '[data-view="metro"]', wait(5000), '[data-find]', wait(2500), "js:(()=>{const q=document.querySelector('#mf-q');q.value='BL12';q.dispatchEvent(new Event('input',{bubbles:true}))})()", wait(1000), '[data-mf]', wait(5000)) },
     'metro-full': { hash: 'times', args: click(wait(2500), '[data-view="metro"]', wait(5000), '[data-full]', wait(1500)) },
     'metro-kaohsiung': { hash: 'times', args: click(wait(2500), '[data-view="metro"]', wait(4000), '[data-map="kaohsiung"]', wait(5000)) },
-    // 我的: trips, places, pins; then its 公車站牌 editor (groups, reorder, remove).
-    me: { hash: 'me', args: click(wait(3000)) },
-    stops: { hash: 'me', args: click(wait(3000), '[data-act="groups"]', wait(1500)) },
+    // 交通's sheets of what you keep (mine.mjs): 偏好 beside the title, 行程's 全部, 地點's 編輯,
+    // 釘選's 管理; then its 公車站牌 editor (groups, reorder, remove).
+    prefs: { hash: 'go', args: click(wait(3000), '[data-prefs]', wait(1500)) },
+    'keep-trips': { hash: 'go', args: click(wait(3000), '[data-keep=trips]', wait(1500)) },
+    'keep-places': { hash: 'go', args: click(wait(3000), '[data-keep=places]', wait(1500)) },
+    stops: { hash: 'go', args: click(wait(3000), '[data-keep=pins]', wait(1200), '[data-act="groups"]', wait(1500)) },
     // 查時刻: a station's live board (高雄).
-    // 我的 › 公車站牌: groups and their stops, each with its bin and grip (with --account rides).
-    groups: { hash: 'me', args: click(wait(2000), '[data-act=groups]', wait(1200)) },
+    // 釘選's 管理 › 公車站牌: groups and their stops, each with its bin and grip (with --account rides).
+    groups: { hash: 'go', args: click(wait(2000), '[data-keep=pins]', wait(1200), '[data-act=groups]', wait(1200)) },
     board: { args: click('#tab-times', wait(3000), "js:(async()=>{document.querySelector('[data-pick=to]').click();await new Promise(r=>setTimeout(r,800));const q=document.querySelector('#s-q');q.value='高雄';q.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,800));document.querySelector('#s-body [data-st]').click()})()", wait(8000)) }
   },
   weather: {

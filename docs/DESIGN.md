@@ -27,8 +27,10 @@ Every screen, top to bottom:
 2. **The header.** The tab's title, then one line of real facts under it:
    `navTitle(title, { line })` or `pageHead(title, { line })`. 週二 12/22 ·
    2 段行程; 今天 13 場; 6,169 字 · 精熟 128. Never an explanation, never the
-   app's name. The account pill and at most one action across from it. A
-   first tab may open straight onto its hero with no title.
+   app's name. The account pill and at most one action across from it; a
+   tab's own action sits beside its title (`navTitle(title, { act })`: an
+   icon and a word on the app's colour, Transit's 偏好). A first tab may open
+   straight onto its hero with no title.
 3. **The hero.** The screen's answer, as one card in its colour
    (`hero()`, `heroCardHtml()`, `.q-hero-card`): a short label, the big
    figure, one line, at most three small figures and one or two actions.

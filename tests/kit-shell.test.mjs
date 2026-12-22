@@ -157,6 +157,21 @@ test('navTitle and pageHead: a line of facts under the title, changed or taken a
   assert.equal(head.find('q-page-line'), null);
   assert.equal(ui.pageHead('法規').find('q-page-line'), null);
 });
+test('navTitle: one action beside the title, its tap the app’s', () => {
+  let tapped = 0;
+  const row = ui.navTitle('交通', { line: '2 段行程', act: { label: '偏好', icon: 'sliders', onTap: () => tapped++ } });
+  assert.equal(row.className, 'q-nav-row');
+  const btn = row.querySelector('.q-nav-act');
+  assert.match(btn.innerHTML, /<svg[^>]*>.*<\/svg><span>偏好<\/span>/);
+  btn.dispatch('click');
+  assert.equal(tapped, 1);
+  row.setLine('3 段行程');
+  assert.equal(row.querySelector('.q-nav-line').textContent, '3 段行程');
+  const html = ui.navTitleHtml('交通', { act: { label: '偏好', data: { prefs: 1 } } });
+  assert.match(html, /^<div class="q-nav-row"><h1 class="q-nav-title" data-q-nav>交通<\/h1><button class="q-nav-act q-press" type="button" data-prefs="1"><span>偏好<\/span><\/button><\/div>$/);
+  assert.doesNotMatch(ui.navTitleHtml('交通'), /q-nav-row/);
+});
+
 
 // ---- pull to refresh ----
 const ptr = () => body.children.filter(c => c instanceof FakeEl && c.classList.contains('q-ptr')).at(-1);

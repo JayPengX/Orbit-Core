@@ -38,7 +38,8 @@ const passTab = n => click('.q-account', wait(1500), `js:document.querySelectorA
 const APPS = {
   pass: { app: 'weather', account: 'shots/accounts/weather-pins.txt', wait: 6000, stops: { first: ['--fresh', ...click(wait(1500))], pass: passTab(0), looks: passTab(1), apps: passTab(2) } },
   match: { app: 'sports', account: 'shots/accounts/sports-fan.txt', wait: 25000, stops: {} },
-  transit: { app: 'transit', account: 'shots/accounts/transit-rides.txt', wait: 10000, args: ['--google-map'], stops: { times: page('transit', 'board') } },
+  // (交通 waits for its hero's rides, the planner's answer: up to 25 s.)
+  transit: { app: 'transit', account: 'shots/accounts/transit-rides.txt', wait: 10000, args: ['--google-map'], stops: { go: [...tabClick('go'), ...click("js:new Promise(r=>{const t=Date.now();const k=()=>(document.querySelector('.ob-hero .ob-trip-way')||Date.now()-t>25000)?r():setTimeout(k,300);k()})", wait(800))], times: page('transit', 'board') } },
   weather: { app: 'weather', account: 'shots/accounts/weather-pins.txt', wait: 9000, stops: { day: page('weather', 'day'), rain: page('weather', 'rain') } },
   orbit: { app: 'orbit', account: 'shots/accounts/orbit-week.txt', args: ['--clock', '2026-11-04T10:30'], wait: 6000, stops: { class: page('orbit', 'class') } },
   money: { app: 'money', account: 'money-demo', wait: 6000, stops: { entry: page('money', 'entry') } },
