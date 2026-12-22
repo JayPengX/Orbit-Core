@@ -1872,6 +1872,19 @@ dialog.q-sheet.q-full {
   min-height: 44px;
   border-radius: var(--q-r-cell, 12px);
 }
+/* An ask that reads as a field (Money's 問我的帳, Sports' 問比賽): a question to
+   start from at its start, quiet, a field's height, as the search field. */
+.q-ai-tap.field {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  color: var(--q-label-2);
+  font: 400 16px/21px var(--q-font);
+  letter-spacing: 0;
+  text-align: left;
+}
 /* On a filled control the mark takes the control's own colour. */
 .q-ai-mono,
 .q-btn.primary,
@@ -9392,8 +9405,19 @@ html[data-app] .q-nav-title:has(> .q-nav-line) {
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-.q-tcard > .q-tile {
+.q-tcard > :is(.q-tile, .q-logo, .q-tcard-logo) {
   margin-bottom: auto;
+}
+/* (A logo the app drew, on the logo tile as the kit's own are.) */
+.q-tcard-logo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: var(--q-logo-bg);
+  box-shadow: inset 0 0 0 0.5px var(--q-sep);
+  overflow: hidden;
 }
 .q-tcard > strong {
   max-width: 100%;
@@ -9414,6 +9438,31 @@ html[data-app] .q-nav-title:has(> .q-nav-line) {
   right: 14px;
   font: 600 17px/22px var(--q-font);
   font-variant-numeric: tabular-nums;
+}
+/* A lone tile lies on its side, its mark beside its name and line: never a tall
+   card with an empty half (Sports' 愛爾達節目表 under 轉播's hero). */
+.q-tiles > .q-tcard:only-child {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 14px;
+  min-height: 0;
+}
+.q-tiles > .q-tcard:only-child > :is(.q-tile, .q-logo, .q-tcard-logo) {
+  grid-row: span 2;
+  align-self: center;
+  margin: 0;
+}
+.q-tiles > .q-tcard:only-child > strong {
+  align-self: end;
+  margin-top: 0;
+}
+.q-tiles > .q-tcard:only-child > strong:last-child {
+  grid-row: span 2;
+  align-self: center;
+}
+.q-tiles > .q-tcard:only-child > small {
+  align-self: start;
 }
 .q-tcard:is(a, button) {
   cursor: pointer;

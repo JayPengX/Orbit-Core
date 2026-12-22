@@ -119,21 +119,21 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Tabs | `tabBar({ tabs, onSelect, onShow })` (orbit.mjs): a phone's capsule, a rail on its side and a tablet (`--q-tabrail-cw`), a computer's side bar (`q-desk`); an in-progress bar is a `.q-accessory` pill above it |
 | The top line | `topActions`, `accountButton` (the account pill and at most one action) |
 | A tab's title | `navTitle(t, { line, act })` / `navTitleHtml` + `wireNavTitles`, `pageHead(t, { line })`: the title, its facts (`setLine`), one action |
-| Switching a view | `view()` (cross-faded with View Transitions); `segmented` / `segHtml` + `settleSegs` for a whole tab's view (at most 4); a single-choice filter row is `.q-chips.q-texttabs` (text tabs) |
+| Switching a view | `view()` (cross-faded with View Transitions); `segmented` / `segHtml` + `settleSegs` for a whole tab's view (at most 4); a one-choice filter row: `.q-chips.q-texttabs` |
 | A day | `dayBar` + `dayStrip` + `daySwipe` (`dayStep`, `dayList`, `dayTop`, `dayNum`, `dayToday`): the date selector (≤ a week wide); a swipe slides all but head, `.q-seg`, `.q-chips`, `.q-day-still` (`.q-day-frame`: its insides) |
 | Going back | `edgeBack({ target, back })`: a swipe from the left edge |
 | A page on top | `sheet({ detent, foot, lead, trailing })`, `bindSheet`, `setSheetDetent`; `closeSheet` (orbit.mjs) slides it out; `sheetHero`, `sheetFoot` / `.q-sheet-foot`; a whole page (a game, a team, a law) in `.q-sheet-wide` with `.q-sheet-cols` / `.q-sheet-pair` |
 | Typing | Nothing to call (`watchKeyboard`, `landField`); a sheet to type in focuses its field in the opening tap, never later. In Orbit a phone's frames keep the whole screen (suite `fit`); `--q-inset-bottom` is 0 with keys up |
-| A question | `ask()` / `tell()` (orbit.mjs), `confirm()` (ui.mjs), never the browser's popups; a one-tap delete: a `toast` with 復原 |
+| A question | `ask()` / `tell()` (orbit.mjs), `confirm()` (ui.mjs), never the browser's popups; one-tap delete: `toast` with 復原 |
 | Rows | `list` / `cell` (grouped), `rowCard`, `section` / `sectionHead` / `sectionHtml`, `.q-list-head` |
 | The hero, the glow | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), an app's own card `heroStyle`, `.q-focus` (a focal list); `setGlow`; `stats`, `.q-fig` |
 | Colour on a card | `.q-band` (`--band`): a row on the colour of what it identifies (a team, a line, a category) |
-| Tools, places, kinds | `tileGrid` / `tileGridHtml`: tiles with a live line |
+| Tools, places, leagues | `tileGrid` / `tileGridHtml`: tiles (`icon` or `logo`), a live line |
 | Small pieces | `tile`/`tileHtml`, `tag`/`tagHtml` (one exception a row), `.q-chip` (taps only), `toggle` (`.q-switch`), `followButton` (`.q-follow`), `.q-add` (an add row), `search`, `menu`, `.q-badge`, `progressRing`, `monthCalendar`, `rail`, `leagueTile`, `matchCard`, `liveStrip`, `stockRow`, `movePill`, `placeTile`, `ballRow` |
 | Putting in order | `reorder(box, { onChange })`, a `grip()` / `gripHtml()` per row; `.q-row-open` for a row that also opens |
 | A list's more | `moreToggle`/`moreHtml` (`.q-more`): 再看 7 則 / 收起, one quiet bar (`less: null` pages); a way on `goBar`/`goHtml`; `summaryHtml`. Never accent links |
 | Nothing here | `empty({ icon, title, body, action, art })` / `emptyHtml` (`art`: `kit/art/`, `ART`) |
-| Loading | `#loading` (boot.js) lifted once by `ready(firstScreen)` onto a finished screen (pictures included); `.q-skel` shimmers the size of what comes; a part read later holds its place, `waiting(shape)` |
+| Loading | `#loading` (boot.js) lifted once by `ready(firstScreen)` onto a finished screen (pictures too); `.q-skel` shimmers the size of what comes; a part read later holds its place, `waiting(shape)` |
 | Pictures | `logoTile` / `logoTileHtml` + `wireLogos`, `darkLogos`; `logos.mjs`, `photos.mjs`; never letter tiles |
 | Icons | `ICONS` (orbit.mjs) / `icons` (ui.mjs): one drawing per idea; new ones read as `kitUI.icons?.x` |
 | Live data | `everyDev(key, fn)` beats at the owner's speeds (not while a finger is down); `data-q-live` + `liveChanged` pop a changed number; patch in place, never rebuild; `hold-place.mjs` keeps the reader's place; `steady-pics.mjs` the pictures |

@@ -2060,6 +2060,10 @@ export function liveStrip(items) {
 // top end. tileGridHtml: its twin (tap: a data-tap name).
 const tileIcon = x => (isIcon(x) ? icons[x] : x);
 const hasVal = v => v != null && v !== '';
+// A tile's mark: its logo (a node the app drew, a league's mark; or a picture's
+// address, on the logo tile) in place of the icon tile, else the icon tile.
+const tcardMark = it => (it.logo?.nodeType ? h('span', { class: 'q-tcard-logo' }, [it.logo]) : it.logo ? logoTile(it.logo, { size: 48 }) : hasVal(it.icon) ? tile(tileIcon(it.icon), it.color, 'lg') : null);
+const tcardMarkHtml = it => (it.logo ? logoTileHtml(it.logo, { size: 48 }) : hasVal(it.icon) ? tileHtml(tileIcon(it.icon), it.color, 'lg') : '');
 export function tileGrid(items, { cls = '' } = {}) {
   return h(
     'div',
@@ -2067,7 +2071,7 @@ export function tileGrid(items, { cls = '' } = {}) {
     (items || []).filter(Boolean).map(it => {
       const tag = it.href ? 'a' : it.onTap || it.data ? 'button' : 'div';
       return h(tag, { class: 'q-tcard', ...(it.href ? { href: it.href } : {}), ...(tag === 'button' ? { type: 'button', onclick: it.onTap } : {}), ...dataProps(it.data) }, [
-        hasVal(it.icon) ? tile(tileIcon(it.icon), it.color, 'lg') : null,
+        tcardMark(it),
         hasVal(it.value) ? h('b', { class: 'q-tcard-v', text: String(it.value) }) : null,
         h('strong', { text: it.name ?? '' }),
         it.line ? h('small', { text: it.line }) : null
@@ -2080,7 +2084,7 @@ export function tileGridHtml(items, { cls = '' } = {}) {
     .filter(Boolean)
     .map(it => {
       const [tag, at] = elOf(it.href, it.tap, { tap: it.tap });
-      return `<${tag} class="q-tcard"${at}${dataOf(it.data)}>${hasVal(it.icon) ? tileHtml(tileIcon(it.icon), it.color, 'lg') : ''}${hasVal(it.value) ? `<b class="q-tcard-v">${E(it.value)}</b>` : ''}<strong>${E(it.name ?? '')}</strong>${it.line ? `<small>${E(it.line)}</small>` : ''}</${tag}>`;
+      return `<${tag} class="q-tcard"${at}${dataOf(it.data)}>${tcardMarkHtml(it)}${hasVal(it.value) ? `<b class="q-tcard-v">${E(it.value)}</b>` : ''}<strong>${E(it.name ?? '')}</strong>${it.line ? `<small>${E(it.line)}</small>` : ''}</${tag}>`;
     })
     .join('')}</div>`;
 }

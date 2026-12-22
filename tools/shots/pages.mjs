@@ -71,10 +71,10 @@ export const PAGES = {
     'nba-bracket': { args: click('#tab-matches', '[data-league=nba]', wait(2500), tap('季後賽|Playoffs'), wait(5000)) },
     'f1-season': { args: click('#tab-matches', '[data-league=f1]', wait(4000)) },
     // 轉播's 愛爾達節目表 (full height whatever the day), then swiped a finger left across it: the next day.
-    guide: { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link .q-ritem').click()", wait(2500)) },
+    guide: { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link :is(.q-tcard, .q-ritem)').click()", wait(2500)) },
     // 愛爾達節目表 swiped on the empty space at the sheet's foot (Jay 2026-11-18).
-    'guide-swipe-empty': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link .q-ritem').click()", wait(2500), swipeAt(-160), wait(1200)) },
-    'guide-swipe': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link .q-ritem').click()", wait(2500), swipe('dialog.q-sheet[open] .tv-guide', -160), wait(1200)) },
+    'guide-swipe-empty': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link :is(.q-tcard, .q-ritem)').click()", wait(2500), swipeAt(-160), wait(1200)) },
+    'guide-swipe': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link :is(.q-tcard, .q-ritem)').click()", wait(2500), swipe('dialog.q-sheet[open] .tv-guide', -160), wait(1200)) },
     // 轉播 scrolled to 我的比賽 (their own games by day: no row lit grey, Jay 2026-11-05; with --account fan).
     'tv-mine': { args: click('#tab-live', wait(8000), "js:document.querySelector('.mine-list')?.scrollIntoView({block:'start'})", wait(1500)) },
     // 首頁 once its day has been read (the lead game on top).

@@ -629,15 +629,15 @@ export const TOURS = {
   match: {
     zh: [
       ['home', '首頁', ['今天看什麼：正在進行的比賽在最上面，接著是依你的喜好排好、時間不撞的推薦，和你的球隊。', '上方選一天，或只看我的比賽、某個運動。']],
-      ['matches', '賽事', ['依運動和聯賽找比賽，打開就在離現在最近的比賽日；賽程、排名、季後賽。', '最上面搜尋聯賽、球隊和球員；點任何一場看比賽頁。']],
-      ['live', '轉播', ['什麼時候、在哪一台：下一場轉播、你追蹤的接下來 7 天，和愛爾達節目表。', '正在轉播的點「觀看」直接打開。']],
-      ['following', '追蹤', ['你的球隊和選手現在怎麼樣：排名、近況、上一場和下一場。']]
+      ['matches', '賽事', ['全部：當天最值得看的一場在最上面，接著是每個聯賽的比賽；也能依聯賽看賽程、排名、季後賽。', '最上面搜尋聯賽、球隊和球員；點任何一場看比賽頁。']],
+      ['live', '轉播', ['什麼時候、在哪一台：正在播或下一場在最上面，愛爾達節目表寫著現在幾台在播，下面是這天的轉播。', '正在轉播的點「觀看」直接打開。']],
+      ['following', '追蹤', ['你的下一場在最上面；聯賽一格一格，寫著今天幾場；再來是你的球隊和選手：排名、近況、上一場和下一場。', '最上面可以問比賽。']]
     ],
     en: [
       ['home', 'Home', ['What to watch today: games on now first, then picks ordered by your taste that never clash, and your teams.', 'Pick a day on top, or just your games or one sport.']],
-      ['matches', 'Matches', ['Games by sport and league, opening on the nearest match day; schedules, tables and playoffs.', 'Search leagues, teams and players at the top; tap any game for its page.']],
-      ['live', 'TV', ['When and on which channel: the next broadcast, the next 7 days of what you follow, and ELTA’s full guide.', 'Tap Watch on a game on air to open it.']],
-      ['following', 'Following', ['How your teams and drivers are doing: standing, form, the last game and the next.']]
+      ['matches', 'Matches', ['All: the day’s biggest game on top, then every league’s games; or pick a league for its schedule, table and playoffs.', 'Search leagues, teams and players at the top; tap any game for its page.']],
+      ['live', 'TV', ['When and on which channel: what’s on now or next on top, ELTA’s guide saying how many channels are on, then the day’s broadcasts.', 'Tap Watch on a game on air to open it.']],
+      ['following', 'Following', ['Your next game on top; your leagues as tiles, each with today’s count; then your teams and drivers: standing, form, the last game and the next.', 'Ask about them from the top.']]
     ]
   },
   transit: {
@@ -805,10 +805,10 @@ export const SHOTS = {
   'law/home': 'cc2264e42c54 78b44ead8926 43fddf729c84 c6eae4e08b3f',
   'law/laws': '27e2fe37ac93 9eb30dfe78d6 2b306ed9da77 add8fc9aa79f',
   'law/rulings': '75dd8c0d9c17 a86b95b3d8a3 e0bb1648bc7f e94567f62edb',
-  'match/following': 'c146389ffdbd 2ff33afc778d 1737a4189a56 b80ff9e16679',
+  'match/following': 'b61ba3fda0c3 18d4ad744be9 eb3aa52c57de 4da51fa33d4f',
   'match/home': 'd115370f2dd1 039e1f7c434c 11c74ef51ee8 b12f1b02808f',
-  'match/live': '469d2f6146e9 d9b4ea782f1c 74d087a170b5 8b77821d1177',
-  'match/matches': 'a85b8a597349 b18778c085ee f962e3d056ea abadbfa0954c',
+  'match/live': '21ba6e800338 c75314aa1c04 6b99dbf4e06e f8d894d87008',
+  'match/matches': '7c9d1bc2b2e8 d47bfb214b82 f68b482107c5 f2ffa76c1f1f',
   'money/accts': '5c1ead93768c e324aa3e576e 4e6f0cf19280 43ff5c3f33c4',
   'money/cal': 'c482e8a58a87 1ed6dbf40e40 38d5a7d2ec4c 9348310cbcd7',
   'money/entry': '088a2a113845 c8e3195ff50a 30e6c279967f 4293e776386e',
