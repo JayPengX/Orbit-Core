@@ -671,7 +671,7 @@ test("place search, a chain typed with a typo (八分雲集): every 八方雲集
     }
     assert.fail(`unexpected ${url}`);
   };
-  const ask = () => handleTransit(new Request('https://w/transit/search?q=八分雲集&lat=24.79774&lon=121.0163'), env, {}, '/transit/search', { session: { s: 'S' }, fetchFn, now: NOW, cache }).then(r => r.json());
+  const ask = () => handleTransit(new Request('https://w/transit/search?q=八分雲集&lat=24.8240&lon=121.0110'), env, {}, '/transit/search', { session: { s: 'S' }, fetchFn, now: NOW, cache }).then(r => r.json());
   const out = await ask();
   assert.equal(out.by, 'google');
   assert.deepEqual(out.items.map(i => i.id), ['b1', 'b2', 'b3', 'rd'], 'near branches nearest first, the far ones gone, the road kept');
