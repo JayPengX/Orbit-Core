@@ -103,10 +103,11 @@ async function fetchCpblTsdb(year, month, { from = Date.UTC(year, month - 1, 1),
 // address outside Taiwan away (Cloudflare's too), and TheSportsDB's free key
 // often refuses Cloudflare: then a quick 502, and the phones read TheSportsDB
 // themselves (kit catalog asiaMonth). Owner's call 2026-10-18: no paid key.
+// December to February: no CPBL games (the season opens in March, 台灣大賽
+// is over by early November), nothing to ask for.
+export const cpblOff = month => month === 12 || month <= 2;
 async function cpbl(year, month, now = Date.now()) {
-  // December to February: no CPBL games (the season opens in March, 台灣大賽
-  // is over by early November), nothing to ask for.
-  if (month === 12 || month <= 2) return { games: [], read: [], whole: 1 };
+  if (cpblOff(month)) return { games: [], read: [], whole: 1 };
   return fetchCpblTsdb(year, month, { now });
 }
 // ---- TPBL (Taiwan's basketball league): its own site's API, the season's

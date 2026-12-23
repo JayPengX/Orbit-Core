@@ -29,11 +29,13 @@ test("A CPBL schedule put out ahead is read ahead: the coming season's months in
   assert.deepEqual(seasonAhead(dec), ['2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11']);
   assert.deepEqual(seasonAhead(Date.parse('2027-06-10T12:00:00+08:00')), ['2027-07', '2027-08', '2027-09', '2027-10', '2027-11']);
   assert.deepEqual(seasonAhead(Date.parse('2027-11-02T12:00:00+08:00')), []);
+  const days = [];
   const run = async (now, listed) => {
     const put = new Map();
     const store = { json: async () => null, put: async (key, value) => void put.set(key, value) };
     const get = async url => {
       const u = new URL(url);
+      if (u.searchParams.get('d')) days.push(u.searchParams.get('d'));
       if (u.pathname.endsWith('eventsseason.php')) return new Response(JSON.stringify({ events: listed ? [{ idEvent: '1' }] : null }), { status: 200 });
       const d = u.searchParams.get('d');
       const game = { idEvent: d, strTimestamp: `${d}T10:35:00`, strHomeTeam: 'CTBC Brothers', strAwayTeam: 'Wei Chuan Dragons', strStatus: 'Not Started' };
@@ -43,6 +45,8 @@ test("A CPBL schedule put out ahead is read ahead: the coming season's months in
   };
   const none = await run(dec, false);
   assert.deepEqual(Object.keys(none.out), []);
+  // (December to February: no CPBL games, none of their days asked; each night read December's 31, 12-23.)
+  assert.deepEqual(days.filter(d => d.startsWith('2026-12')), []);
   const { out, put } = await run(dec, true);
   assert.ok(out['2027-03']?.whole, JSON.stringify(out));
   assert.equal(Object.keys(out).filter(m => m > '2027-03').length, 1);
