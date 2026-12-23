@@ -907,7 +907,8 @@ export async function gpsRows(env, q, deps = {}) {
 // hour before it ends. Kept by which key it's for: a new TDX key (Jay 12-15, another
 // account) is used at once, never the old account's token for the rest of its day.
 let tdxToken = null;
-export const resetTdxToken = () => (tdxToken = null);
+// (Tests: the token forgotten, and with it what the key may book, bookOpen.)
+export const resetTdxToken = () => ((tdxToken = null), (bookMemo = null));
 const keyMark = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 export async function tdxAccess(env, fetchFn = fetch, now = Date.now()) {
   if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) return null;
@@ -2070,8 +2071,14 @@ async function book(env, q, { fetchFn, now }) {
 // buttons come back on their own.
 
 const BOOK_TRY = { hsr: ['台北', '左營'], tra: ['臺北', '高雄'] };
+// (Kept in this isolate too, as long: the route runs in the Runner, a Durable Object, whose colo
+// cache kept nothing for F1's cron (f1-live.js archiveShut); TDX turned 233 of these checks away
+// in a week, 12-23.)
+let bookMemo = null;
 export async function bookOpen(env, { fetchFn, now = Date.now(), cache } = {}) {
-  const BOOK_OPEN = new Request('https://transit-cache.orbit/book-open-v2/' + keyMark(env.TDX_CLIENT_ID));
+  const mark = keyMark(env.TDX_CLIENT_ID);
+  if (bookMemo?.mark === mark && now < bookMemo.until) return { ...bookMemo.out };
+  const BOOK_OPEN = new Request('https://transit-cache.orbit/book-open-v2/' + mark);
   const hit = cache && (await cache.match(BOOK_OPEN).catch(() => null));
   if (hit) return hit.json();
   const token = await tdxAccess(env, fetchFn, now).catch(() => null);
@@ -2088,6 +2095,7 @@ export async function bookOpen(env, { fetchFn, now = Date.now(), cache } = {}) {
   const [hsr, tra] = await Promise.all([ask('hsr'), ask('tra')]);
   const out = { hsr: hsr === true, tra: tra === true };
   const keep = hsr == null || tra == null ? 300 : 1800;
+  bookMemo = { mark, until: now + keep * 1000, out };
   if (cache) await cache.put(BOOK_OPEN, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${keep}` } })).catch(() => {});
   return out;
 }
