@@ -390,7 +390,7 @@ A season is kept until the next one's first game.
 The numbers live in `eco.js` and the kit's `orbit.mjs` (the same tables;
 amounts in RULEBOOK §4): the pay, 急難紓困
 (`kit/pay.mjs`), 財富等級 rewards, 1% a month overdraft, no personal loan.
-Money is shown and written only in Securities (資金), never on the Pass sheet; `eco:` ids are the Worker's alone.
+Money is shown and written only in Securities (資產), never on the Pass sheet; `eco:` ids are the Worker's alone.
 Broker rules (`stock-access.mjs`, `-credit`): Securities' MAP.md.
 
 ## 8. Notices (`/push`)

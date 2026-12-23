@@ -23,10 +23,11 @@
 //                                  sent(): after a message goes out (orbit.mjs
 //                                  askReplyNotices: may Jay's answers come as a notice?)
 
-import { h, sheet, toggle, toast, icons, picViewer, confirm } from './ui.mjs';
+import { h, sheet, toggle, toast, icons, picViewer, confirm, heroStyle } from './ui.mjs';
 import { pickPicture, aiBar } from './ai.mjs';
 import { HELLO } from './domain.mjs';
 import { familyMark } from './brand.mjs';
+import { ORBIT_ACCENT } from './orbit.mjs';
 
 export const SHOTS_MAX = 3;
 // A screenshot as sent: its long side at most this, a JPEG under SHOT_BYTES.
@@ -60,9 +61,9 @@ export async function shrinkShot(file) {
 
 // What a message is about: its words, its glyph and colour (a row's tile, the choice's).
 const KINDS = [
-  ['bug', '回報問題', 'A problem', 'wrench', 'var(--q-red)'],
-  ['idea', '建議', 'An idea', 'spark', 'var(--q-orange)'],
-  ['ask', '其他', 'Something else', 'chat', 'var(--q-blue)']
+  ['bug', '回報問題', 'Problem', 'wrench', 'var(--q-red)'],
+  ['idea', '建議', 'Idea', 'spark', 'var(--q-orange)'],
+  ['ask', '其他', 'Other', 'chat', 'var(--q-blue)']
 ];
 const kindOf = id => KINDS.find(k => k[0] === id) || KINDS[2];
 const HINT = {
@@ -140,7 +141,7 @@ function shotPicker(T, onNote, { button = true, onChange = () => {} } = {}) {
 const failWords = (e, T) => (e?.code === 'RATE_LIMITED' ? T('今天傳了很多則，晚一點再試', 'That’s a lot for today; try again later') : T('沒傳出去，等一下再試', 'Not sent; try again soon'));
 const tile = (id, cls = 'sm') => {
   const [, , , ic, tint] = kindOf(id);
-  return h('span', { class: `q-tile ${cls} soft`, style: `--t:${tint}`, 'aria-hidden': 'true', html: icons[ic] });
+  return h('span', { class: `q-tile ${cls}`, style: `--t:${tint}`, 'aria-hidden': 'true', html: icons[ic] });
 };
 
 export function openContact(s, { log = () => null, seen = () => {}, sent = () => {} } = {}) {
@@ -381,9 +382,10 @@ export function openContact(s, { log = () => null, seen = () => {}, sent = () =>
     return sh;
   }
 
-  const hero = h('div', { class: 'q-contact-hero' }, [
+  // (The sheet's hero, DESIGN §1: Orbit's own colour, who reads it and where the answer comes.)
+  const hero = h('div', { class: 'q-hero-card q-contact-hero', style: heroStyle(ORBIT_ACCENT) }, [
     h('span', { class: 'q-contact-hero-av', 'aria-hidden': 'true', html: familyMark() }),
-    h('div', {}, [h('b', { text: T('直接寫給 Jay', 'Write to Jay') }), h('p', { text: T('問題、想法或建議都可以。回覆會出現在這裡。', 'Problems, ideas or questions. Replies show up here.') })])
+    h('div', {}, [h('b', { class: 'q-hc-title', text: T('直接寫給 Jay', 'Write to Jay') }), h('p', { class: 'q-hc-sub', text: T('問題、想法或建議都可以。回覆會出現在這裡。', 'Problems, ideas or questions. Replies show up here.') })])
   ]);
   const body = [
     hero,

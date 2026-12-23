@@ -76,9 +76,9 @@ async function link(t, qt, addr) {
 }
 
 test('addresses: one form, a masked one for the apps', () => {
-  assert.equal(cleanAddr('  Jay.Peng@Gmail.COM '), 'jay.peng@gmail.com');
+  assert.equal(cleanAddr('  Demo.User@Example.COM '), 'demo.user@example.com');
   for (const bad of ['', 'jay', 'jay@', '@x.com', 'a b@x.com', 'jay@x', `${'a'.repeat(65)}@x.com`, 'x@-a.com']) assert.equal(cleanAddr(bad), '', bad);
-  assert.equal(maskAddr('jay.peng@gmail.com'), 'ja•••@gmail.com');
+  assert.equal(maskAddr('demo.user@example.com'), 'de•••@example.com');
   assert.equal(maskAddr('al@x.tw'), 'a•••@x.tw');
 });
 

@@ -21,7 +21,7 @@ test('Orbit over an app on an iPad: one centred column, the button too', { skip:
     const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
     await page.setContent(`<style>${css}</style><div class="door over">
       <div class="door-head"><h1>Orbit</h1></div>
-      <button class="door-hero" type="button">Sports</button>
+      <button class="q-hero-card door-hero" type="button">Sports</button>
       <section class="door-apps"><h2>App</h2><div class="door-grid"></div></section>
       <button class="door-edit" type="button">選擇這個 Orbit 裡的 App</button></div>`);
     const boxes = await page.$$eval('.door.over > *', els => els.map(e => [e.className, Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().right)]));

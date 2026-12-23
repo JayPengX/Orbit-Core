@@ -42,11 +42,11 @@ test('a report is stored without query values, tokens, email addresses or coordi
     log: [
       { at: 1, kind: 'slow', data: { route: `/transit/route?from=25.0330,121.5654&to=24.9,121.2&qt=${tok}`, ms: 4000 } },
       { at: 2, kind: 'proxy-fail', data: { url: 'www.youtube.com/results?search_query=my+home+street', status: 500 } },
-      { at: 3, kind: 'error', data: { message: `mail to jay.example@gmail.com failed at 25.03301, 121.56542 with ${tok}` } }
+      { at: 3, kind: 'error', data: { message: `mail to demo.user@example.com failed at 25.03301, 121.56542 with ${tok}` } }
     ]
   });
   const text = JSON.stringify(r);
-  for (const leak of ['25.0330', '121.5654', '24.9', 'my+home', 'jay.example', 'gmail.com', tok, 'a'.repeat(30)]) assert.ok(!text.includes(leak), leak);
+  for (const leak of ['25.0330', '121.5654', '24.9', 'my+home', 'demo.user', 'example.com', tok, 'a'.repeat(30)]) assert.ok(!text.includes(leak), leak);
   // (What was asked stays readable: the route, its parameters' names, the kind of failure.)
   assert.match(text, /\/transit\/route\?from=…&to=…&qt=…/);
   assert.match(text, /search_query=…/);

@@ -62,7 +62,7 @@ test('every Pass tab starts the same distance under the tabs', async t => {
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
     const rows = '<div class="q-rows q-pass-group"><div class="q-cell" style="height:52px">row</div></div>';
     const tabs = {
-      pass: `<div class="q-rows q-pass-group q-pass-me" id="first"><div class="q-cell" style="height:52px">me</div></div><h3 class="q-sheet-h">登入與安全</h3>${rows}`,
+      pass: `<button class="q-hero-card q-pass-head" id="first" type="button" style="height:88px">me</button><div class="q-rows q-pass-group q-pass-me"><div class="q-cell" style="height:52px">name</div></div><h3 class="q-sheet-h">登入與安全</h3>${rows}`,
       looks: `<div><section class="q-section"><div class="q-section-head"><h2 id="first">里程碑</h2></div>${rows}</section><section class="q-section" id="second"><div class="q-section-head"><h2>頭像與頭像框</h2></div>${rows}</section></div>`,
       apps: `<h3 class="q-sheet-h" id="first">所有 App</h3>${rows}`,
       appsToday: `<section class="q-list-group"><h3 class="q-list-head" id="first">今天</h3><div class="q-list" id="today"><div class="q-cell" style="height:52px">row</div></div></section><h3 class="q-sheet-h" id="second">所有 App</h3>${rows}`

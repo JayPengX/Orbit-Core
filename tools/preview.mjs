@@ -476,6 +476,8 @@ const server = (h2 && !serve ? (fn => createSecureServer(h2Cert(), fn)) : create
   let file = path.startsWith('/Orbit-Core/kit/') ? join(served.root, path) : suite ? suiteFile(path) : join(served.dir, path.replace(/^\/[^/]+\//, '/'));
   // (The admin panel's side tools' icons, from their own sites: Apply's, /apply/.)
   if (key === 'admin' && path.startsWith('/apply/')) file = join(ROOT, 'Apply-116/dist', path.slice(7));
+  // (The mailbox, /mail/: its mail looks are the panel's one copy, beside it on its own host: deploy/cf-site.mjs.)
+  if (key === 'admin' && path === '/Orbit-Core/mail/mail-look.mjs') file = join(served.dir, 'admin/mail-look.mjs');
   // (--cdn-lag: the CDN still on the old file at this path.)
   if (lagUntil > Date.now() && oldRoot) {
     const was = path.startsWith('/Orbit-Core/kit/') ? join(oldRoot, path) : join(oldRoot, repo, key === 'orbit' ? 'dist' : 'public', path.replace(/^\/[^/]+\//, '/'));
@@ -923,7 +925,7 @@ await context.route(/^https:\/\/api\.jaypengx\.com\/(?!weather|push|transit|spor
   if (body.op === 'pair-create') Object.assign(reply, { code: 'ABCD2345', exp: Date.now() + 600_000 });
   // The recovery email (pass-mail.js): any code 6 digits long is right here.
   if (body.op === 'mail-begin' || body.op === 'mail-recover-begin') Object.assign(reply, { sent: true, exp: Date.now() + 600_000 });
-  if (body.op === 'mail-confirm') wallet.mail = { shown: 'ja•••@gmail.com', t: Date.now() };
+  if (body.op === 'mail-confirm') wallet.mail = { shown: 'de•••@example.com', t: Date.now() };
   if (body.op === 'mail-remove') delete wallet.mail;
   if (body.op === 'mail-recover') Object.assign(reply, { fresh: true, recovered: true, payload: '' });
   if (body.op === 'rotate') (freshPass = false), Object.assign(reply, { passcode: 'K7Q2M9XR4T', payload: payload ?? '', inbox: [] });
@@ -1219,7 +1221,8 @@ const outside = new Map();
 // live game's read again every few seconds, as their CDNs keep it 1-9 s.)
 const LIVE_OUTSIDE = /^https:\/\/(site\.api\.espn\.com|site\.web\.api\.espn\.com|statsapi\.mlb\.com)\//;
 const outsideAt = new Map();
-await context.route(/^https:\/\/(?!orbit-workers-proxy|sports-proxy|localhost[:/])/, async route => {
+// (Not the proxy's own address, api.<domain>: its routes above answer it, the admin's /eco too.)
+await context.route(/^https:\/\/(?!orbit-workers-proxy|sports-proxy|api\.jaypengx\.com\/|localhost[:/])/, async route => {
   const url = route.request().url();
   if (LIVE_OUTSIDE.test(url) && Date.now() - (outsideAt.get(url) || 0) > 2_000) outside.delete(url);
   if (!outside.has(url)) outsideAt.set(url, Date.now()), outside.set(url, Promise.resolve(curlBin(url)).then(async b => b || (await fromNpm(url))));

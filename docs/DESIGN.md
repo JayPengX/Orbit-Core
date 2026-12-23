@@ -157,6 +157,7 @@ face.
 | a status that's the exception (逾期, 直播中) | one tag (`.q-tag`) |
 | a place to go or a tool | a tile in a `tileGrid` |
 | a thing with a value | a row with its icon tile |
+| a row's own action (加入, 更換) | a small pill in its colour's wash (`.q-cell-act`), never bare accent words |
 | a fact (平均每天 NT$645, 3 站) | plain text, quiet |
 
 - **Icon tiles** (`tile(icon, color, size)`): the colour solid, the glyph
@@ -330,6 +331,9 @@ they left behind is a bug.
 | Beats | 首頁 · 創作 · 資料庫 | the player · the jam · your songs |
 | Law | 首頁 · 法規 · 立法 · 我的 | 問法律 · the search (法規 \| 裁判) · the bill funnel · what you follow |
 | Securities | 首頁 · 市場 · 資產 · 紀錄 | 總資產 · an index · 總報酬 · the record |
+| Orbit (`/app/`) | one page | the app to pick up, in its colour (接著用, 進行中 when live); the first time, a welcome |
+| The Pass sheet | Pass · 外觀 · App · 說明 | your Pass in Orbit's colour (the avatar, the name, 帳號, 里程碑) · … |
+| 聯絡 Orbit | one sheet | 直接寫給 Jay, in Orbit's colour; the three kinds as tiles, the chosen one solid |
 
 - **A card is shaped like its content.** Two teams, two rows; a line, its
   badge and its stops; a day, one line with now lit.

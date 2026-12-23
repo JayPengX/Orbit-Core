@@ -169,30 +169,35 @@ try {
   /* (The list's page: no app's rail beside it, so the kit's room for one is left out.) */
   html:not(.q-suite-host) { padding: 0 !important; }
   html:not(.q-suite-host) body { max-width: none; margin: 0; padding: 0; }
-  .door-head { display: flex; align-items: center; gap: 14px; padding: 4px 4px 24px; }
-  .door-head img { width: 56px; height: 56px; border-radius: 14px; }
-  .door-head h1 { margin: 0; color: var(--q-label); font: 800 32px/1.1 var(--q-font); letter-spacing: -0.02em; }
-  .door-head p { margin: 2px 0 0; color: var(--q-label-2); font: 400 15px/1.3 var(--q-font); }
+  /* (The kit's header, DESIGN §1: the title 32/38 bold, one line of facts under it; this Orbit's icon beside them.) */
+  .door-head { display: flex; align-items: center; gap: 14px; padding: 4px 4px 20px; }
+  .door-head img { width: 52px; height: 52px; border-radius: 13px; }
+  .door-head h1 { margin: 0; color: var(--q-label); font: 700 32px/38px var(--q-font); letter-spacing: -0.02em; }
+  .door-head p { margin: 2px 0 0; color: var(--q-label-2); font: 400 15px/20px var(--q-font); }
   .door img.door-icon { flex: none; width: 36px; height: 36px; border-radius: 9px; }
   .door button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
   /* The app to go on with: a solid tile of its colour, white type, as the switcher's app in use
      (Jay 12-17: bold and flat; no glow washed in from a corner). */
-  .door-hero { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 28px; padding: 18px; border: 0; border-radius: var(--q-r-card, 22px); background: color-mix(in srgb, var(--app) 74%, #000000); color: #ffffff; text-align: left; cursor: pointer; overflow: hidden; transition: scale 0.1s ease-out; }
-  .door-hero img.door-icon { width: 64px; height: 64px; border-radius: 15px; }
+  /* The hero (DESIGN §1): the app to go on with, on its own colour (the kit's .q-hero-card and heroStyle:
+     its words at 4.5:1 or better), or Orbit's welcome before any app was used. */
+  .door-hero.q-hero-card { box-sizing: border-box; display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 28px; cursor: pointer; transition: scale 0.1s ease-out; }
+  .door-hero img.door-icon { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 8px 18px -10px rgb(0 0 0 / 55%); }
   .door-hero-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
-  .door-hero-kicker { color: rgba(255, 255, 255, 0.78); font: 600 13px/1.3 var(--q-font); }
-  .door-hero-name { color: #ffffff; font: 800 28px/1.15 var(--q-font); letter-spacing: -0.01em; }
-  .door-hero-role { color: rgba(255, 255, 255, 0.8); font: 500 15px/1.3 var(--q-font); }
-  .door-go { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
-  .door-go::after { content: ''; position: absolute; left: 14px; top: 14px; width: 9px; height: 9px; border: solid #ffffff; border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); }
-  .door-hero:active { scale: 0.98; }
-  .door-live { display: inline-flex; align-items: center; gap: 6px; color: #ffffff; font: 700 13px/1.3 var(--q-font); }
-  .door-live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #30d158; }
-  .door-lead { margin: -8px 4px 20px; color: var(--q-label-2); font: 400 15px/1.45 var(--q-font); }
+  .door-hero-name { font: 700 28px/34px var(--q-font); letter-spacing: -0.01em; }
+  .door-go { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--q-hc-on); }
+  .door-go::after { content: ''; position: absolute; left: 13px; top: 14px; width: 9px; height: 9px; border: solid var(--q-hc-a); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); }
+  button.door-hero:active { scale: 0.98; }
+  .door-live { display: inline-flex; align-items: center; gap: 6px; color: var(--q-hc-on); font: 600 15px/20px var(--q-font); }
+  .door-live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 2px var(--q-hc-on); }
+  /* (The welcome: three of this Orbit's apps over each other, the words under them.) */
+  .door-hero.door-welcome { flex-direction: column; align-items: flex-start; gap: 14px; cursor: default; }
+  .door-stack { display: flex; }
+  .door-stack img.door-icon { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 0 0 3px var(--q-hc-b); }
+  .door-stack img.door-icon + img.door-icon { margin-left: -12px; }
   /* Every app of this Orbit, as a home screen (kit evenGrid: ten apps five by two): on the page
      itself under a bold heading, no box round it, no glow under the icons (Jay 12-17). */
   .door-apps { margin: 0 0 24px; }
-  .door-apps h2 { margin: 0 4px 14px; color: var(--q-label); font: 800 22px/28px var(--q-font); }
+  .door-apps h2 { margin: 0 4px 14px; color: var(--q-label); font: 700 20px/26px var(--q-font); }
   .door-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 2px; }
   .door-tile { display: grid; justify-items: center; gap: 7px; min-width: 0; padding: 2px 0; border: 0; background: none; cursor: pointer; }
   .door-tile:active .door-tile-icon { transform: scale(0.92); }
@@ -206,6 +211,12 @@ try {
   .door-sign p { margin: 0 0 10px; color: var(--q-label-2); font: 400 15px/1.4 var(--q-font); }
   .door-sign .q-btn { justify-self: stretch; }
   .door.over { position: fixed; inset: 0; z-index: 5; max-width: none; overflow-y: auto; background: var(--q-page, #f2f2f7); }
+  /* The glow (DESIGN §1), the door's own (no app's page here, so not the kit's html[data-app] one): the
+     hero's colour (--door-glow, showList) at the top, fading into the page by 360 px. */
+  html { --door-glow-k: 14%; --door-glow-top: color-mix(in srgb, var(--door-glow, #5e5ce6) var(--door-glow-k), var(--q-page, #f2f2f7)); }
+  @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { --door-glow-k: 22%; } }
+  html[data-theme='dark'] { --door-glow-k: 22%; }
+  html:not(.q-suite-host) body, .door.over { background: linear-gradient(to bottom, var(--door-glow-top) 0, color-mix(in srgb, var(--door-glow-top) 62%, transparent) calc(env(safe-area-inset-top) + 120px), color-mix(in srgb, var(--door-glow-top) 22%, transparent) calc(env(safe-area-inset-top) + 250px), transparent calc(env(safe-area-inset-top) + 360px)) 0 0 / 100% calc(env(safe-area-inset-top) + 360px) no-repeat, var(--q-page, #f2f2f7); }
   .door.over > * { box-sizing: border-box; max-width: 528px; margin-left: auto; margin-right: auto; }
   /* (The button's own margin: 0 sat it at the left edge on an iPad, Jay 12-10.) */
   .door.over > .door-edit { margin-inline: auto; }
@@ -316,7 +327,7 @@ try {
   if (early) released.then(() => (worded = true), () => (worded = true));
   else await released;
   const { APP_ORDER, BRANDS, appIcon, pathOf } = brand;
-  let installGate, isPhoneOrTablet, isStandalone, storedAccount, orbitSession, accountSheet, signInScreen, ui;
+  let installGate, isPhoneOrTablet, isStandalone, storedAccount, orbitSession, accountSheet, signInScreen, ORBIT_ACCENT, ui;
   let lang = 'zh';
   let en = false;
   let kitIn = null;
@@ -324,7 +335,7 @@ try {
   const kit = () =>
     (kitIn ||= Promise.all([import('#kit/orbit.mjs'), import('#kit/ui.mjs')]).then(
       ([o, u]) => {
-        ({ installGate, isPhoneOrTablet, isStandalone, storedAccount, orbitSession, accountSheet, signInScreen } = o);
+        ({ installGate, isPhoneOrTablet, isStandalone, storedAccount, orbitSession, accountSheet, signInScreen, ORBIT_ACCENT } = o);
         lang = o.detectLang();
         en = lang === 'en';
         if (en) document.documentElement.lang = 'en';
@@ -414,15 +425,11 @@ try {
     door.classList.toggle('over', !!held);
     door.hidden = false;
   }
-  // Orbit's home (Jay 2026-11-14: the settings-style list was "so ugly"): the
-  // app to go on with as one card (something under way first, else the one
-  // used last), the apps used lately, then the rest, each a slim row.
-  const dayLine = () => {
-    const at = { timeZone: 'Asia/Taipei' };
-    const day = new Intl.DateTimeFormat(en ? 'en-US' : 'zh-TW', { ...at, month: 'long', day: 'numeric' }).format(new Date());
-    const week = new Intl.DateTimeFormat(en ? 'en-US' : 'zh-TW', { ...at, weekday: 'long' }).format(new Date());
-    return en ? `${week}, ${day}` : `${day} ${week}`;
-  };
+  // Orbit's home (Jay 2026-11-14: the settings-style list was "so ugly"; Orbit 2, 12-23: the family's
+  // page): the title and a line of facts, the app to go on with as the hero (something under way first,
+  // else the one used last; before any, a welcome), then every app of this Orbit as icons.
+  // The header's facts (DESIGN §1): the day the kit's way (週三 12/23), the apps, what's under way.
+  const factsLine = (n, live) => [ui.dayLine?.({ lang }), W(`${n} 個 App`, `${n} app${n === 1 ? '' : 's'}`), live ? W(`${live} 個進行中`, `${live} under way`) : ''].filter(Boolean).join(' · ');
   const openApp = id => {
     const r = suite.resumeOf(suite.savedSuite(), id);
     hold({ url: r.url, y: r.y });
@@ -449,7 +456,7 @@ try {
     // (This Orbit's apps only, and anything under way in another.)
     const apps = myApps();
     const first = [...live].find(id => BRANDS[id]) || used.find(id => apps.includes(id)) || null;
-    const head = ui.h('header', { class: 'door-head' }, [ui.h('img', { src: myIcon, alt: '' }), ui.h('div', {}, [ui.h('h1', { text: setup.name }), ui.h('p', { text: dayLine() })])]);
+    const head = ui.h('header', { class: 'door-head' }, [ui.h('img', { src: myIcon, alt: '' }), ui.h('div', {}, [ui.h('h1', { text: setup.name }), ui.h('p', { text: factsLine(apps.length, apps.filter(id => live.has(id)).length) })])]);
     // (Every app of this Orbit as a home screen's icons, in the family's
     // order, rows kept even: Jay 11-14 "this is ugly" of the long list.)
     const tile = id =>
@@ -459,17 +466,28 @@ try {
       ]);
     const grid = ui.h('div', { class: 'door-grid' }, apps.map(tile));
     const all = ui.h('section', { class: 'door-apps' }, [ui.h('h2', { text: W('App', 'Apps') }), ui.evenGrid?.(grid, { min: 50, max: 5 }) || grid]);
+    // (The hero's colour lights the page too: the glow, its deep end as the kit's setGlow takes it.)
+    const tint = first ? BRANDS[first].color : ORBIT_ACCENT || '#5e5ce6';
+    const tintStyle = ui.heroStyle?.(tint) || `--q-hero-b:${tint}`;
+    document.documentElement.style.setProperty('--door-glow', brand.heroColors?.(tint)?.b || tint);
     const hero = first
-      ? ui.h('button', { class: 'door-hero', type: 'button', style: `--app:${BRANDS[first].color}`, onclick: () => (live.has(first) ? openLive(first) : openApp(first)), 'aria-label': `${BRANDS[first].short}，${live.has(first) ? W('進行中', 'under way') : W('上次用的', 'used last')}` }, [
+      ? ui.h('button', { class: 'q-hero-card door-hero', type: 'button', style: tintStyle, onclick: () => (live.has(first) ? openLive(first) : openApp(first)), 'aria-label': `${BRANDS[first].short}，${live.has(first) ? W('進行中', 'under way') : W('上次用的', 'used last')}` }, [
           icon(first),
           ui.h('span', { class: 'door-hero-text' }, [
-            live.has(first) ? ui.h('span', { class: 'door-live', text: W('進行中', 'Under way') }) : ui.h('span', { class: 'door-hero-kicker', text: W('接著用', 'Pick up') }),
+            live.has(first) ? ui.h('span', { class: 'door-live', text: W('進行中', 'Under way') }) : ui.h('span', { class: 'q-hc-eyebrow', text: W('接著用', 'Pick up') }),
             ui.h('span', { class: 'door-hero-name', text: BRANDS[first].short }),
-            ui.h('span', { class: 'door-hero-role', text: role(first) }),
+            ui.h('span', { class: 'q-hc-sub', text: role(first) }),
           ]),
           ui.h('span', { class: 'door-go', 'aria-hidden': 'true' }),
         ])
-      : ui.h('p', { class: 'door-lead', text: W('選一個開始，下次打開會接著用。', 'Pick one to start; next time Orbit picks up there.') });
+      : ui.h('div', { class: 'q-hero-card door-hero door-welcome', style: tintStyle }, [
+          ui.h('span', { class: 'door-stack', 'aria-hidden': 'true' }, apps.slice(0, 3).map(icon)),
+          ui.h('span', { class: 'door-hero-text' }, [
+            ui.h('span', { class: 'q-hc-eyebrow', text: W('歡迎來到 Orbit', 'Welcome to Orbit') }),
+            ui.h('span', { class: 'door-hero-name', text: W('選一個 App 開始', 'Pick an app to start') }),
+            ui.h('span', { class: 'q-hc-sub', text: W('下次打開會接著用。', 'Next time, Orbit picks up there.') }),
+          ]),
+        ]);
     const edit = mine?.setApps
       ? ui.h('button', { class: 'door-edit', type: 'button', onclick: () => editApps() }, [ui.h('span', { class: 'door-edit-glyph', 'aria-hidden': 'true' }), ui.h('span', { text: W('選擇這個 Orbit 裡的 App', 'Choose the apps in this Orbit') })])
       : null;

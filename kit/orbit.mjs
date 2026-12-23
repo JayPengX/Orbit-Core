@@ -35,7 +35,7 @@ import { DEV, cleanDev, TRIAL } from './brand.mjs';
 import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
-import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, h as node } from './ui.mjs';
+import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, heroStyle, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
 import * as V from './vault.mjs';
 import { NOTICE_KINDS } from './notice-kinds.mjs';
@@ -3814,9 +3814,10 @@ export async function shareSheet(opts = {}) {
 // an older pass's id is its plain SHA-256, and the 12 shown before were
 // enough to guess the pass from a screenshot.
 const accountNumber = id => (id ? id.slice(0, 6).toUpperCase() : '');
-// The head of the Pass tab: who you are here (the avatar and frame worn, the
-// name you gave your Pass), the pass's number, how far along the milestones
-// are; a tap opens 外觀. Plain, as iOS's own account row: the medals live in 外觀.
+// The head of the Pass tab, its hero (DESIGN §1, Orbit 2 12-23): who you are
+// here (the avatar and frame worn, the name you gave your Pass) on the Pass's
+// colour, the pass's number, how far along the milestones are; a tap opens
+// 外觀, where the medals live.
 function accountCard(s, onLooks) {
   const en = s.lang === 'en';
   const w = s.wallet || {};
@@ -3824,13 +3825,15 @@ function accountCard(s, onLooks) {
   const f = frameOf(w);
   const got = MILESTONES.reduce((n, m) => n + milestoneOf(w, m).tier, 0);
   const all = MILESTONES.length * TIERS.length;
-  return node('button', { class: 'q-cell chevron q-pass-head', type: 'button', onclick: onLooks, 'aria-label': en ? `Orbit Pass, looks and milestones ${got} of ${all}` : `Orbit Pass，外觀與里程碑 ${got} / ${all}` }, [
+  return node('button', { class: 'q-hero-card q-pass-head', type: 'button', style: heroStyle(ORBIT_ACCENT), onclick: onLooks, 'aria-label': en ? `Orbit Pass, looks and milestones ${got} of ${all}` : `Orbit Pass，外觀與里程碑 ${got} / ${all}` }, [
     node('span', { class: `q-pc-face ${frameClass(f)}` }, [node('img', { alt: '', src: avatarSrc(a?.id || DEFAULT_AVATAR) })]),
-    node('span', { class: 'q-cell-text' }, [
-      node('span', { class: 'q-ph-name' }, [node('strong', { text: w.name || BRAND.pass })]),
+    node('span', { class: 'q-ph-text' }, [
+      w.name ? node('span', { class: 'q-hc-eyebrow', text: BRAND.pass }) : null,
+      node('strong', { class: 'q-ph-name', text: w.name || BRAND.pass }),
       // (Each part kept whole, the line wrapping only between them: a no-break space inside each.)
-      node('small', { class: 'num', text: [...(w.name ? [BRAND.pass] : []), en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].map(x => x.replace(/ /g, '\u00a0')).join(' · ') })
-    ])
+      node('small', { class: 'q-hc-sub num', text: [en ? `No. ${accountNumber(s.pass)}` : `帳號 ${accountNumber(s.pass)}`, en ? `${got}/${all} milestones` : `里程碑 ${got}/${all}`].map(x => x.replace(/ /g, '\u00a0')).join(' · ') })
+    ]),
+    node('span', { class: 'q-ph-go', 'aria-hidden': 'true' })
   ]);
 }
 
@@ -3886,8 +3889,9 @@ export function passAccount(s, { extra = null, close = () => {}, looks = () => {
   };
   const group = (label, rows, head = null) => [head || node('h3', { class: 'q-sheet-h', text: label }), node('div', { class: 'q-rows q-pass-group' }, rows.filter(Boolean))];
   const nodes = [
-    // (The head's own card: the account, and what Orbit AI it has left.)
-    node('div', { class: 'q-rows q-pass-group q-pass-me' }, [accountCard(s, looks), nameRow(s, act), ...aiRows(s)]),
+    // (The head, the account as the tab's hero; under it its name and what Orbit AI it has left.)
+    accountCard(s, looks),
+    node('div', { class: 'q-rows q-pass-group q-pass-me' }, [nameRow(s, act), ...aiRows(s)]),
     ...(extra ? [extra] : []),
     ...group(T('登入與安全', 'Sign-in & security'), [
       node('div', {}, [act('phone', 'var(--q-blue)', T('登入另一台裝置', 'Sign in on another device'), async () => showCode(await s.deviceCode()), { sub: T('取得一次性代碼', 'Get a one-time code') }), device]),

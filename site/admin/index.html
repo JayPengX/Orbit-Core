@@ -914,7 +914,7 @@
 <script type="importmap">{"imports":{"#kit/":"/Orbit-Core/kit/"}}</script>
 <script type="module">
 import { DEV, DEV_GROUPS, cleanDev, BRANDS, SIDE_APPS, appIcon, familyMark, pathOf } from '/Orbit-Core/kit/brand.mjs';
-import { icons, tileHtml, heroCardHtml, escHtml, toast } from '/Orbit-Core/kit/ui.mjs';
+import { icons, tileHtml, heroCardHtml, escHtml, toast, dayLine } from '/Orbit-Core/kit/ui.mjs';
 import { API, DOMAIN } from '/Orbit-Core/kit/domain.mjs';
 import { passkeyName } from '/Orbit-Core/kit/passkey.mjs';
 import { accountLog, LOG_GROUPS } from './acct-log.mjs';
@@ -1205,9 +1205,9 @@ function show(next, { reload = false } = {}) {
   $('view-back').hidden = !up;
   if (up) $('view-back').innerHTML = `${ic('chevron')}${escHtml(up.name)}`;
   $('view-back').dataset.go = r.up || '';
-  // (今天 says which day it is.)
+  // (今天 says which day it is, as every header does: 週三 12/23, Taiwan's day.)
   $('view-sub').hidden = view !== 'overview';
-  $('view-sub').textContent = new Date().toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+  $('view-sub').textContent = dayLine({ lang: 'zh' });
   document.title = `${r.name} · Orbit 管理`;
   // (資料整理 asks what a clean would take each time it's opened: it changes as people use Orbit.)
   if (view === 'clean') loadTidy();

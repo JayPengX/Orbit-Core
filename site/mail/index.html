@@ -100,7 +100,11 @@
   .badges:empty { display: none; }
   .badge { font-size: 12.5px; font-weight: 600; color: var(--q-muted); }
   .badge.warn { color: var(--warn-t); }
-  .empty { padding: 40px 20px; text-align: center; color: var(--q-muted); }
+  /* Nothing in a list (the family's empty, DESIGN: the icon as a large solid tile in a soft glow of its colour, one line). */
+  .empty { display: grid; justify-items: center; gap: 12px; padding: 48px 20px; text-align: center; color: var(--q-text); font-size: 17px; font-weight: 600; }
+  .empty-ic, .blank-ic { --t: var(--q-accent); display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: var(--t); color: #fff; box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--t) 60%, transparent); }
+  .empty-ic.done { --t: var(--q-green, #34c759); }
+  .empty-ic svg, .blank-ic svg { width: 34px; height: 34px; }
   .face { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; color: #fff; overflow: hidden; flex: none; }
   .face img { width: 100%; height: 100%; display: block; }
 
@@ -178,8 +182,7 @@
   .pending b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
   .pending button { width: 22px; height: 22px; padding: 0; font-size: 11px; background: var(--q-fill-2); color: var(--q-text); }
   .blank { flex: 1 1 0; display: grid; place-items: center; color: var(--q-muted); text-align: center; padding: 24px; }
-  .blank-ic { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; background: color-mix(in srgb, var(--q-accent) 12%, transparent); color: var(--q-accent); }
-  .blank-ic svg { width: 30px; height: 30px; }
+  .blank-ic { margin: 0 auto 14px; }
   /* Sheets of the kit (forward, a reply's look, its preview, asking): their insides. */
   .q-sheet .field { display: grid; gap: 5px; margin: 0 0 12px; font-size: 13px; color: var(--q-muted); }
   .q-sheet .field input, .q-sheet .field textarea { width: 100%; }
@@ -613,7 +616,7 @@ function drawList() {
             ])
           ])
         )
-      : [el('li', { class: 'empty', text: filter === 'open' ? '都處理完了' : '沒有信' })])
+      : [el('li', { class: 'empty' }, [el('span', { class: `empty-ic${filter === 'open' ? ' done' : ''}`, 'aria-hidden': 'true', html: ic(filter === 'open' ? 'check' : 'mail') }), el('span', { text: filter === 'open' ? '都處理完了' : '沒有信' })])])
   );
   const unseen = all.filter(t => !t.seen && !t.done).length;
   document.title = unseen ? `(${unseen}) Orbit 信箱` : 'Orbit 信箱';
