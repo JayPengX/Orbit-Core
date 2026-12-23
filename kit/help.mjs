@@ -791,10 +791,10 @@ export function shotFor(app, stop, lang = 'zh') {
 
 // ---- The screenshots' hashes (tools/help-shots.mjs writes this block) ----
 export const SHOTS = {
-  'beats/create': 'bd911d266375 893f5c060d36 9120d74396c2 c719f768152f',
+  'beats/create': '6e5196b6e81d 1f4c710f79b7 9aa453737d51 06cbe929fc27',
   'beats/game': 'f41628c1703c 0838140d725a 7941540da4e4 1e83234ed3ba',
-  'beats/home': '4033166e8ac6 2722c5bd52b4 bcfbc7539a9f 60c09825ca6e',
-  'beats/library': '18559b7768c2 7fad35057194 797a494aad12 93c8bafda699',
+  'beats/home': 'e220a49fdac2 62f0d547d4c9 99dbb06a5378 b32c744dcc7a',
+  'beats/library': '50d1f27dc6c1 1bbf29a82e39 4a126abf2f45 8d2bea8bde43',
   'law/article': 'ab47d6c5c068 3c45fdab39ff 326ef809830c 406b727f3be9',
   'law/ask': '580936a9529f c54a950ad62c 74c49e72993e 7393f7db7da4',
   'law/bills': '2c2577a9c0da 0ea6096a2d6c 796d8394206d 5e2ef7184506',

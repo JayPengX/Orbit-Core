@@ -120,7 +120,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | The top line | `topActions`, `accountButton` (the account pill and at most one action) |
 | A tab's title | `navTitle(t, { line, act })` / `navTitleHtml` + `wireNavTitles`, `pageHead(t, { line })`: the title, its facts (`setLine`), one action |
 | Switching a view | `view()` (cross-faded with View Transitions); `segmented` / `segHtml` + `settleSegs` for a whole tab's view (at most 4); a one-choice filter row: `.q-chips.q-texttabs` |
-| A day | `dayBar` + `dayStrip` + `daySwipe` (`dayStep`, `dayList`, `dayTop`, `dayNum`, `dayToday`): the date selector (≤ a week wide); a swipe slides all but head, `.q-seg`, `.q-chips`, `.q-day-still` (`.q-day-frame`: its insides) |
+| A day | `dayBar` + `dayStrip` + `daySwipe` (`dayStep`, `dayList`, `dayTop`, `dayNum`, `dayToday`, `dayLine`): the date picker (≤ a week); a swipe moves all but head, `.q-seg`, `.q-chips`, `.q-day-still` (`.q-day-frame`: its insides) |
 | Going back | `edgeBack({ target, back })`: a swipe from the left edge |
 | A page on top | `sheet({ detent, foot, lead, trailing })`, `bindSheet`, `setSheetDetent`; `closeSheet` (orbit.mjs) slides it out; `sheetHero`, `sheetFoot` / `.q-sheet-foot`; a whole page (a game, a team, a law) in `.q-sheet-wide` with `.q-sheet-cols` / `.q-sheet-pair` |
 | Typing | Nothing to call (`watchKeyboard`, `landField`); a sheet to type in focuses its field in the opening tap, never later. In Orbit a phone's frames keep the whole screen (suite `fit`); `--q-inset-bottom` is 0 with keys up |

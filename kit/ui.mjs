@@ -105,6 +105,12 @@ export function dayNum(d, { today = dayToday() } = {}) {
   const [y, m, n] = d.split('-').map(Number);
   return `${y !== Number(today.slice(0, 4)) ? `${String(y).slice(2)}/` : ''}${m}/${n}`;
 }
+// The header's day (navTitle's line, DESIGN §1): Taiwan's today, 週三 12/23 (Wed 12/23).
+export function dayLine({ lang } = {}) {
+  const d = dayToday();
+  const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
+  return `${dayLang(lang) === 'zh' ? `週${'日一二三四五六'[wd]}` : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wd]} ${dayNum(d, { today: d })}`;
+}
 // The day before or after `current` among `days` (null at an end, or when it isn't one of them).
 export function dayStep(days, current, dir) {
   const i = days.indexOf(current);
