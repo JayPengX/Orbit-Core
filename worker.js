@@ -2051,8 +2051,6 @@ async function handle(request, env, ctx) {
     // (開發版's server, orbit-api-dev, wrangler.api-dev.toml: a route on trial is tried there, never
     // counted as the family's, neither a source's health nor a route's errors; its Workers Logs keep all.)
     const trial = env.TRIAL_SERVER === 'on';
-    // (開發版's server only, for one measurement, taken out after: limitsProbe.)
-    if (trial && new URL(request.url).pathname === '/trial-limits') return json(await limitsProbe(request, env), 200, headers);
     try {
       // (Our tools' calls, a page on localhost, never count as a source's health: sources.js.)
       const res = await (LOCAL_ORIGIN.test(origin) || trial ? asSourceCall({ quiet: true }, () => route(request, env, ctx, headers, origin)) : route(request, env, ctx, headers, origin));
@@ -2068,28 +2066,6 @@ async function handle(request, env, ctx) {
       flushSources(env, ctx);
       flushUsage(env, ctx);
     }
-}
-
-// How many calls one request can make to a bound Worker (Orbit Law's site, then the relay)
-// before the platform refuses one: 開發版's server only, measured once in the Runner as /law-chat runs.
-async function limitsProbe(request, env) {
-  const n = Math.min(60, Math.max(1, Number(new URL(request.url).searchParams.get('n')) || 40));
-  const statuses = [];
-  let failed = null;
-  for (let i = 1; i <= n && !failed; i++) {
-    try {
-      statuses.push((await env.LAW_SITE.fetch('https://orbit.jaypengx.com/law/data/_packs.json', { method: 'HEAD' })).status);
-    } catch (e) {
-      failed = { call: i, error: String(e?.message || e).slice(0, 200) };
-    }
-  }
-  let relay;
-  try {
-    relay = (await env.RELAY.fetch(`https://relay/?to=${encodeURIComponent('https://orbit.jaypengx.com/law/data/_packs.json')}`, { method: 'HEAD' })).status;
-  } catch (e) {
-    relay = String(e?.message || e).slice(0, 200);
-  }
-  return { n, ok: statuses.length, statuses: [...new Set(statuses)], failed, relay, inRunner: request.headers.has('x-orbit-runner') };
 }
 
 // One cron tick's work (`part`: the Runner's 'main' or 'slow' share of it,
