@@ -132,7 +132,8 @@ export function matchCons(rows, cites, text, max = 2) {
 
 // A judgment's gist: kept (gists: { get, put }, the proxy's KV) once read, since
 // a judgment never changes; else read from 司法院's page (through Taiwan, a slow
-// site: 3.5 s at most, then the case goes in by its 案由 alone).
+// site: 3.5 s at most, then the case goes in by its 案由 alone; moreFor waits
+// OUTSIDE_MS for it, and one read later is kept all the same).
 async function caseText(jid, fetcher = fetch, gists = null) {
   if (CONS_ID.test(jid)) {
     const j = await readOne(`cons/${jid}.json`);
@@ -381,15 +382,29 @@ export function readMine(m) {
 
 // ---- All of it, for a question --------------------------------------------------------------
 
+// The pages outside Law's data (司法院's judgments, the ministries' rule sites): every one asked at once,
+// and one not in by OUTSIDE_MS after moreFor starts goes in without its text (a case by its 案由 alone), so
+// the answer never waits on a slow site. (12-07 and 12-14: 7.5 and 6.5 s between the plan and the answer,
+// the judgments, a rule's search and its page read one after another, 3.5 + 6 + 6 s at most.)
+export const OUTSIDE_MS = 3000;
+
 // { cases, people, votes, meets, rules, mine } for the question, given the
 // articles found ([{ p, n, key }]) and the bills' items; each read only
 // when the question can use it. cities: the reader's own (their 地方法規
 // only; none, only a city the question names); fetcher: how a judgment's
-// page is read (from Taiwan: law-hosts.js).
+// page is read (from Taiwan: law-hosts.js); later(promise): holds the run for a judgment's gist read
+// past OUTSIDE_MS, so it's kept for the next reader (the route's ctx.waitUntil).
 const MORE_FILES = ['rulings/all.json', 'ly/people.json', 'ly/votes.json', 'ly/agenda.json', 'agency/all.json', 'cons/index.json', 'local/all.json'];
 // Its files read ahead (while the plan is written): moreFor finds them read.
 export const warmMore = () => Promise.all(MORE_FILES.map(p => readGround(p)));
-export async function moreFor(text, articles, { mine = null, items = [], today = '', cities = [], fetcher = fetch, gists = null } = {}) {
+export async function moreFor(text, articles, { mine = null, items = [], today = '', cities = [], fetcher = fetch, gists = null, later = null, outsideMs = OUTSIDE_MS } = {}) {
+  const by = Date.now() + outsideMs;
+  // (A page's read, or `none` once the time is up.)
+  const inTime = (p, none) => {
+    let timer;
+    const up = new Promise(r => (timer = setTimeout(() => r(none), Math.max(0, by - Date.now()))));
+    return Promise.race([p, up]).finally(() => clearTimeout(timer));
+  };
   const cites = articles.map(a => `${a.p}:${a.key}`);
   const ps = [...new Set(articles.map(a => a.p))];
   const lawNames = [...new Set(articles.map(a => a.n))];
@@ -408,8 +423,15 @@ export async function moreFor(text, articles, { mine = null, items = [], today =
   // (A question about the 立法院's work gets no judgments or rules: they'd be noise there.)
   const ly = LY_ONLY.test(text);
   const cases = ly ? [] : [...cons, ...matchRulings(rulings?.rulings, cites, text)].slice(0, MORE_LIMITS.cases);
-  const texts = await Promise.all(cases.slice(0, MORE_LIMITS.caseTexts + cons.length).map(c => caseText(c.jid, fetcher, gists)));
-  texts.forEach((t, i) => (cases[i].gist = t));
+  // (Asked now, alongside the rules' texts and the legislators' files below.)
+  const textsP = Promise.all(
+    cases.slice(0, MORE_LIMITS.caseTexts + cons.length).map(c => {
+      const p = caseText(c.jid, fetcher, gists);
+      later?.(p);
+      return inTime(p, '');
+    })
+  );
+  const personsP = Promise.all(people.map(p => readOne(`ly/person/${p.id}.json`)));
   // The ministries' 行政規則 and the cities' 地方法規, one list; a text kept on the site is read from there.
   const mineCities = new Set([...cities, ...citiesIn(text, localF?.rules)].map(tai));
   let rules = ly ? [] : matchRules([...(rulesF?.rules || []), ...localRows(localF?.rules, mineCities)], text, cites, everyRule(rulesF?.rules, localF?.rules));
@@ -418,14 +440,15 @@ export async function moreFor(text, articles, { mine = null, items = [], today =
   // A rule asked by its name that the nightly build hasn't reached: found on its ministry's site now.
   const title = ruleTitle(text);
   if (title && !rules.some(r => r.n === title && r.text)) {
-    const live = await liveRule(title);
+    const live = await inTime(liveRule(title), null);
     if (live) rules = [live, ...rules.filter(r => r.n !== live.n)].slice(0, MORE_LIMITS.rules);
   }
   // (A rule asked for by its name is shown whether or not the answer cites it.)
   for (const r of rules) if (title && r.n === title) r.asked = true;
   // A rule kept by name only: its text read from its page now.
-  await Promise.all(rules.filter(r => !r.text && VENDOR_PAGE.test(r.url)).slice(0, 2).map(async r => (r.text = cut(vendorText(await page(r.url)), MORE_LIMITS.ruleChars))));
-  const persons = await Promise.all(people.map(p => readOne(`ly/person/${p.id}.json`)));
+  const pages = Promise.all(rules.filter(r => !r.text && VENDOR_PAGE.test(r.url)).slice(0, 2).map(async r => (r.text = cut(vendorText(await inTime(page(r.url), '')), MORE_LIMITS.ruleChars))));
+  const [texts, persons] = await Promise.all([textsP, personsP, pages]);
+  texts.forEach((t, i) => (cases[i].gist = t));
   people.forEach((p, i) => (p.bills = (persons[i]?.bills || []).filter(Array.isArray).slice(0, 5)));
   const meets = matchMeets(agendaF?.meets, text, lawNames, today);
   const myItems = own ? (Array.isArray(items) ? items : []).filter(b => own.items.includes(b?.k)) : [];

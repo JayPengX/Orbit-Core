@@ -111,3 +111,34 @@ test('a vote’s topic from votes.json as it is ({ 議程編號: 案由 })', () 
   const data = { agendas: { 'rec-11-6-6-i4': '老年農民福利津貼暫行條例' } };
   assert.equal(voteTopic(['rec-11-6-6-4', '2026-11-06', '討論事項第四案復議案不予通過', 'rec-11-6-6-i4'], data), '老年農民福利津貼暫行條例：討論事項第四案復議案不予通過');
 });
+
+// (12-07 and 12-14: 7.5 and 6.5 s between the plan and the answer, the outside pages read one after another.)
+test('a slow judgment page never holds the answer up: the case goes in by its 案由 when the time is up, and its gist read later is kept for the next reader', async () => {
+  const { useLawSite, DATA } = await import('../law.js');
+  const { forgetGround } = await import('../law-ground.js');
+  const { moreFor } = await import('../law-more.js');
+  const jid = 'TPSV,114,台上,2031,20260514,1';
+  const files = { 'rulings/all.json': { rulings: [[jid, '2026-05-14', '請求返還押金', ['B0000001:456']]] } };
+  useLawSite({ fetch: async url => (files[url.slice(DATA.length)] ? Response.json(files[url.slice(DATA.length)]) : new Response('', { status: 404 })) });
+  forgetGround();
+  try {
+    const kept = new Map();
+    const gists = { get: async k => kept.get(k) ?? null, put: (k, t) => kept.set(k, t) };
+    const later = [];
+    let release;
+    const fetcher = () => new Promise(r => (release = () => r(new Response('<div class="htmlcontent"><div>主文</div><div>上訴駁回。</div><div>理由</div><div>一、押金應返還。</div></div>'))));
+    const t0 = Date.now();
+    const more = await moreFor('房東不還押金', [{ p: 'B0000001', n: '民法', key: '456' }], { fetcher, gists, later: p => later.push(p), outsideMs: 30 });
+    assert.ok(Date.now() - t0 < 1000);
+    assert.deepEqual(more.cases.map(c => [c.jid, c.gist]), [[jid, '']]);
+    release();
+    await Promise.all(later);
+    assert.match(kept.get(jid), /上訴駁回/);
+    // (Kept: the next reader's answer has it at once.)
+    const again = await moreFor('房東不還押金', [{ p: 'B0000001', n: '民法', key: '456' }], { fetcher: () => new Promise(() => {}), gists, outsideMs: 30 });
+    assert.match(again.cases[0].gist, /上訴駁回/);
+  } finally {
+    useLawSite(null);
+    forgetGround();
+  }
+});

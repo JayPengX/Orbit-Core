@@ -611,7 +611,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     const gists = env.RATE_LIMIT_KV || env.DATA ? { get: jid => kept(env, `law:jd:v2:${jid}`), put: (jid, t) => keep(env, ctx, `law:jd:v2:${jid}`, t, 90 * 86_400) } : null;
     // (The councils and 代表會 a question names: law-local.js, alongside.)
     const [more, local] = await Promise.all([
-      moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: plan.mine ? chat.mine : null, items, today: day, cities: chat.city, fetcher, gists }),
+      moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: plan.mine ? chat.mine : null, items, today: day, cities: chat.city, fetcher, gists, later: p => ctx?.waitUntil?.(p) }),
       localFor(asked, { terms: plan.terms, cities: chat.city }).catch(() => null)
     ]);
     mark('more');

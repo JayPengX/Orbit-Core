@@ -15,25 +15,22 @@
 // budgets of the year it names (民國 or western), else the 2 newest. The prompt quotes them as
 // "政府公告與數字" and "立法院進度"; the answer carries them as notices and
 // bills. A file not there yet (or unreadable) is simply left out.
-import { dataReader } from './law.js';
+import { readData } from './law.js';
 
 export const GROUND_LIMITS = { news: 3, newsMin: 6, bills: 6, budgets: 2, factChars: 600, newsChars: 300 };
 export const STAGES = ['提案', '一讀', '委員會', '審查完畢', '協商', '二讀', '三讀', '公布'];
 const HOUR_MS = 3_600_000;
 
-// A file, kept an hour at the edge and in the isolate; null when it isn't
-// there or can't be read. (Its read is shared: asked twice at once, read once.)
+// A file, kept an hour in the isolate (read by law.js readData, the one reader of Law's data); null when it
+// isn't there or can't be read. (Its read is shared: asked twice at once, read once.)
 const files = new Map();
-// (Made at first use: law.js and this file import each other.)
-let hourly = null;
-const readHour = path => (hourly ||= dataReader(3600))(path);
 export const forgetGround = () => files.clear();
 // (A read that failed isn't kept: 問法律 went an hour without rulings or
 // votes after one bad moment.)
 export function readGround(path, now = Date.now()) {
   const had = files.get(path);
   if (had && now - had.at < HOUR_MS) return had.p;
-  const p = readHour(path).catch(() => {
+  const p = readData(path).catch(() => {
     if (files.get(path)?.p === p) files.delete(path);
     return null;
   });
