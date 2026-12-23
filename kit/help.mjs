@@ -728,12 +728,12 @@ export const TOURS = {
     zh: [
       ['top', '頭條', ['今天的頭條：最重要的幾則左右滑，有照片的、影片、國際和各主題。每則看得到幾家報、偏綠中間偏藍各幾家，點開是各家的標題並排。']],
       ['tw', '台灣', ['台灣的每一則，重要的在前，依主題分（左右滑換主題）。國際分頁一樣，位置是偏左、中間、偏右。']],
-      ['outlets', '媒體', ['我的閱讀：近 30 天你點開的新聞，依媒體的位置算成一條；下面是每家媒體的位置，點一家看擁有者和依據。']]
+      ['outlets', '媒體', ['我的閱讀：近 30 天你點開的新聞，依媒體的位置算成一條。下面每個位置一格，寫著有幾家、在報幾則；點一格看那裡的媒體，再點一家看擁有者和依據。']]
     ],
     en: [
       ['top', 'Top', ['Today’s front page: the lead stories swiped sideways, then pictures, clips, the world’s and each topic’s. Each shows how many outlets carry it and how many lean green, centre or blue; open one for every headline side by side.']],
       ['tw', 'Taiwan', ['Every Taiwan story, most important first, by topic (swipe for the next). World is the same, placed left, centre or right.']],
-      ['outlets', 'Outlets', ['Your reading: what you opened in 30 days, counted by where each outlet stands; below, every outlet’s place, a tap for its owner and why.']]
+      ['outlets', 'Outlets', ['Your reading: what you opened in 30 days, counted by where each outlet stands. Below, a tile for each place, with how many outlets and stories; tap one for its outlets, then an outlet for its owner and why.']]
     ]
   },
   law: {
@@ -810,10 +810,9 @@ export const SHOTS = {
   'money/entry': '088a2a113845 c8e3195ff50a 30e6c279967f 4293e776386e',
   'money/stats': '419d45b3a004 43fed54d7e60 0a743017a804 78eb8aef65c5',
   'money/tools': 'cb39e2c3c6bb 22913a3b0275 1b1da085caaf 7595b7353dd6',
-  'news/outlets': '92cc4520a210 d4c5e10013d9 94b44445371f df46608e0d4f',
-  'news/side': '0ab9d1c5225e ed5f79b5e4fd c9a945d46e3f 7e8fffe0c7af',
-  'news/top': 'fe77c15542f6 7a0b92dd26f4 5b35fdd10234 2a6362c3610d',
-  'news/tw': 'b3706533ab7c b014e701a247 c2a315c24cb6 07f4ed89e0a9',
+  'news/outlets': '7a735ae2da24 05c4fbc9538a 79eeba637d3c 7b009695dae4',
+  'news/top': '427e158b8aed 54ca1985386f b8d8eb4993ec 8c14256cc774',
+  'news/tw': 'e70494459861 23206fc4ddb8 d8f2d70a427d 8e75fcaa9baa',
   'orbit/class': '4cea102a9188 4230b09b824f 4dedaf89715f 8a03c95c7efc',
   'orbit/today': '5ca8e2a5029b 8c7ced2020c3 7718f25af197 99dc3b26a9d0',
   'orbit/tools': 'd7d4facd1528 fe896cddb1f9 f037752da117 c8d8377343fc',
