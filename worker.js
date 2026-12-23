@@ -94,7 +94,7 @@ export { F1Log } from './f1-live.js';
 // The door's Durable Object (door.js), bound as DOOR: who gets in when too many come at once.
 export { Door } from './door.js';
 import { doorOf, doorSlow, limitOf, graceShut, fullBody } from './door.js';
-import { makeRunner, runsInRunner, toRunner, tickRunner, partOf, cronObject, CRON_PARTS, SHARDS, RELAYS } from './runner.js';
+import { makeRunner, runsInRunner, toRunner, tickRunner, partOf, cronObject, countedEnv, CRON_PARTS, SHARDS, RELAYS } from './runner.js';
 import { handleOrbitManifest } from './orbit-manifest.js';
 
 // ---- Bilingual error responses ----------------------------------------
@@ -2040,7 +2040,8 @@ export default {
 
 // The Worker's own answer to a request (in the Worker, or in the Runner).
 async function handle(request, env, ctx) {
-    env = withDataFallback(env);
+    // (Its bindings' calls counted in the Runner as fetch's are, runner.js countedEnv; outside it, as they were.)
+    env = countedEnv(withDataFallback(env));
     useLawSite(env.LAW_SITE);
     watchRelay(env);
     request = viaSite(request);
@@ -2071,7 +2072,7 @@ async function handle(request, env, ctx) {
 // One cron tick's work (`part`: the Runner's 'main' or 'slow' share of it,
 // runner.js partOf; null, all of it).
 async function cronTick(event, env, ctx, part) {
-  env = withDataFallback(env);
+  env = countedEnv(withDataFallback(env));
     useLawSite(env.LAW_SITE);
     watchRelay(env);
     const tick = new Date(event.scheduledTime || Date.now());

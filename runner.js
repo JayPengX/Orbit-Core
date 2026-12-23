@@ -18,6 +18,8 @@
 //     them (a builder reads hundreds of pages) each goes through a relay
 //     object, an invocation of its own (one outside call of its own 50; a
 //     call to an object is an internal subrequest, 1,000 an invocation).
+//     A binding's calls (Orbit Law's site, the relay) count the same:
+//     COUNTED_BINDINGS.
 //
 // Nothing here changes what a route answers or what a job does.
 
@@ -27,6 +29,8 @@ import { sourceCall, asSourceCall, flushSources } from './sources.js';
 
 export const RUNNER_MARK = 'x-orbit-runner';
 export const RELAY_MARK = 'x-orbit-relay';
+// (A relayed binding's call: which binding makes it there, COUNTED_BINDINGS.)
+const VIA_MARK = 'x-orbit-relay-via';
 // (What a relayed call was made for, so the relay counts it as its caller would: sources.js.)
 const SOURCE_MARK = 'x-orbit-source-call';
 const CF_HEADER = 'x-orbit-cf';
@@ -41,34 +45,68 @@ const HINT = 'apac';
 const budget = new AsyncLocalStorage();
 const direct = (...a) => globalThis.__orbitDirectFetch.apply(globalThis, a);
 
+// (Past the platform's own count, which also has the calls made other ways
+// (a binding's, the AI's): the call relayed, and the rest of the invocation's
+// too. 2026-11-13: 重大訊息's lists, read last in the AI builder's run, were
+// refused "Too many subrequests" at 30-odd of ours, every run for 3 hours.)
+const tooMany = e => /too many subrequests/i.test(String(e?.message || e));
+function relayed(b, input, init, via) {
+  const req = new Request(input, init);
+  const headers = new Headers(req.headers);
+  headers.set(RELAY_MARK, '1');
+  if (via) headers.set(VIA_MARK, via);
+  const call = sourceCall();
+  if (call) headers.set(SOURCE_MARK, JSON.stringify(call));
+  b.relayed++;
+  return b.ns.get(b.ns.idFromName(`relay:${b.n % RELAYS}`)).fetch(new Request(req, { headers }));
+}
+// One outside call, counted per invocation inside the Runner (outside it, as it was): `call`
+// makes it (fetch's own, or a binding's: `via` names the binding, for the relay to make it with).
+function counted(input, init, call, via = '') {
+  const b = budget.getStore();
+  if (!b) return call(input, init);
+  if (++b.n > DIRECT) return relayed(b, input, init, via);
+  return (async () => call(input, init))().catch(e => {
+    if (!tooMany(e)) throw e;
+    b.n = Math.max(b.n, DIRECT);
+    return relayed(b, input, init, via);
+  });
+}
+
 // fetch, counted per invocation inside the Runner (outside it, as it was).
 function patchFetch() {
   if (globalThis.__orbitDirectFetch) return;
   globalThis.__orbitDirectFetch = globalThis.fetch;
-  // (Past the platform's own count, which also has the calls made other ways
-  // (a binding's, the AI's): the call relayed, and the rest of the invocation's
-  // too. 2026-11-13: 重大訊息's lists, read last in the AI builder's run, were
-  // refused "Too many subrequests" at 30-odd of ours, every run for 3 hours.)
-  const relayed = (b, input, init) => {
-    const req = new Request(input, init);
-    const headers = new Headers(req.headers);
-    headers.set(RELAY_MARK, '1');
-    const call = sourceCall();
-    if (call) headers.set(SOURCE_MARK, JSON.stringify(call));
-    b.relayed++;
-    return b.ns.get(b.ns.idFromName(`relay:${b.n % RELAYS}`)).fetch(new Request(req, { headers }));
-  };
-  const tooMany = e => /too many subrequests/i.test(String(e?.message || e));
-  globalThis.fetch = function (input, init) {
-    const b = budget.getStore();
-    if (!b) return direct(input, init);
-    if (++b.n > DIRECT) return relayed(b, input, init);
-    return (async () => direct(input, init))().catch(e => {
-      if (!tooMany(e)) throw e;
-      b.n = Math.max(b.n, DIRECT);
-      return relayed(b, input, init);
-    });
-  };
+  globalThis.fetch = (input, init) => counted(input, init, direct);
+}
+
+// A binding's calls are outside calls too, each one of the platform's 50 (開發版's server measured
+// it in its Runner, 2026-12-23: the 51st call to Orbit Law's site refused, and the relay's after
+// it). So these bindings' calls are counted with fetch's and relayed past them as fetch's are, the
+// relay making that binding's call. (2026-12-01 and 12-07: 問法律 read 50-odd of Law's files
+// through its site, then every model's call for the answer, through the relay, was refused.)
+export const COUNTED_BINDINGS = new Set(['LAW_SITE', 'WORDS_SITE', 'HOME_SITE', 'RELAY']);
+const COUNTED = Symbol('counted');
+const countedEnvs = new WeakMap();
+const countedFetchers = new WeakMap();
+// env with those bindings counted (the same env, its bindings' fetch counted; kept per env).
+export function countedEnv(env) {
+  if (!env || env[COUNTED]) return env;
+  let out = countedEnvs.get(env);
+  if (!out) {
+    out = new Proxy(env, { get: (t, k) => (k === COUNTED ? true : COUNTED_BINDINGS.has(k) && t[k] ? countedFetcher(k, t[k]) : t[k]) });
+    countedEnvs.set(env, out);
+  }
+  return out;
+}
+function countedFetcher(name, binding) {
+  let w = countedFetchers.get(binding);
+  if (!w) {
+    const call = (input, init) => binding.fetch(input, init);
+    w = new Proxy(binding, { get: (t, k) => (k === 'fetch' ? (input, init) => counted(input, init, call, name) : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+    countedFetchers.set(binding, w);
+  }
+  return w;
 }
 
 // The Worker's side: which requests the Runner answers.
@@ -102,6 +140,8 @@ export async function toRunner(request, env, fallback) {
   const cf = {};
   for (const k of CF_KEYS) if (request.cf?.[k] != null) cf[k] = request.cf[k];
   const headers = new Headers(request.headers);
+  // (Marks only our own calls carry, never one a request came with: a relay's makes an outside call.)
+  for (const h of [RELAY_MARK, VIA_MARK, SOURCE_MARK]) headers.delete(h);
   headers.set(RUNNER_MARK, '1');
   headers.set(CF_HEADER, JSON.stringify(cf));
   const spare = request.method === 'GET' || request.method === 'HEAD' ? null : request.clone();
@@ -166,13 +206,18 @@ export function makeRunner(handle, cronTick) {
       if (request.headers.has(RELAY_MARK)) {
         const headers = new Headers(request.headers);
         headers.delete(RELAY_MARK);
+        const via = headers.get(VIA_MARK);
+        headers.delete(VIA_MARK);
         let call = null;
         try {
           call = JSON.parse(headers.get(SOURCE_MARK) || 'null');
         } catch {}
         headers.delete(SOURCE_MARK);
+        // (A binding's call is made with that binding, one of those counted, never another.)
+        if (via && !(COUNTED_BINDINGS.has(via) && this.env[via])) return new Response(JSON.stringify({ error: 'no such binding' }), { status: 400 });
         const req = new Request(request, { headers });
-        const res = await (call ? asSourceCall(call, () => direct(req)) : direct(req));
+        const go = via ? () => this.env[via].fetch(req) : () => direct(req);
+        const res = await (call ? asSourceCall(call, go) : go());
         flushSources(this.env, this.state);
         return res;
       }
@@ -194,7 +239,7 @@ export function makeRunner(handle, cronTick) {
       const req = new Request(request);
       Object.defineProperty(req, 'cf', { value: cf, configurable: true });
       const ctx = shimCtx();
-      const res = await budget.run({ n: 0, relayed: 0, ns: this.env.RUNNER }, () => handle(req, this.env, ctx));
+      const res = await budget.run({ n: 0, relayed: 0, ns: this.env.RUNNER }, () => handle(req, countedEnv(this.env), ctx));
       // (What the route left to finish runs on after the answer, as in a Worker.)
       if (ctx.pending.length) ctx.settle();
       // (Where it ran, for a look: x-orbit-ran.)
@@ -217,7 +262,7 @@ export function makeRunner(handle, cronTick) {
       const ctx = shimCtx();
       try {
         await budget.run(b, async () => {
-          await cronTick({ cron: t.cron, scheduledTime: t.at }, this.env, ctx, t.part || null);
+          await cronTick({ cron: t.cron, scheduledTime: t.at }, countedEnv(this.env), ctx, t.part || null);
           await ctx.settle();
         });
       } catch (e) {
