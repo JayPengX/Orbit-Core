@@ -1421,6 +1421,7 @@ export function nearFirst(found, near, text) {
     .slice(0, 15);
 }
 
+export const TEXT_GRACE_MS = 1200;
 async function search(env, q, { fetchFn, ctx, now, cache, by }) {
   const text = String(q.get('q') || '').trim().slice(0, 80);
   if (!text) return { items: [] };
@@ -1433,7 +1434,7 @@ async function search(env, q, { fetchFn, ctx, now, cache, by }) {
     // (Asked once more on a failure before OpenStreetMap: its search is far weaker in Taiwan.)
     const ask = async b => {
       for (let k = 0; k < 2; k++) {
-        const res = await fetchFn(`${PLACES}places:autocomplete`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': googleKey(env) }, body: JSON.stringify(b), signal: timeout(8000) }).catch(() => null);
+        const res = await fetchFn(`${PLACES}places:autocomplete`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': googleKey(env) }, body: JSON.stringify(b), signal: timeout(4000) }).catch(() => null);
         if (res?.ok) return parseAutocomplete(await res.json());
         if (res && res.status < 500 && res.status !== 429) return null;
       }
@@ -1461,8 +1462,13 @@ async function search(env, q, { fetchFn, ctx, now, cache, by }) {
       }
       return parseTextSearch(j, lat, lon).filter(p => inTaiwan(p.lat, p.lon));
     };
+    // Autocomplete answers alone once Text Search is TEXT_GRACE_MS late (12-23: both waited on,
+    // a search's p95 was 6.1 s); a late Text Search still lands in the day's copy for the next.
     try {
-      const [items, found] = await Promise.all([ask(body), near(body.origin).catch(() => [])]);
+      const nearing = near(body.origin).catch(() => []);
+      if (ctx?.waitUntil) ctx.waitUntil(nearing);
+      const items = await ask(body);
+      const found = items ? ((await Promise.race([nearing, new Promise(r => setTimeout(() => r(null), TEXT_GRACE_MS))])) ?? []) : await nearing;
       if (items || found.length) return { items: nearFirst(items || [], found, text), by: 'google' };
     } catch {}
   }

@@ -322,6 +322,32 @@ test('search: a narrow answer (under 3 suggestions) topped up by Text Search, ea
   assert.equal(out.items[1].lat, 25.0556);
 });
 
+test('search: autocomplete answers alone when Text Search is late, and the late answer is kept for the next', async () => {
+  fresh();
+  const env = { RATE_LIMIT_KV: memKv(), GOOGLE_MAPS_KEY: 'k' };
+  let release;
+  const late = new Promise(r => (release = r));
+  const fetchFn = async url => {
+    if (url.includes('places:autocomplete')) return json({ suggestions: [{ placePrediction: { placeId: 'D1', structuredFormat: { mainText: { text: '示範車站' }, secondaryText: { text: '示範區' } }, distanceMeters: 900 } }] });
+    if (url.includes('places:searchText')) {
+      await late;
+      return json({ places: [{ id: 'D2', displayName: { text: '示範車站 後站' }, formattedAddress: '示範市示範區', location: { latitude: 24.81, longitude: 120.98 } }] });
+    }
+    return json([]);
+  };
+  const waits = [];
+  const cache = memCache();
+  const ask = () => handleTransit(new Request('https://w/transit/search?q=%E7%A4%BA%E7%AF%84%E8%BB%8A%E7%AB%99&lat=24.8&lon=120.97'), env, { waitUntil: p => waits.push(p) }, '/transit/search', { session: { s: 'S' }, fetchFn, now: NOW, cache }).then(r => r.json());
+  const t0 = Date.now();
+  const out = await ask();
+  assert.ok(Date.now() - t0 < 2500, 'answered within the grace');
+  assert.deepEqual(out.items.map(i => i.id), ['D1']);
+  release();
+  await Promise.all(waits);
+  const again = await ask();
+  assert.deepEqual(again.items.map(i => i.id).sort(), ['D1', 'D2']);
+});
+
 test('a place: Essentials fields unless the name is asked for', async () => {
   fresh();
   const env = { RATE_LIMIT_KV: memKv(), GOOGLE_MAPS_KEY: 'k' };
