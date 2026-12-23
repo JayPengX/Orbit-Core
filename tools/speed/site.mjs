@@ -24,7 +24,7 @@ const ROOT = join(CORE, '..');
 // Each app: its repo, its address, its kit id, its demo account.
 export const APPS = {
   sports: { repo: 'Orbit-Sports', slug: 'sports', id: 'match', account: 'sports-fan' },
-  transit: { repo: 'Orbit-Transit', slug: 'transit', id: 'transit', account: 'transit-rides', geo: [24.8026, 120.9702] },
+  transit: { repo: 'Orbit-Transit', slug: 'transit', id: 'transit', account: 'transit-rides', geo: [24.8, 120.97] },
   weather: { repo: 'Orbit-Weather', slug: 'weather', id: 'weather', account: 'weather-pins', geo: [25.034, 121.565] },
   class: { repo: 'Orbit-Class', slug: 'class', id: 'orbit', account: 'orbit-week', vite: true },
   money: { repo: 'Orbit-Money', slug: 'money', id: 'money', account: 'money' },
