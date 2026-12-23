@@ -324,10 +324,8 @@ export const accentOf = (id, dark = false) => UI_ACCENT[id]?.[dark ? 1 : 0] || (
 // contrast(a, b): WCAG's ratio of two colours (#rgb, #rrggbb, rrggbb or
 // rgb(r, g, b)). heroColors(c): a hero's start (b), its deep foot (a) and its
 // words (on), so even its quiet line (the words at 88 %, QUIET) reads 4.5:1
-// or better wherever it sits: white on the colour deepened as far as it needs
-// (never past a fifth, so a colour stays itself, never brown), else
-// near-black on it (amber, yellow and lime keep their light). null for what
-// isn't a colour.
+// or better wherever it sits: always white, on the colour deepened in its own
+// hue as far as it needs (below). null for what isn't a colour.
 export const INK_ON = '#111318';
 export const QUIET = 0.88;
 export function hexOf(c) {
@@ -365,26 +363,51 @@ const lift = (a, on, want) => {
   return 0;
 };
 const withWell = c => ({ ...c, lift: lift(c.a, c.on, c.on === '#ffffff' ? 0.14 : 0.26) });
-export function heroColors(color, brighter = '') {
+// OKLCH (lightness 0-1, chroma, hue in degrees) and back, for deepening a
+// colour in its own hue: darker with its chroma kept, never greyed to brown.
+const lin = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const gam = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+const oklchOf = h => {
+  const [r, g, b] = rgbOf(h).map(lin);
+  const [l, m, s] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b].map(Math.cbrt);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180) / Math.PI];
+};
+const rgbOfOklch = (L, C, H) => {
+  const [A, B] = [C * Math.cos((H * Math.PI) / 180), C * Math.sin((H * Math.PI) / 180)];
+  const [l, m, s] = [L + 0.3963377774 * A + 0.2158037573 * B, L - 0.1055613458 * A - 0.0638541728 * B, L - 0.0894841775 * A - 1.291485548 * B].map(v => v ** 3);
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(gam);
+};
+// The colour at that lightness, its chroma cut only as far as the screen can show it.
+const deepen = (L, C, H) => {
+  for (let c = C; c > 0.002; c *= 0.94) {
+    const rgb = rgbOfOklch(L, c, H);
+    if (rgb.every(v => v >= -0.5 && v <= 255.5)) return toHex(rgb);
+  }
+  return toHex(rgbOfOklch(L, 0, H));
+};
+// Words on colour (Jay 12-23: near-black words on a bright card, "hard to
+// read"): always white, on the colour deepened in its own hue (OKLCH, its
+// chroma kept) just far enough that even the quiet line reads; the foot a
+// step deeper. Amber goes burnt orange, sky blue a true blue: never brown.
+export function heroColors(color) {
   const c = hexOf(color);
   if (!c) return null;
-  for (let i = 0; i <= 10; i++) {
-    const b = i ? mixHex(c, '#05070d', i * 0.02) : c;
-    if (reads(b, '#ffffff')) return withWell({ b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' });
-  }
-  // (Near-black words: on the brighter twin where there is one, Money's amber.)
-  const base = hexOf(brighter) || c;
-  for (let i = 0; i <= 12; i++) {
-    const b = i ? mixHex(base, '#ffffff', i * 0.04) : base;
-    if (reads(b, INK_ON) && reads(mixHex(b, '#000000', 0.08), INK_ON)) return withWell({ b, a: mixHex(b, '#000000', 0.08), on: INK_ON });
-  }
-  // (Neither reads: a mid grey-blue of no hue. White on it deepened a third.)
-  const b = mixHex(c, '#05070d', 0.34);
-  return withWell({ b, a: mixHex(b, '#05070d', 0.3), on: '#ffffff' });
+  const [L0, C, H] = oklchOf(c);
+  // (Amber and yellow lean to orange as they deepen, the way a dark gold does: straight down they go olive.)
+  const warm = H > 60 && H < 115 ? Math.min(25, (H - 55) * 0.6) : 0;
+  const hueAt = L => H - warm * Math.min(1, Math.max(0, (L0 - L) / 0.25));
+  let b = c;
+  let h = H;
+  for (let L = Math.min(L0, 0.75); !reads(b, '#ffffff') && L > 0.1; L -= 0.01) b = deepen(L, C, (h = hueAt(L)));
+  const [Lb, Cb] = oklchOf(b);
+  return withWell({ b, a: deepen(Math.max(0, Lb - 0.07), Cb, h), on: '#ffffff' });
 }
 export const onColor = color => heroColors(color)?.on || '#ffffff';
-// An app's hero: its colour, or its brighter twin when the words go dark.
-export const appHero = id => heroColors(accentOf(id), accentOf(id, true));
+// An app's hero: its own colour.
+export const appHero = id => heroColors(accentOf(id));
 
 export function accentCss() {
   const ids = Object.keys(BRANDS);

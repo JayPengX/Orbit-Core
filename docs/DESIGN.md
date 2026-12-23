@@ -73,8 +73,8 @@ face.
 - **Big numbers are semibold and tabular**, never light or thin; right-
   aligned in one column.
 - Secondary text is `--q-label-2`, 4.5:1 on its surface; never grey on grey.
-- On colour, words are the colour's own `on` (white or near-black, §3), the
-  quiet line the same at 88 %, mixed solid (`--q-hc-quiet`).
+- On colour, words are white (§3), the quiet line the same at 88 %, mixed
+  solid (`--q-hc-quiet`).
 - No letter-spaced caps over-lines; a label is a plain word.
 
 ## 3. Colour: meaningful, confident, tuned
@@ -103,14 +103,15 @@ face.
   sheet. A colour never decorates: two tiles side by side differ in colour
   because they are different kinds.
 - **Words on colour** are picked, not hoped for: `heroColors(color)` in
-  `kit/brand.mjs` gives the hero's colour (deepened only as far as its words
-  need, never past a fifth), its deep foot and its words, white or
-  near-black, so even the quiet line (the words at 88 %, `QUIET`, solid)
+  `kit/brand.mjs` gives the hero's colour, its deep foot and its words,
+  always white (Jay 12-23: near-black words on a bright card were hard to
+  read): the colour is deepened in its own hue (OKLCH, its chroma kept) just
+  far enough that even the quiet line (the words at 88 %, `QUIET`, solid)
   reads 4.5:1 (`onColor`, `contrast` beside it; `tests/kit-colour.test.mjs`
-  runs it over 4,096 colours). Bright hues (amber, yellow, lime) keep
-  near-black words instead of going brown. A well on the card (a field, a
-  pill, a block: `--q-hc-well`) is the foot a step toward white, a bigger
-  step under near-black words (its `lift`), the quiet line 4.5:1 on it too.
+  runs it over 4,096 colours). Amber and yellow lean to orange as they go
+  deep, never olive or brown. A well on the card (a field, a pill, a block:
+  `--q-hc-well`) is the foot a step toward white (its `lift`), the quiet line
+  4.5:1 on it too.
   `hero({ color })`, `heroCardHtml({ color })` and `heroStyle(color)` use it;
   each app's own is written into orbit.css (`--q-hero-b`, `--q-hero-a`,
   `--q-hero-on`, `--q-hero-lift`). Dense grids (the week) use a
@@ -237,7 +238,7 @@ on its side, a tablet, a computer), light and dark
 2. Does the header line say real facts in one line?
 3. Is any list grey that isn't settings? Does every row and tile carry its
    kind's colour, and is the same kind the same colour everywhere?
-4. Are words on colour readable (white or near-black, never grey on colour)?
+4. Are words on colour readable (white, never grey or black on colour)?
 5. Do the left edges line up, and the numbers down their column? Same gap
    for the same relationship everywhere?
 6. On a wide screen: is it a board (hero and list wide, the rest beside, tile

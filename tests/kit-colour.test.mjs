@@ -3,7 +3,7 @@
 // too, and the colour stays itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contrast, heroColors, onColor, hexOf, mixHex, QUIET, INK_ON, appHero, accentOf, BRANDS } from '../kit/brand.mjs';
+import { contrast, heroColors, onColor, hexOf, mixHex, QUIET, appHero, accentOf, BRANDS } from '../kit/brand.mjs';
 
 const quiet = (b, on) => contrast(mixHex(b, on, QUIET), b);
 
@@ -34,20 +34,28 @@ test('every colour the helper is given: its words and its quiet line read on all
   assert.equal(checked, 16 ** 3);
 });
 
-test('a colour stays itself: deepened a little for white words, amber and yellow keep their light', () => {
-  for (const c of ['#2563eb', '#e5484d', '#15803d', '#7c3aed']) {
+test('words on colour are always white; the colour keeps its hue, deepened, never greyed to brown (Jay 12-23)', () => {
+  const hue = c => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0 };
+  };
+  for (const c of ['#2563eb', '#e5484d', '#15803d', '#7c3aed', '#f2811d', '#3d9cf5', '#16a34a', '#06b6d4', '#ec4899']) {
     const h = heroColors(c);
     assert.equal(h.on, '#ffffff', c);
-    assert.ok(contrast(h.b, c) < 1.6, `${c} is still itself (${h.b})`);
+    const [x, y] = [hue(c), hue(h.b)];
+    assert.ok(Math.min(Math.abs(x.h - y.h), 360 - Math.abs(x.h - y.h)) < 14, `${c} keeps its hue (${h.b})`);
+    assert.ok(y.s > x.s * 0.8, `${c} keeps its colour, not brown or grey (${h.b})`);
   }
-  for (const c of ['#f5b301', '#ffd60a', '#a3e635', '#e39a02']) {
-    const h = heroColors(c);
-    assert.equal(h.on, INK_ON, `${c}: dark words, not a brown card`);
-    assert.ok(contrast(h.b, c) < 1.3, `${c} keeps its light (${h.b})`);
+  // (Amber and yellow lean to orange as they go deep, never olive or brown: a strong colour still.)
+  for (const c of ['#e39a02', '#ffd60a', '#f5b301']) {
+    const y = hue(heroColors(c).b);
+    assert.ok(y.h > 18 && y.h < 45 && y.s > 0.85, `${c} goes a deep orange-gold (${heroColors(c).b})`);
   }
-  for (const c of ['#16a34a', '#06b6d4', '#ec4899', '#64748b']) assert.ok(contrast(heroColors(c).b, c) < 1.6, `${c} stays itself, whichever words it takes`);
-  assert.equal(onColor('#ffd60a'), INK_ON);
-  assert.equal(onColor('#1d4ed8'), '#ffffff');
+  // (One that already reads stays as it is.)
+  assert.equal(heroColors('#1d4ed8').b, '#1d4ed8');
+  assert.equal(onColor('#ffd60a'), '#ffffff');
   assert.equal(heroColors('not a colour'), null);
 });
 

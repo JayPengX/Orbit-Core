@@ -1503,9 +1503,8 @@ export function wireNavTitles(root = document) {
   }
 }
 // ---- The hero (DESIGN §1, §3): the screen's answer, one card in its colour ----
-// Its colour deepened only as far as its words need, a deeper foot, and the
-// words in white or near-black, 5:1 or better (kit/brand.mjs heroColors):
-// amber stays amber with dark words, never brown. No colour: the app's
+// Its colour deepened in its own hue only as far as its white words need, and
+// a deeper foot (kit/brand.mjs heroColors, Jay 12-23). No colour: the app's
 // (orbit.css --q-hero-*). color2: the foot's own colour (two clubs).
 const heroVars = (color, color2) => {
   if (!color) return color2 ? [['--q-hc-a', color2]] : [];
@@ -1514,7 +1513,7 @@ const heroVars = (color, color2) => {
 };
 // An app's own card made a hero in a colour (Transit's next trip, Weather's
 // sky, Class's lesson): its class="q-hero-card" plus this, the colour, its foot
-// and its words as heroColors picks them ('' with no colour: the app's own).
+// and its words as heroColors makes them ('' with no colour: the app's own).
 export const heroStyle = (color, color2) => styleOf(...heroVars(color, color2)).replace(/^ style="|"$/g, '');
 // heroCardHtml({ eyebrow, icon (svg), title, big, sub, pill, actions: [{ label, tap, href, ghost }], tap, href, color, color2 }, childrenHtml)
 export function heroCardHtml({ eyebrow = '', icon = '', title = '', big = '', sub = '', pill = '', actions = [], href = '', tap = null, color = '', color2 = '' } = {}, childrenHtml = '') {

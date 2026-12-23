@@ -102,7 +102,8 @@ test('a light tile colour takes a dark glyph, a deep one keeps white', () => {
 // ---- hero ----
 test('hero: a content colour brings words that read on it; the twin matches', () => {
   const amber = ui.hero({ eyebrow: '還能花', big: 'NT$4,554', color: '#f5b301' });
-  assert.equal(amber.style.props['--q-hc-on'], '#111318', 'amber keeps its light, the words go dark');
+  assert.equal(amber.style.props['--q-hc-on'], '#ffffff', 'white words on amber too, the amber deepened (Jay 12-23)');
+  assert.notEqual(amber.style.props['--q-hc-b'], '#f5b301');
   const blue = ui.hero({ eyebrow: '下一班', big: '7 分', color: '#2563eb', actions: [{ label: '出發', onTap() {} }] });
   assert.equal(blue.style.props['--q-hc-on'], '#ffffff');
   assert.equal(blue.tag, 'div', 'a card with its own buttons is not a button');
@@ -113,11 +114,11 @@ test('hero: a content colour brings words that read on it; the twin matches', ()
   assert.deepEqual(sorted(classesOfHtml(html)), sorted(classesOfTree(blue)));
 });
 test('heroStyle: an app’s own card takes a colour with words that read on it', () => {
-  assert.match(ui.heroStyle('#f5b301'), /--q-hc-on:#111318/);
+  assert.match(ui.heroStyle('#f5b301'), /--q-hc-on:#ffffff/);
   assert.match(ui.heroStyle('#2563eb'), /^--q-hc-b:#[0-9a-f]{6};--q-hc-a:#[0-9a-f]{6};--q-hc-on:#ffffff;--q-hc-lift:\d+%$/);
-  // (A well under near-black words a bigger step toward white than one under white words.)
+  // (A well on it a step toward white, as far as the words still read.)
   const liftOf = css => Number(/--q-hc-lift:(\d+)%/.exec(css)[1]);
-  assert.ok(liftOf(ui.heroStyle('#f5b301')) > liftOf(ui.heroStyle('#2563eb')));
+  assert.ok(liftOf(ui.heroStyle('#f5b301')) > 0 && liftOf(ui.heroStyle('#2563eb')) > 0);
   assert.equal(ui.heroStyle(''), '');
 });
 
