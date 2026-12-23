@@ -264,9 +264,15 @@ export async function fetchData(path, ttl = 86_400, fresh = false) {
   if (!res.ok) throw new Error(`${path} ${res.status}`);
   return res.json();
 }
-export const dataReader = ttl => packReader((path, o) => fetchData(path, ttl, o?.fresh), { ttl: 60_000, keep: 24 });
-// A day at the edge (laws, rulings, rules: they change once a day).
-export const readData = dataReader(86_400);
+// A loose file's time at the edge, by its folder: the ground's (ai/, bills/, ly/: figures, notices, bills, the
+// 立法院's work) change within the hour, the rest (laws, rulings, rules) once a day. (Through Law's site's
+// binding the edge keeps nothing either way: it counts for a read over the web, our tools' and the tests'.)
+const HOURLY = /^(?:ai|bills|ly)\//;
+export const edgeTtl = path => (HOURLY.test(path) ? 3600 : 86_400);
+// The one reader of Law's data, the laws' and the ground's files alike: the packs' list read once a minute,
+// each pack and loose list once. (問法律's first turn read the list and two loose lists twice, a reader for
+// each, 2026-12-23; one more of its calls and its answer was refused, runner.js COUNTED_BINDINGS.)
+export const readData = packReader((path, o) => fetchData(path, edgeTtl(path), o?.fresh), { ttl: 60_000, keep: 48 });
 
 // The law as Orbit Law publishes it ({ p, n, m, a: [[kind, key, text]] });
 // null when there's no such law.

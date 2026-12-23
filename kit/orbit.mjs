@@ -2527,11 +2527,12 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   // One at a time: a data fetch that needs a token while the start's sign-in
   // is on its way waits for that one (not a second call to the Worker).
   let refreshing = null;
+  let refreshedAt = 0;
   function refresh(opts) {
     const p = refreshOnce(opts);
     refreshing = p;
     const done = () => refreshing === p && (refreshing = null);
-    p.then(done, done);
+    p.then(() => ((refreshedAt = Date.now()), done()), done);
     return p;
   }
   // A usable token: the one held, the sign-in already on its way, or a new one.
@@ -2918,11 +2919,15 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   // 在這裡繼續 takes it back: a screen left on never takes it from the one
   // in use). Hidden (back online in the background), nothing.
   let waking = null;
+  const WAKE_GAP_MS = 10_000;
   function wake(beforeShow = false) {
     if (waking) return waking;
     if (!storedAccount()) return;
     if (beforeShow !== true && document.visibilityState === 'hidden') return;
     takeTab();
+    // (The Pass read moments ago, as Orbit shows a frame it just opened: nothing to catch up on.
+    // Each such opening asked the Worker a second time, 12-23: Transit in Orbit, every reopen.)
+    if (beforeShow !== true && Date.now() - refreshedAt < WAKE_GAP_MS) return;
     const read = () => refresh({ claim: false }).then(() => openingSettings).catch(() => {});
     waking = (guarded ? releaseGate(window, read) : read()).finally(() => { waking = null; });
     return waking;

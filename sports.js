@@ -1632,8 +1632,9 @@ export async function readThrough(env, ctx, url, trim = null) {
 
 // Each minute from Thursday to Monday (UTC: every F1 weekend's sessions):
 // while an F1 session runs, every car's last lap kept (f1-live.js
-// sampleLive), so a phone opened late still has every lap; otherwise one
-// look at the index, cached, and nothing more.
+// sampleLive), so a phone opened late still has every lap; otherwise, with
+// no session near on F1's calendar (Jolpica's schedule, kept), nothing asked
+// of F1 at all.
 // Whether an F1 session runs, as the even minute's look found it ('1' or '0'), for the odd
 // minutes' tick (scheduled): written only when it changes (KV's 1,000 writes a day).
 export const F1_LIVE_KEY = 'f1:live';

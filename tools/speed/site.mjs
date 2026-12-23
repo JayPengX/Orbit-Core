@@ -297,8 +297,16 @@ function ecoAnswer(dev, body, method, url) {
       dev.payloadAt = `v${(dev.writes = (dev.writes || 0) + 1)}`;
       reply.updateTime = dev.payloadAt;
     }
-    for (const [k, v] of Object.entries(body.wallet?.settings || {})) if (!(dev.wallet.settings[k]?.t > v?.t)) dev.wallet.settings[k] = v;
   }
+  // (The wallet's settings and each app's snap merged as eco.js does, newest `t` winning a key: from a
+  // write, and from the settings call an app makes before it's live. Without the snap, Securities wrote
+  // its worth again at every reopen; without the settings call, each day's milestone was written twice:
+  // as it never does live, 12-23.)
+  const merge = (into, from) => {
+    for (const [k, v] of Object.entries(from || {})) if (!(into[k]?.t > v?.t)) into[k] = v;
+  };
+  if (body?.op === 'write') merge((dev.wallet.snap ||= {}), body.wallet?.snap);
+  if (body?.op === 'write' || body?.op === 'settings') merge(dev.wallet.settings, body.op === 'write' ? body.wallet?.settings : body.settings);
   const data = since => (since && since === dev.payloadAt ? { unchanged: true, updateTime: dev.payloadAt, inbox: [] } : { payload: dev.payload ?? '', updateTime: dev.payloadAt, inbox: [] });
   if (method === 'POST' && ['refresh', 'login', 'redeem'].includes(body?.op)) Object.assign(reply, data(body.since));
   if (method === 'GET' && url.searchParams.get('app')) Object.assign(reply, data(url.searchParams.get('since')));

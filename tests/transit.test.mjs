@@ -1335,6 +1335,11 @@ test('訂票導訂 open or not: TDX’s 401/403 closes a railway, busy, unavaila
   // (Kept: a second ask in that time asks TDX nothing.)
   const again = await bookOpen(env, { fetchFn: async () => assert.fail('asked again'), now: NOW, cache: closed.cache });
   assert.deepEqual(again, { hsr: false, tra: false });
+  // (Kept where the colo's cache keeps nothing, a Durable Object's: still not asked again in the half hour; then asked.)
+  assert.deepEqual(await bookOpen(env, { fetchFn: async () => assert.fail('asked again'), now: NOW + 29 * 60_000, cache: null }), { hsr: false, tra: false });
+  let later = 0;
+  await bookOpen(env, { fetchFn: async url => (/openid-connect\/token$/.test(url) ? json({ access_token: 'T', expires_in: 86400 }) : (later++, json({}, 403))), now: NOW + 31 * 60_000, cache: null });
+  assert.equal(later, 2, 'each railway asked again after the half hour');
   const allowed = await run(() => json({ data: {} }));
   const changed = await bookOpen({ ...env, TDX_CLIENT_ID: 'another' }, { fetchFn: async () => json({}, 403), now: NOW, cache: allowed.cache });
   assert.deepEqual(changed, { hsr: false, tra: false }, 'a different key never inherits a grant');

@@ -150,11 +150,45 @@ export function readPlan(raw) {
 }
 
 // The plan: the quick model's, and when its JSON doesn't parse (cut short,
-// or not JSON at all), Gemini's Flash once more before the question fails
-// (Jay 12-07: a first ask failed, the same one again worked).
-export async function planFor(gemini, prompt, thinking = null) {
+// or not JSON at all), Gemini's Flash once more (Jay 12-07: a first ask failed,
+// the same one again worked). Not in by PLAN_MS, or every model failing, the
+// code's own (`fallback`, codePlan; the models' still on its way as its .late):
+// a stalled model holds no question longer. (Flash-Lite had 25 s, asked again,
+// then two other makers and Flash, one after another, with no time for them all.)
+export const PLAN_MS = 10_000;
+export async function planFor(gemini, prompt, thinking = null, { ms = PLAN_MS, fallback = null } = {}) {
   const once = model => modelJson((parts, schema) => gemini(parts, schema, model, { thinking: model ? null : thinking }), prompt, PLAN);
-  return readPlan(await once(undefined).catch(() => once(ANSWER_LAST)));
+  const asked = once(undefined)
+    .catch(() => once(ANSWER_LAST))
+    .then(readPlan);
+  if (!fallback) return asked;
+  let timer;
+  const late = new Promise(r => (timer = setTimeout(r, ms, null)));
+  const plan = await Promise.race([asked.catch(() => null), late]).finally(() => clearTimeout(timer));
+  return plan || Object.defineProperty({ ...(await fallback()), code: true }, 'late', { value: asked });
+}
+
+// The code's own plan (the models' late or failing): the laws the question names, by
+// name or short name (the longest first, each taken out of the text once found, so
+// 國民法官法 isn't 民法 too), an article it asks for by number after one (民法第184條),
+// and its own words as the search's terms (each run of Han characters between the
+// asking words, cut to 2 to 6).
+const ASKING = /請問|想問|怎麼辦|怎麼|怎樣|如何|為什麼|可不可以|可以|能不能|能否|是否|有沒有|會不會|是不是|要不要|什麼|意思|哪裡|哪些|多少|多久|嗎|呢|吧|啊|我們|我|你|他們|他|她|的|了|是|要|被|把|跟|和|與|或|在|有|沒|不|還|就|都|也|很|會|該|想|說/g;
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function codePlan(text, laws) {
+  let t = String(text || '');
+  const names = [...Object.entries(SHORT_NAMES), ...(laws?.rows || []).filter(r => !r[5] && r[1].length >= 2).map(r => [r[1], r[1]])].sort((a, b) => b[0].length - a[0].length);
+  const found = [];
+  const arts = [];
+  for (const [said, full] of names) {
+    if (!t.includes(said)) continue;
+    if (!found.includes(full)) found.push(full);
+    for (const m of t.matchAll(new RegExp(`${escRe(said)}\\s*第?\\s*(\\d{1,4})\\s*條?(?:\\s*之\\s*(\\d{1,3}))?`, 'g'))) arts.push({ law: full, key: m[2] ? `${m[1]}-${m[2]}` : m[1] });
+    t = t.split(said).join(' ');
+  }
+  const words = t.replace(/第?\s*\d+\s*條?(?:\s*之\s*\d+)?/g, ' ').replace(ASKING, ' ').match(/[㐀-鿿豈-﫿]{2,}/g) || [];
+  const terms = [...new Set(words.flatMap(w => (w.length <= 6 ? [w] : w.match(/.{1,4}/gu).filter(x => x.length >= 2))))];
+  return readPlan({ laws: found, terms, arts, mine: false });
 }
 
 // ---- 2. Find ---------------------------------------------------------------------
@@ -581,8 +615,10 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     if (!plan) {
       if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
       if (!(await turn())) return fail('cap', 429, headers, { left: 0 });
-      plan = await planFor(gemini, planPrompt(chat, nameOf), tune.plan);
-      if (first && !ms) keep(env, ctx, planKey, plan, CHAT_TTL_S);
+      plan = await planFor(gemini, planPrompt(chat, nameOf), tune.plan, { fallback: async () => codePlan(asked, await lawsP.catch(() => null)) });
+      // (The code's own plan answers this once; the next asker's is a model's again.)
+      if (first && !ms && !plan.code) keep(env, ctx, planKey, plan, CHAT_TTL_S);
+      if (ms && plan.code) ms.codePlan = true;
     }
     mark('plan');
     names = await namesP;
@@ -592,6 +628,12 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     const people = matchPeople(peopleF?.people, asked);
     const ly = asksLy(asked);
     let articles = await find(chat, plan, ly);
+    // (The code's own plan found nothing: the models' after all, however late; every model
+    // failing, the question fails as before rather than be told its law doesn't cover it.)
+    if (plan.code && !articles.length) {
+      plan = await plan.late;
+      articles = await find(chat, plan, ly);
+    }
     // A question about the 立法院's work with its bills found: only those bills' laws' articles (and the
     // reader's own), not how a 三讀 works or 國民大會's 選舉 (Jay 2026-10-31: they read as the answer).
     if (ly && ground.bills.length) {
@@ -611,7 +653,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     const gists = env.RATE_LIMIT_KV || env.DATA ? { get: jid => kept(env, `law:jd:v2:${jid}`), put: (jid, t) => keep(env, ctx, `law:jd:v2:${jid}`, t, 90 * 86_400) } : null;
     // (The councils and 代表會 a question names: law-local.js, alongside.)
     const [more, local] = await Promise.all([
-      moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: plan.mine ? chat.mine : null, items, today: day, cities: chat.city, fetcher, gists }),
+      moreFor(`${asked} ${plan.terms.join(' ')}`, articles, { mine: plan.mine ? chat.mine : null, items, today: day, cities: chat.city, fetcher, gists, later: p => ctx?.waitUntil?.(p) }),
       localFor(asked, { terms: plan.terms, cities: chat.city }).catch(() => null)
     ]);
     mark('more');

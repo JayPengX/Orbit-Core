@@ -182,8 +182,11 @@ home screen: the time until a screen is up for good, which version, how many
 page loads). For each: the time to the first screen (`#loading`
 gone, not held) and until the page settles, KB and requests (the app's own files,
 the proxy's, other sites'), CPU, long tasks, layouts, nodes redrawn, memory,
-how far the screen jumped (CLS, and in `results.json` each jump's `shifts`:
-when, its score, the element that moved most and by how many pixels), a tap's
+how far the screen jumped (CLS, and in brackets the part seen, once the loading
+cover was gone: a page settling under its cover counts in Chrome's CLS but nobody
+sees it; in `results.json` each jump's `shifts`: when, its score, the element that
+moved most and by how many pixels, and every element named with its box before and
+after, with `pageReady`, when the cover went), a tap's
 wait to its next paint (`tap ms`, the longest of the step's; under 16 ms reads 0),
 dropped frames while scrolling, and the proxy's requests with their estimated
 Worker CPU. One run at a time: every run builds into the same folder and serves

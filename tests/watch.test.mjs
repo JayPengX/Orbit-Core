@@ -155,6 +155,34 @@ test('a run on R2: the recent pack written, the season\'s archive kept as it was
   assert.ok(asked.length > 0);
 });
 
+// The nightly full run read every month of CPBL's season through the route, which asks
+// TheSportsDB a past month's last 16 days: ~140 asks a night, 118 turned away (12-23).
+test("a full run takes a finished CPBL month's kept copy, whole or not, and asks TheSportsDB for none of it", async () => {
+  const { runWatch } = await import('../builders/watch.js');
+  const { r2Store } = await import('../builders/store.js');
+  const { memoryBucket } = await import('./fixtures/bucket.mjs');
+  const { CATALOG, asiaMonthUrl } = await import('../kit/catalog.mjs');
+  const { mirrorPath } = await import('../kit/mirror.mjs');
+  const now = Date.parse('2026-12-13T20:00:00Z');
+  const store = r2Store(memoryBucket({ 'sports/watch/index.json': { checked: 3, leagues: {} }, 'sports/watch/_pending.json': { games: [] }, 'sports/watch.json': { games: {} } }));
+  for (let m = 3; m <= 11; m++) {
+    const ym = `2026-${String(m).padStart(2, '0')}`;
+    await store.put(`${mirrorPath(asiaMonthUrl(CATALOG.cpbl.asia, ym), '')}.gz`, { until: 9e15, data: { league: 'cpbl', month: ym, games: [], read: [`${ym}-01`] } });
+  }
+  const asked = [];
+  const get = async url => (asked.push(String(url)), new Response('', { status: 404 }));
+  const real = globalThis.fetch;
+  globalThis.fetch = get;
+  let r;
+  try {
+    r = await runWatch({ store, proxy: async () => null, get, now, until: now, sleep: async () => {}, full: true });
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(r.full, true);
+  assert.deepEqual(asked.filter(u => u.includes('thesportsdb')), []);
+});
+
 test('an hourly run reads only the last two US days from ESPN and the months its games are in; a full run is the daily one', async () => {
   const { runWatch, FULL_HOUR } = await import('../builders/watch.js');
   const { r2Store } = await import('../builders/store.js');

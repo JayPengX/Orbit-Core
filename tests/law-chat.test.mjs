@@ -634,3 +634,28 @@ test('a contract attached: the plan and the answer go through its clauses, each 
   }
   assert.doesNotMatch(answerPrompt({ ...chat, doc: null }, [], () => ''), /go through its clauses/, 'no paper, no contract check');
 });
+
+test("every model failing the plan: the code's own finds the articles and the answer comes; that plan isn't kept, so the next asker's is a model's", async () => {
+  const { answerChat, readChat } = await import('../law-chat.js');
+  const env = envOf();
+  const pending = [];
+  const ctx = { waitUntil: p => pending.push(p) };
+  const asked = [];
+  let planner = 503;
+  const fake = async (parts, schema) => {
+    const isPlan = 'terms' in (schema?.properties || {});
+    asked.push(isPlan ? 'plan' : 'answer');
+    if (isPlan && planner !== 200) return new Response('{}', { status: planner });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(isPlan ? plan : answer) }] } }] }));
+  };
+  const q = { q: '民法第456條的押金', lang: 'zh' };
+  const r = await answerChat(readChat(q), 'acct-code-plan', env, ctx, {}, fake);
+  assert.equal(r.status, 200);
+  assert.deepEqual(asked, ['plan', 'plan', 'answer']);
+  assert.ok((await r.json()).sources.some(x => x.p === 'B0000001' && x.key === '456'));
+  await Promise.all(pending);
+  planner = 200;
+  asked.length = 0;
+  await answerChat(readChat(q), 'acct-code-plan-2', env, ctx, {}, fake);
+  assert.equal(asked[0], 'plan');
+});

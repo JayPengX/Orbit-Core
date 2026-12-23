@@ -302,13 +302,22 @@ const ARCHIVE = 'https://livetiming.formula1.com/static/';
 // look for a running session), every one a 401: 'F1 即時計時 壞了' mailed to Jay (11-24).
 export const SHUT_MS = 12 * 3_600_000;
 const SHUT_KEY = 'https://f1-live.orbit/archive-shut';
+// (Kept in this isolate too: the cron runs in the Runner, a Durable Object, whose colo cache
+// keeps nothing, so every even minute of an F1 weekend still asked and was refused, 12-23.)
+let shutHere = { until: 0, status: 0 };
 export const archiveShut = {
   async is() {
+    if (Date.now() < shutHere.until) return shutHere.status;
     const hit = await globalThis.caches?.default?.match(SHUT_KEY).catch(() => null);
     return hit ? Number(await hit.text()) : 0;
   },
   async mark(status) {
+    shutHere = { until: Date.now() + SHUT_MS, status };
     await globalThis.caches?.default?.put(SHUT_KEY, new Response(String(status), { headers: { 'Cache-Control': `max-age=${SHUT_MS / 1000}` } })).catch(() => {});
+  },
+  // (Tests: forgotten.)
+  forget() {
+    shutHere = { until: 0, status: 0 };
   }
 };
 const archiveJson = async path => {
@@ -502,8 +511,46 @@ export function sessionToLog(index, info, now = Date.now()) {
   const t = Date.parse(sessionStartUtc(info));
   return Number.isFinite(t) && t - 10 * 60_000 <= now && now <= t + 4 * 3_600_000 && !/^(Finalised|Ends)$/i.test(info.SessionStatus || '') ? info : false;
 }
-export async function sampleLive(log, now = Date.now()) {
+// Whether F1's calendar has a session near `now`: from 15 minutes before one starts to 4 hours
+// after (liveSession's window, a little wider), a session with no time yet its whole day. The
+// season's schedule (Jolpica's, as raceDrops reads it; it answers the cron) is kept six hours in
+// this isolate, and an older copy stands while a new read fails; a season not yet published has
+// none. true, false, or null when none was read (asked again in ten minutes; the index and the
+// feed looked at meanwhile, as before).
+// (The cron looked each even minute of every Thursday to Monday all year: F1's index refused
+// since 10-25, the feed opened each time anyway: 5 calls a minute, ~18,000 a week, 12-23.)
+export const SESSION_KINDS = ['FirstPractice', 'SecondPractice', 'ThirdPractice', 'SprintQualifying', 'SprintShootout', 'Sprint', 'Qualifying'];
+export function sessionTimes(schedule) {
+  const out = [];
+  for (const race of schedule?.MRData?.RaceTable?.Races || [])
+    for (const s of [race, ...SESSION_KINDS.map(k => race[k])]) {
+      if (!s?.date) continue;
+      const t = Date.parse(`${s.date}T${s.time || '00:00:00Z'}`);
+      if (Number.isFinite(t)) out.push([t, s.time ? t : t + 86_400_000]);
+    }
+  return out;
+}
+const SCHEDULE_MS = 6 * 3_600_000;
+const SCHEDULE_RETRY_MS = 10 * 60_000;
+let calendar = { year: 0, at: 0, times: null, failed: 0 };
+export async function sessionNear(now = Date.now(), f = fetch) {
+  const year = new Date(now).getUTCFullYear();
+  const same = calendar.year === year;
+  if (!(same && now - calendar.at <= SCHEDULE_MS) && !(same && now - calendar.failed < SCHEDULE_RETRY_MS)) {
+    const res = await f(`https://api.jolpi.ca/ergast/f1/${year}.json?limit=100`, { signal: AbortSignal.timeout(TIMEOUT), cf: { cacheTtl: 6 * 3_600, cacheEverything: true } }).catch(() => null);
+    const json = res?.ok ? await res.json().catch(() => null) : null;
+    if (json?.MRData) calendar = { year, at: now, times: sessionTimes(json), failed: 0 };
+    else calendar = same ? { ...calendar, failed: now } : { year, at: 0, times: null, failed: now };
+  }
+  if (!calendar.times) return null;
+  return calendar.times.some(([from, to]) => from - 15 * 60_000 <= now && now <= to + 4 * 3_600_000);
+}
+// (Tests: the calendar forgotten.)
+export const forgetCalendar = () => (calendar = { year: 0, at: 0, times: null, failed: 0 });
+export async function sampleLive(log, now = Date.now(), { near = sessionNear } = {}) {
   if (!log) return 'no log';
+  // (No session near by F1's calendar: nothing asked of F1 at all.)
+  if ((await near(now)) === false) return 'idle';
   const index = await indexOf(new Date(now).getUTCFullYear()).catch(() => null);
   if (sessionToLog(index, null, now) === false) return 'idle';
   const raw = await snapshot(SAMPLE_TOPICS);

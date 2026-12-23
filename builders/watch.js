@@ -262,7 +262,9 @@ export async function runWatch({ store, proxy, get = fetch, now = Date.now(), un
   const asiaMonth = async ym => {
     const url = asiaMonthUrl(CATALOG.cpbl.asia, ym);
     const copy = await store.json(`${mirrorPath(url, '')}.gz`).catch(() => null);
-    if (copy?.data?.whole) return copy.data.games || [];
+    // (A month over: its kept copy, whole or not. The route reads only a past month's last 16
+    // days, and TheSportsDB turned most of them away: ~140 asks a night, 118 refused, 12-23.)
+    if (copy?.data?.whole || (copy?.data?.games && ym < asiaMonthOf(now - 4 * DAY))) return copy.data.games || [];
     return (await (await asiaBaseballResponse(new URL(url))).json().catch(() => null))?.games || [];
   };
   const packs = new Map();

@@ -26,6 +26,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { freeHeavy, freeRoutesHeavy } from './transit-free.js';
 import { sourceCall, asSourceCall, flushSources } from './sources.js';
+import { isMcpPath, MCP_HOST } from './mcp.js';
 
 export const RUNNER_MARK = 'x-orbit-runner';
 export const RELAY_MARK = 'x-orbit-relay';
@@ -117,9 +118,23 @@ function countedFetcher(name, binding) {
 // (the cities' own feeds read and matched) and one in twenty pages passed 10 ms.)
 // (A push runs here: unpacking and summing a builder's file, the news desk's stories a few MB, passed a Worker's 2 s of CPU, 11-19.)
 const STAY = /^\/(?:data\/(?!build$|push$)|config$|sources$|guard$|transit\/tdx$|transit\/config$|transit\/status$|transit\/gtfs$|push\/|law-live$|showcase\/|store\/check$|$)/;
+// The AI apps' door (mcp.js) where their servers are (the US): its sign-in's pages, an app's
+// registering and the handshake are signed answers, with no store. Only what reads or writes it
+// goes on to the Runner, beside the store: the sign-in's code and token, and a tool's call. A POST
+// to the door names its method in Mcp-Method (none named: the Runner, as before); mcp.js goes by
+// the body's own either way. Each step of a connector's handshake crossed to Asia and back, 12-23.
+export function mcpInRunner(request, path, host) {
+  if (request.method !== 'POST') return false;
+  const p = path === '/' && host === MCP_HOST ? '/mcp' : path.replace(/\/+$/, '');
+  if (p === '/mcp/register') return false;
+  if (p === '/mcp') return (request.headers.get('Mcp-Method') || 'tools/call') === 'tools/call';
+  return true;
+}
 export function runsInRunner(request, path) {
   if (request.headers.has(RUNNER_MARK) || request.method === 'OPTIONS') return false;
   const p = path.replace(/^\/api(?=\/)/, '');
+  const host = new URL(request.url).hostname;
+  if (isMcpPath(p, host)) return mcpInRunner(request, p, host);
   // (A free source's list of all Taiwan, YouBike's, read and kept in the Runner: transit-free.js.)
   const q = new URL(request.url).searchParams;
   if ((p === '/transit/tdx' && freeHeavy(q.get('p'))) || freeRoutesHeavy(p, q)) return true;

@@ -11,6 +11,7 @@
 import { CATALOG, asiaMonthUrl, asiaMonthOf, TSDB_DAY, TSDB_CPBL, parseTsdbDay } from '../kit/catalog.mjs';
 import { mirrorPath } from '../kit/mirror.mjs';
 import { FOREVER } from '../sports.js';
+import { cpblOff } from '../asia-baseball.js';
 import { within } from './within.js';
 
 // CPBL's month ('2026-09') whole: TheSportsDB's list of every day in it,
@@ -75,8 +76,10 @@ async function aheadOf(now, get = url => within(30_000, signal => fetch(url, { s
 // The month now (and, its first three days, the last one too: its last games' finals).
 export async function runAsia({ store, now = Date.now(), get, sleep }) {
   if (!CATALOG.cpbl?.asia) return { off: true };
+  // (December to February, none: each night read December's 31 empty days again, 12-23.)
   const months = [asiaMonthOf(now)];
   if (new Date(now + 8 * 3_600_000).getUTCDate() <= 3) months.unshift(asiaMonthOf(now - 4 * 86_400_000));
+  for (let i = months.length - 1; i >= 0; i--) if (cpblOff(Number(months[i].slice(5)))) months.splice(i, 1);
   // Then one earlier month of the season not kept whole (a day refused, or
   // kept cut short by the route before only whole months settled), the
   // latest first: one a run (a month's days one at a time, with TheSportsDB's
