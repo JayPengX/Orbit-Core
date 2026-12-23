@@ -30,7 +30,7 @@
 // that one live; the one left behind stops refreshing and says so, with a
 // button to continue there. Links between the apps carry the sign-in along.
 
-import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark } from './brand.mjs';
+import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark, heroColors } from './brand.mjs';
 import { DEV, cleanDev, TRIAL } from './brand.mjs';
 import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
@@ -3278,6 +3278,12 @@ function dropFromTop(dialog) {
 // on a wide screen the ring stands beside the form. `look` (an Orbit of
 // one's own, site/app): { ring: { core, apps }, title } over that.
 export const ORBIT_ACCENT = '#5e5ce6';
+// Orbit's own screens (the sign-in, a new pass) in Orbit's colour over any app: its accent and
+// its hero's, which the main button reads (an app's own --q-hero-b would win otherwise).
+const orbitTint = () => {
+  const c = heroColors(ORBIT_ACCENT);
+  return `--q-accent:${ORBIT_ACCENT};--q-hero-b:${c.b};--q-hero-a:${c.a};--q-hero-on:${c.on}`;
+};
 const orbitMarkSrc = () => `data:image/svg+xml,${encodeURIComponent(familyMark())}`;
 // Orbit's mark (`core`, a picture's address) with `apps` circling it.
 export function orbitRing({ core = orbitMarkSrc(), apps = APP_ORDER } = {}) {
@@ -3388,7 +3394,7 @@ function signInGate(s, look = null) {
       node('p', { class: 'q-gate-note', text: en ? 'Signed in on another device? There, Orbit Pass › Devices gives a code for this one.' : '已在其他裝置登入？在那裡的 Orbit Pass › 裝置取得裝置代碼，就能在這裡登入。' })
     ];
     const box = node('div', { class: 'q-gate-box q-gate-split' }, [node('div', { class: 'q-gate-side' }, top), node('div', { class: 'q-gate-main' }, rest)]);
-    const gate = node('dialog', { class: 'q-gate', 'aria-modal': 'true', style: `--q-accent:${ORBIT_ACCENT}` }, [box]);
+    const gate = node('dialog', { class: 'q-gate', 'aria-modal': 'true', style: orbitTint() }, [box]);
     document.documentElement.classList.add('q-signing-in');
     // Alone on screen: any sheet the app had open closes first.
     for (const d of document.querySelectorAll('dialog[open]')) if (!onTop.has(d)) d.close();
@@ -3417,7 +3423,7 @@ export async function signInScreen(s, look = null) {
 // skippable) where this browser can make one. Answers the sign-in reply of
 // the new pass, the app's first.
 function passScreen(s, { title, lede, body }) {
-  const gate = node('dialog', { class: 'q-gate q-fresh', 'aria-modal': 'true', style: `--q-accent:${ORBIT_ACCENT}` }, [
+  const gate = node('dialog', { class: 'q-gate q-fresh', 'aria-modal': 'true', style: orbitTint() }, [
     node('div', { class: 'q-gate-box' }, [
       node('img', { class: 'q-gate-icon', src: orbitMarkSrc(), alt: '', width: '72', height: '72' }),
       node('p', { class: 'q-gate-brand', text: 'ORBIT PASS' }),
@@ -4323,7 +4329,7 @@ export function showNewPass(s, passcode) {
       ok.disabled = typed !== tail;
       hint.textContent = typed.length === 5 && typed !== tail ? T('不對：請對照上面的通行碼。', 'That doesn’t match: check the pass above.') : '';
     });
-    const box = node('dialog', { class: 'q-gate q-newpass', style: `--q-accent:${ORBIT_ACCENT}` }, [
+    const box = node('dialog', { class: 'q-gate q-newpass', style: orbitTint() }, [
       node('div', { class: 'q-gate-box' }, [
         node('p', { class: 'q-gate-brand', text: 'ORBIT PASS' }),
         node('h1', { class: 'q-gate-title', text: T('這是你的新通行碼', 'This is your new pass') }),
