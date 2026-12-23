@@ -215,7 +215,7 @@ test('words, law, beats, news, weather and 大學選系 answer by name, not by i
   const appData = zlib.gzipSync(JSON.stringify({ schools: [{ id: '001', n: '國立臺灣大學' }, { id: '101', n: '國立政治大學' }], depts: [{ c: '001012', sid: '001', n: '中國文學系' }, { c: '101062', sid: '101', n: '法律學系' }] })).toString('base64');
   const r = rig({
     vocab: await pack({ kind: 'gzip', mark: 'z3:' }, { v: 3, w: { bizarre: [1, 0, 4, 0, 100, 0, 0, [], null, null, 2] }, marks: {} }),
-    beats: JSON.stringify({ v: 1, songs: { 'radio:158887401:all:punk': { n: '最後一班車', t: 1, u: 1, i: {} } }, lists: {}, game: { level: 'hard', plays: 2, bests: { '158887401:all:punk:hard': { score: 767324, grade: 'C', combo: 217 } } } }),
+    beats: JSON.stringify({ v: 1, songs: { 'radio:158887401:all:punk': { n: '最後一班車', t: 1, u: 1, i: {} } }, lists: {}, game: { level: 'hard', plays: 2, bests: { '158887401:all:punk:hard': { score: 767324, grade: 'C', combo: 217 }, '1000000007:all:house:1x2y3z:easy': { score: 900000, grade: 'A', combo: 88, title: '不想長大（混音）' } } } }),
     law: JSON.stringify({ laws: { A0030055: '2026-11-01' }, items: { '11:abc': '2026-11-02' }, people: { 1130: '2026-11-17' }, cc: { 'tpc:王小明': '2026-11-03' }, marks: ['A0030055:184'], t: 1 }),
     news: JSON.stringify({ follow: { 'o:pts': 1 } }),
     weather: `w1:${JSON.stringify({ pins: [{ id: 'p1', name: '家', lat: 25.0, lon: 121.5, home: true, t: 5 }], t: 5 })}`,
@@ -236,6 +236,7 @@ test('words, law, beats, news, weather and 大學選系 answer by name, not by i
   const b = (await r.call('beats_library')).out;
   assert.equal(b.game.bests[0].song, '最後一班車');
   assert.equal(b.game.bests[0].level, '困難');
+  assert.equal(b.game.bests[1].song, '不想長大（混音）');
   const l = (await r.call('law_mine')).out;
   assert.equal(l.legislators[0].name, '林某某');
   assert.equal(l.legislators[0].party, '民進黨');

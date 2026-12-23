@@ -391,11 +391,11 @@ async function law() {
 
 const BEATS_PEOPLE = {
   // Studies to lo-fi, jazz and city pop; anything hard or fast is skipped.
-  'study listener': { like: { lofi: 2.2, jazz: 1.6, citypop: 1.4, bossa: 1.2, ambient: 1, neosoul: 0.8, trap: -2, drill: -2, hardstyle: -2.5, dubstep: -2, phonk: -1.5, metal: -2, techno: -1 } },
-  // Dances: house and its family, Afro and Latin grooves; ballads skipped.
-  dancer: { like: { house: 2, garage: 1.4, amapiano: 1.6, afro: 1.4, baile: 1, disco: 1.2, techno: 1, salsa: 0.8, ballad: -2, ambient: -2, cinematic: -1.5, country: -1.5, blues: -1, gospel: -1 } },
-  // Hip-hop head: boom bap, trap and phonk; little else.
-  'hip-hop head': { like: { hiphop: 2, boombap: 2, trap: 1.6, phonk: 1.2, drill: 1, kpop: 0.6, bossa: -1.5, country: -2, ambient: -1.5, ballad: -1.5, chinese: -1 } }
+  'study listener': { like: { lofi: 2.2, jazz: 1.6, citypop: 1.4, bossa: 1.2, ambient: 1, trap: -2, dnb: -2, punk: -2, house: -1 } },
+  // Dances: house, dembow, K-pop and city pop; ballads skipped.
+  dancer: { like: { house: 2, dembow: 1.6, kpop: 1.4, citypop: 1, dnb: 0.8, synthwave: 0.6, ballad: -2, ambient: -2, chinese: -1, jazz: -1 } },
+  // Hip-hop head: hip-hop, trap and lo-fi; little else.
+  'hip-hop head': { like: { hiphop: 2, trap: 1.8, lofi: 1, dembow: 0.8, kpop: 0.6, bossa: -1.5, ambient: -1.5, ballad: -1.5, chinese: -1, punk: -1 } }
 };
 async function beats() {
   const F = await mod('Orbit-Core/kit/feedback.mjs');
@@ -406,7 +406,7 @@ async function beats() {
   const v2 = typeof L.tasteFrom === 'function';
   const days = 28;
   const from = Date.parse('2026-10-01T20:00:00+08:00');
-  console.log(`\nBeats 為你電台 (${v2 ? 'the new engine' : "main's"}; the real ${STYLE_ORDER.length} grooves and radio, ${days} days, ${SEEDS.length} runs: 6 songs a day on 為你電台, 3 on 隨機電台)`);
+  console.log(`\nBeats 為你電台 (${v2 ? 'the new engine' : "main's"}; the real ${STYLE_ORDER.length} genres and radio, ${days} days, ${SEEDS.length} runs: 6 songs a day on 為你電台, 3 on 隨機電台)`);
   console.log("  (opened: songs heard through; best: the station's grooves against the 4 the person likes most; first: 為你推薦's first groove)");
   for (const [who, p] of Object.entries(BEATS_PEOPLE)) {
     const parts = { week1: tally(), after: tally() };
@@ -437,7 +437,7 @@ async function beats() {
         const recent = [];
         let k = 0;
         const play = station => {
-          const pick = R.radioPick('all', recent, Math.floor(r() * 1e9), station);
+          const pick = R.radioPick('all', recent, R.newSeed(r), station);
           recent.push(pick);
           const at = now + ++k * 240_000;
           const heard = r() < sig(like(pick.style));

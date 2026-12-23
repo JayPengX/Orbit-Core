@@ -1095,13 +1095,14 @@ export function makeAppTools(h) {
         view(ctx, 'beats', v => {
           const songs = liveOf(v.songs).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).map(([id, e]) => beatsSong(id, e));
           const name = id => obj(v.songs)[id]?.n || id;
-          // (A best's key is the song's own id without its source, then the level: 158887401:all:punk:hard.)
+          // (A best's key is the song's own id without its source, then the level: 158887401:all:punk:hard. One of a
+          // song made its own way, a remix, holds its title: it's still told by name when it isn't kept.)
           const LEVEL = { easy: '簡單', normal: '普通', hard: '困難', expert: '專家' };
           const bestOf = ([k, b]) => {
             const parts = k.split(':');
             const level = parts.pop();
             const id = Object.keys(obj(v.songs)).find(x => x.endsWith(`:${parts.join(':')}`) || x === parts.join(':'));
-            return { song: id ? name(id) : parts.join(':'), level: LEVEL[level] || level, score: b?.score, grade: b?.grade, ...(b?.full ? { fullCombo: true } : {}), combo: b?.combo, ...(b?.at ? { on: dayOf(b.at) } : {}) };
+            return { song: id ? name(id) : b?.title || parts.join(':'), level: LEVEL[level] || level, score: b?.score, grade: b?.grade, ...(b?.full ? { fullCombo: true } : {}), combo: b?.combo, ...(b?.at ? { on: dayOf(b.at) } : {}) };
           };
           return { songs, lists: liveOf(v.lists).map(([id, l]) => ({ id, name: l.n, songs: songsIn(v, l.s).map(s => ({ id: s, name: name(s) })) })), game: v.game ? { level: LEVEL[v.game.level] || v.game.level, plays: v.game.plays, bests: Object.entries(obj(v.game.bests)).map(bestOf) } : null };
         })

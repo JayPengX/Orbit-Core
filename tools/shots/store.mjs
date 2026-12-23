@@ -182,7 +182,7 @@ export const STORE = {
     app: 'beats', brand: 'beats', show: 'beats', prefix: 'beats',
     shots: [
       { zh: '手機現做的音樂，首首不重複', en: 'Endless music, made on your phone', page: 'now-playing' },
-      { zh: '49 種曲風，說想聽什麼就換', en: '49 styles: say what you want to hear', device: 'computer', args: { zh: ask('讀書用的 lo-fi'), en: ask('lo-fi to study') } },
+      { zh: '16 種曲風，說想聽什麼就換', en: '16 genres: say what you want to hear', device: 'computer', args: { zh: ask('讀書用的 lo-fi'), en: ask('lo-fi to study') } },
       { zh: '在樂器室，做你自己的節拍', en: 'Make your own beats in the studio', page: 'studio' },
       { zh: '16 個打擊墊，隨手即興', en: '16 pads to jam on', page: 'jam' },
       { zh: '喜歡就收藏，首首都有封面', en: 'Keep favorites, each with its own cover', device: 'tablet', page: 'library-kept', dark: false },

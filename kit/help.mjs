@@ -460,12 +460,12 @@ export const HELP = {
         '速度從片段聽出來；聽成一半或兩倍時按 ½ 或 ×2，也可以輸入或點拍子。每段的角色（Riff、樂句、貝斯、Hi-hat、過門、大鼓、808、小鼓、Tick、滾奏、不用）也是聽出來的，選單可以改，改過的不會被蓋掉。至少要有一段 Riff 或樂句。'
       ]],
       ['make', '做歌', [
-        '20 種鼓的風格：四拍、嘻哈、Trap、半速、碎拍、House、Dembow、Afro、Drill、Boom Bap、Jersey、Amapiano、Lo-fi、放克、UK 車庫、D&B、雷鬼、Phonk、Baile、Techno。每首有段落圖（前奏、主歌、導歌、副歌、間奏、橋段、尾奏）。',
+        '16 種曲風：Lo-fi、嘻哈、Trap、K-pop、House、爵士搖擺、City Pop、Dembow、抒情、中國風、合成器浪潮、巴薩諾瓦、D&B、流行龐克、氛圍、8-bit。每首有段落圖（前奏、主歌、導歌、副歌、間奏、橋段、尾奏）。',
         '「⋯」：變奏一首、換個鼓、編排（段落上移、重複、換段落、改小節數或拿掉）、分享、下載 WAV、下載分軌、匯出 MIDI。播放器播完接下一首、單曲重複或重複這一段。',
         '「混音」預設打開；關掉的話，每段跟錄的一模一樣。'
       ]],
       ['pass', '存在 Orbit Pass 的', [
-        '設定、每組片段的速度和你改過的角色，和每種風格收藏了幾首；打開「依你的口味」，做歌就偏向你喜歡的。聲音本身不離開手機。'
+        '設定、每組片段的速度和你改過的角色，和每種曲風收藏了幾首；打開「依你的口味」，做歌就偏向你喜歡的。聲音本身不離開手機。'
       ]],
       ['money', '錢怎麼算', [
         'Orbit Beats 免費，不碰錢。帳戶和頭像在右上角的 Orbit Pass 裡。'
@@ -482,12 +482,12 @@ export const HELP = {
         'The tempo is heard from the pieces; if it hears half or double, tap ½ or ×2, type it, or tap it in. Each piece’s role (riff, phrase, bass, hats, fill, kick, 808, snare, tick, roll, not used) is heard too; change it in its menu, and a role set by hand stays. At least one riff or phrase is needed.'
       ]],
       ['make', 'Making songs', [
-        '20 drum styles: four, hip-hop, trap, half, broken, house, dembow, afro, drill, boom bap, Jersey, amapiano, lo-fi, funk, UK garage, D&B, reggae, phonk, baile funk, techno. Each song shows its sections (intro, verse, pre-hook, hook, break, bridge, outro).',
+        '16 genres: lo-fi, hip-hop, trap, K-pop, house, jazz swing, city pop, dembow, ballad, Chinese, synthwave, bossa nova, D&B, pop-punk, ambient, chiptune. Each song shows its sections (intro, verse, pre-hook, hook, break, bridge, outro).',
         '⋯: a variation, another groove, Arrange (move a section up, repeat it, change its kind or bars, or remove it), Share, Download WAV, Download stems, Export MIDI. The player goes on to the next song, repeats one, or repeats a section.',
         'Mix is on by default; off, every piece plays exactly as recorded.'
       ]],
       ['pass', 'On your Orbit Pass', [
-        'Your settings, each set’s tempo and the roles you set, and how many songs you kept of each style; with Lean to your taste on, new songs lean to what you like. The sound itself never leaves the phone.'
+        'Your settings, each set’s tempo and the roles you set, and how many songs you kept of each genre; with Lean to your taste on, new songs lean to what you like. The sound itself never leaves the phone.'
       ]],
       ['money', 'Money', [
         'Orbit Beats is free and moves no money. The account and looks are in the Orbit Pass, top right.'
@@ -712,16 +712,16 @@ export const TOURS = {
   },
   beats: {
     zh: [
-      ['home', '首頁', ['按播放就是 App 自己現做的歌，一首接一首；選心情（放鬆、熱血、律動、經典）或電台、類型。♡ 留下喜歡的。']],
+      ['home', '首頁', ['按播放就是 App 自己現做的歌，一首接一首；選心情（放鬆、熱血、律動、流行、爵士）或電台、類型。♡ 留下喜歡的。']],
       ['create', '創作', ['做歌、樂器、即興和節奏遊戲：用自己的片段做歌、在格子上編鼓和旋律、點打擊墊玩即興。']],
-      ['game', '節奏遊戲', ['跟著歌點落下的音符，三種難度。']],
-      ['library', '資料庫', ['留下的歌和收藏的片段，在這支手機上；搜尋、排序、改名、分享和下載。']]
+      ['game', '節奏遊戲', ['跟著歌點落下的音符，四種難度，每首歌都是一關。']],
+      ['library', '資料庫', ['留下的歌和清單；搜尋、排序、改名、分享和下載。App 做的歌，你登入的每支手機都有。']]
     ],
     en: [
-      ['home', 'Home', ['Press play for songs the app makes on the spot, one into the next; pick a mood (calm, hype, groove, classic), a station or a genre. ♡ keeps one.']],
+      ['home', 'Home', ['Press play for songs the app makes on the spot, one into the next; pick a mood (chill, hype, groove, pop, jazz), a station or a genre. ♡ keeps one.']],
       ['create', 'Create', ['Songs, Studio, Jam and the rhythm game: songs from your own pieces, drums and melody on a grid, pads to jam on.']],
-      ['game', 'Rhythm game', ['Tap the notes as they fall to the song, at three levels.']],
-      ['library', 'Library', ['Kept songs and clips, on this phone; search, sort, rename, share and download.']]
+      ['game', 'Rhythm game', ['Tap the notes as they fall to the song, at four levels; every song is one to play.']],
+      ['library', 'Library', ['Kept songs and playlists; search, sort, rename, share and download. Songs the app made are on every phone you sign in to.']]
     ]
   },
   news: {
@@ -791,10 +791,10 @@ export function shotFor(app, stop, lang = 'zh') {
 
 // ---- The screenshots' hashes (tools/help-shots.mjs writes this block) ----
 export const SHOTS = {
-  'beats/create': '6e5196b6e81d 1f4c710f79b7 9aa453737d51 06cbe929fc27',
-  'beats/game': 'f41628c1703c 0838140d725a 7941540da4e4 1e83234ed3ba',
-  'beats/home': 'e220a49fdac2 62f0d547d4c9 99dbb06a5378 b32c744dcc7a',
-  'beats/library': '50d1f27dc6c1 1bbf29a82e39 4a126abf2f45 8d2bea8bde43',
+  'beats/create': '11167770f6c5 f84d46a76753 b568af34f63d dbdeec4d4628',
+  'beats/game': '18deeb530bde e687df54b79b e6461ffcbc9c 5f0a735bf198',
+  'beats/home': 'bc29d43ff35b 652b2c3b3577 4f6454d1617d a8e2f008f363',
+  'beats/library': '7e5c36a635f1 21067bd5e6c4 83ce190b5a50 39592a9d78d2',
   'law/article': 'ab47d6c5c068 3c45fdab39ff 326ef809830c 406b727f3be9',
   'law/ask': '580936a9529f c54a950ad62c 74c49e72993e 7393f7db7da4',
   'law/bills': '2c2577a9c0da 0ea6096a2d6c 796d8394206d 5e2ef7184506',
