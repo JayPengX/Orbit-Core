@@ -133,6 +133,10 @@
   --q-dur-smooth: 0.5s;
   --q-dur-snappy: 0.34s;
   --q-dur-bouncy: 0.55s;
+  /* Small things (a press, a fade, a chip) and mid-size ones (a row, a card, a day): every
+     plain transition is one of these two, eased by --q-ease. */
+  --q-dur-quick: 0.18s;
+  --q-dur-medium: 0.28s;
   --q-ease: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* The names the apps were built on, now iOS's own. */
@@ -660,7 +664,7 @@ textarea {
   height: 100%;
   background: var(--q-accent);
   transform-origin: left center;
-  transition: transform 0.25s ease-out;
+  transition: transform var(--q-dur-medium) ease-out;
 }
 .q-boot-step {
   margin: 2px 0 0;
@@ -756,7 +760,7 @@ button,
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--q-dur-snappy) var(--q-spring-snappy), background-color 0.2s, opacity 0.2s, color 0.2s;
+  transition: transform var(--q-dur-snappy) var(--q-spring-snappy), background-color var(--q-dur-quick), opacity var(--q-dur-quick), color var(--q-dur-quick);
 }
 .q-btn[hidden] {
   display: none;
@@ -844,7 +848,7 @@ button,
   color: var(--q-label);
   font: 500 22px/1 var(--q-font);
   cursor: pointer;
-  transition: transform var(--q-dur-bouncy) var(--q-spring-bouncy), background-color 0.2s;
+  transition: transform var(--q-dur-bouncy) var(--q-spring-bouncy), background-color var(--q-dur-quick);
 }
 .q-icon-btn svg {
   width: 21px;
@@ -1048,7 +1052,7 @@ button,
   font: 500 10px/12px var(--q-font);
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color var(--q-dur-quick);
 }
 .q-tab[hidden] {
   display: none;
@@ -1328,12 +1332,12 @@ dialog.q-sheet.q-full {
 /* Closing (orbit.mjs closeSheet): down to the foot from the finger's own speed, easing out, the dimming fading with it. */
 .q-sheet.q-leaving {
   animation: none;
-  transition: transform var(--q-leave, 300ms) var(--q-leave-ease, cubic-bezier(0.3, 0.3, 0.2, 1));
+  transition: transform var(--q-leave, var(--q-dur-medium)) var(--q-leave-ease, cubic-bezier(0.3, 0.3, 0.2, 1));
   will-change: transform;
   pointer-events: none;
 }
 .q-sheet.q-leaving::backdrop {
-  animation: q-fade-out var(--q-leave, 300ms) ease forwards;
+  animation: q-fade-out var(--q-leave, var(--q-dur-medium)) ease forwards;
 }
 @keyframes q-fade-out {
   to {
@@ -1437,11 +1441,11 @@ dialog.q-sheet.q-full {
 .q-ask.out {
   opacity: 0;
   transform: scale(0.94);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity var(--q-dur-quick) ease, transform var(--q-dur-quick) ease;
 }
 .q-ask::backdrop {
   background: var(--q-dim);
-  animation: q-fade-in 0.25s ease-out;
+  animation: q-fade-in var(--q-dur-medium) ease-out;
 }
 @keyframes q-alert-in {
   from {
@@ -1558,7 +1562,7 @@ dialog.q-sheet.q-full {
   text-decoration: none;
   box-sizing: border-box;
   cursor: pointer;
-  transition: background-color 0.25s;
+  transition: background-color var(--q-dur-medium);
 }
 .q-cell {
   cursor: default;
@@ -1781,7 +1785,7 @@ dialog.q-sheet.q-full {
   letter-spacing: -0.015em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.25s, color 0.25s, transform var(--q-dur-snappy) var(--q-spring-snappy);
+  transition: background-color var(--q-dur-medium), color var(--q-dur-medium), transform var(--q-dur-snappy) var(--q-spring-snappy);
 }
 .q-chip:is(:active, [data-q-press]) {
   transform: scale(0.95);
@@ -1874,7 +1878,7 @@ dialog.q-sheet.q-full {
   text-align: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--q-dur-snappy) var(--q-spring-snappy), background-color 0.2s;
+  transition: transform var(--q-dur-snappy) var(--q-spring-snappy), background-color var(--q-dur-quick);
 }
 .q-ai-tap:is(:active, [data-q-press]) {
   transform: scale(0.97);
@@ -1927,7 +1931,7 @@ dialog.q-sheet.q-full {
   padding: 5px 5px 5px 11px;
   border-radius: 22px;
   background: var(--q-fill-3);
-  transition: box-shadow 0.2s;
+  transition: box-shadow var(--q-dur-quick);
 }
 .q-ai-bar:focus-within {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--q-accent) 45%, transparent);
@@ -1982,7 +1986,7 @@ dialog.q-sheet.q-full {
   background: var(--q-accent);
   color: #fff;
   cursor: pointer;
-  transition: background-color 0.2s, color 0.2s, transform var(--q-dur-snappy) var(--q-spring-snappy);
+  transition: background-color var(--q-dur-quick), color var(--q-dur-quick), transform var(--q-dur-snappy) var(--q-spring-snappy);
 }
 .q-ai-send svg {
   width: 18px;
@@ -2511,7 +2515,7 @@ dialog.q-sheet.q-full {
   vertical-align: middle;
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.28s cubic-bezier(0.3, 0, 0.2, 1), box-shadow 0.28s;
+  transition: background-color var(--q-dur-medium) cubic-bezier(0.3, 0, 0.2, 1), box-shadow var(--q-dur-medium);
 }
 .q-switch::after {
   content: '';
@@ -2682,7 +2686,7 @@ input[type='checkbox'][switch] {
   font: 400 17px/1.2 var(--q-font);
   box-sizing: border-box;
   outline: 0;
-  transition: box-shadow 0.2s;
+  transition: box-shadow var(--q-dur-quick);
 }
 .q-field:focus {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--q-accent) 55%, transparent);
@@ -2804,7 +2808,7 @@ input[type='checkbox'][switch] {
 .q-banner.out {
   opacity: 0;
   transform: translate(calc(-50% + var(--q-dx, 0px)), calc(var(--q-dy, 0px) - 24px)) scale(0.96);
-  transition: opacity 0.25s ease, transform var(--q-dur-snappy) var(--q-spring-snappy);
+  transition: opacity var(--q-dur-medium) ease, transform var(--q-dur-snappy) var(--q-spring-snappy);
 }
 .q-banner img {
   width: 38px;
@@ -2998,7 +3002,7 @@ input[type='checkbox'][switch] {
 .q-net.out {
   opacity: 0;
   transform: translate(-50%, 16px) scale(0.94);
-  transition: opacity 0.2s, transform 0.3s var(--q-ease);
+  transition: opacity var(--q-dur-quick), transform var(--q-dur-medium) var(--q-ease);
 }
 /* An online-only app with no connection (orbit.mjs onlineOnly): covered, the page's own colour, its mark in the middle. */
 .q-offline {
@@ -3014,7 +3018,7 @@ input[type='checkbox'][switch] {
   color: var(--q-label);
   font-family: var(--q-font);
   text-align: center;
-  animation: q-fade-in 0.25s ease-out;
+  animation: q-fade-in var(--q-dur-medium) ease-out;
 }
 .q-offline-logo {
   width: 64px;
@@ -3054,7 +3058,7 @@ input[type='checkbox'][switch] {
   bottom: calc(var(--q-nav, 0px) + 66px);
 }
 [data-q-fab] {
-  transition: translate var(--q-dur, 0.25s) var(--q-ease, ease);
+  transition: translate var(--q-dur, var(--q-dur-medium)) var(--q-ease, ease);
 }
 .q-net-on [data-q-fab] {
   translate: 0 calc(-1 * var(--q-net-h));
@@ -3062,7 +3066,7 @@ input[type='checkbox'][switch] {
 .q-toast.out {
   opacity: 0;
   transform: translate(-50%, 16px) scale(0.94);
-  transition: opacity 0.2s, transform 0.3s var(--q-ease);
+  transition: opacity var(--q-dur-quick), transform var(--q-dur-medium) var(--q-ease);
 }
 .q-toast.bad {
   color: var(--q-red);
@@ -3209,7 +3213,7 @@ input[type='checkbox'][switch] {
 .q-menu.out {
   opacity: 0;
   transform: scale(0.7);
-  transition: opacity 0.18s, transform 0.22s var(--q-ease);
+  transition: opacity var(--q-dur-quick), transform 0.22s var(--q-ease);
 }
 @keyframes q-menu-in {
   from {
@@ -3260,7 +3264,7 @@ input[type='checkbox'][switch] {
 /* ---- Moving between views: the page cross-fades (View Transitions) ---- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.28s;
+  animation-duration: var(--q-dur-medium);
   animation-timing-function: var(--q-ease);
 }
 ::view-transition-old(q-view) {
@@ -3308,7 +3312,7 @@ input[type='checkbox'][switch] {
 
 /* ---- A tab chosen fades in the first time (kit tabBar; never the first) ---- */
 .q-panel-in {
-  animation: q-panel-in 0.24s var(--q-ease) both;
+  animation: q-panel-in var(--q-dur-medium) var(--q-ease) both;
 }
 @keyframes q-panel-in {
   from {
@@ -4048,7 +4052,7 @@ dialog.q-moved::backdrop {
   color: var(--q-label-2);
   font: 500 14px/1.2 var(--q-font);
   cursor: pointer;
-  transition: box-shadow 0.15s, background-color 0.15s, color 0.15s;
+  transition: box-shadow var(--q-dur-quick), background-color var(--q-dur-quick), color var(--q-dur-quick);
 }
 .q-contact-kind.on {
   background: var(--t);
@@ -4064,7 +4068,7 @@ dialog.q-moved::backdrop {
   border-radius: 14px;
   background: var(--q-fill-4);
   box-shadow: inset 0 0 0 1px var(--q-sep);
-  transition: box-shadow 0.15s;
+  transition: box-shadow var(--q-dur-quick);
 }
 .q-contact-compose:focus-within {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--q-accent) 60%, transparent);
@@ -4275,7 +4279,7 @@ dialog.q-moved::backdrop {
   content: '›';
   font-size: 18px;
   line-height: 1;
-  transition: transform 0.2s;
+  transition: transform var(--q-dur-quick);
 }
 .q-contact-done[open] > summary::after {
   transform: rotate(90deg);
@@ -4716,7 +4720,7 @@ dialog {
 /* A device code under its row, set in from the card's sides. */
 .q-pass-group .q-device { margin: 0 12px 12px; padding: 10px 12px; gap: 2px; }
 /* 每個 App 的通知, folded under its row: its chevron turns down when open. */
-.q-fold.chevron::after { transition: transform 0.2s; }
+.q-fold.chevron::after { transition: transform var(--q-dur-quick); }
 .q-fold[aria-expanded='true'].chevron::after { transform: rotate(135deg); }
 .q-pass-group .q-notice-kinds { margin: 0; }
 .q-pass-group .q-notice-app { display: flex; align-items: center; gap: 8px; padding-left: 58px; }
@@ -4789,7 +4793,7 @@ dialog {
 .q-pass .hp-fold summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; font: var(--q-t-body); font-weight: 500; color: var(--q-label); cursor: pointer; list-style: none; }
 .q-pass .hp-fold summary::-webkit-details-marker { display: none; }
 .q-pass .hp-fold summary span:first-child { flex: 1 1 auto; min-width: 0; }
-.q-pass .hp-chev { display: grid; color: var(--q-label-3, var(--q-label-2)); transition: transform var(--q-dur-fast, .2s) ease; }
+.q-pass .hp-chev { display: grid; color: var(--q-label-3, var(--q-label-2)); transition: transform var(--q-dur-fast, var(--q-dur-quick)) ease; }
 .q-pass .hp-fold[open] .hp-chev { transform: rotate(90deg); }
 .q-pass .hp-fold-body { display: grid; gap: 10px; padding: 0 16px 16px; }
 .q-pass .hp-fold-body p { font: var(--q-t-subhead); line-height: 1.65; color: var(--q-label-2); margin: 0; }
@@ -5248,7 +5252,7 @@ html[data-app] :is(.q-hero-card, .q-focus) .q-seg > button:is([aria-pressed='tru
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.25s;
+  transition: background-color var(--q-dur-medium);
   -webkit-tap-highlight-color: transparent;
 }
 div.q-ritem {
@@ -6052,7 +6056,7 @@ div.q-ritem {
 }
 /* (Not while closing or under a finger: their own transitions stay.) */
 .q-sheet[data-detent]:not(.q-leaving):not(.q-dragging) {
-  transition: height var(--q-dur-smooth) var(--q-spring-smooth), width 0.3s var(--q-ease), margin-bottom 0.3s var(--q-ease), border-radius 0.3s var(--q-ease), transform 0.36s var(--q-spring-snappy);
+  transition: height var(--q-dur-smooth) var(--q-spring-smooth), width var(--q-dur-medium) var(--q-ease), margin-bottom var(--q-dur-medium) var(--q-ease), border-radius var(--q-dur-medium) var(--q-ease), transform 0.36s var(--q-spring-snappy);
 }
 dialog.q-sheet[data-detent='large'] {
   width: var(--q-sheet-full-w);
@@ -6119,7 +6123,7 @@ dialog.q-sheet[data-detent='large'] {
 }
 .q-ptr.hold,
 .q-ptr.out {
-  transition: transform 0.3s var(--q-spring-snappy), opacity 0.25s;
+  transition: transform var(--q-dur-medium) var(--q-spring-snappy), opacity var(--q-dur-medium);
 }
 .q-ptr.hold svg {
   animation: q-turn 0.9s linear infinite;
@@ -6491,7 +6495,7 @@ button.q-cal-d {
 }
 .loading.q-lift {
   opacity: 0;
-  transition: opacity 0.2s var(--q-ease);
+  transition: opacity var(--q-dur-quick) var(--q-ease);
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -6723,7 +6727,7 @@ html.q-kb .q-kb-docked {
   inset: calc(-1 * var(--q-top)) 0 0;
   background: var(--q-page);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--q-dur-quick);
   box-shadow: inset 0 -0.5px 0 var(--q-sep);
   pointer-events: none;
 }
@@ -6860,16 +6864,16 @@ html.q-wide .q-day-bar .q-day-strip {
 .q-day-swipe.swipe-back > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
 .q-day-swipe.swipe-back > .q-day-frame > * {
   transition:
-    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform var(--q-dur-medium) var(--q-ease),
+    opacity var(--q-dur-medium) var(--q-ease);
 }
 .q-day-swipe.day-in-next > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
 .q-day-swipe.day-in-next > .q-day-frame > * {
-  animation: q-day-in-next 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: q-day-in-next var(--q-dur-medium) var(--q-ease);
 }
 .q-day-swipe.day-in-prev > :not(.q-day-bar, .q-sheet-head, .q-day-still, .q-page-head, .q-seg, .q-chips, .q-day-frame),
 .q-day-swipe.day-in-prev > .q-day-frame > * {
-  animation: q-day-in-prev 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: q-day-in-prev var(--q-dur-medium) var(--q-ease);
 }
 @keyframes q-day-in-next {
   from {
@@ -7813,7 +7817,7 @@ dialog[open] .q-menu { background: var(--q-sheet); }
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--q-dur-snappy) var(--q-spring-snappy), background-color 0.2s;
+  transition: transform var(--q-dur-snappy) var(--q-spring-snappy), background-color var(--q-dur-quick);
 }
 .q-more[hidden] {
   display: none;
@@ -8077,11 +8081,11 @@ html[data-app] :is(.q-sheet, .q-rowcard, .q-list, .q-section) .q-icon-btn:not(.q
 }
 .q-reorder-lift {
   scale: 1.02;
-  transition: scale 0.18s var(--q-spring-snappy);
+  transition: scale var(--q-dur-quick) var(--q-spring-snappy);
 }
 .q-reorder-land {
   scale: 1;
-  transition: transform 0.2s var(--q-spring-snappy), scale 0.2s var(--q-spring-snappy);
+  transition: transform var(--q-dur-quick) var(--q-spring-snappy), scale var(--q-dur-quick) var(--q-spring-snappy);
 }
 .q-reorder-lift::before,
 .q-reorder-land::before,
@@ -8273,7 +8277,7 @@ html.q-own-scroll body {
   color: var(--q-label);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--q-dur-snappy, 0.2s) var(--q-spring-snappy, ease), opacity 0.2s;
+  transition: transform var(--q-dur-snappy, var(--q-dur-quick)) var(--q-spring-snappy, ease), opacity var(--q-dur-quick);
 }
 .q-suite-btn:active {
   transform: scale(0.9);
@@ -8890,7 +8894,7 @@ html:not(.q-desk) .q-suite-desk {
   border-radius: 14px;
   box-shadow: 0 0 0 2.5px var(--q-accent), 0 0 0 8px color-mix(in srgb, var(--q-accent) 22%, transparent);
   pointer-events: none;
-  transition: width 0.25s ease, height 0.25s ease, transform 0.25s ease;
+  transition: width var(--q-dur-medium) ease, height var(--q-dur-medium) ease, transform var(--q-dur-medium) ease;
 }
 .q-coach-ring[hidden] { display: none; }
 /* (both are popovers, in the top layer: none of a popover's own box) */
@@ -8910,7 +8914,7 @@ html:not(.q-desk) .q-suite-desk {
   background: var(--q-elevated);
   color: var(--q-label);
   box-shadow: 0 0 0 0.5px var(--q-sep), 0 8px 28px rgba(0, 0, 0, 0.24);
-  transition: transform 0.25s ease, opacity 0.2s;
+  transition: transform var(--q-dur-medium) ease, opacity var(--q-dur-quick);
 }
 .q-coach.out { opacity: 0; }
 .q-coach.wait { visibility: hidden; }
@@ -8977,7 +8981,7 @@ html:not(.q-desk) .q-suite-desk {
   :root.q-desk .q-tab[aria-selected=true] .q-tab-icon { filter: drop-shadow(0 2px 6px color-mix(in srgb,var(--q-accent) 30%,transparent)); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .q-sw-go .q-sw-icon,.q-tab .q-tab-icon { transition: scale .19s cubic-bezier(.22,.8,.3,1); }
+  .q-sw-go .q-sw-icon,.q-tab .q-tab-icon { transition: scale var(--q-dur-quick) var(--q-ease); }
   .q-sw-go:active .q-sw-icon,.q-tab:active .q-tab-icon { scale: .91; }
   .q-sw-go:focus-visible .q-sw-icon,.q-tab[aria-selected=true] .q-tab-icon { scale: 1.06; }
 }
@@ -9031,7 +9035,7 @@ html[data-app] dialog.q-suite-sheet.q-sheet {
 }
 @media (prefers-reduced-motion:no-preference) {
   html[data-app] dialog.q-sheet:not(.q-full) { --q-enter: 265ms; }
-  html[data-app] .q-sheet[open]::backdrop { animation-duration: 160ms; }
+  html[data-app] .q-sheet[open]::backdrop { animation-duration: var(--q-dur-quick); }
   html[data-app] :is(.q-sw-row,.q-switch,.q-tab-label) { transition: background-color .16s, color .16s; }
 }
 @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
@@ -9177,7 +9181,7 @@ html[data-app] .q-sw-tile.now .q-sw-name { font-weight: 700; }
 html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action) {
   font-weight: 700;
   box-shadow: none;
-  transition: scale 0.1s ease-out, background-color 0.2s, opacity 0.2s;
+  transition: scale 0.1s ease-out, background-color var(--q-dur-quick), opacity var(--q-dur-quick);
 }
 html[data-app] :is(.q-btn.primary, .q-sheet-foot .q-btn.primary, .q-tab-action):enabled:active { scale: 0.96; }
 html[data-app] .q-tab-action[aria-pressed='true'] { box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 55%, transparent); }
@@ -9579,7 +9583,7 @@ html[data-app] .q-nav-title:has(> .q-nav-line) {
 }
 .q-tcard:is(a, button) {
   cursor: pointer;
-  transition: transform var(--q-dur-quick, 0.15s) var(--q-ease, ease);
+  transition: transform var(--q-dur-quick, var(--q-dur-quick)) var(--q-ease, ease);
 }
 .q-tcard:is(a, button):active {
   transform: scale(0.97);
