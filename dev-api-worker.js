@@ -16,7 +16,7 @@ export { Runner };
 
 // The routes the trial answers itself: each one whose change is on trial (MAP.md §4). A route goes
 // back to the live proxy by leaving this list (or for one request, with the LIVE header: timing both).
-export const OWN = [];
+export const OWN = ['/trial-limits'];
 export const LIVE = 'x-orbit-live';
 
 export function devFront({ own = OWN, trial = proxy } = {}) {
