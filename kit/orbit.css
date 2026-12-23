@@ -9398,8 +9398,10 @@ html[data-app] dialog.q-sheet.q-sheet .q-sheet-head h2 {
 /* ---- The glow (DESIGN §1): a wash of the screen's colour at its top, under
    the status bar and behind the header, fading into the page by about 360 px.
    The strip under the status bar takes its top colour, so there is no seam
-   and the browser's bar follows (orbit.mjs syncThemeColor). Fixed: it stays
-   while the page scrolls under it, behind every card, never over words.
+   and the browser's bar follows (orbit.mjs syncThemeColor). It scrolls away
+   with the page, behind every card, never over words. Never fixed: a fixed
+   layer under the page made Safari put every row over it on layers of their
+   own, painted late on a scroll, a black band across a list (Jay 12-23).
    --q-glow: the app's hero colour unless a screen sets its own (ui.mjs
    setGlow); html.q-no-glow (setGlow(false)): none, for a full map. An app's
    own --q-status-bg still wins (no specificity here). */
@@ -9422,7 +9424,7 @@ html[data-app] dialog.q-sheet.q-sheet .q-sheet-head h2 {
 }
 html[data-app] body::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0 0 auto;
   z-index: -1;
   height: calc(var(--q-top, 0px) + 360px);
