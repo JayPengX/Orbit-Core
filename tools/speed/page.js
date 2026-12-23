@@ -21,7 +21,11 @@
     if (e.hadRecentInput) return;
     S.cls += e.value;
     const src = (e.sources || []).map(s => [nameOf(s.node), Math.round(Math.abs(s.currentRect.top - s.previousRect.top) + Math.abs(s.currentRect.height - s.previousRect.height))]).sort((a, b) => b[1] - a[1])[0];
-    if (S.shifts.length < 40) S.shifts.push([Math.round(e.startTime), +e.value.toFixed(3), src ? src[0] : '', src ? src[1] : 0]);
+    // (Then every element the browser names for it: where it was and is ([left, top, width, height]
+    // before, then after), to tell a row pushed down from a box that grew or a column that moved over.)
+    const box = r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+    const all = (e.sources || []).map(s => [nameOf(s.node), box(s.previousRect), box(s.currentRect)]);
+    if (S.shifts.length < 200) S.shifts.push([Math.round(e.startTime), +e.value.toFixed(3), src ? src[0] : '', src ? src[1] : 0, all]);
   });
   // A tap's delay to its next paint (INP's events).
   watch('event', e => e.interactionId && S.events.push([e.name, Math.round(e.startTime), Math.round(e.duration)]), { durationThreshold: 16 });

@@ -350,9 +350,15 @@ async function step(name, page, cdp, dev, fn, { settle = true, max = 60_000 } = 
     // How far the screen jumped (layout shift, as Chrome counts it), and a tap's wait to its next
     // paint: the longest of the step's taps (Event Timing; under 16 ms isn't recorded: 0).
     cls: +Math.max(0, (r1.s.cls || 0) - (extra.resetMut ? 0 : r0.s.cls || 0)).toFixed(3),
+    // (Only the jumps once the cover was gone: what a person saw move. A page settling under its
+    // loading cover counts in Chrome's CLS, but nobody sees it.)
+    clsSeen: +(r1.s.shifts || []).filter(([t]) => t >= (extra.resetMut ? 0 : (extra.pageT0 ?? pageT0)) && r1.s.ready != null && t >= r1.s.ready).reduce((n, [, v]) => n + v, 0).toFixed(3),
     tapMs: Math.max(0, ...(r1.s.events || []).filter(([, t]) => t >= (extra.pageT0 ?? pageT0)).map(([, , d]) => d)),
-    // (The step's jumps: [ms in the page, its score, the element that moved most, px].)
+    // (The step's jumps: [ms in the page, its score, the element that moved most, px, every element
+    // named with its box before and after]; pageReady: when the cover went, in the page's ms, so a
+    // jump under the cover, which nobody sees, is told from one on screen.)
     shifts: (r1.s.shifts || []).filter(([t]) => t >= (extra.resetMut ? 0 : (extra.pageT0 ?? pageT0))).slice(0, 12),
+    pageReady: r1.s.ready ?? null,
     nodes: r1.m.Nodes || 0,
     heapMB: await heapMB(cdp),
     ...extra.more,
@@ -675,7 +681,7 @@ for (const app of apps) {
     for (const r of runs) {
       const x = r.results.find(y => y.name === n);
       if (!x) continue;
-      lines.push(`| ${n} | ${r.side} | ${fmtS(x.readyMs)} | ${fmtS(x.settledMs)}${x.timedOut ? '+' : ''} | ${x.kb} | ${x.requests} | ${x.cpuMs} | ${x.blockingMs} | ${x.tapMs ?? '—'} | ${x.cls ?? '—'} | ${x.layouts} | ${x.mutations} | ${x.heapMB ?? '—'} | ${Object.values(x.api).reduce((s, v) => s + v, 0)} | ${x.workerCpuMs} |`);
+      lines.push(`| ${n} | ${r.side} | ${fmtS(x.readyMs)} | ${fmtS(x.settledMs)}${x.timedOut ? '+' : ''} | ${x.kb} | ${x.requests} | ${x.cpuMs} | ${x.blockingMs} | ${x.tapMs ?? '—'} | ${x.cls == null ? '—' : x.clsSeen != null && x.clsSeen !== x.cls ? `${x.cls} (${x.clsSeen} seen)` : x.cls} | ${x.layouts} | ${x.mutations} | ${x.heapMB ?? '—'} | ${Object.values(x.api).reduce((s, v) => s + v, 0)} | ${x.workerCpuMs} |`);
     }
   lines.push('');
   // The keep step: what each app asked while another was on screen.
