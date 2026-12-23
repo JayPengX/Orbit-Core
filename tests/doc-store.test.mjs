@@ -39,6 +39,29 @@ test('the store: every call (env, …) on D1; batches each write on its own; cou
   assert.ok(!storeReady({}));
 });
 
+test("a read is one trip to the store; the tables are made only when a new database hasn't them", async () => {
+  const count = db => {
+    const sql = [];
+    return { sql, db: { prepare: q => (sql.push(q), db.prepare(q)), batch: list => db.batch(list) } };
+  };
+  const old = count(fakeD1());
+  assert.equal((await d1Store(old.db).get('eco-wallets', 'a')).exists, false);
+  assert.deepEqual(old.sql, ['SELECT payload, updated FROM docs WHERE coll = ? AND id = ?']);
+  // (A database with nothing in it: the tables made, and the read and the writes done.)
+  const fresh = count(fakeD1Of(''));
+  const s = d1Store(fresh.db, { keep: () => true });
+  assert.equal((await s.get('eco-wallets', 'a')).exists, false);
+  await s.write('eco-wallets', 'a', '{"n":1}', { exists: false });
+  await s.write('eco-wallets', 'a', '{"n":2}');
+  assert.equal((await s.get('eco-wallets', 'a')).payload, '{"n":2}');
+  assert.equal((await s.versions('a')).length, 1);
+  assert.equal(fresh.sql.filter(q => q.startsWith('CREATE TABLE IF NOT EXISTS docs')).length, 1);
+  // (Any other failure is the statement's own: no tables made for it, nothing run again.)
+  const busy = count({ prepare: () => ({ bind: () => ({ first: () => Promise.reject(new Error('D1_ERROR: database is busy')) }) }), batch: async () => [] });
+  await assert.rejects(d1Store(busy.db).get('eco-wallets', 'a'), /busy/);
+  assert.deepEqual(busy.sql, ['SELECT payload, updated FROM docs WHERE coll = ? AND id = ?']);
+});
+
 test('a new version never repeats the one it replaces', async () => {
   const s = d1Store(fakeD1());
   const w = await s.write('c', 'a', 'one');

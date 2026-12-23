@@ -45,12 +45,20 @@ export const HISTORY = { every: HOUR, whole: 2 * DAY, days: 30, maxBytes: 1_500_
 export const stamp = (now = Date.now()) => `${new Date(now).toISOString().slice(0, 23)}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}Z`;
 const precondition = msg => Object.assign(new Error(msg), { precondition: true });
 
-// The tables, made once an isolate (cheap queries; the deploy needn't run SQL).
-const ready = new WeakMap();
-const tableOf = db => {
+// The tables, made when a statement finds one missing (a new database: the deploy needn't run SQL),
+// and the statement run again. (Made before each isolate's first statement, they were
+// three statements in a row ahead of it, each a trip to the store: a Worker far from it, as the AI
+// apps' door in the US, waited ~0.75 s for a first read, 12-23.)
+const missing = e => /no such table/i.test(String(e?.message || e));
+const made = new WeakMap();
+const makeTables = db => {
+  if (!made.has(db)) made.set(db, [SCHEMA, ...HISTORY_SCHEMA].reduce((p, sql) => p.then(() => db.prepare(sql).run()), Promise.resolve()).catch(e => (made.delete(db), Promise.reject(e))));
+  return made.get(db);
+};
+const withTables = (db, run) => {
   if (!db) return Promise.reject(new Error('no store bound'));
-  if (!ready.has(db)) ready.set(db, [SCHEMA, ...HISTORY_SCHEMA].reduce((p, sql) => p.then(() => db.prepare(sql).run()), Promise.resolve()).catch(e => (ready.delete(db), Promise.reject(e))));
-  return ready.get(db);
+  const once = () => Promise.resolve().then(run);
+  return once().catch(e => (missing(e) ? makeTables(db).then(once) : Promise.reject(e)));
 };
 // The version a write replaces, copied into history (see the top): a
 // statement of the write's own transaction. ?5 the new payload's length.
@@ -65,12 +73,12 @@ export function d1Store(raw, { keep = () => false, now = Date.now } = {}) {
   const db = {
     prepare: sql => {
       const st = { sql, args: [] };
-      const go = fn => tableOf(raw).then(() => fn(raw.prepare(sql).bind(...st.args)));
+      const go = fn => withTables(raw, () => fn(raw.prepare(sql).bind(...st.args)));
       const self = { st, bind: (...a) => ((st.args = a), self), first: () => go(q => q.first()), run: () => go(q => q.run()), all: () => go(q => q.all()) };
       return self;
     },
     // One transaction (D1's batch): every statement or none.
-    batch: list => tableOf(raw).then(() => raw.batch(list.map(q => raw.prepare(q.st.sql).bind(...q.st.args))))
+    batch: list => withTables(raw, () => raw.batch(list.map(q => raw.prepare(q.st.sql).bind(...q.st.args))))
   };
   const snapshot = (collection, id, why, size) => db.prepare(SNAPSHOT).bind(now(), why, collection, id, size, now() - HISTORY.every);
   // A statement run with the version it replaces kept first (when kept).
