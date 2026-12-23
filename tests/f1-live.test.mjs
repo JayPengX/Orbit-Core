@@ -341,7 +341,81 @@ test("F1's archive, once it refuses, isn't asked again for 12 hours; OpenF1 stil
     await f1LiveResponse(url);
     assert.equal(asked.filter(u => u.includes('livetiming')).length, 0, 'not asked again');
     assert.match(kept.get('https://f1-live.orbit/archive-shut').headers.get('Cache-Control'), new RegExp(`max-age=${SHUT_MS / 1000}`));
+    // (Where the colo cache keeps nothing, a Durable Object's: still not asked again.)
+    globalThis.caches = undefined;
+    asked.length = 0;
+    await f1LiveResponse(url);
+    assert.equal(asked.filter(u => u.includes('livetiming')).length, 0, 'not asked again without the cache');
   } finally {
     Object.assign(globalThis, was);
+    (await import('../f1-live.js')).archiveShut.forget();
+  }
+});
+
+// The cron's look each even minute of a Thursday to Monday: F1's calendar first, so off a race
+// weekend's sessions nothing is asked of F1 (12-23: its index refused, the feed opened anyway,
+// 5 calls a minute all year, ~18,000 a week in the off-season).
+const SEASON = {
+  MRData: {
+    RaceTable: {
+      Races: [
+        { raceName: '示範 Grand Prix', date: '2026-03-08', time: '04:00:00Z', FirstPractice: { date: '2026-03-06', time: '01:30:00Z' }, Qualifying: { date: '2026-03-07', time: '05:00:00Z' } },
+        { raceName: '星河 Grand Prix', date: '2026-03-22', time: '07:00:00Z', Sprint: { date: '2026-03-21' } }
+      ]
+    }
+  }
+};
+test("F1's calendar: a session near (15 minutes before it to 4 hours after, a session with no time its whole day), none near, or unread", async () => {
+  const { sessionTimes, sessionNear, forgetCalendar } = await import('../f1-live.js');
+  assert.equal(sessionTimes(SEASON).length, 5);
+  const asked = [];
+  let answer = () => new Response(JSON.stringify(SEASON));
+  const f = async url => (asked.push(String(url)), answer());
+  forgetCalendar();
+  try {
+    assert.equal(await sessionNear(Date.parse('2026-12-20T12:00:00Z'), f), false, 'December: none');
+    assert.equal(await sessionNear(Date.parse('2026-03-06T01:20:00Z'), f), true, '10 minutes before FP1');
+    assert.equal(await sessionNear(Date.parse('2026-03-08T07:30:00Z'), f), true, 'the race, 3.5 hours on');
+    assert.equal(await sessionNear(Date.parse('2026-03-08T08:30:00Z'), f), false, 'the race, 4.5 hours on');
+    assert.equal(await sessionNear(Date.parse('2026-03-21T18:00:00Z'), f), true, 'a sprint with no time yet: its day');
+    assert.equal(asked.length, 1, 'the schedule read once, kept');
+    assert.match(asked[0], /api\.jolpi\.ca\/ergast\/f1\/2026\.json/);
+    // (Unread: null, the old way; not asked again for ten minutes.)
+    forgetCalendar();
+    answer = () => new Response('', { status: 429 });
+    const t = Date.parse('2026-12-20T12:00:00Z');
+    assert.equal(await sessionNear(t, f), null);
+    assert.equal(await sessionNear(t + 60_000, f), null);
+    assert.equal(asked.length, 2);
+    // (A season not yet published: no session.)
+    answer = () => new Response(JSON.stringify({ MRData: { RaceTable: { Races: [] } } }));
+    assert.equal(await sessionNear(t + 11 * 60_000, f), false);
+    // (Read once, then refused six hours on: the older copy stands.)
+    forgetCalendar();
+    answer = () => new Response(JSON.stringify(SEASON));
+    const fp1 = Date.parse('2026-03-06T01:30:00Z');
+    assert.equal(await sessionNear(fp1 - 7 * 3_600_000, f), false);
+    answer = () => new Response('', { status: 530 });
+    assert.equal(await sessionNear(fp1, f), true, 'the older copy');
+    assert.equal(await sessionNear(fp1 + 60_000, f), true);
+  } finally {
+    forgetCalendar();
+  }
+});
+
+test('no session near by the calendar: the cron asks F1 nothing; near, or the calendar unread, it looks as before', async () => {
+  const { sampleLive } = await import('../f1-live.js');
+  const was = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async url => (asked.push(String(url)), new Response('', { status: 401 }));
+  const log = { add: async () => {} };
+  try {
+    assert.equal(await sampleLive(log, Date.parse('2026-12-20T12:00:00Z'), { near: async () => false }), 'idle');
+    assert.equal(asked.length, 0);
+    await sampleLive(log, Date.parse('2026-12-20T12:00:00Z'), { near: async () => null }).catch(() => {});
+    assert.ok(asked.some(u => u.includes('livetiming')), 'unread calendar: F1 looked at as before');
+  } finally {
+    globalThis.fetch = was;
+    (await import('../f1-live.js')).archiveShut.forget();
   }
 });
