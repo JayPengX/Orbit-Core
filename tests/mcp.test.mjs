@@ -185,6 +185,52 @@ test('Securities changes only through its own tools (never a patch), and signing
   assert.equal((await refresh.json()).error, 'invalid_grant');
 });
 
+test("the handshake is answered on the signed token alone; a tool's call reads the account, and finds it signed out", async () => {
+  const t = setup();
+  const c = await connect(t);
+  let reads = 0;
+  const fsGet = t.deps.fsGet;
+  t.deps.fsGet = (env, coll, id) => (coll === WALLET_COLLECTION && reads++, fsGet(env, coll, id));
+  const rpc = (method, id = 1) => t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${c.tokens.access_token}`, 'Content-Type': 'application/json', 'Mcp-Method': method }, body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params: {} }) });
+  assert.equal((await (await rpc('initialize')).json()).result.serverInfo.name, 'orbit-pass');
+  assert.equal((await rpc('notifications/initialized', null)).status, 202);
+  assert.ok((await (await rpc('tools/list')).json()).result.tools.length > 10);
+  assert.deepEqual((await (await rpc('ping')).json()).result, {});
+  assert.equal((await (await rpc('server/discover')).json()).error.code, -32601);
+  assert.equal(reads, 0);
+  // (A token signed by nobody gets nothing, the handshake either.)
+  const forged = await t.mcp('/mcp', { method: 'POST', headers: { Authorization: 'Bearer nope', 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
+  assert.equal(forged.status, 401);
+  // Signed out everywhere: the handshake still answers (nothing of the account's in it), a tool doesn't.
+  await t.eco({ op: 'signout-all', qt: c.pass.token });
+  reads = 0;
+  assert.equal((await rpc('tools/list')).status, 200);
+  assert.equal(reads, 0);
+  assert.equal((await c.call('orbit_overview')).status, 401);
+  assert.equal(reads, 1);
+});
+
+test("the door's signed steps stay at the edge; what reads the store goes on to the Runner", async () => {
+  const { runsInRunner } = await import('../runner.js');
+  const post = (url, method) => new Request(url, { method: 'POST', headers: method ? { 'Mcp-Method': method } : {} });
+  const at = (req) => runsInRunner(req, new URL(req.url).pathname);
+  assert.equal(at(post('https://mcp.jaypengx.com/', 'initialize')), false);
+  assert.equal(at(post('https://mcp.jaypengx.com/', 'tools/list')), false);
+  assert.equal(at(post('https://mcp.jaypengx.com/', 'notifications/initialized')), false);
+  assert.equal(at(post('https://mcp.jaypengx.com/', 'tools/call')), true);
+  assert.equal(at(post('https://mcp.jaypengx.com/')), true);
+  assert.equal(at(post('https://api.jaypengx.com/mcp', 'tools/list')), false);
+  assert.equal(at(post('https://api.jaypengx.com/api/mcp', 'tools/call')), true);
+  assert.equal(at(new Request('https://mcp.jaypengx.com/.well-known/oauth-protected-resource')), false);
+  assert.equal(at(new Request('https://mcp.jaypengx.com/mcp/authorize?client_id=x')), false);
+  assert.equal(at(post('https://mcp.jaypengx.com/mcp/register')), false);
+  assert.equal(at(post('https://mcp.jaypengx.com/mcp/token')), true);
+  assert.equal(at(post('https://mcp.jaypengx.com/mcp/approve')), true);
+  // (The rest as before: a Pass call goes on, a data file's read stays.)
+  assert.equal(at(new Request('https://api.jaypengx.com/eco', { method: 'POST' })), true);
+  assert.equal(at(new Request('https://api.jaypengx.com/data/news/index.json')), false);
+});
+
 test('a refresh token gives a new pair while the account is still signed in; MCP=off closes the door', async () => {
   const t = setup();
   const c = await connect(t);

@@ -301,14 +301,20 @@ async function token(request, env, headers, secret, deps) {
 }
 
 // ---- JSON-RPC (the MCP's Streamable HTTP, a JSON answer to each POST) ---------------
+// The calls that read or change the account's data: a tool's. Only they read the account (and
+// check it still signed in, its generation). The handshake (initialize, its notification,
+// tools/list, ping, a method the door doesn't have) is answered on the signed token alone:
+// nothing of anyone's in it. Each of its calls waited on the account's read, ~750 ms apiece
+// from the AI apps' servers, four before a first tool, 12-23.
+export const touchesData = msg => (Array.isArray(msg) ? msg : [msg]).some(m => m?.method === 'tools/call');
 async function rpc(request, env, headers, secret, deps) {
   const auth = request.headers.get('Authorization') || '';
   const claims = auth.startsWith('Bearer ') ? await readToken(secret, auth.slice(7).trim(), 'mca', deps.now()) : null;
   if (!claims) return needSignIn(headers, issuerOf(env, request));
-  const wallet = await walletOf(env, deps, claims.d);
-  if (!wallet || gen(wallet) !== claims.g) return needSignIn(headers, issuerOf(env, request));
   const msg = await jsonOf(request);
   if (msg === undefined) return answer({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400, headers);
+  const wallet = touchesData(msg) ? await walletOf(env, deps, claims.d) : null;
+  if (touchesData(msg) && (!wallet || gen(wallet) !== claims.g)) return needSignIn(headers, issuerOf(env, request));
   const one = async m => {
     if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return { jsonrpc: '2.0', id: m?.id ?? null, error: { code: -32600, message: 'Invalid request' } };
     // A notification (no id): nothing to answer.
