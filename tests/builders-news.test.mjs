@@ -1249,3 +1249,20 @@ test('運動 is sport’s news: a team’s week of fan posts is no story, a team
   assert.ok(['High school basketball: Wednesday’s scores', 'Takeaways From the 2027 Texas Longhorns Football Schedule Reveal'].every(t => fanOf(t, 'en')));
   assert.equal(fillerOf(item('newsweek', '2028 Presidential Power Rankings: AOC’s Senate Decision Shakes Things Up', T), 'en'), '');
 });
+
+test('a feed without an ETag is asked If-Modified-Since with its Last-Modified', async () => {
+  const { readFeed } = await import('../builders/news.js');
+  const rss = '<rss><channel><item><title>示範新聞</title><link>https://example.com/a</link><pubDate>Wed, 23 Dec 2026 08:00:00 GMT</pubDate></item></channel></rss>';
+  const seen = [];
+  const fetchImpl = async (u, o) => (seen.push(o.headers), o.headers['If-Modified-Since'] ? new Response(null, { status: 304 }) : new Response(rss, { headers: { 'Last-Modified': 'Wed, 23 Dec 2026 08:00:00 GMT' } }));
+  const first = await readFeed('https://example.com/rss', 'rss', '', { fetchImpl });
+  assert.equal(first.etag, 'lm:Wed, 23 Dec 2026 08:00:00 GMT');
+  assert.equal(first.items.length, 1);
+  const again = await readFeed('https://example.com/rss', 'rss', first.etag, { fetchImpl });
+  assert.deepEqual(again, { same: true });
+  assert.equal(seen[1]['If-Modified-Since'], 'Wed, 23 Dec 2026 08:00:00 GMT');
+  assert.equal(seen[1]['If-None-Match'], undefined);
+  // (An ETag still wins.)
+  const tagged = await readFeed('https://example.com/rss', 'rss', '', { fetchImpl: async () => new Response(rss, { headers: { ETag: '"v1"', 'Last-Modified': 'x' } }) });
+  assert.equal(tagged.etag, '"v1"');
+});

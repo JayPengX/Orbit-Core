@@ -1823,14 +1823,19 @@ export const storiesOf = (items, region, now, opts) => deskOf(items, [], now, op
 
 // ---- The build -----------------------------------------------------------------
 
-// One feed read: its items, or `same` when its ETag says nothing changed.
-async function readFeed(url, kind, tag, { fetchImpl = fetch } = {}) {
+// One feed read: its items, or `same` when its ETag says nothing changed. A feed that sends no
+// ETag but a Last-Modified is asked If-Modified-Since (kept as 'lm:' + the date): 12-23, a
+// week's 62,000 feed reads were each downloaded and parsed whole.
+export async function readFeed(url, kind, tag, { fetchImpl = fetch } = {}) {
   const headers = { 'User-Agent': UA, Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5' };
-  if (tag) headers['If-None-Match'] = tag;
+  if (tag?.startsWith('lm:')) headers['If-Modified-Since'] = tag.slice(3);
+  else if (tag) headers['If-None-Match'] = tag;
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(12_000) });
   if (res.status === 304) return { same: true };
   if (!res.ok) throw new Error(`${res.status}`);
-  return { items: parseFeed(await res.text(), kind), etag: res.headers.get('ETag') || '' };
+  const etag = res.headers.get('ETag') || '';
+  const lm = res.headers.get('Last-Modified') || '';
+  return { items: parseFeed(await res.text(), kind), etag: etag || (lm ? `lm:${lm}` : '') };
 }
 
 // The build in two halves (11-19: laid in the Worker, the desk passed its
