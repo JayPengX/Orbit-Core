@@ -10,20 +10,16 @@ Why this page reads as it does (Jay, 2026-12-22): Orbit 2's first round was
 "plain, simple, not professional": the old rules kept colour to a pointer and
 turned every card grey, so every screen looked like a Settings list on a dark
 page. Jay chose **rich hero + glow**: colour that means something, used with
-confidence, on an Orbit page that stays calm.
+confidence, on an Orbit page that stays calm. (The glow went on 12-24, Jay:
+"maybe remove that background": a layer under the page made Safari paint
+grey and black blocks over rows and controls; the page is plain.)
 
 ## 1. One hero per screen
 
 Every screen, top to bottom:
 
-1. **The glow.** A soft wash of the screen's colour at the top of the
-   screen, fading into the page by about 360 px (dark 22 %, light 14 %). The
-   kit draws it behind every card (fixed, so the page scrolls over it) and in
-   the strip under the status bar, so there is no seam. Its colour is
-   `--q-glow`: the app's hero colour unless the screen sets its own
-   (`setGlow(color)`, `null` back to the app's, `false` for none: a full
-   map). An app that colours the status strip itself (`--q-status-bg`)
-   breaks the seam: only a full map does.
+1. **The page.** Plain: no wash, no layer under it (12-24). The strip
+   under the status bar is the page's colour.
 2. **The header.** The tab's title, then one line of real facts under it:
    `navTitle(title, { line })` or `pageHead(title, { line })`. 週二 12/22 ·
    2 段行程; 今天 13 場; 6,169 字 · 精熟 128. Never an explanation, never the
@@ -86,7 +82,6 @@ face.
 - **Where colour goes:**
   - the hero: the colour, deepening toward its foot (`--q-hc-b` →
     `--q-hc-a`), no shine;
-  - the glow at the page's top (§1);
   - every icon tile: the colour as a solid fill, the glyph white (near-black
     on a colour too light for it, `--t-on`);
   - the main action (`.q-btn.primary`) and the round action, in the hero's
@@ -123,7 +118,7 @@ face.
 ## 4. Surfaces, space and rhythm
 
 - **The page** is calm: dark `#0c0d10` (never pure black), light `#f3f4f6`,
-  lit only by the glow at its top. Never a sky, a photo or a colour filling
+  plain, no wash or layer under it (12-24). Never a sky, a photo or a colour filling
   the screen.
 - **Four surface levels, opaque, soft depth.** Dark: card `#16181c`, raised
   `#1f2126`, sheet `#121418`; a card has a faint light top edge and a
@@ -234,7 +229,7 @@ on its side, a tablet, a computer), light and dark
 `tools/layout-check.mjs`; `tools/gate.mjs`). Then ask, in order:
 
 1. Squinting, what stands out? Is it the hero, and does it answer the tab's
-   question? Is the glow its colour?
+   question?
 2. Does the header line say real facts in one line?
 3. Is any list grey that isn't settings? Does every row and tile carry its
    kind's colour, and is the same kind the same colour everywhere?

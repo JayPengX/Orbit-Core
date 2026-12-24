@@ -211,12 +211,6 @@ try {
   .door-sign p { margin: 0 0 10px; color: var(--q-label-2); font: 400 15px/1.4 var(--q-font); }
   .door-sign .q-btn { justify-self: stretch; }
   .door.over { position: fixed; inset: 0; z-index: 5; max-width: none; overflow-y: auto; background: var(--q-page, #f2f2f7); }
-  /* The glow (DESIGN §1), the door's own (no app's page here, so not the kit's html[data-app] one): the
-     hero's colour (--door-glow, showList) at the top, fading into the page by 360 px. */
-  html { --door-glow-k: 14%; --door-glow-top: color-mix(in srgb, var(--door-glow, #5e5ce6) var(--door-glow-k), var(--q-page, #f2f2f7)); }
-  @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { --door-glow-k: 22%; } }
-  html[data-theme='dark'] { --door-glow-k: 22%; }
-  html:not(.q-suite-host) body, .door.over { background: linear-gradient(to bottom, var(--door-glow-top) 0, color-mix(in srgb, var(--door-glow-top) 62%, transparent) calc(env(safe-area-inset-top) + 120px), color-mix(in srgb, var(--door-glow-top) 22%, transparent) calc(env(safe-area-inset-top) + 250px), transparent calc(env(safe-area-inset-top) + 360px)) 0 0 / 100% calc(env(safe-area-inset-top) + 360px) no-repeat, var(--q-page, #f2f2f7); }
   .door.over > * { box-sizing: border-box; max-width: 528px; margin-left: auto; margin-right: auto; }
   /* (The button's own margin: 0 sat it at the left edge on an iPad, Jay 12-10.) */
   .door.over > .door-edit { margin-inline: auto; }
@@ -466,10 +460,8 @@ try {
       ]);
     const grid = ui.h('div', { class: 'door-grid' }, apps.map(tile));
     const all = ui.h('section', { class: 'door-apps' }, [ui.h('h2', { text: W('App', 'Apps') }), ui.evenGrid?.(grid, { min: 50, max: 5 }) || grid]);
-    // (The hero's colour lights the page too: the glow, its deep end as the kit's setGlow takes it.)
     const tint = first ? BRANDS[first].color : ORBIT_ACCENT || '#5e5ce6';
     const tintStyle = ui.heroStyle?.(tint) || `--q-hero-b:${tint}`;
-    document.documentElement.style.setProperty('--door-glow', brand.heroColors?.(tint)?.b || tint);
     const hero = first
       ? ui.h('button', { class: 'q-hero-card door-hero', type: 'button', style: tintStyle, onclick: () => (live.has(first) ? openLive(first) : openApp(first)), 'aria-label': `${BRANDS[first].short}，${live.has(first) ? W('進行中', 'under way') : W('上次用的', 'used last')}` }, [
           icon(first),

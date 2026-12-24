@@ -126,7 +126,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Typing | Nothing to call (`watchKeyboard`, `landField`); a sheet to type in focuses its field in the opening tap, never later. In Orbit a phone's frames keep the whole screen (suite `fit`); `--q-inset-bottom` is 0 with keys up |
 | A question | `ask()` / `tell()` (orbit.mjs), `confirm()` (ui.mjs), never the browser's popups; one-tap delete: `toast` with 復原 |
 | Rows | `list` / `cell` (grouped), `rowCard`, `section` / `sectionHead` / `sectionHtml`, `.q-list-head` |
-| The hero, the glow | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), an app's own card `heroStyle`, `.q-focus` (a focal list); `setGlow`; `stats`, `.q-fig` |
+| The hero | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), an app's own card `heroStyle`, `.q-focus` (a focal list); `stats`, `.q-fig` |
 | Colour on a card | `.q-band` (`--band`): a row on the colour of what it identifies (a team, a line, a category) |
 | Tools, places, ways in | `tileGrid`/`tileGridHtml` (`icon` or `logo`, a live line); `heroWays` |
 | Small pieces | `tile`/`tileHtml`, `tag`/`tagHtml` (one exception a row), `.q-chip` (taps only), `toggle` (`.q-switch`), `followButton` (`.q-follow`), `.q-add` (an add row), `search`, `menu`, `.q-badge`, `progressRing`, `monthCalendar`, `rail`, `leagueTile`, `matchCard`, `liveStrip`, `stockRow`, `movePill`, `placeTile`, `ballRow` |

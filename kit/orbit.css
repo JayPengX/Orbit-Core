@@ -9399,46 +9399,6 @@ html[data-app] dialog.q-sheet.q-sheet .q-sheet-head h2 {
   text-wrap: balance;
 }
 
-/* ---- The glow (DESIGN §1): a wash of the screen's colour at its top, under
-   the status bar and behind the header, fading into the page by about 360 px.
-   The strip under the status bar takes its top colour, so there is no seam
-   and the browser's bar follows (orbit.mjs syncThemeColor). It scrolls away
-   with the page, behind every card, never over words. Never fixed: a fixed
-   layer under the page made Safari put every row over it on layers of their
-   own, painted late on a scroll, a black band across a list (Jay 12-23).
-   --q-glow: the app's hero colour unless a screen sets its own (ui.mjs
-   setGlow); html.q-no-glow (setGlow(false)): none, for a full map. An app's
-   own --q-status-bg still wins (no specificity here). */
-:where(html[data-app]) {
-  --q-glow: var(--q-hero-b, var(--q-accent));
-  --q-glow-k: 14%;
-  --q-glow-top: color-mix(in srgb, var(--q-glow) var(--q-glow-k), var(--q-page));
-  --q-status-bg: var(--q-glow-top);
-}
-@media (prefers-color-scheme: dark) {
-  :where(html[data-app]:not([data-theme='light'])) {
-    --q-glow-k: 22%;
-  }
-}
-:where(html[data-app][data-theme='dark']) {
-  --q-glow-k: 22%;
-}
-:where(html.q-no-glow) {
-  --q-glow-top: var(--q-page);
-}
-html[data-app] body::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: calc(var(--q-top, 0px) + 360px);
-  background: linear-gradient(to bottom, var(--q-glow-top) 0, var(--q-glow-top) var(--q-top, 0px), color-mix(in srgb, var(--q-glow-top) 62%, transparent) calc(var(--q-top, 0px) + 120px), color-mix(in srgb, var(--q-glow-top) 22%, transparent) calc(var(--q-top, 0px) + 250px), transparent 100%);
-  pointer-events: none;
-}
-html.q-no-glow body::before {
-  content: none;
-}
-
 /* ---- The header's line of facts (navTitle / pageHead { line }, DESIGN §1):
    under the title, quiet, wrapping whole words; the title's shrink-to-fit
    never touches it (its own size). */

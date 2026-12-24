@@ -9,7 +9,7 @@
 //
 //   import { segmented, sheet, menu, toast, list, cell, search, toggle, empty, view } from '#kit/ui.mjs';
 //   and icons, tile, pageHead, rowCard, tag, rail, stats, section, sectionHead, logoTile,
-//   matchCard, liveStrip, hero, tileGrid, setGlow, sheetHero, sheetFoot, confirm, stakeInput, stockRow,
+//   matchCard, liveStrip, hero, tileGrid, sheetHero, sheetFoot, confirm, stakeInput, stockRow,
 //   ballRow, placeTile, progressRing, monthCalendar, leagueTile, ready (lift the
 //   loading screen), reorder + grip (a list put in order by dragging); toast's action / batch
 //   and segmented's count (see each below).
@@ -1738,18 +1738,6 @@ export function pageHead(title, { over = '', tint = false, line = '', trailing =
   });
 }
 
-// ---- The glow (DESIGN §1, Jay 12-22 "rich hero + glow") ----
-// The wash of colour at the screen's top, under the status bar and behind
-// the header: the app's colour unless a screen sets its hero's.
-// setGlow(color): the hero's colour (a sky, a club, a subject); setGlow(null):
-// back to the app's; setGlow(false): none (a full map).
-export function setGlow(color) {
-  const root = globalThis.document?.documentElement;
-  if (!root?.style) return;
-  root.classList.toggle('q-no-glow', color === false);
-  if (color) root.style.setProperty('--q-glow', heroColors(color)?.b || String(color));
-  else root.style.removeProperty('--q-glow');
-}
 // A card of rows: [{ icon, color, title, sub, value, tags, href, onClick,
 // chevron, trailing }]; a row with neither href nor onClick stays still.
 export function rowCard(rows) {

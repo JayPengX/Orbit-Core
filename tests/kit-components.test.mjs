@@ -7,7 +7,7 @@ import * as orbit from '../kit/orbit.mjs';
 import './fake-dom.mjs';
 
 test('every new export exists', () => {
-  for (const name of ['sectionHead', 'logoTile', 'matchCard', 'liveStrip', 'tileGrid', 'hero', 'setGlow', 'sheetHero', 'sheetFoot', 'confirm', 'stakeInput', 'ballRow', 'placeTile']) {
+  for (const name of ['sectionHead', 'logoTile', 'matchCard', 'liveStrip', 'tileGrid', 'hero', 'sheetHero', 'sheetFoot', 'confirm', 'stakeInput', 'ballRow', 'placeTile']) {
     assert.equal(typeof ui[name], 'function', name);
   }
   for (const name of ['work', 'school', 'chevron']) assert.match(ui.icons[name], /^<svg/, `icons.${name}`);
