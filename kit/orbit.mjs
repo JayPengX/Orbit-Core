@@ -4967,6 +4967,11 @@ function releaseRow(s) {
   const stable = T('穩定版', 'Stable');
   // The round on trial by its name, no number (brand.mjs TRIAL).
   const preview = T(TRIAL.zh, TRIAL.en);
+  // (12-25: no round on trial. A device still on the last one can go back to 穩定版; any other is told so.)
+  if (!devOn()) return node('div', { class: 'q-cell' }, [
+    node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.grid }),
+    node('span', { class: 'q-cell-text' }, [node('span', { text: title }), node('small', { role: 'status', text: T('目前沒有開發版', 'There is currently no dev version') })])
+  ]);
   const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App 和所有裝置', 'Applies to every app on every device with this Pass') });
   const choice = node('select', { 'aria-label': title, 'data-release': 'all', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
