@@ -9356,22 +9356,51 @@ html[data-app][data-app] .q-chips:not(.q-texttabs) .q-chip[aria-pressed='true']:
   box-shadow: none;
 }
 
-/* The day strip: one quiet track; the chosen day a raised tile with its date
-   in ink, today's date in the app's colour (a fill there was a loud orange pill
-   on every Sports and Class screen). */
+/* The day strip: one quiet track. The weekday small and grey over the date big
+   and bold; the chosen day a solid tile of the hero's colour, its words white;
+   today's 今天 in the app's colour with a dot under its date, on the chosen tile
+   too (12-25 "hard to read": the chosen day was a faint raised outline, and the
+   weekday and the date were near the same grey). */
 html[data-app][data-app] .q-day-strip-wrap {
   background: var(--q-fill-4);
   box-shadow: none;
 }
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day {
+  position: relative;
+  gap: 2px;
+  padding-bottom: 9px;
+}
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day > span {
+  color: var(--q-label-2);
+  font: 500 12px/1.2 var(--q-font);
+}
 html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] {
-  background: var(--o2-raised);
-  box-shadow: var(--o2-depth-up);
+  background: var(--q-hero-b, var(--q-accent));
+  box-shadow: none;
 }
 html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] :is(span, small) {
-  color: var(--q-label);
+  color: var(--q-hero-on, #fff);
 }
-html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day.is-today :is(span, small) {
-  color: var(--o2-ink);
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day[aria-pressed='true'] > span {
+  opacity: 0.85;
+}
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day.is-today:not([aria-pressed='true']) > span {
+  color: var(--o2-ink, var(--q-accent));
+  font-weight: 700;
+}
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day.is-today::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--o2-ink, var(--q-accent));
+}
+html[data-app][data-app][data-app] .q-day-bar .q-day-strip .q-chip.day.is-today[aria-pressed='true']::after {
+  background: var(--q-hero-on, #fff);
 }
 html[data-app][data-app] .q-day-bar .q-day-pick {
   background: transparent;

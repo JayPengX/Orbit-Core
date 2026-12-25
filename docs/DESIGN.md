@@ -161,8 +161,9 @@ face.
   or a card (the default), 48 in a tile grid (`lg`).
 - **The tab bar** is opaque and raised; the chosen tab a tint pill of the
   app's colour; at most four tabs and one round action. **The day strip**
-  is one quiet track; the chosen day a raised tile, today's date in the
-  app's ink.
+  is one quiet track: the weekday small and grey over the date big and
+  bold; the chosen day a solid tile of the hero's colour with white words;
+  today's 今天 in the app's ink with a dot under its date.
 - At most one tag per row; a row of three tags is a sentence.
 - **Adding is the plus alone**: an add row is a `+` and its words in the
   row's own colours (`.q-add`), an add tile a `+` tile in the grid's last
