@@ -2,7 +2,7 @@
 // notice lists the Worker keeps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encryptPush, cleanItems, sendDue, handlePush, runCheck, pushEndpoint, overNow, placedTitle } from '../push.js';
+import { encryptPush, cleanItems, sendDue, handlePush, runCheck, wasTold, offCheck, offWatched, pushEndpoint, overNow, placedTitle } from '../push.js';
 
 const unb64u = t => Buffer.from(t, 'base64url');
 async function pairFrom(priv, pub) {
@@ -318,6 +318,86 @@ test("a bus alert is told once: its list sent again by the app (opened from the 
     await post('/push/schedule', { items: [item] });
     await sendDue(env, now + 240_000);
     assert.equal(pushes, 1);
+  } finally {
+    globalThis.fetch = was;
+  }
+});
+
+test('按下車鈴: once your own bus is nearly at your stop, never by a time set ahead (it rang with 5 stops to go, the bus slow)', async () => {
+  const now = Date.now();
+  const before = ['HSZ1', 'HSZ2', 'HSZ3', 'HSZ4', 'HSZ5'];
+  const off = { city: 'Hsinchu', route: 'HSZ0058', dir: 0, stop: 'HSZ6', before, by: now - 60_000, plate: 'AAA-001' };
+  // Your bus `n` stops off (its live times at the last n), each `secs` from yours back.
+  const rows = (secs, plate = 'AAA-001', x = {}) => secs.map((sec, k) => ({ StopUID: `HSZ${6 - k}`, RouteUID: 'HSZ0058', Direction: 0, StopStatus: 0, EstimateTime: sec, PlateNumb: plate, DataTime: new Date(now).toISOString(), ...x }));
+  const told = (list, o = off, t = now) => offCheck(list, o, 'zh', t)?.result ?? null;
+  assert.equal(told(rows([300, 240, 180, 120, 60])), null, 'past the time set, 5 stops to go: not yet');
+  assert.equal(told(rows([60, 60, 60, 60, 60])), null, '即將進站 at five stops at once: not yet');
+  assert.equal(told(rows([120, 60, 60])), null);
+  assert.equal(told(rows([120, 60])), '再 2 站到，準備按下車鈴');
+  assert.equal(told(rows([60])), '下一站就到，按下車鈴');
+  assert.equal(told(rows([60, 0]), { ...off, by: now + 200_000 }), '再 2 站到，準備按下車鈴', 'an early bus: before the time set');
+  assert.equal(told(rows([80, 60, 30])), '再 3 站到，準備按下車鈴', 'stops close together: there before the next look');
+  assert.equal(told(rows([600])), null, 'a long way from the stop before yours');
+  assert.equal(told(rows([60], 'BBB-002')), null, 'the bus ahead of yours');
+  assert.equal(told([...rows([60], 'BBB-002', { Estimates: [{ PlateNumb: 'BBB-002', EstimateTime: 60 }, { PlateNumb: 'AAA-001', EstimateTime: 170 }] })]), '下一站就到，按下車鈴');
+  assert.equal(told([...rows([60], 'AAA-001', { Direction: 1 }), ...rows([400])]), null, 'the other way');
+  assert.equal(told(rows([60, 600], ''), { ...off, plate: '' }), '下一站就到，按下車鈴', 'no plates: the first bus; the one behind not counted');
+  // No live word of it: a guess by the clock, never nothing; before it, quiet.
+  assert.match(told([]), /應該快到了/);
+  assert.equal(told([], { ...off, by: now + 60_000 }), null);
+  assert.equal(told(rows([400], 'BBB-002')), null);
+  assert.match(told(rows([400], 'BBB-002'), { ...off, by: now - 11 * 60_000 }), /應該快到了/, 'its GPS off: ten minutes on');
+  // Taken in as sent, and nothing else.
+  const clean = c => cleanItems([{ at: now, until: now + 3_600_000, title: 'x', check: c }], now)[0].check;
+  assert.deepEqual(clean({ off }), { off });
+  assert.equal(clean({ off: { ...off, stop: 'a&b=c' } }), undefined);
+  assert.deepEqual(clean({ off: { ...off, plate: '<b>', before: ['HSZ1', 'a,b'] } }).off, { ...off, plate: '', before: ['HSZ1'] });
+  // Held: looked at again a minute on, and the odd minutes woken for it (worker.js).
+  const kv = memoryKv();
+  const env = { RATE_LIMIT_KV: kv };
+  assert.equal(await offWatched(env, now), false);
+  const kept = { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/t', keys: {} } };
+  await kv.put('push:acct:transit', JSON.stringify({ ...kept, items: [{ at: now, until: now + 3_600_000, title: 'x', body: '{result}', tag: 'nav:off:1', kind: 'nav', check: { off: { ...off, city: 'Nowhere', by: now + 200_000 } } }] }), { metadata: { due: now } });
+  const was = globalThis.fetch;
+  globalThis.fetch = async () => new Response('', { status: 503 });
+  try {
+    assert.equal((await sendDue(env, now)).sent, 0);
+  } finally {
+    globalThis.fetch = was;
+  }
+  assert.ok(JSON.parse(kv.m.get('push:acct:transit')).items[0].at - now <= 60_000);
+  assert.equal(await offWatched(env, now + 60_000), true);
+});
+
+test('one bell a ride: each new estimate from the app is no new notice; the same ride tomorrow rings again', async () => {
+  const kv = memoryKv();
+  const env = { RATE_LIMIT_KV: kv };
+  const session = { d: 'acct', a: 'transit' };
+  const post = (p, body) => handlePush(new Request(`https://w/${p}`, { method: 'POST', body: JSON.stringify(body) }), env, {}, session, p);
+  const subKeys = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' };
+  await post('/push/subscribe', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/t', keys: subKeys } });
+  const now = Date.now();
+  const bell = (by, k = 1) => ({ at: by - 300_000, until: by + 3_600_000, title: '示範國中 快到了', body: '{result}', tag: `nav:off:${k}`, kind: 'nav', check: { off: { city: 'Hsinchu', route: 'HSZ0058', dir: 0, stop: 'HSZ6', before: [], by, plate: '' } } });
+  const list = () => JSON.parse(kv.m.get('push:acct:transit')).items.length;
+  let pushes = 0;
+  let during = null;
+  const was = globalThis.fetch;
+  // (No live word of the bus here: told by the clock.)
+  globalThis.fetch = async url => (String(url).startsWith('https://fcm.') ? (await during?.(), pushes++, new Response(null, { status: 201 })) : new Response('', { status: 503 }));
+  try {
+    await post('/push/schedule', { items: [bell(now - 1000)] });
+    // The app's new estimate in while the bell is being sent.
+    during = () => ((during = null), post('/push/schedule', { items: [bell(now + 90_000)] }));
+    await sendDue(env, now);
+    assert.equal(pushes, 1);
+    assert.equal(list(), 0, 'the new estimate is the same bell');
+    for (const min of [1, 3, 6]) {
+      // (Another step of the trip by then: its number changed too.)
+      await post('/push/schedule', { items: [bell(now + min * 60_000, min % 2)] });
+      await sendDue(env, now + (min + 1) * 60_000);
+    }
+    assert.equal(pushes, 1, 'once');
+    assert.equal(wasTold(JSON.parse(kv.m.get('push:acct:transit')).told, bell(now + 86_400_000), now + 86_400_000), false);
   } finally {
     globalThis.fetch = was;
   }

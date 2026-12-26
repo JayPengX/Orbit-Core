@@ -99,7 +99,7 @@ holds no key that opens it.
   play money's entries (pay, overdraft, levels), the apps' first and last
   use and live sessions (sign-in), the recovery email (the mail sent to it),
   the Pass's name (Jay 12-09: his panel finds accounts by it; a name its owner
-  chose, `sec.name`), notices to send (`/push`, their switches), and a Class timetable shared
+  chose, `sec.name`), notices to send (`/push`, their switches; on a bus ride being navigated, the stop to get off at and the bus's plate, till the bell to press is sent or its time lapses), and a Class timetable shared
   (`share-create` takes the copy the phone sends). The admin page shows
   locked data as 🔒 (its 匯出 › 在這裡看 decodes the rest).
 - **Notices only while signed in** (`push.js`, 11-17): a device is on an

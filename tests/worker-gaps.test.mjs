@@ -86,6 +86,15 @@ test("odd minutes: the Runner woken for F1 only while the even minute's look fou
   await worker.scheduled(odd, e, c);
   await Promise.all(waits);
   assert.deepEqual(woken, ['route:0'], "F1's part runs in the routes' object");
+  // A Tuesday, no F1: woken only while someone's bell to press is near (push.js offCheck).
+  const tue = { ...odd, scheduledTime: Date.parse('2026-11-17T12:01:00Z') };
+  await worker.scheduled(tue, e, c);
+  assert.equal(woken.length, 1);
+  kv.set('notices:off', String(Date.now() + 60_000));
+  await worker.scheduled(tue, e, c);
+  await Promise.all(waits);
+  assert.deepEqual(woken, ['route:0', 'route:0']);
+  kv.delete('notices:off');
   // A failed look changes nothing.
   await f1Mark(e, null);
   assert.equal(kv.get(F1_LIVE_KEY), '1');

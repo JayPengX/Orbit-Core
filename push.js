@@ -37,6 +37,12 @@
 //          (RouteUID, direction) is `min` minutes from the stop, by TDX's live
 //          estimates at that stop (`path`, the app's own TDX ask, through the
 //          shared cache); asked again every run (each 2 minutes), not each 15
+//   check: { off: { city, route, dir, stop, before, by, plate } }  Orbit Transit's
+//          按下車鈴: your own bus (`plate`, when known; else the first one) nearly at
+//          the stop you get off at (StopUID; `before`: the few before it), by the
+//          live rows the app itself reads (etaRows); the clock (`by`, when it was to
+//          be at the stop before) only when there's no live word of it (offCheck).
+//          Asked every minute from its `at` on (OFF_LIVE_KEY)
 //   check: { news: { site, grade, since, name } }  Orbit Class's 學校公告: what the
 //          school posted since `since` that's this student's (class-news.js
 //          newsCheck), asked each hour 07:00–22:00 and kept watching after a
@@ -73,7 +79,7 @@
 import { isOpen, sessionEnd } from './kit/stock-markets.mjs';
 import { quoteFromMeta } from './kit/stock-quotes.mjs';
 import { weatherCheck } from './weather.js';
-import { tdxGet, tdxRequest } from './transit.js';
+import { etaRows, tdxGet, tdxRequest } from './transit.js';
 import { bodyText } from './http.js';
 import { BRANDS } from './kit/brand.mjs';
 import { decodeSetup } from './kit/orbit-mine.mjs';
@@ -237,6 +243,9 @@ export function cleanItems(items, now = Date.now()) {
       const b = c?.bus;
       if (b && typeof b.path === 'string' && /^advanced\/v2\/Bus\/EstimatedTimeOfArrival\/[^?]*\/PassThrough\/Station\//.test(b.path) && tdxRequest(b.path) && /^[A-Z]{3}[\w-]{1,20}$/.test(String(b.route)) && [0, 1, 2].includes(Number(b.dir)) && Number(b.min) >= 1 && Number(b.min) <= 30)
         item.check = { bus: { path: b.path, route: String(b.route), dir: Number(b.dir), min: Number(b.min) } };
+      const o = c?.off;
+      const uid = u => /^[A-Z]{3}[\w-]{1,24}$/.test(String(u));
+      if (o && /^[A-Z][A-Za-z]{2,20}$/.test(String(o.city)) && uid(o.route) && uid(o.stop) && [0, 1, 2].includes(Number(o.dir)) && Number.isFinite(o.by)) item.check = { off: { city: String(o.city), route: String(o.route), dir: Number(o.dir), stop: String(o.stop), before: (Array.isArray(o.before) ? o.before : []).filter(uid).slice(-6).map(String), by: Math.round(o.by), plate: /^[A-Z0-9-]{4,10}$/.test(o.plate || '') ? o.plate : '' } };
       // Orbit Class's 學校公告: the school's site, the student's grade, what they've seen up to (ms), the school's short name.
       const n = c?.news;
       if (n && schoolSite(n.site) && /^(|[123]|j[123])$/.test(String(n.grade ?? '')) && Number.isFinite(n.since) && n.since >= 0) item.check = { news: { site: schoolSite(n.site), grade: String(n.grade || ''), since: Math.round(n.since), name: cleanText(n.name, 20) } };
@@ -271,7 +280,15 @@ const onceOnly = x => Boolean(x.tag && (x.check?.espn || x.check?.tsdb || x.chec
 // A checked item is moved on at each run (`at` now + 2 minutes) and an app
 // sends its first `at` again: it's known by when it lapses (`until`), else
 // when it was first due, never by the moved `at` (or it's told twice).
-export const toldKey = x => (onceOnly(x) ? x.tag : `${x.tag}@${x.until || x.firstAt || x.at}`);
+// A bell to press (check.off): by the ride and its stop alone, for 90 minutes, whatever
+// time the app now gives it (each new estimate was a new notice: the bell rang
+// several times a ride; Jay 12-26). The same ride tomorrow rings again.
+export const toldKey = x => (onceOnly(x) ? x.tag : x.check?.off ? `off:${x.check.off.route}:${x.check.off.dir}:${x.check.off.stop}` : `${x.tag}@${x.until || x.firstAt || x.at}`);
+const BELL_AGAIN = 90 * 60_000;
+export const wasTold = (told, x, now = Date.now()) => {
+  const at = x.tag && told?.[toldKey(x)];
+  return Boolean(at) && (!x.check?.off || now - at < BELL_AGAIN);
+};
 const recordKey = (account, app) => `push:${account}:${app}`;
 const prefsKey = account => `push:prefs:${account}`;
 export function cleanPrefs(body) {
@@ -555,7 +572,7 @@ export async function handlePush(request, env, headers, session, path) {
     // ('on' still) would have it sent at every open.
     const told = record.told || {};
     const next = cleanItems(body?.items)
-      .filter(x => !(x.tag && told[toldKey(x)]))
+      .filter(x => !wasTold(told, x))
       // A school watched already: what the Worker told since stays told (the phone's copy of the list
       // may be older than the last notice), and its hour keeps its pace (an open doesn't put it off).
       .map(x => {
@@ -623,9 +640,68 @@ export async function pushLate(env, { since = Date.now() - 24 * 3_600_000, late 
 
 // ---- Checks: news the Worker finds out itself --------------------------------
 
+// The bell, from the live rows of your route at the stop you get off at and
+// the few before it (Jay 12-26: sent by a time set ahead, it rang with 5
+// stops to go). How many stops off: the ones your own bus still has a live
+// time at, walked back from yours. Told when it's heading for the stop before
+// yours or yours itself, or would be there before the next look (a minute on;
+// a city's 即將進站, 60, has no time in it: by the stops then). The bus ahead of
+// yours there: not yet. No live word at all once it was to be there: told as
+// a guess, never not at all; other buses but not yours (its GPS off): 10 minutes on.
+const OFF_LOST = 10 * 60_000;
+export function offCheck(rows, off, lang, now = Date.now()) {
+  const en = lang === 'en';
+  const at = new Map();
+  let live = false;
+  let named = false;
+  for (const r of rows) {
+    if (r.RouteUID !== off.route || Number(r.Direction) !== off.dir || Number(r.StopStatus || 0) !== 0) continue;
+    const made = Date.parse(r.DataTime || '');
+    if (Number.isFinite(made) && now - made > 300_000) continue;
+    const age = Number.isFinite(made) ? Math.max(0, (now - made) / 1000) : 0;
+    for (const x of Array.isArray(r.Estimates) && r.Estimates.length ? r.Estimates : [r]) {
+      if (x.EstimateTime == null || !Number.isFinite(Number(x.EstimateTime))) continue;
+      const plate = String(x.PlateNumb || (r.Estimates?.length > 1 ? '' : r.PlateNumb) || '').replace(/^-1$/, '');
+      live ||= r.StopUID === off.stop;
+      named ||= Boolean(off.plate && plate);
+      at.set(r.StopUID, [...(at.get(r.StopUID) || []), { plate, sec: Math.max(0, Number(x.EstimateTime) - age), word: Number(x.EstimateTime) === 60 }]);
+    }
+  }
+  const mine = uid => (at.get(uid) || []).filter(x => !named || x.plate === off.plate).sort((a, b) => a.sec - b.sec)[0];
+  const you = mine(off.stop);
+  if (!you) {
+    if (now < off.by + (live || named ? OFF_LOST : 0)) return null;
+    return { result: en ? 'Should be close: check where you are, and get ready to press the bell' : '應該快到了，看一下到哪站，準備按下車鈴' };
+  }
+  let n = 1;
+  let last = you.sec;
+  for (const uid of [...off.before].reverse()) {
+    const x = mine(uid);
+    if (!x || x.sec > last + 20) break;
+    last = x.sec;
+    n++;
+  }
+  const est = you.word ? Math.max(you.sec, (n - 1) * 30) : you.sec;
+  if (you.sec > 180 || (n > 2 && est > 110)) return null;
+  return { result: n === 1 ? (en ? 'Next stop. Press the bell' : '下一站就到，按下車鈴') : en ? `${n} stops to go. Get ready to press the bell` : `再 ${n} 站到，準備按下車鈴` };
+}
+// A minute's look, not two, while someone's bell is near (worker.js: the odd minutes).
+export const OFF_LIVE_KEY = 'notices:off';
+const offLive = async (env, now) => {
+  const kv = env.RATE_LIMIT_KV;
+  if (!kv) return;
+  const till = Number(await kv.get(OFF_LIVE_KEY).catch(() => 0)) || 0;
+  if (till < now + 3 * 60_000) await kv.put(OFF_LIVE_KEY, String(now + 8 * 60_000), { expirationTtl: 600 }).catch(() => {});
+};
+export const offWatched = async (env, now = Date.now()) => Number(await env.RATE_LIMIT_KV?.get(OFF_LIVE_KEY).catch(() => 0)) > now;
+
 export async function runCheck(check, lang, env, { now = Date.now(), newsCap = async () => 0 } = {}) {
   if (check.news) return newsCheck(env, check.news, { cap: await newsCap(), lang: lang === 'en' ? 'en' : 'zh' });
   if (check.weather) return weatherCheck(env, check.weather, { lang: lang === 'en' ? 'en' : 'zh' });
+  if (check.off) {
+    const got = await etaRows(env, new URLSearchParams({ city: check.off.city, stops: [...check.off.before, check.off.stop].join(',') })).catch(() => null);
+    return offCheck(got?.status === 200 && Array.isArray(got.body) ? got.body : [], check.off, lang, now);
+  }
   if (check.bus) {
     const got = await tdxGet(env, check.bus.path);
     // (A copy kept while TDX fails says where the bus was minutes ago: never told from, the alert kept for a fresh one.)
@@ -765,6 +841,7 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
   const kv = pushStore(env);
   if (!kv?.list) return { sent: 0 };
   let sent = 0;
+  let near = false;
   const prefsOf = {};
   // One ask a run for the same check (a game many follow is asked once).
   const asked = new Map();
@@ -789,6 +866,7 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
     for (const item of record.items) {
       // Switched off (in any app, on any device): never sent.
       if (!wanted(prefs, app, item)) continue;
+      if (item.check?.off && wasTold(record.told, item, now)) continue;
       if (item.at > now + 60_000 || gone) {
         keep.push(item);
         continue;
@@ -803,9 +881,10 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
       if (item.check) {
         found = await ask(item.check, record.lang);
         if (!found) {
+          if (item.check.off) near = true;
           const k = `${key}|${item.tag}`;
           looked.set(k, { n: (looked.get(k)?.n || 0) + 1, first: looked.get(k)?.first || now, last: now });
-          if (now < (item.until || item.firstAt || item.at) + (item.until ? 0 : HOLD_MS)) keep.push({ ...item, firstAt: item.firstAt || item.at, at: item.check.espn || item.check.tsdb ? item.at : now + (item.check.bus ? BUS_EVERY : item.check.news ? NEWS_EVERY : item.check.yahoo ? 5 * 60_000 : CHECK_EVERY) });
+          if (now < (item.until || item.firstAt || item.at) + (item.until ? 0 : HOLD_MS)) keep.push({ ...item, firstAt: item.firstAt || item.at, at: item.check.espn || item.check.tsdb ? item.at : now + (item.check.bus || item.check.off ? BUS_EVERY : item.check.news ? NEWS_EVERY : item.check.yahoo ? 5 * 60_000 : CHECK_EVERY) });
           continue;
         }
         // (A check's title can hold the app's own: "{title}" keeps "家 今天天氣".)
@@ -837,9 +916,20 @@ export async function sendDue(env, now = Date.now(), { newsCap } = {}) {
     else {
       record.items = keep.sort((a, b) => a.at - b.at);
       // (A game not over yet changes nothing: not written again each run.)
-      if (JSON.stringify(record) !== was) await putRecord(kv, key, record);
+      if (JSON.stringify(record) !== was) {
+        // (The app sent a new list while this run looked: that one kept, with what was told now;
+        // the older one put back over it had lost its new times, and a bell told rang again.)
+        const fresh = await kv.get(key, 'json');
+        const newer = fresh && JSON.stringify(fresh) !== was && JSON.stringify(fresh.items) !== JSON.stringify(JSON.parse(was).items);
+        if (newer) {
+          const told = { ...fresh.told, ...record.told };
+          Object.assign(record, { items: (fresh.items || []).filter(x => !wasTold(told, x, now)), told, kept: fresh.kept });
+        }
+        await putRecord(kv, key, record);
+      }
     }
   }
+  if (near) await offLive(env, now);
   return { sent };
 }
 

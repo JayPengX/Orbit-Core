@@ -51,7 +51,7 @@ import { aiSpend, aiMay, aiBack, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
 import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from './showcase.js';
-import { handlePush, sendDue, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
+import { handlePush, sendDue, offWatched, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather, cellForecast, townships } from './weather.js';
 import { readGround } from './law-ground.js';
 import { SITE, HOME } from './kit/domain.mjs';
@@ -2029,10 +2029,12 @@ export default {
     // (Odd minutes are F1's alone: on a day with none, nothing woken; on one, only the part F1 runs in.
     // Both Runner objects were woken every minute for it, 1,440 times a day for nothing, 11-14.)
     const odd = event.cron === ODD_CRON;
-    if (odd && !F1_DAYS.has(new Date(event.scheduledTime || Date.now()).getUTCDay())) return;
+    // (And a bell to press, every minute while someone's ride nears its stop: push.js offCheck.)
+    const bell = odd && (await offWatched(env));
+    if (odd && !bell && !F1_DAYS.has(new Date(event.scheduledTime || Date.now()).getUTCDay())) return;
     // (…and on an F1 day only while a session runs, as the even minute's look found (f1Mark): the
     // Runner was woken 720 times a day for an 'idle', each keeping it billed ten seconds more, 11-14.)
-    if (odd && env.RATE_LIMIT_KV && (await env.RATE_LIMIT_KV.get(F1_LIVE_KEY).catch(() => '1')) !== '1') return;
+    if (odd && !bell && env.RATE_LIMIT_KV && (await env.RATE_LIMIT_KV.get(F1_LIVE_KEY).catch(() => '1')) !== '1') return;
     if (env.RUNNER && env.RUNNER_CRONS === 'on') return tickRunner(event, env, ctx, odd ? [partOf('f1')] : undefined);
     return cronTick(event, env, ctx, null);
   }
@@ -2102,10 +2104,11 @@ async function cronTick(event, env, ctx, part) {
       // The owner's alert mails (mail-alerts.js): what the panel would show red, mailed once.
       if (storeReady(env)) run('mail-alerts', () => mailAlerts(env, ECO_DEPS, tick.getTime()), r => (r.mailed || r.failed ? r : null));
     }
-    // Odd minutes: F1 only (above).
-    if (event.cron === ODD_CRON) return;
+    // Odd minutes: F1 (above), and the notices while a bell to press is near.
+    if (event.cron === ODD_CRON && !(await offWatched(env))) return;
     // (A school's announcements worded for a notice count against Class's AI day, as a phone's ask: class-news.js newsCheck.)
     run('notices', () => sendDue(env, Date.now(), { newsCap: () => aiCap(env, ctx, 'class-news') }), r => (r.sent ? r : null));
+    if (event.cron === ODD_CRON) return;
     // Orbit Transit's YouBike: every city asked in the last 10 minutes kept warm (transit.js warmBikes).
     run('bikes', () => warmBikes(env), () => null);
     // Orbit Weather's next two hours of rain: CWA's radar echoes and how they move, packed for R2 every
