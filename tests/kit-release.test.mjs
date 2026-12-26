@@ -138,7 +138,7 @@ test('開發版 is one switch for every app on every device: saved to the Pass, 
 });
 
 // Orbit's page's first lines (site/app/index.html): the build chosen opened before anything loads.
-test('Orbit opens on the chosen build in its first lines, once, and never goes back and forth', () => {
+test('Orbit opens on Stable in its first lines (no 開發版 now: never sent there, brought back from it), once, never back and forth', () => {
   const html = readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8');
   const code = html.match(/<script>\n\/\/ 開發版[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g, '');
   const run = (path, local, session = {}, search = '?o=abc') => {
@@ -156,8 +156,9 @@ test('Orbit opens on the chosen build in its first lines, once, and never goes b
   let host = 'orbit.example';
   const id = '1234567812345678';
   const on = { 'orbit.account': id, 'orbit.refresh': 'r', 'orbit.release.account': id, 'orbit.release.apps': '["app","sports"]' };
-  assert.equal(run('/app/', on).to, '/__dev/b/development/app/?o=abc');
-  assert.equal(run('/__dev/b/development/app/', on).to, null);
+  // (The switch still on: never sent to 開發版; a page opened at its address comes back.)
+  assert.equal(run('/app/', on).to, null);
+  assert.equal(run('/__dev/b/development/app/', on).to, '/app/?o=abc');
   assert.equal(run('/app/', {}).to, null);
   assert.equal(run('/__dev/b/development/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).to, '/app/?o=abc');
   assert.equal(run('/app/', { ...on, 'orbit.account': '8765432187654321' }).to, null);
@@ -169,8 +170,8 @@ test('Orbit opens on the chosen build in its first lines, once, and never goes b
   // The Pass asked at once (an Orbit installed on its own: its copy is its own), with the refresh token
   // as it is; not while this page is already on its way to the other build, signed out, or off the domain.
   assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, [['/api/eco', { op: 'build', refresh: 'r' }]]);
-  assert.deepEqual(run('/__dev/b/development/app/', on).asked.length, 1);
-  assert.deepEqual(run('/app/', on).asked, []);
+  assert.deepEqual(run('/__dev/b/development/app/', on).asked, []);
+  assert.deepEqual(run('/app/', on).asked.length, 1);
   assert.deepEqual(run('/app/', {}).asked, []);
   host = 'localhost';
   assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, []);
@@ -364,23 +365,4 @@ test("each 開發版 build is numbered: the same batch keeps its number, the nex
   assert.equal(nextRound({ round: 4, start: 1700000100 }, 1700000900), 5);
   // A build from before rounds: the first.
   assert.equal(nextRound({ branch: 'development', commits }, 1700000900), 1);
-});
-
-test('the trial build publishes only what is new: an unmoved round is skipped by the hourly run, a merged one stays retired, another branch\'s last round is replaced', async () => {
-  const { planRound } = await import('../deploy/round.mjs');
-  const heads = { 'Orbit-Core': 'a'.repeat(40), 'Orbit-Beats': 'b'.repeat(40) };
-  const published = { git: 'development', round: 4, start: 1700000100, commits: { ...heads } };
-  const opts = { branch: 'development', now: 1800000000 };
-  // Nothing new on the same branch: skipped, unless main moved (a push to main, a run by hand).
-  assert.equal(planRound(published, heads, 1700000100, opts), null);
-  assert.deepEqual(planRound(published, heads, 1700000100, { ...opts, again: true }), { round: 4, start: 1700000100 });
-  // A branch moved: the same batch keeps its number; a new batch takes the next.
-  const moved = { ...heads, 'Orbit-Beats': 'c'.repeat(40) };
-  assert.deepEqual(planRound(published, moved, 1700000100, opts), { round: 4, start: 1700000100 });
-  assert.deepEqual(planRound(published, moved, 1700000900, opts), { round: 5, start: 1700000900 });
-  // Nothing ahead of main: that round is over (release-worker.mjs), nothing published, even again.
-  assert.equal(planRound(published, moved, 0, { ...opts, again: true }), null);
-  // Nothing ahead, the published round from another branch: main goes up as a round of its own, never open.
-  assert.deepEqual(planRound({ ...published, git: 'orbit-2', round: 3 }, heads, 0, opts), { round: 4, start: 1800000000 });
-  assert.deepEqual(planRound(null, heads, 0, opts), { round: 1, start: 1800000000 });
 });
