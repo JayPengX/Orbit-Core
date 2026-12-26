@@ -138,7 +138,7 @@ test('開發版 is one switch for every app on every device: saved to the Pass, 
 });
 
 // Orbit's page's first lines (site/app/index.html): the build chosen opened before anything loads.
-test('Orbit opens on Stable in its first lines (no 開發版 now: never sent there, brought back from it), once, never back and forth', () => {
+test('Orbit opens on the chosen build in its first lines, once, and never goes back and forth', () => {
   const html = readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8');
   const code = html.match(/<script>\n\/\/ 開發版[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g, '');
   const run = (path, local, session = {}, search = '?o=abc') => {
@@ -156,9 +156,8 @@ test('Orbit opens on Stable in its first lines (no 開發版 now: never sent the
   let host = 'orbit.example';
   const id = '1234567812345678';
   const on = { 'orbit.account': id, 'orbit.refresh': 'r', 'orbit.release.account': id, 'orbit.release.apps': '["app","sports"]' };
-  // (The switch still on: never sent to 開發版; a page opened at its address comes back.)
-  assert.equal(run('/app/', on).to, null);
-  assert.equal(run('/__dev/b/development/app/', on).to, '/app/?o=abc');
+  assert.equal(run('/app/', on).to, '/__dev/b/development/app/?o=abc');
+  assert.equal(run('/__dev/b/development/app/', on).to, null);
   assert.equal(run('/app/', {}).to, null);
   assert.equal(run('/__dev/b/development/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).to, '/app/?o=abc');
   assert.equal(run('/app/', { ...on, 'orbit.account': '8765432187654321' }).to, null);
@@ -170,8 +169,8 @@ test('Orbit opens on Stable in its first lines (no 開發版 now: never sent the
   // The Pass asked at once (an Orbit installed on its own: its copy is its own), with the refresh token
   // as it is; not while this page is already on its way to the other build, signed out, or off the domain.
   assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, [['/api/eco', { op: 'build', refresh: 'r' }]]);
-  assert.deepEqual(run('/__dev/b/development/app/', on).asked, []);
-  assert.deepEqual(run('/app/', on).asked.length, 1);
+  assert.deepEqual(run('/__dev/b/development/app/', on).asked.length, 1);
+  assert.deepEqual(run('/app/', on).asked, []);
   assert.deepEqual(run('/app/', {}).asked, []);
   host = 'localhost';
   assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, []);
