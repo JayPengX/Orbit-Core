@@ -420,8 +420,8 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 10. Deploying, secrets and the domain
 
-- No trial now (12-25): `development.yml` is gone, the Pass's 搶先試用 says there's no dev version.
-  The flat look: the end of `kit/orbit.css`.
+- `development.yml` (hourly, main's pushes) builds the TRIAL branch over main at `/__dev/b/development/`;
+  `deploy/round.mjs` numbers or skips, `release-worker.mjs`: still ahead? The flat look: `kit/orbit.css`.
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
   - `deploy-guard.yml`: the guard, when its files change;

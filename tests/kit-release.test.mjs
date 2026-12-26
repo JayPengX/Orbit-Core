@@ -366,3 +366,22 @@ test("each 開發版 build is numbered: the same batch keeps its number, the nex
   // A build from before rounds: the first.
   assert.equal(nextRound({ branch: 'development', commits }, 1700000900), 1);
 });
+
+test('the trial build publishes only what is new: an unmoved round is skipped by the hourly run, a merged one stays retired, another branch\'s last round is replaced', async () => {
+  const { planRound } = await import('../deploy/round.mjs');
+  const heads = { 'Orbit-Core': 'a'.repeat(40), 'Orbit-Beats': 'b'.repeat(40) };
+  const published = { git: 'development', round: 4, start: 1700000100, commits: { ...heads } };
+  const opts = { branch: 'development', now: 1800000000 };
+  // Nothing new on the same branch: skipped, unless main moved (a push to main, a run by hand).
+  assert.equal(planRound(published, heads, 1700000100, opts), null);
+  assert.deepEqual(planRound(published, heads, 1700000100, { ...opts, again: true }), { round: 4, start: 1700000100 });
+  // A branch moved: the same batch keeps its number; a new batch takes the next.
+  const moved = { ...heads, 'Orbit-Beats': 'c'.repeat(40) };
+  assert.deepEqual(planRound(published, moved, 1700000100, opts), { round: 4, start: 1700000100 });
+  assert.deepEqual(planRound(published, moved, 1700000900, opts), { round: 5, start: 1700000900 });
+  // Nothing ahead of main: that round is over (release-worker.mjs), nothing published, even again.
+  assert.equal(planRound(published, moved, 0, { ...opts, again: true }), null);
+  // Nothing ahead, the published round from another branch: main goes up as a round of its own, never open.
+  assert.deepEqual(planRound({ ...published, git: 'orbit-2', round: 3 }, heads, 0, opts), { round: 4, start: 1800000000 });
+  assert.deepEqual(planRound(null, heads, 0, opts), { round: 1, start: 1800000000 });
+});

@@ -15,7 +15,9 @@ for app in Core Beats Class Law Money News Securities Sports Transit Weather Wor
   url="https://github.com/JayPengX/$repo.git"
   ref=main
   git ls-remote --exit-code --heads "$url" "$branch" >/dev/null 2>&1 && ref=$branch
-  git clone -q --filter=blob:none --branch "$ref" "$url" "$dest/$repo"
+  # (Whole clones: a partial one fetched blobs as it went, and failed when a branch was rewritten
+  # mid-run, "not our ref", 12-22.)
+  git clone -q --branch "$ref" "$url" "$dest/$repo"
   (
     cd "$dest/$repo"
     base=origin/main

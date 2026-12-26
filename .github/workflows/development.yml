@@ -1,0 +1,59 @@
+name: Orbit Development only
+on:
+  # Keep the preview loader compatible with Pass when its contract changes.
+  push:
+    branches: [main]
+    paths:
+      - 'kit/orbit-mine.mjs'
+      # Preview price watches share activation and session rules with the live Worker.
+      - 'kit/stock-account.mjs'
+      - 'deploy/collect-development.sh'
+      - 'deploy/development.mjs'
+      - 'deploy/release-worker.mjs'
+  # (12-26: 開發版 is back, and a push to any repo's `development` reaches it within the hour; a run
+  # with nothing new publishes nothing, deploy/round.mjs planRound.)
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: orbit-development
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Build the round on trial (brand.mjs TRIAL) with the current Pass and main's fixes
+        id: build
+        run: |
+          branch=$(node -e 'import("./kit/brand.mjs").then(m => console.log(m.TRIAL.branch))')
+          sh deploy/collect-development.sh "$branch" .development
+          again=--again
+          [ "$GITHUB_EVENT_NAME" = schedule ] && again=
+          plan=$(node deploy/round.mjs .development/.ahead https://orbit.jaypengx.com/__dev/b/development/release.json .development $again)
+          if [ "$plan" = skip ]; then
+            echo "Nothing new on $branch to publish."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          (cd .development/Orbit-Class && npm ci --no-audit --no-fund && npm run build)
+          curl -fsS --retry 2 https://orbit.jaypengx.com/sports/nba-elta.json -o .development/Orbit-Sports/public/nba-elta.json
+          (cd .development/Orbit-Core && node --test tests/kit-release.test.mjs tests/kit-suite.test.mjs)
+          set -- $plan
+          echo "$branch #$1"
+          DEV_ROUND=$1 DEV_ROUND_START=$2 node deploy/development.mjs .development _development/b/development development
+          cat _development/b/development/release.json
+      - name: Publish under /__dev/ only
+        if: steps.build.outputs.skip != '1'
+        run: node deploy/cf-site.mjs Orbit-Development _development
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
