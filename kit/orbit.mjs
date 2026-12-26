@@ -32,7 +32,7 @@
 
 import { BRANDS, APP_ORDER, FAMILY, pathOf, homeOf, appIcon, familyMark, heroColors } from './brand.mjs';
 import { DEV, cleanDev, TRIAL } from './brand.mjs';
-import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
+import { releaseGate, changeRelease, adoptBuild, roundOver, PASS_KEY, releaseBusy, releaseWindow, watchRelease, devOn, sharedDev, encodeSetup, startOf, newId, WHICH_KEY, appsOf, whichTag } from './orbit-mine.mjs';
 import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain.mjs';
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, heroStyle, h as node } from './ui.mjs';
@@ -4958,20 +4958,27 @@ if (typeof document !== 'undefined' && !document.__orbitLinks) {
     leave(to, a.href);
   });
 }
-// The round on trial (brand.mjs TRIAL) for every app and Orbit's home, on every device signed in to this Pass (Jay 12-18:
-// "使用開發版就是套用到所有app所有裝置"): kept in the Pass, copied to each device (kit orbit-mine.mjs).
+// The shared 開發版 (Jay 12-26: one, any branch deployed to it by hand) for every app and Orbit's home, on every
+// device signed in to this Pass (Jay 12-18: "使用開發版就是套用到所有app所有裝置"): kept in the Pass, copied to
+// each device (kit orbit-mine.mjs). Offered only while something is on it (sharedDev); else 目前沒有開發版,
+// and a device still on one that ended can go back to 穩定版.
 function releaseRow(s) {
   if (!releaseWindow()) return null;
   const T = (zh, en) => s.lang === 'en' ? en : zh;
   const title = T('搶先試用', 'Try early');
+  const icon = () => node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.grid });
+  const row = node('div', { class: 'q-cell' }, [icon(), node('span', { class: 'q-cell-text' }, [node('span', { text: title }), node('small', { role: 'status', text: devOn() ? T('正在檢查版本…', 'Checking availability…') : T('目前沒有開發版', 'There is currently no dev version') })])]);
+  sharedDev().then(dev => {
+    if (!dev && !devOn()) return;
+    row.replaceChildren(...releaseChoice(s, dev?.name || TRIAL, title));
+  });
+  return row;
+}
+function releaseChoice(s, name, title) {
+  const T = (zh, en) => s.lang === 'en' ? en : zh;
   const stable = T('穩定版', 'Stable');
-  // The round on trial by its name, no number (brand.mjs TRIAL).
-  const preview = T(TRIAL.zh, TRIAL.en);
-  // (12-25: no round on trial. A device still on the last one can go back to 穩定版; any other is told so.)
-  if (!devOn()) return node('div', { class: 'q-cell' }, [
-    node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.grid }),
-    node('span', { class: 'q-cell-text' }, [node('span', { text: title }), node('small', { role: 'status', text: T('目前沒有開發版', 'There is currently no dev version') })])
-  ]);
+  // What's on it by the name it was deployed with, no number.
+  const preview = T(name.zh, name.en);
   const sub = node('small', { role: 'status', text: T('套用到此通行證的所有 App 和所有裝置', 'Applies to every app on every device with this Pass') });
   const choice = node('select', { 'aria-label': title, 'data-release': 'all', style: {
     font: 'inherit', maxWidth: '100%', minHeight: '44px', color: 'var(--q-label)', background: 'var(--q-fill-3)', border: 'none', borderRadius: '12px', paddingInline: '10px'
@@ -5003,10 +5010,10 @@ function releaseRow(s) {
       sub.textContent = result === 'busy' ? busy : result === 'storage' ? T('無法儲存設定', 'Couldn’t save the setting') : result === 'account' ? T('請重新開啟 Orbit Pass', 'Reopen Orbit Pass') : T('目前無法使用這個版本', 'This build is unavailable');
     } finally { choice.disabled = false; choice.value = previous; }
   });
-  return node('div', { class: 'q-cell' }, [
+  return [
     node('span', { class: 'q-cell-icon', style: '--q-cell-tint:var(--q-indigo)', html: icons.grid }),
     node('span', { class: 'q-cell-text' }, [node('span', { text: title }), choice, sub])
-  ]);
+  ];
 }
 
 // The Pass sheet's row: the switch, with what it does now.

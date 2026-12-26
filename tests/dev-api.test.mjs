@@ -5,7 +5,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import front, { devFront, OWN, LIVE, Runner } from '../dev-api-worker.js';
-import { TRIAL } from '../kit/brand.mjs';
 import { DOMAIN, TRIAL_ROOT, homes } from '../kit/domain.mjs';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -107,10 +106,12 @@ test('its config: the apps\' host at /__dev/api only, no workers.dev, no crons, 
   assert.match(toml, /name = "RUNNER"\nclass_name = "Runner"/);
 });
 
-test('its deploy: the branch on trial only, its own config only, the Pass secret checked, and only the keys GitHub holds', () => {
+test('its deploy: with the shared 開發版 or by hand, never on a push, its own config only, the Pass secret checked, and only the keys GitHub holds', () => {
   const yml = read('.github/workflows/api-dev.yml');
-  assert.match(yml, new RegExp(`branches: \\['${TRIAL.branch}'\\]`));
-  assert.match(yml, new RegExp(`if: github\\.ref == 'refs/heads/${TRIAL.branch}'`));
+  assert.doesNotMatch(yml.slice(0, yml.indexOf('jobs:')), /^\s*push:/m);
+  assert.match(yml, /workflow_call:/);
+  assert.match(yml, /ref: \$\{\{ inputs\.ref \}\}/);
+  assert.match(read('.github/workflows/development.yml'), /uses: \.\/\.github\/workflows\/api-dev\.yml/);
   assert.deepEqual([...yml.matchAll(/wrangler@[\d.]+ (deploy|secret bulk)[^\n]*/g)].map(m => m[0].replace(/^wrangler@[\d.]+ /, '')), ['deploy --config wrangler.api-dev.toml', 'secret bulk /tmp/s.json --config wrangler.api-dev.toml']);
   assert.match(yml, /orbit-eco-pepper/);
   const sent = yml.match(/for\(const k of (\[[^\]]+\])\)/)[1];

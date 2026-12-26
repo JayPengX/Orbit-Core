@@ -46,11 +46,11 @@ export const shortPathOf = id => (BRANDS[id] ? `/${BRANDS[id].slug}/` : '/');
 // Only the separately built development kit uses the alternate app folders.
 // Only reviewed builds can run with a Pass. A wallet value is never a URL.
 export const BUILDS = Object.freeze({ 'design/orbit-ui': '/__dev', 'development': TRIAL_ROOT });
-// The round on trial is named for what's in it, never "development" (Jay 12-21): every repo's git
-// branch of this name is what it builds (development.yml, mcp-dev.yml), and the setting shows its name
-// in both languages, never a round number (Jay 12-21: the name says which). ('development' above and in a
-// round's release.json is only the build's inner id; the round's number stays inner too, buildChoice.)
-export const TRIAL = Object.freeze({ branch: 'orbit-2', zh: 'Orbit 2 全新設計', en: 'Orbit 2 redesign' });
+// One shared 開發版 (Jay 12-26: "留一台共用"): any branch, deployed by hand (development.yml, Run workflow:
+// the branch and its name), takes the place of the one before. The setting shows the name it was given
+// (release.json `name`) in both languages, never a round number; this one when it was given none.
+// ('development' above and in release.json `branch` is only the build's inner id; the branch is `git`.)
+export const TRIAL = Object.freeze({ zh: '開發版', en: 'Development' });
 // 開發版 comes in rounds, numbered (#1, #2, …): one batch of experiments, from its first push ahead of
 // main until it is merged (Jay 12-18: "name out development or serialize it"). The Pass's switch
 // (devBuild) keeps the round it was turned on for, `development#7`; once that round is merged or a new

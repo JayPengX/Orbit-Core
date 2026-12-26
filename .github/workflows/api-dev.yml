@@ -1,22 +1,24 @@
 name: The development build's server
 # dev-api-worker.js on its own Worker (orbit-api-dev, wrangler.api-dev.toml) at /__dev/api/, from the
-# branch on trial only (brand.mjs TRIAL.branch: change both together) (12-22: "Add a thin dev proxy").
+# branch on the shared 開發版 (development.yml) (12-22: "Add a thin dev proxy").
 # It never touches orbit-workers-proxy or main. ECO_TOKEN_SECRET goes only if it is the one the proxy
 # runs on (deploy.yml's fingerprint in KV); the AI keys are GitHub's own, the ones deploy.yml gives the
 # proxy. No value is ever printed, and a key only Cloudflare holds is never copied: its routes stay
 # the live proxy's.
 on:
-  push:
-    branches: ['orbit-2']
-    # (Everything the proxy runs, as deploy.yml's list: the trial's routes are its code.)
-    paths:
-      - '*.js'
-      - 'builders/**'
-      - 'kit/**'
-      - 'locales/**'
-      - 'wrangler.api-dev.toml'
-      - '.github/workflows/api-dev.yml'
+  # (12-26, the shared 開發版: deployed with it by development.yml, from Orbit-Core's branch of the one
+  # deployed, else main; or by hand.)
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: main
   workflow_dispatch:
+    inputs:
+      ref:
+        description: The Orbit-Core branch to deploy
+        type: string
+        default: main
 concurrency:
   group: 'api-dev'
   cancel-in-progress: false
@@ -24,7 +26,6 @@ permissions:
   contents: read
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/orbit-2'
     runs-on: ubuntu-latest
     steps:
       - name: The account
@@ -37,7 +38,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: orbit-2
+          ref: ${{ inputs.ref }}
       - name: The same store and data
         run: |
           id=$(npx --yes wrangler@4.164.0 d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const d=JSON.parse(s).find(x=>x.name==="orbit-store");console.log(d?d.uuid:"")}catch{console.log("")}})')

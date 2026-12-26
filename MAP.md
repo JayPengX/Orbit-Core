@@ -420,8 +420,9 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 10. Deploying, secrets and the domain
 
-- No trial now (12-25): `development.yml` is gone, the Pass's 搶先試用 says there's no dev version.
-  The flat look: the end of `kit/orbit.css`.
+- One shared 開發版 (12-26): `development.yml`, run by hand with a branch, builds it over main at
+  `/__dev/b/development/` and deploys `api-dev.yml`/`mcp-dev.yml` from Core's branch of it (`shared-dev.mjs`);
+  `release-worker.mjs`: still ahead? The Pass offers it only then. The flat look: `kit/orbit.css`.
 - `main` deploys:
   - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
   - `deploy-guard.yml`: the guard, when its files change;

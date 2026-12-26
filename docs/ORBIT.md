@@ -71,11 +71,12 @@ Words used below:
   `push-test` (`eco-admin.js`). Test: `tests/orbit-notices.test.mjs`.
 ## Stable and Development
 
-Orbit Pass → General → 搶先試用 (Try early) offers 穩定版 (Stable) and the round on trial by its
-name in both languages, now "Orbit 2 全新設計 / Orbit 2 redesign" (`kit/brand.mjs` TRIAL): one
-switch for every app and Orbit's home, on every device signed in to the Pass (Jay 12-18:
-"使用開發版就是套用到所有app所有裝置"). The trial is each repo's branch of TRIAL's name, named for
-what's in it, never "development" (Jay 12-21), where experiments go before main. The choice is the Pass setting `devBuild` (newest wins), copied
+Orbit Pass → General → 搶先試用 (Try early) offers 穩定版 (Stable) and what's on the shared 開發版 by
+the name it was deployed with, in both languages (none given: 開發版 / Development, `kit/brand.mjs`
+TRIAL): one switch for every app and Orbit's home, on every device signed in to the Pass (Jay 12-18:
+"使用開發版就是套用到所有app所有裝置"). With nothing on it, the row says 目前沒有開發版 (There is currently
+no dev version) and offers nothing (`sharedDev`). There is one shared 開發版 (Jay 12-26: "留一台共用"):
+an experiment's branch, named for what's in it (Jay 12-21), goes on it by hand and replaces the one before. The choice is the Pass setting `devBuild` (newest wins), copied
 into each device's storage (`orbit.release.apps`, every app's key while on), kept for the
 account signed in there. The copy decides at once: Orbit's page reads it in its first lines
 and opens the chosen build before anything else loads, so a launch loads once (12-16 it opened
@@ -105,8 +106,10 @@ each device goes back to Stable at its next check, and the first one to see it t
 off (`endRound`), so a device signed in later never goes there and back. The next round is turned on
 afresh, by choice: an experiment never reaches someone who didn't ask for it.
 
-Changes on main to `kit/orbit-mine.mjs` or preview packaging rebuild the trial; after a push to
-its branch, run the workflow by hand. A new trial: a new branch name and TRIAL on main, then push.
+A branch goes on the shared 開發版 with `sh tools/push.sh --trial <branch>` (from any repo), or
+Actions › **Orbit Development only** › Run workflow (the branch, and its name as `中文 / English`);
+Orbit-Core's branch of that name, else main, gives 開發版's two servers too. Changes on main to
+`kit/orbit-mine.mjs` or preview packaging rebuild the one on it while it's open.
 The **Orbit Development only** workflow assembles disposable checkouts including fixes from
 main: a repo with nothing on the branch is main as it is, and with nothing on it anywhere
 nothing is published. It publishes only under `/__dev/b/development/`. The manifest Worker

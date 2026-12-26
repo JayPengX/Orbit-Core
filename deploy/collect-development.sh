@@ -1,6 +1,6 @@
 #!/bin/sh
 # Assemble only in disposable CI checkouts. Carry main's fixes into the
-# round on trial without updating either ref (the branch: brand.mjs TRIAL). A repo whose
+# round on trial without updating either ref (the branch deployed by hand). A repo whose
 # branch is missing or holds nothing beyond main is main as it is; one that
 # holds more is main with the branch merged in (a conflict stops publication).
 # Writes $dest/.ahead when at least one repo has something to try: a line for each such repo, the time
@@ -8,14 +8,16 @@
 set -eu
 branch=$1
 dest=$2
-case "$branch" in ''|main|*[!a-z0-9.-]*) exit 1 ;; esac
+case "$branch" in ''|main|*[!a-z0-9./-]*|*..*|/*|*/|*/*/*) exit 1 ;; esac
 mkdir "$dest"
 for app in Core Beats Class Law Money News Securities Sports Transit Weather Words; do
   repo="Orbit-$app"
   url="https://github.com/JayPengX/$repo.git"
   ref=main
   git ls-remote --exit-code --heads "$url" "$branch" >/dev/null 2>&1 && ref=$branch
-  git clone -q --filter=blob:none --branch "$ref" "$url" "$dest/$repo"
+  # (Whole clones: a partial one fetched blobs as it went and failed when a branch was rewritten
+  # meanwhile, "not our ref", 12-22.)
+  git clone -q --branch "$ref" "$url" "$dest/$repo"
   (
     cd "$dest/$repo"
     base=origin/main

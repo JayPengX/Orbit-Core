@@ -138,7 +138,7 @@ test('開發版 is one switch for every app on every device: saved to the Pass, 
 });
 
 // Orbit's page's first lines (site/app/index.html): the build chosen opened before anything loads.
-test('Orbit opens on Stable in its first lines (no 開發版 now: never sent there, brought back from it), once, never back and forth', () => {
+test('Orbit opens on the chosen build in its first lines, once, and never goes back and forth', () => {
   const html = readFileSync(new URL('../site/app/index.html', import.meta.url), 'utf8');
   const code = html.match(/<script>\n\/\/ 開發版[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g, '');
   const run = (path, local, session = {}, search = '?o=abc') => {
@@ -156,9 +156,8 @@ test('Orbit opens on Stable in its first lines (no 開發版 now: never sent the
   let host = 'orbit.example';
   const id = '1234567812345678';
   const on = { 'orbit.account': id, 'orbit.refresh': 'r', 'orbit.release.account': id, 'orbit.release.apps': '["app","sports"]' };
-  // (The switch still on: never sent to 開發版; a page opened at its address comes back.)
-  assert.equal(run('/app/', on).to, null);
-  assert.equal(run('/__dev/b/development/app/', on).to, '/app/?o=abc');
+  assert.equal(run('/app/', on).to, '/__dev/b/development/app/?o=abc');
+  assert.equal(run('/__dev/b/development/app/', on).to, null);
   assert.equal(run('/app/', {}).to, null);
   assert.equal(run('/__dev/b/development/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).to, '/app/?o=abc');
   assert.equal(run('/app/', { ...on, 'orbit.account': '8765432187654321' }).to, null);
@@ -170,8 +169,8 @@ test('Orbit opens on Stable in its first lines (no 開發版 now: never sent the
   // The Pass asked at once (an Orbit installed on its own: its copy is its own), with the refresh token
   // as it is; not while this page is already on its way to the other build, signed out, or off the domain.
   assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, [['/api/eco', { op: 'build', refresh: 'r' }]]);
-  assert.deepEqual(run('/__dev/b/development/app/', on).asked, []);
-  assert.deepEqual(run('/app/', on).asked.length, 1);
+  assert.deepEqual(run('/__dev/b/development/app/', on).asked.length, 1);
+  assert.deepEqual(run('/app/', on).asked, []);
   assert.deepEqual(run('/app/', {}).asked, []);
   host = 'localhost';
   assert.deepEqual(run('/app/', { 'orbit.account': id, 'orbit.refresh': 'r' }).asked, []);
@@ -244,7 +243,11 @@ test('the development build stays while any repo still has something on it, and 
   asked.length = 0;
   await available(manifest, url => (asked.push(url), ahead()));
   assert.ok(asked.every(url => url.includes('/compare/main...development?')));
-  for (const git of ['main', '../x', 'a/b', '', 'Orbit 2']) assert.equal(await available({ ...manifest, git }, ahead), false, git);
+  for (const git of ['main', '../x', 'a/b/c', '', 'Orbit 2', '/x']) assert.equal(await available({ ...manifest, git }, ahead), false, git);
+  // A branch with one / (a session's claude/…): its compare, the slash as it is.
+  asked.length = 0;
+  await available({ ...manifest, git: 'claude/try-x' }, url => (asked.push(url), ahead()));
+  assert.ok(asked.every(url => url.includes('/compare/main...claude/try-x?')), asked[0]);
   for (const override of [{ branch: design }, { active: false }, { commits: { ...commits, 'Orbit-Transit': 'b'.repeat(40) } }]) {
     assert.equal(await releaseReady(preview, path => path.endsWith('/release.json')
       ? Response.json({ ...manifest, channel: 'development', active: true, ...override }) : reply(path, design)), false);
@@ -365,4 +368,29 @@ test("each 開發版 build is numbered: the same batch keeps its number, the nex
   assert.equal(nextRound({ round: 4, start: 1700000100 }, 1700000900), 5);
   // A build from before rounds: the first.
   assert.equal(nextRound({ branch: 'development', commits }, 1700000900), 1);
+});
+
+// The shared 開發版 (Jay 12-26: "留一台共用"): any branch, deployed by hand, offered only while something is on it.
+test('the shared 開發版 is offered only while a branch is on it and open, by the name it was deployed with', async () => {
+  const { sharedDev } = await import('../kit/orbit-mine.mjs');
+  const live = { channel: 'development', branch: 'development', git: 'orbit-3', name: { zh: 'Orbit 3 新首頁', en: 'Orbit 3 home' }, round: 5, active: true, commits };
+  const at = m => async url => (assert.ok(url.endsWith('/__dev/b/development/release.json'), url), Response.json(m));
+  assert.deepEqual(await sharedDev(at(live)), { round: 5, name: { zh: 'Orbit 3 新首頁', en: 'Orbit 3 home' } });
+  assert.deepEqual(await sharedDev(at({ ...live, name: undefined })), { round: 5, name: null });
+  for (const off of [{ active: false }, { round: 0 }, { channel: 'stable' }, { branch: 'design/orbit-ui' }]) assert.equal(await sharedDev(at({ ...live, ...off })), null);
+  assert.equal(await sharedDev(async () => new Response('', { status: 404 })), null);
+  assert.equal(await sharedDev(async () => { throw Error('offline'); }), null);
+});
+
+test('the shared 開發版 builds the branch asked for, or on a push to main the one up now while open', async () => {
+  const { plan, nameOf, branchOk } = await import('../deploy/shared-dev.mjs');
+  assert.deepEqual(plan('orbit-3', 'Orbit 3 新首頁 / Orbit 3 home', null), { branch: 'orbit-3', name: { zh: 'Orbit 3 新首頁', en: 'Orbit 3 home' } });
+  assert.deepEqual(plan('claude/try-x', '', null), { branch: 'claude/try-x', name: null });
+  assert.deepEqual(nameOf('只有中文'), { zh: '只有中文', en: '只有中文' });
+  for (const bad of ['main', 'Orbit 3', '../x', 'a/b/c', '-x', 'x;rm']) assert.throws(() => plan(bad, '', null), /branch name/, bad);
+  assert.equal(branchOk('orbit-3'), true);
+  // A push to main: the one up now, while it's open; nothing up or retired, nothing.
+  assert.deepEqual(plan('', '', { git: 'orbit-3', active: true, name: { zh: 'A', en: 'B' } }), { branch: 'orbit-3', name: { zh: 'A', en: 'B' } });
+  assert.equal(plan('', '', { git: 'orbit-3', active: false }), null);
+  assert.equal(plan('', '', null), null);
 });

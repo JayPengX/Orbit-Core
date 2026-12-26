@@ -424,6 +424,19 @@ export async function changeRelease(on, stillOpen, save) {
   finally { w.__orbitSwitching = false; }
 }
 
+// The shared 開發版 now (Jay 12-26: one, any branch deployed to it by hand): its name and round while
+// it's open, else null (nothing on it, merged, offline: the Pass says there's no 開發版).
+export async function sharedDev(fetcher = fetch) {
+  try {
+    const res = await fetcher(baseFor(previews[0]) + '/release.json', { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const m = await res.json();
+    if (m.channel !== 'development' || m.branch !== previews[0] || m.active !== true || !Number.isInteger(m.round) || m.round < 1) return null;
+    const name = m.name && typeof m.name.zh === 'string' && m.name.zh ? { zh: String(m.name.zh).slice(0, 40), en: String(m.name.en || m.name.zh).slice(0, 40) } : null;
+    return { round: m.round, name };
+  } catch { return null; }
+}
+
 // Returning to an already loaded preview needs only its live status.
 async function stillPublished(branch) {
   try {

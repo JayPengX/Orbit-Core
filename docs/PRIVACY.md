@@ -169,7 +169,7 @@ the account's generation: 登出所有裝置 or a new pass cut every connected a
 refresh 60 days). Nothing of the data is kept by the door. `MCP=off` (a Worker var) closes it.
 
 開發版's door (Jay: "如果開發版需要一個worker就給他") is its own Worker, `orbit-mcp-dev`
-(`dev-mcp-worker.js`, deployed from the branch on trial (`brand.mjs` TRIAL) by `mcp-dev.yml`). It answers
+(`dev-mcp-worker.js`, deployed with the shared 開發版 by `mcp-dev.yml`). It answers
 `mcp.<DOMAIN>`, the one address people add, which moves to the live server when the door goes
 live, so a connected app keeps working (Jay: "無縫接入正式版"). It reads and changes the same accounts' data in the same D1 with the same
 signing secret, so it is held to the same rules and is as open: any account using 開發版 may

@@ -68,4 +68,8 @@ for (const [slug, repo] of Object.entries(SHORT)) {
 // The round (deploy/round.mjs: its number and when it started), what the Pass's switch is kept for.
 const round = Number(process.env.DEV_ROUND), start = Number(process.env.DEV_ROUND_START);
 if (!Number.isInteger(round) || round < 1 || !Number.isInteger(start) || start < 1) throw Error('No round: run deploy/round.mjs first');
-await writeFile(join(out, 'release.json'), JSON.stringify({ channel: 'development', branch, git: TRIAL.branch, round, start, commits }) + '\n');
+// The branch deployed and the name the Pass shows for it (development.yml's inputs; none: TRIAL's).
+const git = process.env.DEV_GIT;
+if (!git) throw Error('No branch: DEV_GIT');
+const name = { zh: process.env.DEV_NAME_ZH || TRIAL.zh, en: process.env.DEV_NAME_EN || process.env.DEV_NAME_ZH || TRIAL.en };
+await writeFile(join(out, 'release.json'), JSON.stringify({ channel: 'development', branch, git, name, round, start, commits }) + '\n');

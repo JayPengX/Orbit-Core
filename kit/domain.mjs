@@ -11,7 +11,7 @@
 // proxy's address off the domain (a local preview, the Workers themselves);
 // its workers.dev address is off (wrangler.toml workers_dev = false).
 export const DOMAIN = 'jaypengx.com';
-// 開發版's pages (the round on trial: kit/brand.mjs BUILDS.development, built from TRIAL.branch), on
+// 開發版's pages (the round on trial: kit/brand.mjs BUILDS.development, built from the branch deployed to it), on
 // orbit.<DOMAIN> only. They reach their own proxy at /__dev/api (orbit-api-dev, dev-api-worker.js):
 // a route on trial runs the trial's code there, every other one goes on to the proxy.
 export const TRIAL_ROOT = '/__dev/b/development';

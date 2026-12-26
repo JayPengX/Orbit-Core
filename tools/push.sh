@@ -13,10 +13,10 @@
 # tools/test-apps.mjs, tools/layout-check.mjs).
 # The tree is rebased onto origin/main first; then `git push origin HEAD:main`.
 #
-# `--trial`: the same, onto the trial branch (kit/brand.mjs TRIAL, RULEBOOK §1; 開發版) in
-# place of main: rebased onto it, tested, `git push origin HEAD:<TRIAL.branch>`, the checkout
-# left on that branch, and the trial's build started (development.yml, which merges main in;
-# with `gh`, else said how). Nothing reaches main.
+# `--trial <branch>`: the same, onto that branch (named for what's in it, RULEBOOK §1; made from
+# main if new) in place of main: rebased onto it, tested, `git push origin HEAD:<branch>`, the
+# checkout left on that branch, and the branch put on the shared 開發版 (development.yml, which
+# merges main in and replaces whatever was there; with `gh`, else said how). Nothing reaches main.
 repo=$(git rev-parse --show-toplevel) || exit 1
 name=$(basename "$repo")
 core=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,10 +24,17 @@ log=$(mktemp)
 no() { echo "push: $1, nothing pushed." >&2; [ -s "$log" ] && grep -E '^not ok|FAIL|Error|error' "$log" | head -15 >&2; rm -f "$log"; exit 1; }
 base=main
 if [ "${1:-}" = --trial ]; then
-  base=$(node -e 'import(process.argv[1]).then(m => console.log(m.TRIAL.branch))' "$core/kit/brand.mjs") || no "no trial branch in kit/brand.mjs"
-  case "$base" in ''|main|*[!a-z0-9.-]*) no "the trial branch '$base' isn't one" ;; esac
+  base=${2:-}
+  case "$base" in ''|main|*[!a-z0-9./-]*|*..*|/*|*/|*/*/*) no "'$base' isn't a branch name Orbit takes (a-z 0-9 . - and one /)" ;; esac
 fi
-fetchbase() { git -C "$1" fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base"; }
+# (A new trial branch starts from main.)
+fetchbase() {
+  if [ "$base" != main ] && ! git -C "$1" ls-remote --exit-code --heads origin "$base" >/dev/null 2>&1; then
+    git -C "$1" fetch -q origin "+refs/heads/main:refs/remotes/origin/$base"
+  else
+    git -C "$1" fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base"
+  fi
+}
 
 fetchbase "$repo" || no "fetch failed"
 git -C "$repo" merge-base --is-ancestor "origin/$base" HEAD || git -C "$repo" rebase -q "origin/$base" || no "rebase onto origin/$base stopped (resolve it, then run this again)"
@@ -72,14 +79,14 @@ onmain() {
   git -C "$repo" checkout -q -B "$base" HEAD && git -C "$repo" branch -q --set-upstream-to="origin/$base" "$base" 2>/dev/null
   echo "push: now on $base (it was $(git -C "$repo" rev-parse --abbrev-ref '@{-1}' 2>/dev/null))." >&2
 }
-# The trial's build (development.yml: every repo's trial branch over main, under /__dev/) runs
-# when asked; asked here after a trial push.
+# The shared 開發版 (development.yml: every repo's branch of this name over main, under /__dev/)
+# is built when asked; asked here after a trial push.
 built() {
   [ "$base" = main ] && return
-  if command -v gh >/dev/null 2>&1 && gh api -X POST repos/JayPengX/Orbit-Core/actions/workflows/development.yml/dispatches -f ref=main >/dev/null 2>&1; then
-    echo "push: the trial's build started (development.yml)." >&2
+  if command -v gh >/dev/null 2>&1 && gh api -X POST repos/JayPengX/Orbit-Core/actions/workflows/development.yml/dispatches -f ref=main -f "inputs[branch]=$base" >/dev/null 2>&1; then
+    echo "push: $base is going up on the shared 開發版 (development.yml)." >&2
   else
-    echo "push: start the trial's build: Actions › Orbit Development only › Run workflow." >&2
+    echo "push: put it on the shared 開發版: Actions › Orbit Development only › Run workflow, branch $base." >&2
   fi
 }
 for try in 1 2 3; do
