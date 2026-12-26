@@ -87,3 +87,66 @@ test('in a page: the side bar down the left edge on a computer, the rail on an i
     server.close();
   }
 });
+
+// Every app's address in a computer's browser is Orbit's (Jay 11-15): the bar lists this Orbit's apps under the
+// app's tabs there too, not in Orbit's window alone (Jay 12-26: "used to show all ten apps, or the app selected
+// in that orbit to fill the big empty space"; it was drawn only inside the window from 11-15).
+test('a browser’s tab on an app’s own address: this Orbit’s apps in the side bar, a click away', async t => {
+  if (!chromium || !existsSync(chromium.executablePath())) return t.skip('no Chromium here');
+  const { APP_ORDER } = await import('../kit/brand.mjs');
+  const { MINE_KEY } = await import('../kit/orbit-mine.mjs');
+  const page0 = PAGE.replace('<link rel="stylesheet"', '<script type="importmap">{"imports":{"#kit/":"/kit/"}}</script><link rel="stylesheet"');
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent(req.url.split('?')[0]);
+    const file = join(KIT, path.replace(/^\/kit\//, ''));
+    if (!path.startsWith('/kit/')) return res.writeHead(200, { 'content-type': 'text/html' }).end(page0);
+    if (!existsSync(file)) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(readFileSync(file));
+  });
+  await new Promise(ok => server.listen(0, ok));
+  const url = `http://localhost:${server.address().port}`;
+  const browser = await chromium.launch();
+  // (inSuite() takes no tool's browser for a person's: the window's own mark says it here.)
+  const open = async (width, height, mine = null) => {
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+    await ctx.addInitScript(([key, m]) => (sessionStorage.setItem('orbit.suite', '1'), m && localStorage.setItem(key, JSON.stringify(m))), [MINE_KEY, mine]);
+    const page = await ctx.newPage();
+    await page.goto(`${url}/Orbit-Sports/`);
+    return page;
+  };
+  try {
+    const page = await open(1440, 900);
+    await page.waitForSelector('.q-suite-desk-a');
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      const box = sel => document.querySelector(sel).getBoundingClientRect().toJSON();
+      return { framed: top !== globalThis, n: document.querySelectorAll('.q-suite-desk-a').length, now: document.querySelectorAll('.q-suite-desk-a[aria-current="page"]').length, act: box('.q-tab-action'), list: box('.q-suite-desk'), last: box('.q-suite-desk-a:last-child'), foot: box('#top-actions'), nav: box('#tabs') };
+    });
+    assert.equal(r.framed, false, 'not in Orbit’s window');
+    assert.equal(r.n, APP_ORDER.length, 'every app');
+    assert.equal(r.now, 1, 'the one open lit');
+    assert.ok(r.list.top >= r.act.bottom && r.last.bottom <= r.foot.top, 'between the tabs and the foot');
+    assert.ok(r.list.left >= r.nav.left && r.list.right <= r.nav.right, 'inside the bar');
+    // A laptop's shorter window, four tabs and an action over it: every app still in sight, nothing to scroll.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(200);
+    assert.ok(await page.evaluate(() => (l => l.scrollHeight <= l.clientHeight)(document.querySelector('.q-suite-desk'))), '1280×800: all of them fit');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#top-actions')).backgroundColor === getComputedStyle(document.querySelector('#tabs')).backgroundColor), true, 'the foot in the bar’s own colour');
+    await page.click('.q-suite-desk-a:has-text("Transit")');
+    await page.waitForURL(/Orbit-Transit/);
+
+    // An Orbit of some apps: only those.
+    const some = await open(1440, 900, { '': { apps: ['match', 'transit', 'weather'] } });
+    await some.waitForSelector('.q-suite-desk-a');
+    assert.equal(await some.locator('.q-suite-desk-a').count(), 3);
+
+    // Too narrow for the side bar: no list.
+    const slim = await open(900, 700);
+    await slim.waitForSelector('.q-suite-switch');
+    assert.equal(await slim.locator('.q-suite-desk').count(), 0);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

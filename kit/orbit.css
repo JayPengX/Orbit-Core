@@ -7183,7 +7183,8 @@ html.q-tabrail.q-float:not(.q-desk):has(.q-tab-action):not([data-ai-lock='level'
    this". A tablet (touch first) keeps the rail above. */
 html.q-tabrail.q-desk {
   --q-desk-w: 224px;
-  --q-desk-bg: color-mix(in srgb, var(--q-label) 4%, var(--q-page));
+  /* (The tab bar's own colour, so the foot is one ground with the tabs.) */
+  --q-desk-bg: var(--o2-raised, color-mix(in srgb, var(--q-label) 4%, var(--q-page)));
   --q-desk-edge: color-mix(in srgb, var(--q-label) 10%, transparent);
   /* (The tabs start under the app's name.) */
   --q-desk-top: calc(var(--q-top) + 76px);
@@ -8843,17 +8844,20 @@ html.q-tabrail .q-suite-dot {
   scrollbar-width: none;
 }
 .q-suite-desk-h {
+  flex: none;
   margin: 0 12px 6px;
   color: var(--q-label-3, var(--q-label-2));
   font: 600 12px/16px var(--q-font);
   letter-spacing: 0.02em;
 }
+/* (A shorter window, or an app with an action under its tabs: the rows closer
+   together, every app still in sight, before the list scrolls.) */
 .q-suite-desk-a {
   display: flex;
-  flex: none;
+  flex: 0 1 40px;
   align-items: center;
   gap: 12px;
-  height: 40px;
+  min-height: 28px;
   padding: 0 12px;
   border: 0;
   border-radius: 12px;
@@ -8875,6 +8879,12 @@ html.q-tabrail .q-suite-dot {
 @media (hover: hover) {
   .q-suite-desk-a:not(.now):hover {
     background: color-mix(in srgb, var(--q-label) 6%, transparent);
+  }
+}
+/* (A laptop's shorter window: its height for the apps, not a label.) */
+@media (max-height: 860px) {
+  .q-suite-desk-h {
+    display: none;
   }
 }
 html:not(.q-desk) .q-suite-desk {

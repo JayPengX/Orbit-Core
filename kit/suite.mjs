@@ -458,12 +458,14 @@ function place() {
 // Orbit on a computer (Jay 11-15: "orbit on computer browser should default
 // to orbit, not individual app"): the side bar is Orbit's, headed by its mark
 // and name, and under the app's tabs this Orbit's apps, the one shown lit, a
-// click away (the ⌄ sheet still there at the foot for what's open).
+// click away (the ⌄ sheet still there at the foot for what's open). The same in
+// Orbit's window and in a browser's tab on an app's own address, where a computer
+// mostly is since 11-15: drawn in the window alone, the bar there stood empty
+// under two or three tabs (Jay 12-26).
 let deskList = null;
 let familyIcon = '';
 function deskOrbit() {
-  const H = hostOf();
-  const desk = Boolean(H) && document.documentElement.classList.contains('q-desk');
+  const desk = document.documentElement.classList.contains('q-desk');
   const nav = document.querySelector('.q-tabbar');
   if (!desk || !nav) return void (deskList?.remove(), (deskList = null));
   if (!familyIcon) import('./brand.mjs').then(b => ((familyIcon = `url("data:image/svg+xml,${encodeURIComponent(b.familyMark())}")`), deskOrbit()));
@@ -476,7 +478,7 @@ function deskOrbit() {
     deskList = el('nav', { class: 'q-suite-desk', 'aria-label': W('Orbit 的 App', 'Orbit’s apps') }, [
       el('p', { class: 'q-suite-desk-h', text: 'App' }),
       ...ids.map(id =>
-        el('button', { class: `q-suite-desk-a${id === app ? ' now' : ''}`, type: 'button', 'aria-current': id === app ? 'page' : null, onclick: () => id !== app && (remember(), H.go(id)) }, [img(id), el('span', { text: short(id) })])
+        el('button', { class: `q-suite-desk-a${id === app ? ' now' : ''}`, type: 'button', 'aria-current': id === app ? 'page' : null, onclick: () => go(id) }, [img(id), el('span', { text: short(id) })])
       )
     ]);
     deskList.dataset.sig = sig;
