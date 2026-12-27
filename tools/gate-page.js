@@ -438,8 +438,9 @@
   // raised. iOS slides the whole screen up to show a field the keys would
   // cover, pushing the top off the edge, and zooms in on text under 16px;
   // so a field must sit in what's left above the keys, uncovered, at 16px,
-  // with nothing pushed sideways. Lines by field.
-  const FIELD = 'input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset], [type=color], [type=file], [type=hidden], [readonly], [disabled]), textarea:not([readonly], [disabled]), [contenteditable=""], [contenteditable=true]';
+  // with nothing pushed sideways. Lines by field. (A time or a date opens iOS's
+  // own picker, never the keys: not a field you type in.)
+  const FIELD = 'input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset], [type=color], [type=file], [type=hidden], [type=time], [type=date], [type=month], [type=week], [type=datetime-local], [readonly], [disabled]), textarea:not([readonly], [disabled]), [contenteditable=""], [contenteditable=true]';
   const wait = ms => new Promise(r => setTimeout(r, ms));
   gate.typing = async (done = []) => {
     const out = [];
