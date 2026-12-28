@@ -6,7 +6,8 @@
 //   effort     the model's effort ('low' | 'medium' | 'high'; Gemini's thinking), or per model
 //   clarify    may ask one short question back with options to tap, rather than guess (ai.js withAsk)
 //   pick       the person's own lists it may ask about (['cat', 'pay']: input.cats, input.pays, [{ id, name }])
-//   perPass    a tap's cap a Pass a day
+//   perMinute  a tap's asks a minute a Pass (its only limit beside the person's points, ai-allow.js)
+//   shared     its answer kept for everyone by what it was asked: shared work, never a person's points
 //   input(raw) the phone's input made safe (null: refused)
 //   parts(in)  the fixed prompt and the input, as Gemini's parts
 //   schema     the JSON it answers (Gemini's OpenAPI subset; ai-other.js turns it into JSON Schema)
@@ -51,7 +52,6 @@ export const FEATURES = {
     pick: ['cat', 'pay'],
     models: ['luna', 'haiku', 'lite'],
     effort: { luna: 'low' },
-    perPass: 60,
     perMinute: 20,
     input(raw) {
       const t = str(raw?.text, 400);
@@ -94,7 +94,6 @@ export const FEATURES = {
     tap: true,
     models: ['luna', 'haiku', 'lite'],
     effort: { luna: 'low' },
-    perPass: 10,
     perMinute: 4,
     input(raw) {
       const items = list(raw?.items, 40)
@@ -134,7 +133,6 @@ export const FEATURES = {
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 7900,
-    perPass: 40,
     perMinute: 10,
     input(raw) {
       const q = str(raw?.question, 200);
@@ -184,7 +182,6 @@ export const FEATURES = {
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 7000,
-    perPass: 40,
     perMinute: 10,
     input(raw) {
       const q = str(raw?.question, 200);
@@ -288,7 +285,6 @@ export const FEATURES = {
     models: ['luna', 'haiku', 'lite'],
     effort: { luna: 'low' },
     maxIn: 2400,
-    perPass: 30,
     perMinute: 6,
     input(raw) {
       const t = str(raw?.text, 80);
@@ -318,7 +314,6 @@ export const FEATURES = {
     models: ['luna', 'haiku', 'lite'],
     effort: { luna: 'low' },
     maxIn: 1700,
-    perPass: 30,
     perMinute: 6,
     input(raw) {
       const q = str(raw?.question, 60);
@@ -355,7 +350,6 @@ export const FEATURES = {
     tap: true,
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
-    perPass: 80,
     perMinute: 20,
     input(raw) {
       const word = str(raw?.word, 60), sentence = str(raw?.sentence, 300);
@@ -389,7 +383,6 @@ export const FEATURES = {
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 3000,
-    perPass: 300,
     perMinute: 20,
     input(raw) {
       const words = list(raw?.words, 6).map(w => str(w, 40)).filter(Boolean);
@@ -434,7 +427,6 @@ export const FEATURES = {
     models: ['flash', 'haiku', 'luna'],
     effort: 'low',
     timeoutMs: 40_000,
-    perPass: 20,
     perMinute: 4,
     input(raw) {
       return fileOf(raw?.image);
@@ -475,7 +467,6 @@ export const FEATURES = {
     models: ['luna', 'haiku', 'lite'],
     effort: { luna: 'low' },
     maxIn: 2400,
-    perPass: 40,
     perMinute: 10,
     input(raw) {
       const t = str(raw?.text, 120);
@@ -540,7 +531,6 @@ export const FEATURES = {
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
     maxIn: 7900,
-    perPass: 40,
     perMinute: 10,
     input(raw) {
       const q = str(raw?.question, 200);
@@ -653,7 +643,6 @@ export const FEATURES = {
     shared: true,
     models: ['haiku', 'luna', 'lite'],
     maxIn: 6500,
-    perPass: 40,
     perMinute: 8,
     input(raw) {
       const title = str(raw?.title, 160);
@@ -705,11 +694,7 @@ export const FEATURES = {
     // (Points an ask, ai-allow.js: about 80k tokens read, at a tenth of the price once kept:
     // an ask within the hour ~US$0.0015, the hour's first ~US$0.018.)
     cost: 6,
-    perPass: 20,
     perMinute: 6,
-    // (Its own day, beside the showcase's points a day (showAi) and the family's caps: a showcase pass is
-    // anyone's for the asking, so a script minting them never uses up the Pass holders' calls.)
-    dayCap: 300,
     maxIn: 360_000,
     timeoutMs: 45_000,
     input(raw) {

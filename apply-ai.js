@@ -30,7 +30,6 @@ export const APPLY_FEATURES = {
     effort: 'medium',
     // (A paper's whole 評分原則 can be 5,800 characters: 115 分科物理.)
     maxIn: 13_000,
-    perPass: 60,
     perMinute: 10,
     timeoutMs: 45_000,
     input(raw) {
@@ -91,7 +90,6 @@ export const APPLY_FEATURES = {
     models: ['sonnet', 'sol', 'flash'],
     effort: 'low',
     maxIn: 11_500,
-    perPass: 30,
     perMinute: 6,
     timeoutMs: 45_000,
     input(raw) {

@@ -41,14 +41,14 @@ import { SOURCES, freshAt, sourceState } from './kit/sources.mjs';
 import { handleLawAsk, useLawSite, addOne, countOf, twDay } from './law.js';
 import { handleLawChat, lawChatTimes, lawCompare, COMPARE_QS } from './law-chat.js';
 import { otherAnswer, streamOther, makerOf, modelsOf } from './ai-other.js';
-import { DEV, aiSettingOf } from './kit/brand.mjs';
+import { DEV, aiSettingOf, capOf } from './kit/brand.mjs';
 import { handleLawPage, handleLawJudicial } from './law-page.js';
 import { handleLawAudio, AUDIO_GRACE_MS } from './law-audio.js';
 import { handleLawLive } from './law-live.js';
 import en from './locales/en.js';
 import zhTW from './locales/zh-TW.js';
 import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, sealSweep, rekeyAccount, restorePlain } from './eco.js';
-import { aiSpend, aiMay, aiBack, moveUse, publicToday } from './ai-allow.js';
+import { aiSpend, aiBack, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
 import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from './showcase.js';
@@ -81,7 +81,8 @@ import { handleStock, moveBook } from './stock-fill.js';
 import { runBuilders, SLOTS as BUILD_SLOTS } from './builders/run.js';
 import { docStore, storeReady } from './doc-store.js';
 import { handleMoneyRead } from './money-read.js';
-import { logCall, callsSince, reliability, spendOf, lastFailed, providerCapped, providerToday } from './gemini-use.js';
+import { logCall, callsSince, reliability, spendOf, lastFailed } from './gemini-use.js';
+import { useAiDay, aiDayNow, aiDayOut } from './ai-day.js';
 import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn, costOf } from './ai.js';
 import { storyTr, batchTr } from './builders/news-tr.js';
 import { editOnOpen } from './builders/news-edit.js';
@@ -235,15 +236,16 @@ async function rateLimitResponse(env, ip, feature, limit, headers, request) {
   return isRateLimited(env, ip, feature, limit) ? errorJson('RATE_LIMITED', 429, headers, request) : null;
 }
 
-// A ceiling on TOTAL calls to a billed Gemini route a day across every
-// caller, as the admin panel's 設定 has it (aiCap): one count a feature and
+// A billed Gemini route switched off in the admin panel's 設定 (aiCap), or the family's AI money a
+// day spent (ai-day.js); a shared feature's ceiling a day across every caller: one count a feature and
 // Taiwan's day in D1 (law.js addOne, the table Law's and Money's caps use),
 // so it holds whichever Worker answers (it was counted in each isolate's
 // memory, a cap per running copy: the owner, 2026-11-05, never a cent
 // past what he set). Counted before the call; unreadable, it's capped.
 export async function isDailyCapped(env, ctx, feature) {
   const cap = await aiCap(env, ctx, feature);
-  if (!(cap > 0)) return true;
+  if (!(cap > 0) || (await aiDayOut(env))) return true;
+  if (cap === Infinity) return false;
   return (await addOne(env, `${feature}:g`, twDay())) > cap;
 }
 // A 5xx counted by its route ('/transit/tdx' → '/transit') and Taiwan's day:
@@ -253,17 +255,34 @@ function countError(env, ctx, request) {
   const day = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
   ctx.waitUntil(tally(env, `err:${route}:${day}`, 1, Date.now(), ctx).catch(() => {}));
 }
-// Each Gemini feature's cap a day, as the admin panel's 設定 has it (kit/brand.mjs
-// DEV `ai*`, read a minute at a time with the other settings; 0 pauses it).
+// Each AI feature's setting, as the admin panel's 設定 has it (kit/brand.mjs DEV `ai*`, read a
+// minute at a time with the other settings): an app's taps on (Infinity: a person's points and the
+// family's money a day bound them, ai-allow.js, ai-day.js) or off (0); shared work's safety
+// ceiling a day (0 pauses it).
 async function aiCap(env, ctx, feature) {
   const k = aiSettingOf(feature);
+  if (!k) return 0;
   try {
-    const v = JSON.parse(await devBody(env, ctx))[k];
-    return Number.isFinite(v) ? v : DEV[k].def;
+    return capOf(JSON.parse(await devBody(env, ctx))[k], DEV[k].def);
   } catch {
-    return DEV[k].def;
+    return capOf(undefined, DEV[k].def);
   }
 }
+// The family's AI money a day (ai-day.js): 設定's NT$ and the day's rate on the ai-money doc (ai.js freshRate).
+let aiRate = { at: 0, v: 32 };
+useAiDay(async env => {
+  const ctx = { waitUntil() {} };
+  const twd = capOf(JSON.parse(await devBody(env, ctx).catch(() => '{}')).aiMoneyDay, DEV.aiMoneyDay.def);
+  if (Date.now() - aiRate.at > 600_000) {
+    const doc = await ECO_DEPS.fsGet(env, 'orbit-config', 'ai-money').catch(() => null);
+    let rate = null;
+    try {
+      rate = doc?.exists ? Number(JSON.parse(doc.payload)?.rate) : null;
+    } catch {}
+    aiRate = { at: Date.now(), v: rate >= 20 && rate <= 50 ? rate : aiRate.v };
+  }
+  return { twd, rate: aiRate.v };
+});
 
 // ---- Origin gate for every route that calls the real, billed Gemini API ---
 //
@@ -427,10 +446,10 @@ const GEMINI_ALLOWED_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gem
 
 // Gemini from Taiwan: through the relay (relay.js, pinned there) when
 // bound; this Worker runs near each caller, which Gemini may refuse (Hong Kong).
-// (Past Google's day cap, gemini-use.js providerCapped: refused here, a 429 like Google's own.)
+// (Past the family's AI money a day, ai-day.js: refused here, a 429 like Google's own.)
 // (A model Google has retired: the successor the cron found, ai-models.js.)
 const geminiFetch = async (env, url, init) => {
-  if (await providerCapped(env, 'google')) return new Response(JSON.stringify({ error: { message: 'day cap' } }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+  if (await aiDayOut(env)) return new Response(JSON.stringify({ error: { message: 'day cap' } }), { status: 429, headers: { 'Content-Type': 'application/json' } });
   url = await liveGeminiUrl(env, url);
   return env.RELAY ? env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(url)}`, init) : fetch(url, init);
 };
@@ -874,7 +893,9 @@ const MAX_FILES_PER_REQUEST = 6;
 // "one request per action" budget would be, rather than leaving a run of
 // bad luck (or a couple of manual retries on top of it) burn through a
 // tighter limit for reasons that have nothing to do with actual abuse.
-const GEMINI_RATE_LIMIT = 30;
+// A minute's asks (Jay 12-28, one mechanism: a person's points and the family's
+// AI money a day bound the rest; it was 30 an hour).
+const GEMINI_RATE_LIMIT = 10;
 
 // Reads the `files: [{mime_type, data}, ...]` body. Returns a plain error
 // string rather than throwing - every failure here is a 400 with that
@@ -918,7 +939,7 @@ async function handleGeminiRequest(request, env, headers, ip, ctx, session = nul
 
   // Signed in with a Orbit Pass (required): counted per session in memory.
   if (!session) return errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`g:${session.s}`, limitOf(session, GEMINI_RATE_LIMIT), 3_600_000)) return errorJson('RATE_LIMITED', 429, headers, request);
+  if (sessionLimited(`g:${session.s}`, limitOf(session, GEMINI_RATE_LIMIT), 60_000)) return errorJson('RATE_LIMITED', 429, headers, request);
   if (await isDailyCapped(env, ctx, 'gemini')) return errorJson('DAILY_QUOTA_EXCEEDED', 429, headers, request);
 
   const body = await readJsonBody(request, MAX_TOTAL_BASE64_LENGTH + 1_000_000);
@@ -980,7 +1001,7 @@ const MAX_NL_EDIT_TEXT_LENGTH = 200;
 const MAX_NL_EDIT_CONTEXT_LENGTH = 40000;
 // See GEMINI_RATE_LIMIT's own comment - same reasoning, same 3x headroom for
 // the location-block retry's own worst case.
-const NL_EDIT_RATE_LIMIT = 30;
+const NL_EDIT_RATE_LIMIT = 10;
 
 // /nl-edit's own schedule-cell edit shape: one (day, period, key) triple -
 // see NL_EDIT_RESPONSE_SCHEMA's own comment for why the response describes
@@ -1218,7 +1239,7 @@ async function handleNlEditRequest(request, env, headers, ip, ctx, session = nul
   if (request.method !== 'POST') return errorJson('POST_ONLY', 405, headers, request);
 
   if (!session) return errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`n:${session.s}`, limitOf(session, NL_EDIT_RATE_LIMIT), 3_600_000)) return errorJson('RATE_LIMITED', 429, headers, request);
+  if (sessionLimited(`n:${session.s}`, limitOf(session, NL_EDIT_RATE_LIMIT), 60_000)) return errorJson('RATE_LIMITED', 429, headers, request);
   if (await isDailyCapped(env, ctx, 'nl-edit')) return errorJson('DAILY_QUOTA_EXCEEDED', 429, headers, request);
 
   const body = await readJsonBody(request);
@@ -1475,9 +1496,9 @@ async function route(request, env, ctx, headers, origin) {
   // phone can't lift it and the admin panel's change holds at once.
   // (Each AI call started for a person takes one of the account's Orbit AI
   // allowance, ai-allow.js: true | 'level' (none) | 'used' (none left now).
-  // An answer already kept for everyone is free; mayAsk only looks.)
+  // An answer already kept for everyone is free.)
   // (`took`: one was taken, for `paidFor` below. `cost`: the ask's points, ai.js costOf: a
-  // account's free AI a day is counted in them, ai-allow.js publicDay; 'cap' when
+  // account's free AI a day is counted in them, ai-allow.js publicDay; 'site' when
   // everyone's is spent for today.)
   const spendFor = (session, cost = 1) => {
     const spend = async () => {
@@ -1496,7 +1517,6 @@ async function route(request, env, ctx, headers, origin) {
     if (spend.took && res && !res.ok) ctx.waitUntil(Promise.all(Array.from({ length: spend.took }, () => aiBack(env, ECO_DEPS, session, spend.cost))).catch(() => {}));
     return res;
   };
-  const mayAsk = async session => Boolean(session) && (await aiMay(env, ECO_DEPS, session)) === true;
   // (Google's translations: any signed-in pass's live session makes new ones, Jay
   // 11-17: an English reader on a pass with no AI saw Chinese headlines, bills and stops.
   // The month's cap, under Google's free 500,000 characters (translate.js TR_MONTH,
@@ -1507,6 +1527,7 @@ async function route(request, env, ctx, headers, origin) {
   if (path === '/gemini' || path === '/nl-edit') {
     const session = await sessionOf(request, env);
     const spend = spendFor(session, costOf(path.slice(1)));
+    if (request.method === 'POST' && session && (await aiDayOut(env))) return errorJson('DAILY_QUOTA_EXCEEDED', 429, headers, request);
     const why = request.method === 'POST' && session ? await spend() : true;
     if (why !== true) return errorJson(why === 'level' ? 'PASS_LEVEL' : 'AI_USED', why === 'level' ? 403 : 429, headers, request);
     return paidFor(session, spend, path === '/gemini' ? handleGeminiRequest(request, env, headers, ip, ctx, session) : handleNlEditRequest(request, env, headers, ip, ctx, session));
@@ -1552,8 +1573,8 @@ async function route(request, env, ctx, headers, origin) {
     const why = await showAi(env, show, costOf(feature), await publicToday(env, ECO_DEPS));
     return why === true ? { ...show, a: app, d: show.s } : why;
   };
-  // (An address's share used: 'used', its own; everyone's for today: 'cap'. kit/ai.mjs aiSays words each.)
-  const showFull = why => json({ error: why === 'place' ? 'used' : 'cap', left: 0 }, 429, headers);
+  // (An address's share used: 'used', its own; everyone's for today: 'site'. kit/ai.mjs aiSays words each.)
+  const showFull = why => json({ error: why === 'place' ? 'used' : 'site' }, 429, headers);
   if (path === '/law-ask' || path === '/law-chat') {
     const signed = await sessionOf(request, env);
     const show = path === '/law-chat' ? await showAsk(signed, 'law') : null;
@@ -1562,6 +1583,7 @@ async function route(request, env, ctx, headers, origin) {
     const spend = show ? async () => true : spendFor(session, costOf(path.slice(1)));
     // (問法律's every turn asks a model: taken here. A quick question may be kept: taken only when it isn't.)
     if (path === '/law-chat' && request.method === 'POST' && session) {
+      if (await aiDayOut(env)) return refused('site');
       const why = await spend();
       if (why !== true) return refused(why);
     }
@@ -1632,7 +1654,9 @@ async function route(request, env, ctx, headers, origin) {
     const show = own || showAiOk(FEATURES[feature]) ? await showAsk(signed, FEATURES[feature]?.app, feature) : null;
     if (typeof show === 'string') return showFull(show);
     const session = own ? show && { s: show.s, place: show.place, showcase: true } : signed || show;
-    const spend = show ? async () => true : own ? async () => 'level' : spendFor(session, costOf(feature));
+    // (Shared work never takes a person's points, Jay 12-28: a `shared` feature's answer is kept for
+    // everyone, so whoever asks first would pay for all; its ceiling a day and the family's money bound it.)
+    const spend = show ? async () => true : own ? async () => 'level' : FEATURES[feature]?.shared ? async () => true : spendFor(session, costOf(feature));
     return paidFor(session, spend, handleAi(request, env, ctx, headers, session, { text, cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }), spend }));
   }
   // Orbit Class's 學校公告摘要 (class-news.js): a school's list read by code, worded once an hour by the AI, kept in R2.
@@ -1667,12 +1691,14 @@ async function route(request, env, ctx, headers, origin) {
   }
   if (path === '/class-news') {
     const session = await sessionOf(request, env);
-    return handleClassNews(request, env, ctx, headers, session, { cap: await aiCap(env, ctx, 'class-news'), ai: await mayAsk(session) });
+    // (Shared work: any signed-in Orbit words a school's new notices, never with points, Jay 12-28.)
+    return handleClassNews(request, env, ctx, headers, session, { cap: await aiCap(env, ctx, 'class-news'), ai: true });
   }
   if (path === '/money-read') {
     const session = await sessionOf(request, env);
-    const spend = spendFor(session);
+    const spend = spendFor(session, costOf('money-read'));
     if (session && request.method === 'POST') {
+      if (await aiDayOut(env)) return refused('site');
       const why = await spend();
       if (why !== true) return refused(why);
     }
@@ -1774,7 +1800,7 @@ async function route(request, env, ctx, headers, origin) {
         await ADMIN_TOOLS['ai-set']({ env, deps, body: provider === 'google' ? { provider, twd: Number(usd) } : { provider, usd: Number(usd) } });
       }
       const a = await ADMIN_TOOLS.ai({ env, deps });
-      return json({ rate: a.rate, money: a.money, today: await providerToday(env) }, 200, headers);
+      return json({ rate: a.rate, money: a.money, today: await aiDayNow(env) }, 200, headers);
     }
     // What each account's documents and kept versions look like (?hours=, 24): sizes, times, how
     // each is stored (e1: sealed and its vault, m1: compressed, plain) and why a version was kept;

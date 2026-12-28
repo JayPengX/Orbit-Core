@@ -39,6 +39,7 @@ import { townAsk, townJob, paperAsk, paperJob } from './law-town.js';
 import { SITE } from './kit/domain.mjs';
 import { packReader, isPack, isPackList } from './kit/data-pack.mjs';
 import { keptRead, keptPut } from './kept-store.js';
+import { aiDayOut } from './ai-day.js';
 
 // Orbit Law's data as its site publishes it (orbit.<domain>/law/data/), read
 // through the service binding LAW_SITE (the orbit-law Worker's files: a
@@ -49,10 +50,10 @@ export const DATA = `${SITE}/law/data/`;
 let lawSite = null;
 export const useLawSite = fetcher => void (lawSite = fetcher || null);
 export const lawFetch = (url, init) => (lawSite ? lawSite.fetch(url, init) : fetch(url, init));
-// perDay: Gemini's answers a day in all, /law-ask's and /law-chat's (a chat
-// turn's plan counts with its answer, as one), near the low end of the
-// spec's estimate (about 200 turns a day); the admin panel's 設定 (aiLaw) sets it.
-export const LAW_LIMITS = { perPass: 40, chatPerPass: 30, perDay: DEV.aiLaw.def, perMinute: 10, maxArts: 8, maxQ: 300, maxBody: 4096, billChars: 14_000 };
+// A question's only limits are the person's points (ai-allow.js, worker.js), its asks a minute
+// (perMinute) and the family's AI money a day (ai-day.js); the admin panel's 設定 (aiLaw) switches
+// 白話解釋 and 問法律 on or off (perDay: Infinity on, 0 off; Jay 12-28, one mechanism).
+export const LAW_LIMITS = { perDay: Infinity, perMinute: 10, maxArts: 8, maxQ: 300, maxBody: 4096, billChars: 14_000 };
 export const PCODE = /^[A-Z]\d{7}$/;
 export const ART = /^\d{1,4}(-\d{1,3})?$/;
 export const BILL = /^\d{6,24}$/;
@@ -475,15 +476,12 @@ export async function addOne(env, k, day, by = 1) {
 }
 export const forgetLawCounts = () => memory.clear();
 
-// One Gemini answer spent for `who` (a Pass's count) on the day:
-// counted before the call, `who` first (a capped one adds nothing to the
-// day's), then the day's, then `who` again (two at once). → `who`'s count
-// now, or 0 when it's capped (a count that fails is capped).
-export async function spend(env, who, cap, day, dayCap = LAW_LIMITS.perDay) {
-  if ((await countOf(env, who, day)) >= cap) return 0;
-  if ((await addOne(env, 'g', day)) > dayCap) return 0;
-  const used = await addOne(env, who, day);
-  return used > cap ? 0 : used;
+// May a model be asked now: 白話解釋 and 問法律 switched on (dayCap: Infinity on, 0 off, or a
+// test's count a day), and the family's AI money a day not spent (ai-day.js).
+export async function spend(env, day, dayCap = LAW_LIMITS.perDay) {
+  if (!(dayCap > 0) || (await aiDayOut(env))) return false;
+  if (dayCap === Infinity) return true;
+  return (await addOne(env, 'g', day)) <= dayCap;
 }
 
 // A question as its kept answer's key reads it: full-width folded, any
@@ -619,7 +617,6 @@ export async function handleLawAsk(request, env, ctx, headers, session, gemini, 
   const pass = passOf(session);
   const ask = await opening(request, env, headers, { maxBody: LAW_LIMITS.maxBody, read: readAsk, who: pass });
   if (ask instanceof Response) return ask;
-  const cap = LAW_LIMITS.perPass;
 
   let job;
   try {
@@ -630,10 +627,8 @@ export async function handleLawAsk(request, env, ctx, headers, session, gemini, 
   if (job instanceof Response) return job;
 
   const day = twDay();
-  const who = await passKey('ask', pass, day);
-  const left = n => Math.max(0, cap - n);
   const hit = await kept(env, job.key);
-  if (hit) return json({ ...hit, ...job.info, cached: true, left: left(await countOf(env, who, day)) }, 200, headers);
+  if (hit) return json({ ...hit, ...job.info, cached: true }, 200, headers);
   // Made ahead (Orbit Law's data/ai/: the API credit's jobs, tools/credit/):
   // checked as if the model had just answered, kept, and free to the reader.
   const made = job.ready ? await job.ready().catch(() => null) : null;
@@ -641,23 +636,23 @@ export async function handleLawAsk(request, env, ctx, headers, session, gemini, 
     const out = await Promise.resolve(made).then(job.check).catch(() => null);
     if (out?.covered) {
       keep(env, ctx, job.key, out, job.ttl);
-      return json({ ...out, ...job.info, cached: true, left: left(await countOf(env, who, day)) }, 200, headers);
+      return json({ ...out, ...job.info, cached: true }, 200, headers);
     }
   }
 
   if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
-  if (await countOf(env, who, day) >= cap) return fail('cap', 429, headers, { left: 0 });
+  if (!(dayCap > 0)) return fail('off', 503, headers);
+  if (await aiDayOut(env)) return fail('site', 429, headers);
   const why = await ai();
   if (why !== true) return fail(why, why === 'level' ? 403 : 429, headers);
-  const used = await spend(env, who, cap, day, dayCap);
-  if (!used) return fail('cap', 429, headers, { left: 0 });
+  if (!(await spend(env, day, dayCap))) return fail('site', 429, headers);
 
   let out;
   try {
     out = await job.check(await modelJson(gemini, job.prompt, job.schema, job.model));
   } catch {
-    return fail('upstream', 502, headers, { left: left(used) });
+    return fail('upstream', 502, headers);
   }
   keep(env, ctx, job.key, out, job.ttl);
-  return json({ ...out, ...job.info, cached: false, left: left(used) }, 200, headers);
+  return json({ ...out, ...job.info, cached: false }, 200, headers);
 }

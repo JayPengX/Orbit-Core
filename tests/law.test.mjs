@@ -134,7 +134,7 @@ test('a point citing an article not given, or nothing, is dropped', async () => 
   assert.equal(j.covered, true);
   assert.deepEqual(j.law, { p: 'B0000001', n: '民法', m: '20250101' });
   assert.equal(j.cached, false);
-  assert.equal(j.left, LAW_LIMITS.perPass - 1);
+  assert.equal('left' in j, false, 'no count a Pass a day (Jay 12-28): the person’s points are the limit');
   // No point left: not covered, whatever the model said.
   assert.deepEqual(checkAnswer({ answer: 'x', points: [{ text: 'y', cites: ['16'] }], covered: true }, ['15']), { answer: 'x', points: [], covered: false });
   assert.deepEqual(checkAnswer({ answer: 'x', points: [{ text: 'y', cites: ['15', '第16條'] }], covered: true }, ['15', '16']).points[0].cites, ['15', '16']);
@@ -149,7 +149,6 @@ test('the same ask again is kept and free; a new version of the law asks again',
   const again = await (await ask({ ...OK, arts: ['15', '15-1'], q: ' 誰可以   聲請？ ' }, { env, pass })).json();
   assert.equal(gemini.length, calls);
   assert.equal(again.cached, true);
-  assert.equal(again.left, first.left);
   assert.deepEqual(again.points, first.points);
   // (Full-width, case and the end's ? or 。 don't make it a new question.)
   for (const q of ['誰可以 聲請', '誰可以 聲請?', '誰可以 聲請。']) assert.equal((await (await ask({ ...OK, q }, { env, pass })).json()).cached, true);
@@ -159,51 +158,43 @@ test('the same ask again is kept and free; a new version of the law asks again',
     const fresh = await (await ask({ ...OK, q: '誰可以 聲請？' }, { env, pass })).json();
     assert.equal(fresh.cached, false);
     assert.equal(gemini.length, calls + 1);
-    assert.equal(fresh.left, first.left - 1);
   } finally {
     LAW.m = '20250101';
   }
 });
 
-test('a Pass past 40 calls a day, or the day past 300, is a 429 {error:"cap", left:0}; kept answers still come; counted per Pass, not per address', async () => {
-  forgetLawCounts();
+test('問法律 and 白話解釋 switched off, or the family’s AI money a day spent: no model asked, kept answers still come (Jay 12-28, one mechanism)', async () => {
+  const { useAiDay } = await import('../ai-day.js');
   const env = envOf();
-  const day = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
-  // A cached answer first (another address, the same Pass: the same count),
-  // then the Pass's count at the cap.
-  const pass = 'capped';
-  assert.equal((await ask(OK, { env, pass, ip: '203.0.113.29' })).status, 200);
-  assert.equal((await (await ask({ ...OK, q: 'two' }, { env, pass, ip: '203.0.113.30' })).json()).left, LAW_LIMITS.perPass - 2);
-  await env.STORE.prepare("UPDATE law_day SET n = ?1 WHERE k LIKE '%|ask:%'").bind(LAW_LIMITS.perPass).run();
-  const before = gemini.length;
-  const capped = await ask({ ...OK, q: 'another' }, { env, pass });
-  assert.equal(capped.status, 429);
-  assert.deepEqual(await capped.json(), { error: 'cap', left: 0 });
-  assert.equal(capped.headers.get('Access-Control-Allow-Origin'), 'https://orbit.jaypengx.com');
-  const hit = await ask(OK, { env, pass });
-  assert.equal(hit.status, 200);
-  assert.deepEqual([(await hit.clone().json()).cached, (await hit.json()).left], [true, 0]);
-  // Another Pass on the same address has its own count…
-  assert.equal((await ask({ ...OK, q: 'own' }, { env, pass: 'other', ip: '203.0.113.30' })).status, 200);
-  // …until the day's in all is spent.
-  await env.STORE.prepare('UPDATE law_day SET n = ?1 WHERE k = ?2').bind(LAW_LIMITS.perDay, `${day}|g`).run();
-  const other = await ask({ ...OK, q: 'third' }, { env, pass: 'third' });
-  assert.equal(other.status, 429);
-  assert.equal(gemini.length, before + 1);
-  // A capped Pass adds nothing to the day's count.
-  const g = await env.STORE.prepare('SELECT n FROM law_day WHERE k = ?1').bind(`${day}|g`).first();
-  assert.equal(g.n, LAW_LIMITS.perDay + 1);
+  const pass = 'site';
+  assert.equal((await ask(OK, { env, pass })).status, 200);
+  const was = useAiDay(() => ({ twd: 0, rate: 32 }));
+  try {
+    const before = gemini.length;
+    const spent = await ask({ ...OK, q: 'another' }, { env, pass });
+    assert.equal(spent.status, 429);
+    assert.deepEqual(await spent.json(), { error: 'site' });
+    assert.equal(spent.headers.get('Access-Control-Allow-Origin'), 'https://orbit.jaypengx.com');
+    const hit = await ask(OK, { env, pass });
+    assert.equal(hit.status, 200);
+    assert.equal((await hit.json()).cached, true);
+    assert.equal(gemini.length, before);
+  } finally {
+    useAiDay(was);
+  }
 });
 
 test('the count is spent only on a real call; a store that fails turns the ask away', async () => {
   const env = envOf();
   const pass = 'spent';
   await ask(OK, { env, pass });
-  for (let i = 0; i < 3; i++) assert.equal((await (await ask(OK, { env, pass })).json()).left, LAW_LIMITS.perPass - 1);
+  const calls = gemini.length;
+  for (let i = 0; i < 3; i++) assert.equal((await (await ask(OK, { env, pass })).json()).cached, true);
+  assert.equal(gemini.length, calls);
   const broken = { ...envOf(), STORE: { prepare: () => ({ bind: () => ({ first: async () => { throw new Error('d1'); }, run: async () => { throw new Error('d1'); } }), run: async () => { throw new Error('d1'); } }) } };
   const before = gemini.length;
-  // (Its count unreadable: turned away as used up before any model, law.js countOf.)
-  assert.equal((await ask(OK, { env: broken })).status, 429);
+  // (Its account unreadable: turned away before any model, ai-allow.js walletOf: no Orbit AI.)
+  assert.equal((await ask(OK, { env: broken })).status, 403);
   assert.equal(gemini.length, before);
 });
 
@@ -236,7 +227,7 @@ test('a bill is explained from its own 對照表 only, each change merged across
     const r = await ask(BILL_ASK, { env, pass: 'bill' });
     assert.equal(r.status, 200);
     const j = await r.json();
-    assert.deepEqual(j, { answer: '放寬聲請人並設押金上限。', changes: [{ text: '輔助宣告可由法院為之，押金最多兩個月', articles: ['15-1', '421-1'] }], who: ['房客', '房東', '監護人', '法院'], covered: true, bill: { id: '202110000010000', n: '民法部分條文修正草案', by: '本院委員甲等16人' }, cached: false, left: LAW_LIMITS.perPass - 1 });
+    assert.deepEqual(j, { answer: '放寬聲請人並設押金上限。', changes: [{ text: '輔助宣告可由法院為之，押金最多兩個月', articles: ['15-1', '421-1'] }], who: ['房客', '房東', '監護人', '法院'], covered: true, bill: { id: '202110000010000', n: '民法部分條文修正草案', by: '本院委員甲等16人' }, cached: false });
     const sent = gemini.at(-1);
     const prompt = sent.contents[0].parts[0].text;
     assert.match(prompt, /\[key "15-1"\]/);
@@ -248,7 +239,7 @@ test('a bill is explained from its own 對照表 only, each change merged across
     const calls = gemini.length;
     const again = await (await ask(BILL_ASK, { env, pass: 'bill' })).json();
     assert.equal(gemini.length, calls);
-    assert.deepEqual([again.cached, again.left, again.changes], [true, LAW_LIMITS.perPass - 1, j.changes]);
+    assert.deepEqual([again.cached, again.changes], [true, j.changes]);
     assert.ok(await keptRead(env, 'law:bill:v2:202110000010000|zh'));
     assert.match(prompt, /articles that work together are one change/);
     assert.equal((await (await ask({ ...BILL_ASK, lang: 'en' }, { env, pass: 'bill' })).json()).cached, false);
@@ -286,7 +277,7 @@ test('an amendment is explained from its before and after only, every point citi
     const r = await ask(DIFF_ASK, { env, pass: 'diff' });
     assert.equal(r.status, 200);
     const j = await r.json();
-    assert.deepEqual(j, { answer: '新增但書。', points: [{ text: '加了但書', cites: ['15'] }, { text: '刪了第16條', cites: ['16'] }], covered: true, law: { p: 'B0000001', n: '民法', m: '20260817', was: '20250101' }, cached: false, left: LAW_LIMITS.perPass - 1 });
+    assert.deepEqual(j, { answer: '新增但書。', points: [{ text: '加了但書', cites: ['15'] }, { text: '刪了第16條', cites: ['16'] }], covered: true, law: { p: 'B0000001', n: '民法', m: '20260817', was: '20250101' }, cached: false });
     const prompt = gemini.at(-1).contents[0].parts[0].text;
     assert.match(prompt, /\[key "15-3"\] 第15條之3\n修正前: \(無，新增條文\)\n修正後: 新增之條文。/);
     assert.match(prompt, /\[key "16"\] 第16條\n修正前: 舊的。\n修正後: \(刪除\)/);
@@ -319,14 +310,15 @@ test('no amendment of the law is a 404 {error:"diff"}, none of the articles a 40
   assert.equal(gemini.length, before);
 });
 
-test("the panel's daily cap: the day's count stops at it, and 0 pauses the AI", async () => {
+test("the panel's switch: on (Infinity) asks with no count, off (0) never; a count a day still holds", async () => {
   const { spend } = await import('../law.js');
   const env = envOf();
   const day = '2026-10-27';
-  assert.equal(await spend(env, 'p1', 40, day, 2), 1);
-  assert.equal(await spend(env, 'p2', 40, day, 2), 1);
-  assert.equal(await spend(env, 'p3', 40, day, 2), 0, 'the third of the day is past a cap of 2');
-  assert.equal(await spend(envOf(), 'p1', 40, day, 0), 0, '0 pauses it');
+  assert.equal(await spend(env, day, Infinity), true);
+  assert.equal(await spend(envOf(), day, 0), false, '0 pauses it');
+  assert.equal(await spend(env, day, 2), true);
+  assert.equal(await spend(env, day, 2), true);
+  assert.equal(await spend(env, day, 2), false, 'the third of the day is past a count of 2');
 });
 
 test('no question: the article explained (gist, why, examples, terms, today), on Flash, kept apart; related articles only real ones', async () => {

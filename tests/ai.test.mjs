@@ -29,10 +29,10 @@ function envWith(answers, seen = []) {
 }
 const tap = (feature, input, session = { a: 'money', d: 'pass1' }) => new Request('https://w/ai', { method: 'POST', headers: { Origin: 'https://orbit.jaypengx.com' }, body: JSON.stringify({ feature, input }) });
 
-test('a tap: only its own app, only its fixed prompt, capped a Pass a day and in all', async () => {
+test('a tap: only its own app, only its fixed prompt; its app switched on (Infinity) or off (0)', async () => {
   const env = envWith({ openai: () => ({ buys: [{ k: 'out', day: '', store: '火鍋', total: 350, items: [], cat: 'c1', pay: '', invoice: '' }], ask: { q: '', options: [] } }) });
   const input = { text: '跟同學吃火鍋花了三百五', today: '2026-11-10', cats: [{ id: 'c1', name: '餐飲 › 晚餐', k: 'out' }] };
-  const call = (session, cap = 5, feature = 'money-say') => handleAi(tap(feature, input), env, {}, {}, session, { cap, full: true }).then(async r => ({ status: r.status, ...(await r.json()) }));
+  const call = (session, cap = Infinity, feature = 'money-say') => handleAi(tap(feature, input), env, {}, {}, session, { cap, full: true }).then(async r => ({ status: r.status, ...(await r.json()) }));
   assert.equal((await call({ a: 'vocab', d: 'p' })).error, 'signin', 'another app’s session');
   assert.equal((await call({ a: 'money', d: 'p' }, 5, 'nope')).error, 'feature');
   assert.equal((await call({ a: 'money', d: 'p' }, 5, 'words-cards')).error, 'feature', 'a built-once job is never a tap');
@@ -41,8 +41,8 @@ test('a tap: only its own app, only its fixed prompt, capped a Pass a day and in
   assert.deepEqual(ok.out.buys, [{ k: 'out', day: '2026-11-10', store: '火鍋', total: 350, items: [], cat: 'c1', pay: '', invoice: '' }]);
   assert.equal(ok.ask, null, 'nothing unclear: no question');
   assert.equal(ok.model, 'openai');
-  assert.equal(ok.left, FEATURES['money-say'].perPass - 1);
-  assert.equal((await call({ a: 'money', d: 'p3' }, 0)).error, 'cap', '0 pauses it');
+  assert.equal('left' in ok, false, 'no count a Pass a day (Jay 12-28): the person’s points are the limit');
+  assert.equal((await call({ a: 'money', d: 'p3' }, 0)).error, 'off', 'switched off');
 });
 
 test('a model failing: the next one answers', async () => {

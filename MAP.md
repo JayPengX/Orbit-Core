@@ -295,7 +295,7 @@ A read (`kit proxyJson`) goes down these until one answers:
 
 | Store | Binding | What's in it |
 | --- | --- | --- |
-| D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls, makers' day caps (`gemini-use.js`); `law_day`: day counts; `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`); `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day (`usage.js`) |
+| D1 `orbit-store` | `STORE` | `docs`: wallets, each app's data, what's under way (§5.3), the inbox, mail (`orbit-mail`), app errors, passkeys, the config (`doc-store.js`); `history`: versions replaced; `gemini_call`: AI calls (`gemini-use.js`); `law_day`: day counts; `ai_use`: Orbit AI by account (`ai-allow.js`); `beats`: jobs' last runs, failures (`ops.js`); `meter`: Google's, TDX's monthly counts (`transit.js`); `push_kv`: notices' devices, lists (`push.js`); `kept` (`kept-store.js`); `data_file`: R2's files while it refuses (`data-fallback.js`); `sources`: outside calls hourly (`sources.js`); `usage`: counts by day (`usage.js`) |
 | R2 `orbit-data` | `DATA` | Public: builders' packs (`sports/`, `winprob/`, `bus/`, `shape/`, `station/`, `rail/`, `tdx/`, `where.json`), kept reads (`mirror/`), `weather/`, `class-news/`, `flight/`. Never served: `private/` (backups, mail's files, Firestore's last copy) |
 | KV | `RATE_LIMIT_KV` | Few writes (1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the door's state (`door:state`); `ops:data-folders` |
 | Durable Objects | `F1_LOG`, `DOOR`, `RUNNER`, `CLOCK` | `F1Log`: F1's laps; `Door`: seats and the line; `Runner` (`runner.js`): heavy routes, crons by alarm, relays past 40 outside calls or when refused; `GuardClock`: the guard's alarm |
@@ -373,7 +373,7 @@ A season is kept until the next one's first game.
   12-09 (one still unused is replaced at first sign-in: `freshPass`). One kind of account;
   **Orbit AI allowances** (`ai-allow.js` `ruleOf`): an account's own (自訂 AI) or
   every account's, a day, a month or in all, until a date; without its own, a
-  verified email first. Built in: accounts and the showcase share points a day by the AI money left
+  verified email first. Points. Built in: accounts and the showcase share points a day by the AI money left
   (`publicDay`: a 14th a day, to zero; low, Jay is mailed: `LOW_USD`; ask costs `AI_COST`). Taken in
   D1 `ai_use` as a model is asked (`aiSpend`); a kept answer is free. Its id:
   PBKDF2 of the pass, peppered by `ECO_TOKEN_SECRET` (`passKey`), which
@@ -404,7 +404,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 - **Live speeds** are the owner's (`kit/brand.mjs DEV`, set in admin, served
   by `/config`): `sportsList`, `sportsGame`, `f1*`, `playLive`, `tdx*`,
   `transit*`; `autoScale` slows them as the family grows (`capacity.js`).
-- **AI**: caps a day (`DEV ai*`, D1 `law_day`, 0 pauses); a row a call in `gemini_call` (tokens, ms); admin AI 錢包: balances typed less calls since (`moneyLeft`)
+- **AI**: points, shared ceilings (`DEV ai*`, `law_day`), money a day (`ai-day.js`); a row a call in `gemini_call` (tokens, ms); admin AI 錢包: balances typed less calls since (`moneyLeft`)
 - **Outside sources** (admin 外部來源): real calls, a D1 upsert an isolate per 5 min; beats, R2 ages, Law's `data/status.json`.
 - **Errors**: each route's 5xx (`err:<route>:<day>`), the guard's `/errors`;
   部署 runs workflows (`GH_ACTIONS_TOKEN`).

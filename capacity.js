@@ -248,8 +248,10 @@ export function quotas({ users = {}, guard = null, hours = null, usage = {}, map
       rows.push({ key: `cf:${k}`, kind: 'cf', count: k, by: 'people', measured: s ? true : via ? 'requests' : false, near: !!s?.near, used: guard.use[k] || 0, projected: guard.projected?.[k] ?? null, cap, day, capDay, fixedDay, peopleDay: people, perPerson: week ? people / week : null, holds: holdsOf(week, capDay - fixedDay, people), typical, typicalHolds: holdsBy(capDay - (s || via ? fixedDay : day), typical) });
     }
   }
-  // Gemini: each feature's cap a day against its busiest day of the week.
+  // AI: each shared feature's safety ceiling a day against its busiest day of the week (an app's
+  // taps have none: a person's points and the family's money a day bound them, ai-day.js).
   for (const a of usage.ai || []) {
+    if (a.tap) continue;
     const days = a.days || [];
     const top = days.length ? Math.max(...days) : 0;
     rows.push({ key: `ai:${a.key}`, kind: 'ai', count: a.key, by: 'people', used: days.at(-1) || 0, top, cap: a.cap || 0, paused: !a.cap, perPerson: week ? top / week : null, holds: a.cap ? holdsOf(week, a.cap, top) : null });

@@ -1,12 +1,15 @@
 // Orbit AI allowances (Jay 11-14: "AI allowance should be able to be set for
 // all account, existing account and limit or duration, just give me options").
-// How many times a day, a month or in all an account may have Orbit AI made
-// for it (a model call started for that person; an answer already kept for
-// everyone is free and never counted). The Worker decides at each ask, from
-// the account itself (its own rule, sec.ai), never from the phone.
+// How many points a day, a month or in all an account may spend on Orbit AI
+// (a model call started for that person, at its ask's points, ai.js costOf; an
+// answer already kept for everyone is free and never counted). One unit for
+// every rule (Jay 12-28, one mechanism: an account's own and every account's
+// counted asks till then). Only a person's own taps: shared work (News's editor,
+// school notices, filings in plain words) never takes points. The Worker decides
+// at each ask, from the account itself (its own rule, sec.ai), never from the phone.
 //
 // A rule: { n, per, until, at }
-//   n      how many (null: no limit, 0: none)
+//   n      how many points (null: no limit, 0: none)
 //   per    'day' | 'month' (Taiwan's) | 'total' (from `at`, when it was set)
 //   until  when it ends (ms; 0: never); ended, the next rule down applies
 // One kind of account (Jay 12-09: "remove account tier separation, no more full, but I can
@@ -209,9 +212,9 @@ export async function aiMay(env, deps, c) {
   return a.n === 0 ? (a.auto ? 'used' : 'level') : a.left === 0 ? 'used' : true;
 }
 
-// …and counted as the call starts: one of the account's allowance (`auto`: the ask's points,
-// ai.js costOf, from its own share and then from every account's together).
-// → true | 'level' | 'used' (the account's own, used up) | 'cap' (everyone's free AI, today's spent).
+// …and counted as the call starts: the ask's points (ai.js costOf) from the account's allowance
+// (`auto`: from its own share and then from every account's together).
+// → true | 'level' | 'used' (the account's own, used up) | 'site' (everyone's free AI, today's spent).
 export async function aiSpend(env, deps, c, cost = 1) {
   if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return true;
   const wallet = await walletOf(env, deps, c);
@@ -223,11 +226,11 @@ export async function aiSpend(env, deps, c, cost = 1) {
     if (env.STORE?.prepare) await table(env, now);
     const { p, e } = periodOf(rule, now);
     const mine = `${c.d}|${p}`;
-    if (!rule.auto) return (await takeSome(env, mine, rule.n, e)) ? true : 'used';
     if (!(await takeSome(env, mine, rule.n, e, cost))) return 'used';
+    if (!rule.auto) return true;
     if (await takeSome(env, `free|${p}`, rule.pool, e, cost)) return true;
     await giveSome(env, mine, cost);
-    return 'cap';
+    return 'site';
   } catch {
     // (The count can't be read: no call started.)
     return 'used';
@@ -244,7 +247,7 @@ export async function aiBack(env, deps, c, cost = 1) {
   const rule = ruleOf(wallet, await allRules(env, deps, now), now);
   if (rule.n === 0) return;
   const { p } = periodOf(rule, now);
-  await giveSome(env, `${c.d}|${p}`, rule.auto ? cost : 1);
+  await giveSome(env, `${c.d}|${p}`, cost);
   if (rule.auto) await giveSome(env, `free|${p}`, cost);
 }
 

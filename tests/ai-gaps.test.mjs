@@ -60,7 +60,7 @@ test('a shared answer is kept for everyone: a second account\'s same filing come
   assert.equal(seen.length, 1, 'no second call');
 });
 
-test('every model down: 502 upstream with what\'s left, and the tap still counted', async () => {
+test('every model down: 502 upstream, and nothing kept', async () => {
   forgetPace();
   forgetLawCounts();
   const seen = [];
@@ -69,13 +69,13 @@ test('every model down: 502 upstream with what\'s left, and the tap still counte
   const r = await call(env, s);
   assert.equal(r.status, 502);
   assert.equal(r.error, 'upstream');
-  assert.equal(r.left, FEATURES['sec-filing'].perPass - 1);
+  assert.equal('left' in r, false, 'no count a Pass a day (Jay 12-28)');
   assert.ok(seen.length >= 2, 'the backup was tried');
   const again = await call(env, s);
-  assert.equal(again.left, FEATURES['sec-filing'].perPass - 2);
+  assert.equal(again.error, 'upstream');
 });
 
-test('everyone\'s day cap: once the day\'s count for the feature is reached, every Pass gets cap', async () => {
+test('a shared feature\'s safety ceiling: once the day\'s count for it is reached, every Pass gets cap', async () => {
   forgetPace();
   forgetLawCounts();
   const env = envWith(good, []);
@@ -104,20 +104,22 @@ test('the showcase\'s 問 Orbit is shared: the same question on the same screen 
   assert.equal(FEATURES['showcase-ask'].shared, true);
 });
 
-test('a feature\'s own day (dayCap) holds under the family\'s cap: the showcase\'s, which anyone can mint a pass for', async () => {
-  assert.ok(FEATURES['showcase-ask'].dayCap > 0);
+test('the family\'s AI money a day spent: every tap answers site, nothing asked; an app switched off answers off', async () => {
   forgetPace();
   forgetLawCounts();
-  const f = FEATURES['sec-filing'];
-  f.dayCap = 1;
+  const { useAiDay } = await import('../ai-day.js');
+  const seen = [];
+  const env = envWith(good, seen);
+  const was = useAiDay(() => ({ twd: 0, rate: 32 }));
   try {
-    const env = envWith(good, []);
-    const input = i => ({ ...filing, title: `${filing.title} own day ${i}` });
-    assert.equal((await call(env, { a: 'stock', d: 'dayA' }, 'sec-filing', input(1), 100)).status, 200);
-    const r = await call(env, { a: 'stock', d: 'dayB' }, 'sec-filing', input(2), 100);
+    const r = await call(env, { a: 'stock', d: 'siteA' }, 'sec-filing', { ...filing, title: `${filing.title} site` }, 100);
     assert.equal(r.status, 429);
-    assert.equal(r.error, 'cap');
+    assert.equal(r.error, 'site');
   } finally {
-    delete f.dayCap;
+    useAiDay(was);
   }
+  const off = await call(env, { a: 'stock', d: 'offA' }, 'sec-filing', { ...filing, title: `${filing.title} off` }, 0);
+  assert.equal(off.status, 503);
+  assert.equal(off.error, 'off');
+  assert.equal(seen.length, 0);
 });

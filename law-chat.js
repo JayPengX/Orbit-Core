@@ -31,7 +31,7 @@ import { localFor, localPrompt, localOut, localCites, localKey, hasLocal } from 
 import { viaTaiwan } from './law-hosts.js';
 import { SHORT_NAMES } from './kit/law-names.mjs';
 import { matchBills, readGround } from './law-ground.js';
-import { LAW_LIMITS, PCODE, ART, fail, twDay, citeKey, cited, label, readData, readList, readLaw, askKey, opening, passOf, passKey, spend, countOf, kept, keep, modelJson } from './law.js';
+import { LAW_LIMITS, PCODE, ART, fail, twDay, citeKey, cited, label, readData, readList, readLaw, askKey, opening, passOf, spend, kept, keep, modelJson } from './law.js';
 
 // (A question as long as a story needs: 2000 characters, Jay 12-01 (500 cut his off). A long one costs
 // little next to the articles quoted with it, about 12 000 characters, so it goes to the model whole.)
@@ -585,11 +585,9 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
   const t0 = Date.now();
   const mark = k => ms && (ms[k] = Date.now() - t0);
   const day = twDay();
-  const who = await passKey('chat', pass, day);
-  const left = n => Math.max(0, LAW_LIMITS.chatPerPass - n);
-  // The turn is spent once, before its first Gemini call (0: capped).
+  // The turn may ask a model once it's checked, before its first call (false: 問法律 off, or the family's AI money spent today).
   let used = null;
-  const turn = async () => (used ??= await spend(env, who, LAW_LIMITS.chatPerPass, day, dayCap));
+  const turn = async () => (used ??= await spend(env, day, dayCap));
   const first = !chat.history.length;
   const pin = JSON.stringify(chat.pin.map(x => [x.p, [...x.arts].sort()]));
   try {
@@ -614,7 +612,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     const nameOf = p => names.get(p) || '';
     if (!plan) {
       if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
-      if (!(await turn())) return fail('cap', 429, headers, { left: 0 });
+      if (!(await turn())) return fail(dayCap > 0 ? 'site' : 'off', dayCap > 0 ? 429 : 503, headers);
       plan = await planFor(gemini, planPrompt(chat, nameOf), tune.plan, { fallback: async () => codePlan(asked, await lawsP.catch(() => null)) });
       // (The code's own plan answers this once; the next asker's is a model's again.)
       if (first && !ms && !plan.code) keep(env, ctx, planKey, plan, CHAT_TTL_S);
@@ -664,14 +662,13 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     const versions = [...new Set(articles.map(a => `${a.p}@${a.m}`))].sort().join(',');
     const answerKey = first && `law:chat:v5:${await sha256Hex([askKey(chat.q), pin, chat.lang, chat.doc?.text || '', versions, groundKey(ground), moreKey(more), localKey(local)].join('|'))}`;
     const hit = answerKey && !ms && (await kept(env, answerKey));
-    const leftNow = async () => left(used ?? (await countOf(env, who, day)));
-    if (hit) return json({ ...hit, ...shownOf(extra, hit), cached: true, left: await leftNow() }, 200, headers);
+    if (hit) return json({ ...hit, ...shownOf(extra, hit), cached: true }, 200, headers);
     let out;
     // Nothing found: not covered, without the answer's call.
     if (!articles.length && !grounded) out = checkChat({ covered: false }, [], chat.lang, false, [], ly);
     else {
       if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
-      if (!(await turn())) return fail('cap', 429, headers, { left: 0 });
+      if (!(await turn())) return fail(dayCap > 0 ? 'site' : 'off', dayCap > 0 ? 429 : 503, headers);
       // Streamed: the verdict and the answer go to the reader as they're
       // written, seconds before the points and the rest are done.
       let said = '';
@@ -716,9 +713,9 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     }
     mark('answer');
     if (answerKey && !ms) keep(env, ctx, answerKey, out, CHAT_TTL_S);
-    return json({ ...out, ...shownOf(extra, out), cached: false, left: await leftNow() }, 200, headers);
+    return json({ ...out, ...shownOf(extra, out), cached: false }, 200, headers);
   } catch {
-    return fail('upstream', 502, headers, used ? { left: left(used) } : undefined);
+    return fail('upstream', 502, headers);
   }
 }
 

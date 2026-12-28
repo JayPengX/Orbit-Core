@@ -60,11 +60,11 @@ test('admin: every page shows its own part, old addresses land on their page, a 
     await phone.click('#tabs [data-view="set"]');
     await phone.click('#set-hub [data-go="backup"]');
     assert.deepEqual(await seen(phone), { title: '備份與復原', panes: ['tools'], subs: ['backup'], hash: '#backup', back: '設定' });
-    // A link to a part of a page opens that page (AI's 每天上限 → 調整).
+    // A link to a part of a page opens that page (AI's 上限與開關 → 調整).
     await phone.evaluate(() => { location.hash = ''; });
     await phone.click('#tabs [data-view="sys"]');
     await phone.click('#sys-hub [data-go="ai"]');
-    await phone.click('[data-to="set-ai"]');
+    await phone.click('[data-to="set-aiMoney"]');
     assert.equal((await seen(phone)).title, '調整');
     await phone.close();
 

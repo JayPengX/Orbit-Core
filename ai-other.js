@@ -6,7 +6,7 @@
 // SDK in the Worker). Both refuse Hong Kong, where a caller's colo can be:
 // through the Taiwan relay (relay.js) when bound.
 
-import { providerCapped } from './gemini-use.js';
+import { aiDayOut } from './ai-day.js';
 import { liveModel } from './ai-models.js';
 
 export const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -122,7 +122,7 @@ export async function otherAnswer(model, parts, schema, env, { timeoutMs = 60_00
 // usage kept. firstMs: given up on when no text has come by then. A maker
 // without a stream here (OpenAI's) answers whole, as otherAnswer.
 export async function streamOther(model, parts, schema, env, { onText = null, timeoutMs = 60_000, firstMs = 0, effort = null, cache = 0 } = {}) {
-  if (await providerCapped(env, makerOf(model))) return new Response(JSON.stringify({ error: { message: 'day cap' } }), { status: 429 });
+  if (await aiDayOut(env)) return new Response(JSON.stringify({ error: { message: 'day cap' } }), { status: 429 });
   if (makerOf(model) !== 'anthropic') return otherAnswer(model, parts, schema, env, { timeoutMs, effort, cache });
   model = await liveModel(env, model);
   const req = requestOf(model, parts, schema, env, effort, cache);

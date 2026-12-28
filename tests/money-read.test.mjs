@@ -50,12 +50,12 @@ test('a category’s hint goes to the read, cut short', () => {
 });
 
 const ORIGIN = 'https://orbit.jaypengx.com';
-const ask = (body, { origin = ORIGIN, session = { a: 'money', d: 'pass1' }, gemini } = {}) =>
-  handleMoneyRead(new Request('https://w/money-read', { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body) }), { GEMINI_API_KEY: 'k' }, {}, session, gemini).then(async r => ({ status: r.status, ...(await r.json()) }));
+const ask = (body, { origin = ORIGIN, session = { a: 'money', d: 'pass1' }, gemini, dayCap } = {}) =>
+  handleMoneyRead(new Request('https://w/money-read', { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body) }), { GEMINI_API_KEY: 'k' }, {}, session, gemini, dayCap).then(async r => ({ status: r.status, ...(await r.json()) }));
 const reply = buys => async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ buys }) }] } }] }));
 const IMG = { image: { mime_type: 'image/jpeg', data: 'AAAA' } };
 
-test('the asks: a Pass, our origin, a picture, the day’s cap', async () => {
+test('the asks: a Pass, our origin, a picture; switched off, or the family’s AI money a day spent', async () => {
   forgetLawCounts();
   assert.equal((await ask(IMG, { session: null })).error, 'signin');
   assert.equal((await ask(IMG, { origin: 'https://evil.example' })).error, 'origin');
@@ -63,9 +63,17 @@ test('the asks: a Pass, our origin, a picture, the day’s cap', async () => {
   const ok = await ask(IMG, { gemini: reply([{ k: 'out', day: '2026-10-01', store: '星巴克', total: 150, invoice: '', items: [], cat: '', pay: '' }]) });
   assert.equal(ok.status, 200);
   assert.equal(ok.buys[0].store, '星巴克');
-  assert.equal(ok.left, READ_LIMITS.perPass - 1);
+  assert.equal('left' in ok, false, 'no count a Pass a day (Jay 12-28): the person’s points are the limit');
   const bad = await ask(IMG, { session: { a: 'money', d: 'pass2' }, gemini: async () => new Response('{}', { status: 500 }) });
   assert.equal(bad.error, 'upstream');
+  assert.equal((await ask(IMG, { dayCap: 0 })).error, 'off');
+  const { useAiDay } = await import('../ai-day.js');
+  const was = useAiDay(() => ({ twd: 0, rate: 32 }));
+  try {
+    assert.equal((await ask(IMG)).error, 'site');
+  } finally {
+    useAiDay(was);
+  }
 });
 
 test('用說的記帳 keeps a thing said with no amount, for the person to type; a photo’s read never does', () => {

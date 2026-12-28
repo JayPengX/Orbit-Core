@@ -38,6 +38,7 @@ import { beats, SECRETS, BINDINGS } from './ops.js';
 import { GH_KEEP, keepIssues } from './github-keep.js';
 import { ADMIN_TOOLS, readDev, TIDY_LAST } from './eco-admin.js';
 import { callsSince } from './gemini-use.js';
+import { aiDayNow } from './ai-day.js';
 import { aiMoneyDoc, moneyLeft, PROVIDERS } from './ai.js';
 import { makerOf } from './ai-other.js';
 import { DEV } from './kit/devconfig.mjs';
@@ -121,12 +122,16 @@ async function mid(env, deps, now) {
   if (calls && dev) {
     const today = {};
     for (const c of calls) today[c.feature] = (today[c.feature] || 0) + 1;
+    // (A shared feature's safety ceiling, which normal use never meets: reached, something runs away.)
     for (const [key, d] of Object.entries(DEV)) {
-      if (!d.ai || !dev[key]) continue;
+      if (!d.ai || typeof d.def === 'boolean' || !dev[key]) continue;
       const n = d.ai.reduce((a, f) => a + (today[f] || 0), 0);
-      if (n >= dev[key]) out.push({ id: `ai-cap:${key}`, tone: 'warn', mail: true, title: `AI「${String(d.zh || key).replace(/（.*）/, '')}」今天的上限用完了`, detail: `${n} / ${dev[key]} 次，之後的人今天用不到。用量突然變多的話，看看是誰在用。`, go: 'usage' });
+      if (n >= dev[key]) out.push({ id: `ai-cap:${key}`, tone: 'warn', mail: true, title: `AI「${String(d.zh || key).replace(/（.*）/, '')}」今天碰到保險上限`, detail: `${n} / ${dev[key]} 次，平常用不到這麼多，之後的今天先顯示原文。看看是不是有東西一直重複叫 AI。`, go: 'usage' });
     }
   }
+  // The family's AI money a day (ai-day.js): reached, every AI waits till tomorrow.
+  const day = await aiDayNow(env, now).catch(() => null);
+  if (day?.capTwd > 0 && day.out) out.push({ id: 'ai-day', tone: 'warn', mail: true, title: '今天全站 AI 花費到上限了', detail: `今天約 NT$${Math.round(day.twd)}，上限 NT$${day.capTwd}。到明天前個人提問會說用完了，共用的先顯示原文。要調高在設定的「AI 全站花費上限」。`, go: 'usage' });
   out.push(...modelIssues(calls));
   out.push(...tdxIssue(tdx, now));
   out.push(...watchIssues(await keptRead(env, WATCH).catch(() => null), now));

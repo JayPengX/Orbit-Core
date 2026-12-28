@@ -29,7 +29,6 @@ export const LAW_FEATURES = {
     effort: { flash: 'low', sonnet: 'low' },
     timeoutMs: 60_000,
     maxIn: 3000,
-    perPass: 12,
     perMinute: 4,
     input(raw) {
       const files = list(raw?.files, 8).map(f => fileOf(f, /^(image\/(jpeg|png|webp)|application\/pdf)$/, 5_500_000)).filter(Boolean);

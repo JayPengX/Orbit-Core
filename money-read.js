@@ -13,14 +13,15 @@
 //       or { error: 'signin' | 'origin' | 'image' | 'cap' | 'busy' | 'setup' | 'upstream', left? }
 //
 // The day's counts are law.js's (one row a key a day in D1).
-import { json, isAllowedOrigin, bodyText, sha256Hex } from './http.js';
+import { json, isAllowedOrigin, bodyText } from './http.js';
 import { sessionLimited } from './orbit-token.js';
-import { countOf, addOne } from './law.js';
-import { DEV } from './kit/brand.mjs';
+import { aiDayOut } from './ai-day.js';
 // The Pass behind an Orbit Money session (its token's `d`), or null.
 const passOfMoney = session => (session?.a === 'money' && typeof session.d === 'string' && session.d ? session.d : null);
 
-export const READ_LIMITS = { perPass: 30, perDay: DEV.aiMoneyRead.def, maxBody: 6_000_000, maxBuys: 60, maxItems: 60, maxCats: 160, maxPays: 60 };
+// (perDay: 拍照記帳 on, Infinity, or off, 0, as the admin's 設定 has it; the person's points and the
+// family's AI money a day bound it, Jay 12-28.)
+export const READ_LIMITS = { perDay: Infinity, maxBody: 6_000_000, maxBuys: 60, maxItems: 60, maxCats: 160, maxPays: 60 };
 const MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const INVOICE = /^[A-Z]{2}\d{8}$/;
@@ -119,22 +120,17 @@ export async function handleMoneyRead(request, env, headers, session, gemini, da
   const cats = cleanList(body.cats, READ_LIMITS.maxCats);
   const pays = cleanList(body.pays, READ_LIMITS.maxPays);
 
-  // Spent before the call: the Pass's count first (a capped one adds nothing to the day's).
+  if (!(dayCap > 0)) return json({ error: 'off' }, 503, headers);
+  if (await aiDayOut(env)) return json({ error: 'site' }, 429, headers);
   const day = twDay();
-  const who = `money-read:${(await sha256Hex(`money|${day}|${pass}`)).slice(0, 24)}`;
-  if ((await countOf(env, who, day)) >= READ_LIMITS.perPass) return json({ error: 'cap', left: 0 }, 429, headers);
-  if ((await addOne(env, 'money-read:g', day)) > dayCap) return json({ error: 'cap', left: 0 }, 429, headers);
-  const used = await addOne(env, who, day);
-  if (used > READ_LIMITS.perPass) return json({ error: 'cap', left: 0 }, 429, headers);
-  const left = Math.max(0, READ_LIMITS.perPass - used);
 
   try {
     const res = await gemini([{ text: readPrompt(day, cats, pays) }, { inline_data: { mime_type: image.mime_type, data: image.data } }], READ_SCHEMA);
-    if (!res.ok) return json({ error: 'upstream', left }, 502, headers);
+    if (!res.ok) return json({ error: 'upstream' }, 502, headers);
     const j = await res.json();
     const raw = JSON.parse((j?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join(''));
-    return json({ buys: cleanBuys(raw, day, { cats, pays }), left }, 200, headers);
+    return json({ buys: cleanBuys(raw, day, { cats, pays }) }, 200, headers);
   } catch {
-    return json({ error: 'upstream', left }, 502, headers);
+    return json({ error: 'upstream' }, 502, headers);
   }
 }

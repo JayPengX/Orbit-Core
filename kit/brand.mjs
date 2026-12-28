@@ -259,29 +259,40 @@ export const DEV = {
   // day, mail.js stops at 90; the owner's alerts need a few).
   mailDay: { def: 80, min: 0, max: 50000, unit: '封', group: 'pass', zh: '每天寄信上限', en: 'Mails a day', note: '驗證碼和通知一起算；新信箱用到 60% 就停，找回帳戶留到 95%。照寄信服務的方案設（Resend 免費每天 100，留一些給管理通知）' },
   mirror: { def: true, group: 'data', zh: '使用每晚的資料副本', en: 'Use the nightly copies', note: '關掉：所有 App 都直接問代理（除錯用）' },
-  // Each paid AI feature's calls a day, everyone together (the proxy's
-  // routes named in `ai`; 0 pauses it, the app then says today's AI is used up).
-  aiClassPhoto: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['gemini'], zh: '課表照片匯入（Class）', en: 'Class photo import', note: '0 = 暫停' },
-  aiClassEdit: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['nl-edit'], zh: '課表 AI 修改（Class）', en: 'Class AI edit', note: '0 = 暫停' },
-  aiLaw: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['law-ask', 'law-chat'], zh: '法律 AI（Law）', en: 'Law AI', note: '白話解釋和問法律一起算；0 = 暫停' },
-  aiMoneyRead: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['money-read'], zh: '拍照記帳（Money）', en: 'Money photo entries', note: '0 = 暫停' },
-  // The AI door's features (ai.js, ai-features.js), one count an app's (taps and builds together).
-  aiMoneyMore: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['money-say', 'money-ask', 'money-sort'], zh: '記帳 AI（Money）', en: 'Money AI', note: '用說的記帳、問我的帳、幫我分；0 = 暫停' },
-  aiWords: { def: 1500, min: 0, max: 10000, unit: '次', group: 'ai', ai: ['words-check', 'words-photo', 'words-chat'], zh: '單字 AI（Words）', en: 'Words AI', note: '檢查句子、拍照、用新字聊天；0 = 暫停' },
-  aiSports: { def: 600, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['sports-ask'], zh: '比賽 AI（Sports）', en: 'Sports AI', note: '問比賽；0 = 暫停' },
-  aiNewsEdit: { def: 120, min: 0, max: 2000, unit: '次', group: 'ai', ai: ['news-edit'], zh: '新聞 AI 編輯（News）', en: 'News AI editor', note: '有人打開 News 時，把畫面上新的和長大的新聞寫成標題和重點（每次 2 則，同時送）；0 = 暫停' },
-  aiTransit: { def: 400, min: 0, max: 5000, unit: '次', group: 'ai', ai: ['transit-say'], zh: '交通 AI（Transit）', en: 'Transit AI', note: '用說的查路線；0 = 暫停' },
-  aiWeather: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['weather-ask'], zh: '天氣 AI（Weather）', en: 'Weather AI', note: '問天氣（程式讀不懂時）；0 = 暫停' },
-  aiClassMore: { def: 400, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['class-ask', 'class-news'], zh: '課表 AI 其他（Class）', en: 'Class AI, more', note: '問課表、學校公告；0 = 暫停' },
-  aiLawMore: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['law-doc-read', 'law-weekly'], zh: '法律 AI 其他（Law）', en: 'Law AI, more', note: '附上文件、法案週報；0 = 暫停' },
-  aiSecurities: { def: 400, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['sec-filing'], zh: '證券 AI（Securities）', en: 'Securities AI', note: '重大訊息白話；0 = 暫停' },
-  aiBeats: { def: 200, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['beats-say'], zh: '節奏 AI（Beats）', en: 'Beats AI', note: '用說的做節奏（程式讀不懂時）；0 = 暫停' },
-  aiApply: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['apply-grade', 'apply-ask'], zh: '大學選系 AI', en: 'Apply AI', note: '非選擇題批改、升學顧問；0 = 暫停' },
-  aiFamily: { def: 300, min: 0, max: 3000, unit: '次', group: 'ai', ai: ['showcase-ask'], zh: '全家 AI', en: 'Family AI', note: 'Showcase 問答；0 = 暫停' },
-  aiMail: { def: 100, min: 0, max: 1000, unit: '次', group: 'ai', ai: ['mail-write'], zh: '信箱 AI', en: 'Mailbox AI', note: '信箱裡的 AI 寫信、回信（只有管理員）；0 = 暫停' }
+  // Orbit's AI in one mechanism (Jay 12-28: "好好整理所有的限制重新訂一個新的…有些是個人有些是共用"):
+  // a person's own taps take their points (ai-allow.js), shared work never does; every AI call,
+  // both kinds, counts toward one day's money (ai-day.js). Three groups below:
+  // - aiMoney: the whole family's AI a Taiwan day, in NT$ (by each call's tokens at its model's
+  //   price, as the AI 錢包 counts them); reached, taps say so and shared work shows the original.
+  aiMoneyDay: { def: 30, min: 0, max: 3000, unit: 'NT$', group: 'aiMoney', zh: '全站 AI 每天花費上限', en: 'All AI a day, at most', note: '個人提問和共用工作加起來；到了就停到明天（個人提問說今天全站 AI 用完了，共用的先顯示原文）；0 = 全部暫停' },
+  // - aiShared: work done once for everyone (never a person's points, never needs points to start):
+  //   each a safety ceiling of calls a day that normal use never meets; 0 pauses it.
+  aiNewsEdit: { def: 500, min: 0, max: 5000, unit: '次', group: 'aiShared', ai: ['news-edit'], zh: '新聞 AI 編輯（News）', en: 'News AI editor', note: '有人打開 News 時，把新的和長大的新聞寫成標題和重點，每則只寫一次；保險上限，平常用不到；0 = 暫停' },
+  aiClassNews: { def: 200, min: 0, max: 3000, unit: '次', group: 'aiShared', ai: ['class-news'], zh: '學校公告（Class）', en: 'School notices', note: '每小時只寫新公告，同一所學校大家共用；保險上限；0 = 暫停' },
+  aiLawWeekly: { def: 50, min: 0, max: 1000, unit: '次', group: 'aiShared', ai: ['law-weekly'], zh: '法案週報（Law）', en: 'Bills weekly', note: '每週建置時寫一次；保險上限；0 = 暫停' },
+  aiSecurities: { def: 300, min: 0, max: 3000, unit: '次', group: 'aiShared', ai: ['sec-filing'], zh: '重大訊息白話（Securities）', en: 'Filings in plain words', note: '同一則重大訊息寫好大家共用，不扣點數；保險上限；0 = 暫停' },
+  // - aiApps: each app's own AI taps (a person's points pay for them): on or off.
+  aiClassPhoto: { def: true, group: 'aiApps', ai: ['gemini'], zh: '課表照片匯入（Class）', en: 'Class photo import' },
+  aiClassEdit: { def: true, group: 'aiApps', ai: ['nl-edit'], zh: '課表 AI 修改（Class）', en: 'Class AI edit' },
+  aiClassAsk: { def: true, group: 'aiApps', ai: ['class-ask'], zh: '問課表（Class）', en: 'Ask your timetable' },
+  aiLaw: { def: true, group: 'aiApps', ai: ['law-ask', 'law-chat'], zh: '法律 AI（Law）', en: 'Law AI', note: '白話解釋、問法律' },
+  aiLawDoc: { def: true, group: 'aiApps', ai: ['law-doc-read'], zh: '附上文件（Law）', en: 'Law documents' },
+  aiMoneyRead: { def: true, group: 'aiApps', ai: ['money-read'], zh: '拍照記帳（Money）', en: 'Money photo entries' },
+  aiMoneyMore: { def: true, group: 'aiApps', ai: ['money-say', 'money-ask', 'money-sort'], zh: '記帳 AI（Money）', en: 'Money AI', note: '用說的記帳、問我的帳、幫我分' },
+  aiWords: { def: true, group: 'aiApps', ai: ['words-check', 'words-photo', 'words-chat'], zh: '單字 AI（Words）', en: 'Words AI', note: '檢查句子、拍照、用新字聊天' },
+  aiSports: { def: true, group: 'aiApps', ai: ['sports-ask'], zh: '比賽 AI（Sports）', en: 'Sports AI', note: '問比賽' },
+  aiTransit: { def: true, group: 'aiApps', ai: ['transit-say'], zh: '交通 AI（Transit）', en: 'Transit AI', note: '用說的查路線' },
+  aiWeather: { def: true, group: 'aiApps', ai: ['weather-ask'], zh: '天氣 AI（Weather）', en: 'Weather AI', note: '問天氣（程式讀不懂時）' },
+  aiBeats: { def: true, group: 'aiApps', ai: ['beats-say'], zh: '節奏 AI（Beats）', en: 'Beats AI', note: '用說的做節奏（程式讀不懂時）' },
+  aiApply: { def: true, group: 'aiApps', ai: ['apply-grade', 'apply-ask'], zh: '大學選系 AI', en: 'Apply AI', note: '非選擇題批改、升學顧問' },
+  aiFamily: { def: true, group: 'aiApps', ai: ['showcase-ask'], zh: '全家 AI', en: 'Family AI', note: 'Showcase 問答' },
+  aiMail: { def: true, group: 'aiApps', ai: ['mail-write'], zh: '信箱 AI', en: 'Mailbox AI', note: '信箱裡的 AI 寫信、回信（只有管理員）' }
 };
-export const DEV_GROUPS = { proxy: '代理（sports-proxy）', sports: 'Orbit Sports', f1: 'F1', transit: 'Orbit Transit（TDX）', scale: '容量', data: '資料', orbit: 'Orbit（全部 App 合一）', pass: 'Orbit Pass', ai: 'AI 每天上限（全部人一起）' };
+export const DEV_GROUPS = { proxy: '代理（sports-proxy）', sports: 'Orbit Sports', f1: 'F1', transit: 'Orbit Transit（TDX）', scale: '容量', data: '資料', orbit: 'Orbit（全部 App 合一）', pass: 'Orbit Pass', aiMoney: 'AI 全站花費上限', aiShared: 'AI 共用功能保險上限（不扣個人點數）', aiApps: 'AI 各 App 開關（扣個人點數）' };
 // The setting that caps a Gemini feature ('law-chat' → 'aiLaw').
+// …and what it lets through a day as a number: an app's taps on (Infinity) or off (0), a shared
+// feature's ceiling ('law-chat', its setting's value as saved or the default).
+export const capOf = (v, def) => (typeof def === 'boolean' ? ((typeof v === 'boolean' ? v : def) ? Infinity : 0) : Number.isFinite(v) ? v : def);
 export const aiSettingOf = feature => Object.keys(DEV).find(k => DEV[k].ai?.includes(feature)) || null;
 
 // Settings as stored: each known key, in range, else its default.

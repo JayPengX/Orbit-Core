@@ -197,8 +197,8 @@ test('a plan, then an answer from the articles found only; a cite to anything el
   assert.equal(j.agency, null);
   assert.equal(j.covered, true);
   assert.deepEqual(j.sources, [{ p: 'B0000001', n: '民法', key: '456' }]);
-  assert.deepEqual([j.next, j.followups, j.cached, j.left], [['保留租約與收據'], ['房東不還押金怎麼辦？'], false, LAW_LIMITS.chatPerPass - 1]);
-  assert.deepEqual(Object.keys(j).sort(), ['agency', 'answer', 'cached', 'cited', 'consequences', 'covered', 'facts', 'followups', 'left', 'next', 'points', 'sources', 'timeline', 'verdict']);
+  assert.deepEqual([j.next, j.followups, j.cached], [['保留租約與收據'], ['房東不還押金怎麼辦？'], false]);
+  assert.deepEqual(Object.keys(j).sort(), ['agency', 'answer', 'cached', 'cited', 'consequences', 'covered', 'facts', 'followups', 'next', 'points', 'sources', 'timeline', 'verdict']);
 });
 
 test('names resolve exactly, by short name, by prefix, then among the regulations; the authority article comes along', async () => {
@@ -268,7 +268,7 @@ test('a follow-up carries the last answer\'s cites and the turns, and is never k
     assert.match(lastOf('answer'), /Assistant: 可以/);
     const again = await (await chat(body, { env, pass: 'follow' })).json();
     assert.equal(gemini.length, calls + 4);
-    assert.deepEqual([first.cached, again.cached, again.left], [false, false, LAW_LIMITS.chatPerPass - 2]);
+    assert.deepEqual([first.cached, again.cached], [false, false]);
   } finally {
     plan = { laws: ['民法'], terms: ['押金', '返還'], arts: [{ law: '民法', key: '第423條' }] };
   }
@@ -281,40 +281,33 @@ test('the same first question is kept and free; a new version of a law found ask
   const again = await (await chat({ ...Q, q: ` ${Q.q}\n` }, { env, pass: 'kept' })).json();
   assert.equal(gemini.length, calls);
   assert.equal(again.cached, true);
-  assert.equal(again.left, first.left);
   assert.deepEqual(again.points, first.points);
   LAWS.B0000001.m = '20260101';
   try {
     const fresh = await (await chat(Q, { env, pass: 'kept' })).json();
     assert.deepEqual(gemini.slice(calls).map(g => g.kind), ['answer']);
     assert.equal(fresh.cached, false);
-    assert.equal(fresh.left, first.left - 1);
   } finally {
     LAWS.B0000001.m = '20250101';
   }
 });
 
-test('a Pass past 30 turns a day, or the day past its Gemini answers, is a 429 {error:"cap", left:0}; counted per Pass, not per address', async () => {
-  forgetLawCounts();
+test('問法律 with the family’s AI money a day spent: a 429 {error:"site"}, no model asked, the turn’s points given back (Jay 12-28, one mechanism)', async () => {
+  const { useAiDay } = await import('../ai-day.js');
   const env = envOf();
-  const day = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
-  assert.equal((await chat(Q, { env, pass: 'capped', ip: '203.0.113.1' })).status, 200);
-  // Another address, the same Pass: the same count.
-  assert.equal((await (await chat({ ...Q, q: '押金二' }, { env, pass: 'capped', ip: '203.0.113.2' })).json()).left, LAW_LIMITS.chatPerPass - 2);
-  await env.STORE.prepare("UPDATE law_day SET n = ?1 WHERE k LIKE '%|chat:%'").bind(LAW_LIMITS.chatPerPass).run();
-  const before = gemini.length;
-  const capped = await chat({ ...Q, q: '押金三' }, { env, pass: 'capped' });
-  assert.equal(capped.status, 429);
-  assert.deepEqual(await capped.json(), { error: 'cap', left: 0 });
-  // A kept answer still comes, free.
-  const hit = await (await chat(Q, { env, pass: 'capped' })).json();
-  assert.deepEqual([hit.cached, hit.left], [true, 0]);
-  // Another Pass on the same address has its own count…
-  assert.equal((await chat({ ...Q, q: '押金四' }, { env, pass: 'other', ip: '203.0.113.1' })).status, 200);
-  // …until the day's in all is spent.
-  await env.STORE.prepare('UPDATE law_day SET n = ?1 WHERE k = ?2').bind(LAW_LIMITS.perDay, `${day}|g`).run();
-  assert.equal((await chat({ ...Q, q: '押金五' }, { env, pass: 'third' })).status, 429);
-  assert.equal(gemini.length, before + 2);
+  assert.equal((await chat(Q, { env, pass: 'site', ip: '203.0.113.1' })).status, 200);
+  const was = useAiDay(() => ({ twd: 0, rate: 32 }));
+  try {
+    const before = gemini.length;
+    const spent = await chat({ ...Q, q: '押金三' }, { env, pass: 'site' });
+    assert.equal(spent.status, 429);
+    assert.deepEqual(await spent.json(), { error: 'site' });
+    assert.equal(gemini.length, before);
+  } finally {
+    useAiDay(was);
+  }
+  // No count a Pass a day: the same Pass asks again at once.
+  assert.equal((await chat({ ...Q, q: '押金四' }, { env, pass: 'site', ip: '203.0.113.2' })).status, 200);
 });
 
 test('nothing found is not covered, without the answer\'s call; a guard that empties the answer replaces it', async () => {

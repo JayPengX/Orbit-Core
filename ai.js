@@ -8,19 +8,22 @@
 // shows each provider's spend and money left (aiBill).
 //
 //   POST /ai  (an app, signed with its session)
-//     { feature, input }  → { out, ask, left, model } | { error: 'signin' | 'origin' | 'feature' | 'input' | 'cap' | 'busy' | 'paused' | 'upstream', left? }
+//     { feature, input }  → { out, ask, model } | { error: 'signin' | 'origin' | 'feature' | 'input' | 'level' | 'used' | 'site' | 'off' | 'cap' | 'busy' | 'paused' | 'upstream' }
 //
-// Taps are capped a Pass a day (the feature's perPass) and everyone a day
-// (the admin panel's DEV `ai*`, one count for the app's features, 0
-// pauses). Built-once work (builders: a recap, a title) runs through
-// aiOnce with the day's cap only, its answer kept by its caller in R2.
+// One mechanism (Jay 12-28): a tap takes the person's points (ai-allow.js, its feature's
+// AI_COST), shared work never does; each app's taps on or off and each shared feature's safety
+// ceiling a day (the admin panel's DEV `ai*`); every call counts toward the family's money a day
+// (ai-day.js: 'site' once it's spent). A tap's only other limit is its asks a minute (perMinute).
+// Built-once work (builders: a recap, a title) runs through aiOnce with its ceiling only, its
+// answer kept by its caller in R2.
 import { json, isAllowedOrigin, bodyText, sha256Hex } from './http.js';
 import { sessionLimited } from './orbit-token.js';
-import { countOf, addOne } from './law.js';
+import { addOne } from './law.js';
 import { keptRead, keptPut } from './kept-store.js';
 import { streamOther, makerOf } from './ai-other.js';
 import { logCall, lastFailed } from './gemini-use.js';
 import { paceOf } from './pace.js';
+import { aiDayOut } from './ai-day.js';
 import { FEATURES } from './ai-features.js';
 import { EXAMPLES } from './ai-fixtures.js';
 import { buildKeyOk } from './law-hosts.js';
@@ -62,8 +65,8 @@ export const twDay = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISOSt
 // judgment (Sonnet, Sol: 問法律, 升學顧問, a contract checked, about US$0.014–0.023) 25.
 // By the feature's first model, what answers it nearly always (gemini_call, 30 days to 12-08).
 export const AI_COST = { sonnet: 25, sol: 25, flash: 3, haiku: 1, luna: 1, lite: 1 };
-// (問法律 and 法律白話 ask Flash-Lite to plan and Sonnet to answer, law-chat.js; Class's photo and edit, Flash.)
-const ROUTE_COST = { 'law-chat': 'sonnet', 'law-ask': 'lite', gemini: 'flash', 'nl-edit': 'flash' };
+// (問法律 and 法律白話 ask Flash-Lite to plan and Sonnet to answer, law-chat.js; Class's photo and edit and Money's 拍照記帳, Flash.)
+const ROUTE_COST = { 'law-chat': 'sonnet', 'law-ask': 'lite', gemini: 'flash', 'nl-edit': 'flash', 'money-read': 'flash' };
 // (A feature's own `cost` where its first model alone doesn't say it: the showcase's reads ~80k tokens.)
 export const costOf = name => FEATURES[name]?.cost ?? (AI_COST[FEATURES[name]?.models?.[0] || ROUTE_COST[name]] || 1);
 
@@ -235,9 +238,11 @@ export async function runFeature(env, ctx, name, input, { gemini = null, answers
 }
 
 // The day's count for everyone, by the admin panel's setting for the
-// feature (DEV ai*: the caller reads it, worker.js aiCap).
+// feature (DEV ai*: the caller reads it, worker.js aiCap): an app's taps
+// on (Infinity, nothing counted) or off (0), a shared feature's ceiling.
 export async function spendDay(env, name, cap, day) {
   if (!(cap > 0)) return false;
+  if (cap === Infinity) return true;
   return (await addOne(env, `${name}:g`, day)) <= cap;
 }
 
@@ -247,6 +252,7 @@ export async function spendDay(env, name, cap, day) {
 // A builder's own ask (class-news.js), within the feature's day cap.
 export async function aiOnce(env, ctx, name, input, cap) {
   if (!FEATURES[name]) return null;
+  if (await aiDayOut(env)) return null;
   if (!(await spendDay(env, name, cap, twDay()))) return null;
   try {
     return await runFeature(env, ctx, name, input);
@@ -286,16 +292,14 @@ export async function handleAi(request, env, ctx, headers, session, { cap = 0, g
   // (A `shared` feature's answer is kept for everyone a week, by what it was asked: the same filing, one call.)
   const keptKey = f.shared && (env.RATE_LIMIT_KV || env.DATA) ? `ai:kept:${name}:${(await sha256Hex(JSON.stringify(history.length ? { input, history } : input))).slice(0, 32)}` : '';
   const kept = keptKey ? await keptRead(env, keptKey) : null;
-  if (kept?.out) return json({ out: kept.out, ask: null, left: f.perPass, model: kept.model || null, kept: true }, 200, headers);
-  // Spent before the call: the Pass's count first (a capped one adds nothing to the day's).
-  const day = twDay();
-  const who = `ai:${name}:${(await sha256Hex(`ai|${day}|${pass}`)).slice(0, 24)}`;
-  if ((await countOf(env, who, day)) >= f.perPass) return json({ error: 'cap', left: 0 }, 429, headers);
+  if (kept?.out) return json({ out: kept.out, ask: null, model: kept.model || null, kept: true }, 200, headers);
+  // Before anything is taken: the app's taps switched off, the family's AI money spent today.
+  if (!(cap > 0)) return json({ error: 'off' }, 503, headers);
+  if (await aiDayOut(env)) return json({ error: 'site' }, 429, headers);
+  // The person's points (a shared feature's none: worker.js), then a shared feature's ceiling.
   const why = await (spend || (async () => (full ? true : 'level')))();
   if (why !== true) return json({ error: why }, why === 'level' ? 403 : 429, headers);
-  if (!(await spendDay(env, name, f.dayCap ? Math.min(cap, f.dayCap) : cap, day))) return json({ error: 'cap', left: 0 }, 429, headers);
-  const used = await addOne(env, who, day);
-  const left = Math.max(0, f.perPass - used);
+  if (!(await spendDay(env, name, cap, twDay()))) return json({ error: 'cap' }, 429, headers);
   try {
     const { out, ask, model } = await runFeature(env, ctx, name, input, { gemini, answers: f.clarify ? answersOf(body?.input?.answers) : [], history });
     if (keptKey && out && !ask) {
@@ -303,9 +307,9 @@ export async function handleAi(request, env, ctx, headers, session, { cap = 0, g
       if (ctx?.waitUntil) ctx.waitUntil(put);
       else await put;
     }
-    return json({ out, ask: ask || null, left, model: providerOf(model) }, 200, headers);
+    return json({ out, ask: ask || null, model: providerOf(model) }, 200, headers);
   } catch {
-    return json({ error: 'upstream', left }, 502, headers);
+    return json({ error: (await aiDayOut(env)) ? 'site' : 'upstream' }, 502, headers);
   }
 }
 
@@ -332,7 +336,7 @@ export async function handleAiBuild(request, env, ctx, headers, { cap = 0, gemin
   if (!buildKeyOk(request.headers.get('X-Build-Key'), env?.[BUILD_KEYS[f.build]])) return json({ error: 'key' }, 401, headers);
   const input = f.input ? f.input(body?.input) : body?.input;
   if (!input) return json({ error: 'input' }, 400, headers);
-  if (!(await spendDay(env, name, cap, twDay()))) return json({ error: 'cap' }, 429, headers);
+  if ((await aiDayOut(env)) || !(await spendDay(env, name, cap, twDay()))) return json({ error: 'cap' }, 429, headers);
   try {
     const { out, model } = await runFeature(env, ctx, name, input, { gemini });
     return json({ out, model }, 200, headers);

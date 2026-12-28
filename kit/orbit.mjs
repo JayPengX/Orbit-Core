@@ -477,7 +477,7 @@ export function aiLockText(lock = aiLock(), lang = 'zh') {
   if (lock === 'used') {
     const per = aiAllowance()?.per;
     const back = { day: en ? ' Back tomorrow.' : '明天再來。', month: en ? ' Back next month.' : '下個月再來。' }[per] || '';
-    return en ? `Your Orbit AI is used up for now.${back}` : `你的 Orbit AI 次數用完了，${back || '之後再來。'}`;
+    return en ? `Your Orbit AI points are used up for now.${back}` : `你的 Orbit AI 點數用完了，${back || '之後再來。'}`;
   }
   // ('level' and no verified email, Orbit-Core ai-allow.js ruleOf: one added in Orbit Pass opens its free AI a day.)
   if (lock === 'level' && !cachedWallet()?.mail) return en ? 'Add an email to your Orbit Pass to use Orbit AI.' : '在 Orbit Pass 加上 Email，就能用 Orbit AI。';
@@ -3192,7 +3192,7 @@ const ERR = {
   ECO_CREATE_CLOSED: ['現在不開放自己建立，請向分享 Orbit 給你的人索取。', 'Making a pass is closed for now: ask the person who shared Orbit with you.'],
   ECO_CREATE_FULL: ['今天能建立的 Orbit Pass 已經滿了，明天再試。', 'No more new passes today. Try again tomorrow.'],
   PASS_LEVEL: ['這組 Orbit Pass 沒有 Orbit AI。', 'This Orbit Pass doesn’t include Orbit AI.'],
-  AI_USED: ['這組 Orbit Pass 的 Orbit AI 次數用完了。', 'This Orbit Pass’s Orbit AI is used up for now.'],
+  AI_USED: ['這組 Orbit Pass 的 Orbit AI 點數用完了。', 'This Orbit Pass’s Orbit AI points are used up for now.'],
   ECO_PAIR_NOT_FOUND: ['這組裝置代碼無效或已過期（10 分鐘內、只能用一次）。', 'That device code isn’t valid or has expired (10 minutes, once).'],
   RATE_LIMITED: ['嘗試太多次，請稍後再試。', 'Too many tries. Please wait a little.'],
   ORBIT_FULL: ['現在人有點多，請過一兩分鐘再試。', 'Orbit is busy. Try again in a minute or two.'],

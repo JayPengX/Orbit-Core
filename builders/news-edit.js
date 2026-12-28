@@ -6,7 +6,7 @@
 // and Orbit's home asks once on opening, so they're mostly written before News is. Each
 // story asked that is new, has grown by half since it was last edited, or turned to other
 // headlines is sent to the cheap model (ai-features.js 'news-edit'), a few a call, the calls
-// at once, within the day's cap (DEV aiNewsEdit). What it wrote is kept in NEWS_EDIT by story
+// at once, within its safety ceiling a day (DEV aiNewsEdit, shared work: never a person's points). What it wrote is kept in NEWS_EDIT by story
 // id and answered at once to the phone; the desk (news.js runDesk) puts it on each story it
 // still has (`ai`: { t, p }) and leaves a story it called junk off the page (news.js
 // withEdits). Nothing else is sent: the outlets' headlines and one summary, never an article.

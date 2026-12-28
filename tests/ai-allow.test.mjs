@@ -171,7 +171,7 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   while ((await aiSpend(t.env, t.deps, c, 1)) === true) quick++;
   assert.equal(quick, day.mine - deep * costOf('apply-ask'));
   assert.equal(await aiMay(t.env, t.deps, c), 'used');
-  // Every account together: once the pool is spent, the next is told it's everyone's ('cap'),
+  // Every account together: once the pool is spent, the next is told it's everyone's ('site'),
   // and nothing of its own is taken.
   let pooled = day.mine;
   let capped = null;
@@ -182,7 +182,7 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
     else capped = { why, other };
   }
   assert.ok(pooled <= day.free && pooled + costOf('apply-ask') > day.free, 'the pool, never past it');
-  assert.equal(capped.why, 'cap');
+  assert.equal(capped.why, 'site');
   const left = await allowanceOf(t.env, t.deps, capped.other.d, JSON.parse((await t.deps.fsGet(t.env, WALLET_COLLECTION, capped.other.d)).payload));
   assert.equal(left.left, day.mine, 'turned away by everyone’s: its own share untouched');
   // A new Taiwan day: all of it again.
@@ -197,4 +197,12 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   await t.own(f, { n: null, per: 'day' });
   const cf = await t.ses(f.token);
   for (let i = 0; i < 12; i++) assert.equal(await aiSpend(t.env, t.deps, cf, costOf('apply-ask')), true);
+  // An account's own number is points too, as the built-in one (Jay 12-28, one unit): 30 a day is one
+  // deep answer and five quick ones.
+  const g = (await newPass(t.call, t.deps, 'stock')).data;
+  await t.own(g, { n: 30, per: 'day' });
+  const cg = await t.ses(g.token);
+  assert.equal(await aiSpend(t.env, t.deps, cg, costOf('apply-ask')), true);
+  for (let i = 0; i < 5; i++) assert.equal(await aiSpend(t.env, t.deps, cg, 1), true);
+  assert.equal(await aiSpend(t.env, t.deps, cg, 1), 'used');
 });

@@ -21,11 +21,12 @@ import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_CO
 import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
 import { usage as transitUsage, CAPS as TRANSIT_CAPS, TDX_POINTS, TDX_BOOK, tdxPoints, tdxGuard, tdxUse, tdxPlan } from './transit.js';
 import { aiUse, callsSince } from './gemini-use.js';
-import { aiMoneyDoc, moneyLeft, spendOf, healthOf, PROVIDERS, MODELS, runFeature, spendDay, readHistory, twDay } from './ai.js';
+import { aiMoneyDoc, moneyLeft, spendOf, healthOf, PROVIDERS, MODELS, runFeature, readHistory, twDay } from './ai.js';
 import { FEATURES } from './ai-features.js';
 import { twDate, googleToday, GOOGLE_MONTH_CALLS } from './weather.js';
 import { cleanDev, DEV } from './kit/devconfig.mjs';
-import { BRANDS } from './kit/brand.mjs';
+import { BRANDS, capOf } from './kit/brand.mjs';
+import { aiDayOut, aiDayNow } from './ai-day.js';
 import { GH_OWNER, GH_REPOS } from './github-keep.js';
 import { SITE } from './kit/domain.mjs';
 import { sidesOf, addSides, LEDGER } from './money.js';
@@ -562,8 +563,9 @@ export const ADMIN_TOOLS = {
     const history = readHistory(body.history);
     const input = f.input({ ask: body.ask, mode: body.mode, form: body.form, boxes: set.boxes, tpls: set.tpl, thread, today: twDay(deps.now()) });
     if (!input) return { error: 'AI_NO_ASK', status: 400 };
-    const cap = (await readDev(env, deps).catch(() => cleanDev())).aiMail;
-    if (!(await spendDay(env, 'mail-write', cap, twDay(deps.now())))) return { error: 'AI_DAY_CAP', status: 429 };
+    // (信箱 AI switched off in 設定, or the family's AI money a day spent: ai-day.js.)
+    if (!(capOf((await readDev(env, deps).catch(() => cleanDev())).aiMail, DEV.aiMail.def) > 0)) return { error: 'AI_OFF', status: 503 };
+    if (await aiDayOut(env)) return { error: 'AI_DAY_CAP', status: 429 };
     // (Earlier turns count as Jay's words too: 「日期是 12/20」 said one turn back.)
     input.history = history.filter(h => h.role === 'user').map(h => h.text).join('\n');
     try {
@@ -679,7 +681,7 @@ export const ADMIN_TOOLS = {
     const own = env.STORE?.prepare
       ? await env.STORE.prepare("SELECT COUNT(*) AS n FROM docs WHERE coll = ?1 AND json_extract(payload, '$.sec.ai') IS NOT NULL").bind(WALLET_COLLECTION).first().then(r => Number(r?.n) || 0).catch(() => 0)
       : 0;
-    return { all: rules.all || null, default: AI_DEFAULT, own, today: await publicToday(env, deps) };
+    return { all: rules.all || null, default: AI_DEFAULT, own, today: await publicToday(env, deps), day: await aiDayNow(env).catch(() => null) };
   },
   // Every account's rule (`rule` null: back to the built-in one).
   async 'ai-allow-set'({ env, deps, body }) {
@@ -975,17 +977,18 @@ export const ADMIN_TOOLS = {
     const tw = new Date(now + 8 * 3_600_000);
     // (When TDX starts the next month: 00:00 on the 1st in Taiwan.)
     const resets = Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth() + 1, 1) - 8 * 3_600_000;
-    // Each paid AI feature's calls today and the six days before (Taiwan's), against its cap (kit DEV `ai*`, 0 = paused);
+    // Each paid AI feature's calls today and the six days before (Taiwan's): an app's taps on or off, a shared feature's ceiling (kit DEV `ai*`, 0 = paused);
     // each model on Google's own day (Pacific), when that day ends.
     const dev = await readDev(env, deps).catch(() => cleanDev());
     const use = await aiUse(env, now).catch(() => null);
     const ai = Object.entries(DEV)
       .filter(([, d]) => d.ai)
-      .map(([key, d]) => ({ key, cap: dev[key], days: (use?.week || []).map(day => d.ai.reduce((n, f) => n + (use.byFeature[f]?.[day] || 0), 0)) }));
+      .map(([key, d]) => ({ key, ...(typeof d.def === 'boolean' ? { tap: true, on: capOf(dev[key], d.def) > 0, cap: null } : { cap: dev[key] }), days: (use?.week || []).map(day => d.ai.reduce((n, f) => n + (use.byFeature[f]?.[day] || 0), 0)) }));
     return {
       at: now,
       tdx: { days, points: pts.month, devPoints, showPoints, buildPoints, today: pts.today, guard: tdxGuard(pts, now), plan: { ...TDX_POINTS, month: tdxPlan(now).month }, total, resets },
       ai,
+      aiDay: await aiDayNow(env, now).catch(() => null),
       google: use ? { day: use.googleDay, resets: use.googleResets, models: use.google } : null,
       // (The meter keeps errors too: the panel's 錯誤, not Transit's. Each
       // count's share spent by our tools and the showcase's demo beside it.)
@@ -1008,7 +1011,7 @@ export const ADMIN_TOOLS = {
     const first = Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, MODELS[f.models[0]] || f.models[0]]));
     const dev = await readDev(env, deps).catch(() => cleanDev());
     const caps = Object.fromEntries(Object.entries(DEV).filter(([, d]) => d.ai).map(([k]) => [k, dev[k]]));
-    return { at: now, rate: saved.rate || 32, rateAt: saved.rateAt || null, money: moneyLeft(saved, calls, now), month, health: healthOf(week, first, now), features: Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, { app: f.app || null, tap: !!f.tap, models: f.models.map(m => MODELS[m] || m) }])), caps };
+    return { at: now, rate: saved.rate || 32, rateAt: saved.rateAt || null, money: moneyLeft(saved, calls, now), day: await aiDayNow(env, now).catch(() => null), month, health: healthOf(week, first, now), features: Object.fromEntries(Object.entries(FEATURES).map(([k, f]) => [k, { app: f.app || null, tap: !!f.tap, shared: !!f.shared, models: f.models.map(m => MODELS[m] || m) }])), caps };
   },
   // A provider's balance as read off its own page: from now, its calls' cost is taken off it.
   // Claude and GPT in US$ (`usd`), Gemini in NT$ (`twd`: Google's page shows only NT$, Jay 12-09).

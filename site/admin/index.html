@@ -772,10 +772,10 @@
       </div>
       </div>
       <div class="sub" data-sub="ai" hidden>
-      <div class="pane-head" id="ai-use"><div><p class="muted">預付餘額（Claude、GPT 用美元，Gemini 用新台幣，照各家頁面；匯率自動），和各 App 的 AI 用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-ai">每天上限</button><button class="small" id="aim-load">重新整理</button></div></div>
+      <div class="pane-head" id="ai-use"><div><p class="muted">一套規則：個人提問扣自己的點數；共用工作（新聞編輯、學校公告、法案週報、重大訊息白話）不扣點數，各有保險上限；全部加起來不超過全站每天花費上限。下面是今天的花費、預付餘額和各 App 的用量（新台幣）。</p></div><div class="row" style="flex:none"><button class="small" data-go="dev" data-to="set-aiMoney">上限與開關</button><button class="small" id="aim-load">重新整理</button></div></div>
       <p id="aim-error" class="error"></p>
       <div class="card">
-        <div class="tiles" id="aim-tiles" data-skel="tiles:3"></div>
+        <div class="tiles" id="aim-tiles" data-skel="tiles:4"></div>
         <details class="note" id="aim-set"><summary>加值了？輸入新的餘額</summary>
           <!-- (Each in the money its own page shows: Claude and GPT in US$, Gemini in NT$, Jay 12-09.) -->
           <div class="aim-rows" id="aim-rows"></div>
@@ -783,9 +783,9 @@
         </details>
         <p id="aim-ok" class="ok"></p>
         <ul class="ai-list" id="aim-feat" data-skel="rows:5"></ul>
-        <p class="muted" style="margin:8px 0 0">每個 App：今天用了幾次 / 每天上限（全部人一起，上限在設定）。秒數：一半在這之內答完 / 九成在這之內。主要的模型沒答時，由另一家同一級的備用接手（Sonnet ↔ GPT Sol、Haiku ↔ Luna、Flash → Haiku），這時是黃字；紅字是連備用都沒答到。</p>
+        <p class="muted" style="margin:8px 0 0">每個 App：今天用了幾次；共用功能是今天 / 保險上限（全部人一起，在設定），各 App 的個人提問沒有次數上限，只有開關。秒數：一半在這之內答完 / 九成在這之內。主要的模型沒答時，由另一家同一級的備用接手（Sonnet ↔ GPT Sol、Haiku ↔ Luna、Flash → Haiku），這時是黃字；紅字是連備用都沒答到。</p>
       </div>
-      <div class="pane-head" id="ai-allow"><div><h2>Orbit AI 額度</h2><p class="muted">每個帳戶能讓 AI 做幾次。已經做好、大家共用的答案不算次數。沒有自己額度的帳戶要有驗證過的信箱才有。</p></div><button class="small" id="alw-load" style="flex:none">重新整理</button></div>
+      <div class="pane-head" id="ai-allow"><div><h2>個人點數</h2><p class="muted">每個帳戶自己叫 AI 做事能用幾點（快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點）。共用工作和已經做好、大家共用的答案不扣點數。沒有自己額度的帳戶要有驗證過的信箱才有。</p></div><button class="small" id="alw-load" style="flex:none">重新整理</button></div>
       <p id="alw-error" class="error"></p>
       <div class="card" id="alw-levels" data-skel="box:220"></div>
       <div class="card" id="alw-all" style="margin-top:12px" data-skel="box:160"></div>
@@ -1127,7 +1127,7 @@ const ROUTES = {
   data: { pane: 'health', sub: 'data', name: '資料與金鑰', icon: 'key', up: 'sys', group: '健康', cells: ['secrets'], note: 'R2、D1、金鑰、連結' },
   cap: { pane: 'usage', sub: 'cap', name: '容量', icon: 'user', up: 'sys', group: '額度', note: '撐得住多少人、現在在用' },
   cf: { pane: 'usage', sub: 'cf', name: 'Cloudflare', icon: 'chart', up: 'sys', group: '額度', cells: ['guard', 'pace'] },
-  ai: { pane: 'usage', sub: 'ai', name: 'AI', icon: 'spark', up: 'sys', group: '額度', cells: ['ai'], note: '預付餘額、各 App 的用量、Orbit AI 額度' },
+  ai: { pane: 'usage', sub: 'ai', name: 'AI', icon: 'spark', up: 'sys', group: '額度', cells: ['ai'], note: '今天全站花費、預付餘額、各 App 的用量、個人點數' },
   tdx: { pane: 'usage', sub: 'tdx', name: 'TDX', icon: 'bus', up: 'sys', group: '額度', note: '每天的點數' },
   set: { pane: 'set', name: '設定', icon: 'target', hub: true },
   dev: { pane: 'dev', name: '調整', icon: 'target', up: 'set', group: '管理', note: '即時資料的速度、AI 上限、Pass' },
@@ -1438,9 +1438,12 @@ function healthSummary() {
   }, () => setHealth('errors', 'warn', '沒檢查到'));
   usageNow().then(u => {
     const ai = u.ai || [];
-    const full = ai.filter(a => a.cap && a.days[6] >= a.cap), near = ai.filter(a => aiTone(a) === 'slow'), paused = ai.filter(a => !a.cap);
+    const full = ai.filter(a => aiTone(a) === 'bad'), near = ai.filter(a => aiTone(a) === 'slow'), paused = ai.filter(a => aiTone(a) === 'off');
     const name = a => (DEV[a.key]?.zh || a.key).replace(/（.*）/, '');
-    setHealth('ai', full.length ? 'bad' : near.length ? 'warn' : 'ok', full.length ? `${full.map(name).join('、')} 用完了` : near.length ? `${near.map(name).join('、')} 快用完` : `今天 ${ai.reduce((n, a) => n + a.days[6], 0)} 次${paused.length ? ` · ${paused.length} 個暫停` : ''}`, full.length ? 'AI 今天的上限用完了' : near.length ? 'AI 快到上限' : '');
+    // (The family's AI money a day, ai-day.js: reached, every AI waits till tomorrow.)
+    const day = u.aiDay;
+    const spent = day?.out && day.capTwd > 0;
+    setHealth('ai', spent || full.length ? 'bad' : near.length ? 'warn' : 'ok', spent ? `今天 NT$${Math.round(day.twd)} 到上限了` : full.length ? `${full.map(name).join('、')} 碰到保險上限` : near.length ? `${near.map(name).join('、')} 接近保險上限` : `今天 ${ai.reduce((n, a) => n + a.days[6], 0)} 次${day?.capTwd ? ` · NT$${Math.round(day.twd)} / ${day.capTwd}` : ''}${paused.length ? ` · ${paused.length} 個暫停` : ''}`, spent ? '今天全站 AI 花費到上限了' : full.length ? 'AI 碰到保險上限' : near.length ? 'AI 接近保險上限' : '');
   }, () => setHealth('ai', 'warn', '沒檢查到'));
   deployRuns().then(runs => {
     const bad = runs.filter(r => r.run && runDot(r.run) === 'bad');
@@ -1570,7 +1573,7 @@ const PLACES = [
   ...Object.entries(ROUTES).filter(([, r]) => !r.hub).map(([k, r]) => [r.name, k, r.icon, PLACE_WORDS[k] || '']),
   ['證券的錢', 'money', 'coin', '金流 錢 經濟 對帳 稅 money economy'],
   ['現在在用', 'cap', 'user', '入場 排隊 同時 優先 door', 'door'],
-  ['AI 上限', 'dev', 'spark', 'ai 每天 上限 limit', 'set-ai'],
+  ['AI 上限與開關', 'dev', 'spark', 'ai 每天 上限 limit 花費 開關 保險 點數', 'set-aiMoney'],
   ['信箱', 'mailbox', 'mail', '讀信 回信 寫信 inbox mail']
 ];
 let omniHits = [];
@@ -3397,7 +3400,12 @@ function aiState(h) {
   return { tone: '', text: h.n ? '正常' : '' };
 }
 function drawAiMoney() {
+  // (Today's spend against the family's AI money a day, ai-day.js, first.)
+  const d = aim.day;
+  const dayTile = d ? tile('今天全站', `NT$${(Math.round(d.twd * 10) / 10).toLocaleString()}`, d.capTwd ? `上限 NT$${d.capTwd.toLocaleString()}${d.out ? '・到了，明天再開' : `・還有 NT$${Math.max(0, Math.round((d.capTwd - d.twd) * 10) / 10)}`}` : '全部暫停') : null;
+  if (dayTile && d.out) dayTile.classList.add('bad');
   $('aim-tiles').replaceChildren(
+    ...(dayTile ? [dayTile] : []),
     ...Object.entries(aim.money).map(([p, m]) => {
       const twd = m.typed?.twd != null;
       const t = tile(AI_PROV[p], m.left == null ? '—' : twd ? nt(m.left) : usd(m.left), m.left == null ? '還沒輸入餘額' : `${twd ? `輸入 NT$${Number(m.typed.twd).toLocaleString()}` : `約 ${nt(m.left)}`} · ${m.days == null ? '這 7 天沒用' : `照這週的速度還能用 ${m.days.toLocaleString()} 天`} · ${ago(m.typed.at)}輸入`);
@@ -3421,7 +3429,7 @@ function drawAiMoney() {
   const rows = [];
   const idle = [];
   const shown = new Set();
-  // Each app's AI (its cap's features, kit DEV `ai*`): a head with today's count against its cap and the month's cost.
+  // Each app's AI (its setting's features, kit DEV `ai*`): a head with today's count (a shared feature's against its ceiling) and the month's cost.
   for (const [key, d] of Object.entries(DEV).filter(([, d]) => d.ai)) {
     const used = d.ai.filter(f => month[f]?.n || health[f]?.n || health[f]?.failToday);
     d.ai.forEach(f => shown.add(f));
@@ -3434,7 +3442,7 @@ function drawAiMoney() {
     }
     const tone = a ? aiTone(a) : '';
     const sum = used.reduce((n, f) => n + (month[f]?.usd || 0), 0);
-    const todayText = a ? (a.cap ? `今天 ${today.toLocaleString()} / ${a.cap.toLocaleString()}${tone === 'bad' ? '・用完了' : ''}` : '已暫停') : '';
+    const todayText = !a ? '' : tone === 'off' ? '已暫停' : a.tap ? `今天 ${today.toLocaleString()}` : `今天 ${today.toLocaleString()} / ${a.cap.toLocaleString()}${tone === 'bad' ? '・碰到保險上限' : ''}`;
     rows.push(head(d.zh.replace(/（(.*)）$/, ' · $1'), [todayText, sum ? `本月 ${nt(sum)}` : ''].filter(Boolean).join('　'), tone === 'bad' ? 'neg' : tone === 'slow' ? 'warnt' : ''));
     rows.push(...used.map(f => row(f, month[f])));
   }
@@ -3488,14 +3496,14 @@ $('aim-rows').replaceChildren(
   })
 );
 
-// Orbit AI 額度 (Orbit-Core ai-allow.js, Jay 11-14): a rule is { n (blank: 不限), per, until }, or
+// 個人點數 (Orbit-Core ai-allow.js, Jay 11-14; points since 12-28): a rule is { n points (blank: 不限), per, until }, or
 // `auto` (Jay 12-08: the built-in one, by the AI money left: today's points, alw.today);
 // every account's (or the built-in one), an account's own (帳戶 › AI 額度), or set on every account there is now.
 const PER_NAME = { day: '每天', month: '每月', total: '總共' };
 const twDate = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
-const ruleText = r => (!r ? '' : `${r.auto ? `隨 AI 餘額（今天每人 ${alw?.today?.mine ?? '?'} 點）` : r.n == null ? '不限次數' : r.n === 0 ? '沒有' : `${PER_NAME[r.per] || '每天'} ${r.n} 次`}${r.until ? `，到 ${twDate(r.until).slice(5).replace('-', '/')}` : ''}`);
+const ruleText = r => (!r ? '' : `${r.auto ? `隨 AI 餘額（今天每人 ${alw?.today?.mine ?? '?'} 點）` : r.n == null ? '不限點數' : r.n === 0 ? '沒有' : `${PER_NAME[r.per] || '每天'} ${r.n} 點`}${r.until ? `，到 ${twDate(r.until).slice(5).replace('-', '/')}` : ''}`);
 function ruleEditor(r) {
-  const n = el('input', { type: 'number', min: '0', max: '100000', placeholder: '不限', style: 'width:84px;flex:none', 'aria-label': '次數（空白是不限）' });
+  const n = el('input', { type: 'number', min: '0', max: '100000', placeholder: '不限', style: 'width:84px;flex:none', 'aria-label': '點數（空白是不限）' });
   const per = el('select', { style: 'flex:none', 'aria-label': '每' }, Object.entries(PER_NAME).map(([k, v]) => el('option', { value: k, text: v })));
   const until = el('input', { type: 'date', class: 'grow', 'aria-label': '到哪天（空白是不限期）' });
   n.value = r?.n ?? '';
@@ -3505,7 +3513,7 @@ function ruleEditor(r) {
   if (r?.auto) n.placeholder = '自動';
   const read = () => ({ ...(r?.auto && n.value === '' ? { auto: true } : {}), n: n.value === '' ? null : Number(n.value), per: per.value, until: until.value ? Date.parse(`${until.value}T23:59:59+08:00`) : 0 });
   // (Two lines: how many, then until when; a date squeezed beside them couldn't be read.)
-  return { lines: [[per, n, el('span', { class: 'muted', text: '次' })], [el('span', { class: 'muted', text: '到期', style: 'flex:none' }), until, el('span', { class: 'muted', text: '空白是不限期', style: 'flex:none' })]], read };
+  return { lines: [[per, n, el('span', { class: 'muted', text: '點' })], [el('span', { class: 'muted', text: '到期', style: 'flex:none' }), until, el('span', { class: 'muted', text: '空白是不限期', style: 'flex:none' })]], read };
 }
 let alw = null;
 function drawAllow() {
@@ -3519,7 +3527,9 @@ function drawAllow() {
     const own = alw.own ? `另有 ${alw.own} 個帳戶有自己的額度（帳戶 › AI 額度）。` : '';
     const t = alw.today;
     const auto = t ? `自動：AI 餘額 US$${t.left.toFixed(2)} 的十四分之一（一天最多 US$0.50，可以用到 0；剩不到 US$1 或一週會寄信給你），今天 US$${t.usd.toFixed(2)}：帳戶共 ${t.free} 點、每人 ${t.mine} 點，Showcase 共 ${t.show} 點、每個網路 ${t.place} 點。快的問答 1 點，看照片 3 點，問法律、升學顧問這類 25 點。` : '';
-    const note = ['要有驗證過的信箱。', auto, live ? `到期或恢復後是預設的${ruleText(alw.default)}。` : '', own].join('');
+    const d = alw.day;
+    const site = d?.capTwd ? `全站今天 NT$${Math.round(d.twd * 10) / 10} / NT$${d.capTwd}（個人和共用一起算，在設定改）。` : '';
+    const note = ['要有驗證過的信箱。', auto, site, live ? `到期或恢復後是預設的${ruleText(alw.default)}。` : '', own].join('');
     const box = action(`每個帳戶：${ruleText(live || alw.default)}${live ? '' : '（預設）'}`, note, [...ed.lines, [save, back]], async rule => {
       await admin('ai-allow-set', { rule });
       setTimeout(loadAllow, 700);

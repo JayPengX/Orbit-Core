@@ -117,7 +117,7 @@ async function beats() {
 
 // The AI makers' money (Jay pays for these, 11-14): each balance typed less
 // the calls since, warned a week before it runs out or at a quarter left; and
-// today's calls against each maker's day cap (gemini-use.js PROVIDER_DAY).
+// today's AI against the family's money a day (ai-day.js, 設定's 全站 AI 每天花費上限).
 // Google's spend by our log is counted GOOGLE_BILLED times over: 11-14 its
 // bill was about 25 times what its replies' own token counts came to.
 export const GOOGLE_BILLED = 25;
@@ -188,8 +188,9 @@ async function aiMoney() {
     said.push(`${prov} NT$${Math.round(left * rate)} left${days != null ? `, ~${days} days` : ''}`);
     if (left <= m.base * 0.25 || (days != null && days <= 7)) notes.push(`low: AI ${prov}: about NT$${Math.max(0, Math.round(left * rate))} left${days != null ? ` (about ${days} days at this week's rate)` : ''}: top it up, or it falls to its backup`);
   }
-  for (const [prov, t] of Object.entries(r.body.today || {})) if (t.n != null && t.cap && t.n >= t.cap * 0.8) notes.push(`high: AI ${prov}: ${t.n} of ${t.cap} calls today (its day cap)`);
-  notes.push(`AI money: ${said.join(', ')}; today ${Object.entries(r.body.today || {}).map(([p, t]) => `${p} ${t.n}/${t.cap}`).join(', ')}`);
+  const t = r.body.today;
+  if (t?.capTwd > 0 && t.twd >= t.capTwd * 0.8) notes.push(`high: AI today NT$${t.twd.toFixed(1)} of NT$${t.capTwd} (the family's day ceiling)`);
+  notes.push(`AI money: ${said.join(', ')}; today ${t ? `NT$${(t.twd || 0).toFixed(1)}/${t.capTwd ?? '?'}` : 'not read'}`);
 }
 
 // Cloudflare's tokens' end dates: the deploys' (CLOUDFLARE_API_TOKEN: every

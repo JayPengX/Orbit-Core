@@ -2,7 +2,7 @@
 // The proxy's AI door (ai.js) by feature name, and the pieces every AI tap
 // is drawn with, so 用說的記帳, 問我的帳, 檢查我的句子… look and behave alike:
 //
-//   aiCall(feature, input, { answers })   one ask: { out, ask, left } | { error, left? }
+//   aiCall(feature, input, { answers })   one ask: { out, ask } | { error }
 //   aiFlow(host, { feature, input, lists }) the whole exchange in `host`: a
 //       thinking line, then the AI's question back (Jay 11-10) as chips to
 //       tap (one of the person's own lists: its likeliest few, 其他 opens the
@@ -13,7 +13,7 @@
 //   picker(items, { value, onChange })    a field's value as a button that opens pickList (review rows)
 //   askBox(ask, { lists })                a question with chips, AI's or code's own → { box, answer }
 //   aiNote(text)                          the quiet line under what AI wrote ("AI 整理，送出前可以改")
-//   aiSays(error, left)                   why an ask was turned away, in words
+//   aiSays(error)                         why an ask was turned away, in words
 //   aiTap(label, onTap, { block })        an AI action on a tap (重點摘要, 白話解釋): quiet, the mark its one colour
 //   aiThread()                            a chat's turns: history() sent with the next ask (input.history), add(q, a) after each answer
 //
@@ -76,21 +76,25 @@ export function pickPicture({ camera = false, multiple = false, accept = 'image/
   });
 }
 
-export function aiSays(error, left = null) {
-  // (This feature's day, the family's, or the free AI everyone shares, by the money left: Orbit-Core ai-allow.js publicDay.)
-  if (error === 'cap') return W('今天這個 AI 的額度用完了，明天再來。', 'That’s all of this AI for today. Try again tomorrow.');
+export function aiSays(error) {
+  // Three ways an ask is turned away, each said plainly (Orbit-Core, Jay 12-28: one mechanism):
+  // the person's own points ('used'), the whole family's AI today ('site': its money a day, or the
+  // free AI everyone shares, ai-allow.js publicDay), a feature switched off ('off'). ('cap': a
+  // shared feature's safety ceiling, which normal use never meets.)
+  if (error === 'site' || error === 'cap') return W('今天全站的 AI 用完了，明天再來。', 'Orbit’s AI is done for today. Try again tomorrow.');
+  if (error === 'off') return W('這個 AI 功能暫停中。', 'This AI feature is paused.');
   if (error === 'signin') return W('登入 Orbit Pass 後才能用 AI。', 'Sign in with your Orbit Pass to use AI.');
   // (No Orbit AI on this pass: without a verified email, Orbit-Core ai-allow.js ruleOf.)
   if (error === 'level') return !cachedWallet()?.mail ? W('在 Orbit Pass 加上 Email，就能用 Orbit AI。', 'Add an email to your Orbit Pass to use Orbit AI.') : W('這組 Orbit Pass 沒有 Orbit AI。', 'This Orbit Pass doesn’t include Orbit AI.');
-  // (The account's Orbit AI allowance used up, Orbit-Core ai-allow.js: said by its period, calmly.)
+  // (The account's Orbit AI points used up, Orbit-Core ai-allow.js: said by its period, calmly.)
   if (error === 'used') {
     const per = aiAllowance()?.per;
-    return per === 'month' ? W('這個月的 Orbit AI 次數用完了。', 'That’s all of your Orbit AI this month.') : per === 'total' ? W('這組 Orbit Pass 的 Orbit AI 次數用完了。', 'That’s all of this Orbit Pass’s Orbit AI.') : W('今天的 Orbit AI 次數用完了，明天再來。', 'That’s all of your Orbit AI for today. More tomorrow.');
+    return per === 'month' ? W('你這個月的 Orbit AI 點數用完了。', 'That’s all of your Orbit AI points this month.') : per === 'total' ? W('這組 Orbit Pass 的 Orbit AI 點數用完了。', 'That’s all of this Orbit Pass’s Orbit AI points.') : W('你今天的 Orbit AI 點數用完了，明天再來。', 'That’s all of your Orbit AI points for today. More tomorrow.');
   }
   if (error === 'busy') return W('有點太快了，等幾秒再試。', 'A little fast. Try again in a few seconds.');
   if (error === 'paused') return W('AI 暫停中，稍後再試。', 'AI is paused for now. Try again later.');
   if (error === 'offline') return W('連不上網路，等一下再試。', 'You’re offline. Try again in a moment.');
-  return W('AI 現在沒有回應，再試一次。', 'AI didn’t answer. Try again.') + (left != null && left <= 3 ? W(`（今天還剩 ${left} 次）`, ` (${left} left today)`) : '');
+  return W('AI 現在沒有回應，再試一次。', 'AI didn’t answer. Try again.');
 }
 
 // The mark that says AI wrote or asks something: Orbit AI's (icons.ai).
@@ -244,7 +248,7 @@ export function askBox(ask, { lists = {}, titles = {} } = {}) {
 }
 
 // The whole exchange drawn in `host`: thinking, each question and its
-// answer kept in view, then the answer. → { out, answers } | { error, left }.
+// answer kept in view, then the answer. → { out, answers } | { error }.
 // lists: the person's own lists by field ({ cat: [{ id, name }] }); titles: each list's sheet title.
 export async function aiFlow(host, { feature, input, lists = {}, titles = {}, thinking } = {}) {
   const answers = [];
@@ -253,8 +257,8 @@ export async function aiFlow(host, { feature, input, lists = {}, titles = {}, th
     host.append(wait);
     const r = await aiCall(feature, input, { answers: answers.map(({ q, a }) => ({ q, a })) });
     wait.remove();
-    if (r.error) return { error: r.error, left: r.left ?? null };
-    if (!r.ask) return { out: r.out, answers, left: r.left };
+    if (r.error) return { error: r.error };
+    if (!r.ask) return { out: r.out, answers };
     const { box, answer } = askBox(r.ask, { lists, titles });
     host.append(box);
     box.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });

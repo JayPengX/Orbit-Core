@@ -19,7 +19,9 @@ export const realErrors = w => (w.by && Object.keys(w.by).length ? Object.entrie
 export const errRate = w => (w.requests ? realErrors(w) / w.requests : 0);
 export const errTone = w => (errRate(w) > 0.05 ? 'bad' : errRate(w) > 0.01 ? 'slow' : '');
 // An AI feature today against its cap (admin op usage's `ai`): 'off' paused, 'bad' at it, 'slow' past 80%.
-export const aiTone = a => (!a.cap ? 'off' : a.days[6] >= a.cap ? 'bad' : a.days[6] >= a.cap * 0.8 ? 'slow' : '');
+// An AI feature's day (eco-admin usage's `ai`): an app's taps 'off' or '' (no count of their own: a
+// person's points and the family's money a day bound them); a shared feature's safety ceiling.
+export const aiTone = a => (a.tap ? (a.on ? '' : 'off') : !a.cap ? 'off' : a.days[6] >= a.cap ? 'bad' : a.days[6] >= a.cap * 0.8 ? 'slow' : '');
 // A proxy route's server errors today (eco-admin errors' routes) against yesterday's: 'bad' at 100
 // and past 3× yesterday's, 'slow' at 20 and past 2× (a steady few a day is its normal, not news).
 export const routeTone = n => (n.today >= 100 && n.today > 3 * (n.yesterday || 0) ? 'bad' : n.today >= 20 && n.today > 2 * (n.yesterday || 0) ? 'slow' : '');

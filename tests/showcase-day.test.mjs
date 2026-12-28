@@ -54,7 +54,7 @@ test('a demo’s AI box: a showcase pass asks the quick features, within its add
   const ip2 = '198.18.9.20';
   const other = await ask('weather-ask', '/ai', await passFor(ip2), ip2);
   assert.equal(other.status, 429, 'everyone’s day spent');
-  assert.equal(other.data.error, 'cap');
+  assert.equal(other.data.error, 'site');
 });
 
 test('the showcase’s AI follows the money left: none once it is all spent', async () => {
