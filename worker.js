@@ -1314,6 +1314,14 @@ const ECO_DEPS = {
   weatherTowns: () => townships(),
   lawData: (env, path) => readGround(path),
   dataJson: async (env, path) => (await env.DATA?.get(path))?.json() ?? null,
+  // (Orbit News' editor for the stories the AI apps' news_headlines lists, as for a phone's screen:
+  // builders/news-edit.js editOnOpen, eight an ask; within the admin's 新聞 AI 編輯, never paced. Jay 12-28.)
+  newsEdit: async (env, ids) => {
+    if (!env.DATA) return null;
+    const ctx = { waitUntil() {} };
+    const cap = (await paceOf(env)).pace < 1 ? await aiCap(env, ctx, 'news-edit') : 0;
+    return editOnOpen({ store: r2Store(env.DATA), env, ctx, cap, ids });
+  },
   // An app's own published file (Words' list, 大學選系's page), as a phone reads it; kept at the edge an hour.
   siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
   siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,

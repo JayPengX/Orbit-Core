@@ -248,6 +248,15 @@ test('words, law, beats, news, weather and 大學選系 answer by name, not by i
   assert.equal(n.stories[0].title, '颱風來襲');
   assert.equal(n.stories[0].followed, true);
   assert.equal(n.stories[0].yourOutlet.outlet, '公視');
+  // Read here is read (Jay 12-28): the listed stories with no editor's note written now, the junk left off.
+  const asked = [];
+  r.ctx.deps.newsEdit = async (env, ids) => (asked.push(ids), { edits: { s1: { t: '強颱今晚登陸', p: ['12 家報導'] }, s2: { x: 1 } } });
+  const e = (await r.call('news_headlines')).out;
+  assert.deepEqual(asked, [['s1', 's2']]);
+  assert.deepEqual(e.stories.map(x => x.title), ['強颱今晚登陸']);
+  assert.deepEqual(e.stories[0].points, ['12 家報導']);
+  assert.equal(e.stories[0].outletsTitle, '颱風來襲');
+  delete r.ctx.deps.newsEdit;
   const f = (await r.call('weather_forecast')).out;
   assert.equal(f.for, '家');
   assert.equal(f.place, '新竹縣竹北市');

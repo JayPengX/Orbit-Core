@@ -791,11 +791,13 @@ export function makeAppTools(h) {
   const followed = v => Object.entries(obj(v.follow)).filter(([, m]) => m > 0);
   const shownFollow = k => (k.startsWith('t:') ? { kind: 'topic', id: k.slice(2), name: topicOf(k.slice(2))?.zh || k.slice(2) } : k.startsWith('o:') ? { kind: 'outlet', id: k.slice(2), name: outletOf(k.slice(2))?.zh || k.slice(2) } : { kind: 'words', id: k.slice(2), name: k.slice(2) });
   // The day's stories as the app lists them (builders/news.js news/index.json in the family's data).
-  const storyOf = (x, mine) => {
+  // (`note`: the editor's title and points, builders/news-edit.js: the story's own or one just written for this ask.)
+  const storyOf = (x, mine, note = x.ai) => {
     const items = (x.items || []).map(([o, title, url, at]) => ({ outlet: outletOf(o)?.zh || o, id: o, title, url, at }));
     const own = items.find(i => mine.has(`o:${i.id}`));
     return {
-      title: x.title,
+      title: note?.t || x.title,
+      ...(note?.t ? { points: note.p || [], outletsTitle: x.title } : {}),
       ...(x.sum ? { summary: x.sum } : {}),
       outlets: x.n,
       when: x.at ? `${dayOf(x.at)} ${new Date(x.at + TPE).toISOString().slice(11, 16)}` : null,
@@ -810,7 +812,7 @@ export function makeAppTools(h) {
     {
       name: 'news_headlines',
       title: 'Orbit News: today’s stories',
-      description: 'The stories on Orbit News now (Taiwan, or the world with intl): each story’s title, its summary, how many outlets carry it, when, its topics, whether it’s breaking or one-sided (單邊), and a few outlets’ headlines with links; the person’s followed words, topics and outlets put first. `topic` (id or 中文, e.g. pol 政治) or `words` narrow it.',
+      description: 'The stories on Orbit News now (Taiwan, or the world with intl): each story’s title (the editor’s plain one, with its points, written now where it had none) and the outlets’ own, its summary, how many outlets carry it, when, its topics, whether it’s breaking or one-sided (單邊), and a few outlets’ headlines with links; the person’s followed words, topics and outlets put first. `topic` (id or 中文, e.g. pol 政治) or `words` narrow it.',
       inputSchema: schema({ intl: B('World news instead of Taiwan’s'), topic: S('A topic id or name'), words: S('Words in the story’s headlines'), limit: N('At most this many (default 15, max 40)') }),
       annotations: RO,
       run: async (a, ctx) => {
@@ -826,7 +828,15 @@ export function makeAppTools(h) {
         const score = x => [...mine].reduce((n, k) => n + (k.startsWith('t:') && (x.topics || []).includes(k.slice(2)) ? 1 : k.startsWith('o:') && (x.items || []).some(i => i[0] === k.slice(2)) ? 1 : k.startsWith('w:') && [x.title, ...(x.items || []).map(i => i[1])].some(t => String(t || '').includes(k.slice(2))) ? 2 : 0), 0);
         const ranked = list.map((x, i) => ({ x, i, s: score(x) })).sort((p, q) => (q.s > 0) - (p.s > 0) || p.i - q.i);
         const n = Math.max(1, Math.min(40, Number(a.limit) || 15));
-        return { built: data.built ? `${dayOf(data.built)} ${new Date(data.built + TPE).toISOString().slice(11, 16)}` : null, count: list.length, stories: ranked.slice(0, n).map(({ x, s }) => ({ ...storyOf(x, mine), ...(s ? { followed: true } : {}) })) };
+        // Read here is read (Jay 12-28 "允許連接器觸發"): the stories listed with no editor's note yet
+        // written now, as a phone's screen has them, eight an ask, the asks at once.
+        const shown = ranked.slice(0, n);
+        const bare = shown.filter(({ x }) => !x.ai).map(({ x }) => x.id);
+        const asks = [];
+        for (let i = 0; i < bare.length; i += 8) asks.push(pub(ctx, 'newsEdit', bare.slice(i, i + 8)));
+        const notes = Object.assign({}, ...(await Promise.all(asks)).map(r => r?.edits || {}));
+        const kept = shown.filter(({ x }) => !notes[x.id]?.x);
+        return { built: data.built ? `${dayOf(data.built)} ${new Date(data.built + TPE).toISOString().slice(11, 16)}` : null, count: list.length, stories: kept.map(({ x, s }) => ({ ...storyOf(x, mine, x.ai || notes[x.id]), ...(s ? { followed: true } : {}) })) };
       }
     },
     {
