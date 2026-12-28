@@ -50,7 +50,9 @@ export const BROADCAST = {
   f1: [{ ...ELTA, every: true }],
   // (TPBL's own channel's live list until a game's own live is set: its 【LIVE】 streams, Jay 11-30.)
   tpbl: [{ ...YOUTUBE, url: 'https://www.youtube.com/channel/UCZXsCL1WTILfkPQrq9eOefQ/streams' }, { ...ELTA, note: selected }, { ...VIDEO, note: selected }],
-  laliga: [],
+  // Every game of 2026-27 (all 380), DAZN's alone here: DAZN's own word, 2026-08
+  // (https://www.dazn.com/zh-TW/news/足球/…2026-27西甲816開踢dazn全台獨家轉播/1wmy9iafv6bnp145trx4foneuz).
+  laliga: [{ ...DAZN, url: 'https://www.dazn.com/zh-TW/competition/Competition:34pl8szyvrbwcmfkuocjm3r6t', exact: true }],
   nfl: [{ zh: 'Netflix', en: 'Netflix', short: { zh: 'Netflix', en: 'Netflix' }, svc: 'netflix', url: 'https://www.netflix.com/search?q=NFL', note: { zh: '部分場次', en: 'selected games' } }, GAME_PASS]
 };
 

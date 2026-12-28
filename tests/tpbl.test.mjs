@@ -17,9 +17,10 @@ test('a TPBL game: Taipei time to UTC, clubs named, its YouTube live kept, score
   assert.deepEqual(asiaTarget(new URL('https://asia-baseball.orbit/tpbl/2026-11.json')), { league: 'tpbl', year: 2026, month: 11 });
 });
 
-test('LaLiga without TV, the NFL on Netflix and Game Pass; TPBL on YouTube; the rest unchanged', () => {
+test('LaLiga on DAZN (every game), the NFL on Netflix and Game Pass; TPBL on YouTube; the rest unchanged', () => {
   for (const k of ['tpbl', 'laliga', 'nfl']) assert.ok(LEAGUES[k], k);
-  assert.deepEqual(BROADCAST.laliga, []);
+  assert.deepEqual(BROADCAST.laliga.map(b => [b.svc, b.exact]), [['dazn', true]]);
+  assert.equal(twSource(BROADCAST.laliga, false), 'DAZN');
   assert.deepEqual(BROADCAST.nfl.map(b => b.svc), ['netflix', 'gamepass']);
   assert.equal(BROADCAST.tpbl[0].svc, 'youtube');
   assert.equal(twSource(BROADCAST.tpbl.filter(b => b.exact), false), '聯盟的 YouTube 直播');
