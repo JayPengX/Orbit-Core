@@ -21,13 +21,17 @@ const APPLE = { zh: 'Apple TV', en: 'Apple TV', short: { zh: 'Apple TV', en: 'Ap
 // YouTube: Taiwan's own leagues stream every game there (a game's own live
 // once its league lists it, else its channel's search: sheets' 觀看).
 const YOUTUBE = { zh: 'YouTube', en: 'YouTube', short: { zh: 'YouTube', en: 'YouTube' }, svc: 'youtube', exact: true };
-// A league with no TV here (no other streaming service yet): `[]`, no channel said.
+const selected = { zh: '部分場次', en: 'selected games' };
+const VIDEO = { zh: '緯來體育台', en: 'Videoland Sports', short: { zh: '緯來', en: 'Videoland' }, svc: 'videoland', url: 'https://sport.videoland.com.tw/chn/jc.aspx' };
+const DAZN = { zh: 'DAZN', en: 'DAZN', short: { zh: 'DAZN', en: 'DAZN' }, svc: 'dazn', url: 'https://www.dazn.com/zh-TW/home' };
+const GAME_PASS = { ...DAZN, zh: 'DAZN NFL Game Pass', en: 'DAZN NFL Game Pass', svc: 'gamepass', url: 'https://www.dazn.com/zh-TW/nfl-game-pass', exact: true };
+const CPBL_VIDEO = { ...VIDEO, zh: '緯來運動影音平台', en: 'Videoland Sports', url: 'https://sport.videoland.com.tw/' };
 export const BROADCAST = {
   mlb: [ELTA],
   // The home games of four clubs (台鋼, 富邦, 統一, 味全: ELTA's 2026 rights); which ones, its schedule says.
-  cpbl: [{ ...ELTA, note: { zh: '部分場次', en: 'selected games' } }],
+  cpbl: [{ ...ELTA, note: { zh: '部分場次', en: 'selected games' } }, { ...CPBL_VIDEO, note: selected }, { ...DAZN, note: selected }],
   // Some games (one or two a day); which ones, its schedule and NBA.com's say.
-  nba: [{ ...ELTA, note: { zh: '部分場次', en: 'selected games' } }],
+  nba: [{ ...ELTA, note: { zh: '部分場次', en: 'selected games' } }, { ...VIDEO, note: selected }],
   epl: [ELTA],
   seriea: [ELTA],
   bundesliga: [ELTA],
@@ -45,9 +49,9 @@ export const BROADCAST = {
   // Every session, practice too (2026-2029): its channel once ELTA's list names it.
   f1: [{ ...ELTA, every: true }],
   // (TPBL's own channel's live list until a game's own live is set: its 【LIVE】 streams, Jay 11-30.)
-  tpbl: [{ ...YOUTUBE, url: 'https://www.youtube.com/channel/UCZXsCL1WTILfkPQrq9eOefQ/streams' }],
+  tpbl: [{ ...YOUTUBE, url: 'https://www.youtube.com/channel/UCZXsCL1WTILfkPQrq9eOefQ/streams' }, { ...ELTA, note: selected }, { ...VIDEO, note: selected }],
   laliga: [],
-  nfl: [{ zh: 'Netflix', en: 'Netflix', short: { zh: 'Netflix', en: 'Netflix' }, svc: 'netflix', url: 'https://www.netflix.com/search?q=NFL', note: { zh: '部分場次', en: 'selected games' } }]
+  nfl: [{ zh: 'Netflix', en: 'Netflix', short: { zh: 'Netflix', en: 'Netflix' }, svc: 'netflix', url: 'https://www.netflix.com/search?q=NFL', note: { zh: '部分場次', en: 'selected games' } }, GAME_PASS]
 };
 
 // Netflix's global NFL games include Taiwan. ESPN names the network once
@@ -68,6 +72,9 @@ export const roundOff = e => Boolean(e?.round?.key && broadcastsOf(e.league)[0]?
 // channel named), NBA.com (its ELTA games, the channel not yet), else when
 // the list was checked. A league ELTA carries whole (F1) is no NBA.com game.
 export function twSource(exact, en) {
+  if (exact.some(b => b.svc === 'gamepass')) return exact.length > 1 ? 'Netflix · DAZN' : 'DAZN NFL Game Pass';
+  if (exact.some(b => b.svc === 'videoland' && b.nba)) return 'NBA.com';
+  if (exact.some(b => b.svc === 'dazn' || b.svc === 'videoland')) return exact.map(b => b.short[en ? 'en' : 'zh']).filter((n, i, all) => all.indexOf(n) === i).join(' · ');
   if (exact.some(b => b.svc === 'netflix')) return en ? "Netflix's NFL schedule" : 'Netflix NFL 賽程';
   if (exact.some(b => b.svc === 'youtube')) return en ? "The league's YouTube" : '聯盟的 YouTube 直播';
   if (exact.some(b => b.guess)) return en ? "ELTA's usual line-up" : '依愛爾達往例預估';
@@ -91,7 +98,7 @@ export const ELTA_LIST = 'https://piceltaott-elta.cdn.hinet.net/production/json/
 // English name, then "Scottish Premiership"), so a leading UEFA and the case
 // don't count, the old names stay, and the Chinese one stands in.
 const ELTA_LEAGUE = {
-  mlb: 'mlb', cpbl: 'cpbl', nba: 'nba', 'premier league': 'epl', 'serie a': 'seriea', bundesliga: 'bundesliga', 'ligue 1': 'ligue1',
+  tpbl: 'tpbl', 台灣職業籃球大聯盟: 'tpbl', mlb: 'mlb', cpbl: 'cpbl', nba: 'nba', 'premier league': 'epl', 'serie a': 'seriea', bundesliga: 'bundesliga', 'ligue 1': 'ligue1',
   ucl: 'ucl', 'champions league': 'ucl', uel: 'uel', 'europa league': 'uel', uecl: 'uecl', 'conference league': 'uecl', 'europa conference league': 'uecl',
   'scottish premiership': 'scotland', 'fa cup': 'facup', 'nations league': 'nationsleague', f1: 'f1', 'formula 1': 'f1',
   中華職棒: 'cpbl', 英超: 'epl', 義甲: 'seriea', 德甲: 'bundesliga', 法甲: 'ligue1', 歐冠: 'ucl', 歐霸: 'uel', 歐會: 'uecl', 歐協聯: 'uecl',
@@ -332,12 +339,14 @@ export function eltaStart(programs, e, sides, others = []) {
 // (scripts/nba-elta.mjs) and keeps ELTA's games on this site: { games: [{ id,
 // start, home, away }] }, NBA.com's team ids.
 export const NBA_TW_SCHEDULE = 'https://cdn.nba.com/static/json/staticData/scheduleLeagueV2_32.json';
-const onElta = g => Object.values(g.broadcasters || {}).some(list => Array.isArray(list) && list.some(b => /elta/i.test(`${b.broadcasterDisplay} ${b.broadcasterAbbreviation}`)));
+const carriedBy = (g, pattern) => Object.values(g.broadcasters || {}).some(list => Array.isArray(list) && list.some(b => pattern.test(`${b.broadcasterDisplay} ${b.broadcasterAbbreviation}`)));
 // ELTA's games: [{ id, start (ms), home, away }] (team ids as numbers).
-export function nbaEltaGames(data) {
+export const nbaEltaGames = data => nbaGames(data, /elta/i);
+export const nbaVideolandGames = data => nbaGames(data, /video[ -]?land|緯來|\bVL(?:S|Sports)?\b/i);
+function nbaGames(data, pattern) {
   const games = Array.isArray(data?.games)
     ? data.games
-    : (data?.leagueSchedule?.gameDates || []).flatMap(d => d.games || []).filter(onElta).map(g => ({ id: g.gameId, start: g.gameDateTimeUTC, home: g.homeTeam?.teamId, away: g.awayTeam?.teamId }));
+    : (data?.leagueSchedule?.gameDates || []).flatMap(d => d.games || []).filter(g => carriedBy(g, pattern)).map(g => ({ id: g.gameId, start: g.gameDateTimeUTC, home: g.homeTeam?.teamId, away: g.awayTeam?.teamId }));
   return games.map(g => ({ id: String(g.id), start: Date.parse(g.start), home: Number(g.home), away: Number(g.away) })).filter(g => Number.isFinite(g.start) && g.home && g.away);
 }
 // The ELTA game that is this one: the same two teams (`ids`: the game's
@@ -468,12 +477,38 @@ export function eltaListed(programs, e) {
 const CHANNEL_TBA = { zh: '頻道待公布', en: 'channel TBA' };
 const unknownSide = x => !x || /^tbd$/i.test(String(x.abbr || x.short || '').trim()) || String(x.abbr || '').includes('/') || Number(x.id) <= 0;
 const playoffToCome = (e, base) => e.kind === 'match' && e.series && !base.note && e.status?.state !== 'post' && !e.status?.void && !unknownSide(e.home) && !unknownSide(e.away);
-export function broadcastsFor(e, programs, { sides = [], others = [], prefer = 'en', nba = null, sidesOf = null } = {}) {
+// Taiwan's 2026 regular season streaming platforms by home club.
+// https://tsna.com/article/124179 — the cable channel has a different lineup.
+function cpblStreams(e) {
+  const day = twDay(Date.parse(e.start));
+  if (day < '2026-03-28' || day > '2026-10-31' || e.playoff || e.series || e.round?.key) return [];
+  const home = e.home?.en || e.home?.name || '';
+  const four = /^(樂天|統一|富邦|味全|Rakuten |Uni[- ]|Fubon |Wei Chuan )/i.test(home);
+  const streams = four ? [CPBL_VIDEO, DAZN] : /^(中信|CTBC )/i.test(home) ? [CPBL_VIDEO] : [];
+  return streams.map(b => ({ ...b, exact: true }));
+}
+
+export function broadcastsFor(e, programs, opts = {}) {
   const base = broadcastsOf(e.league);
   if (e.league === 'nfl') {
     const listed = e.tv?.trim() ? e.tv.split('·').some(name => /^netflix$/i.test(name.trim())) : !e.timeTbd && netflixStarts.has(Date.parse(e.start));
-    return listed ? [{ ...base[0], note: undefined, exact: true }] : [];
+    return listed ? [{ ...base[0], note: undefined, exact: true }, GAME_PASS] : [GAME_PASS];
   }
+  const { nba } = opts;
+  const extra = e.league === 'cpbl' ? cpblStreams(e) : [];
+  if (e.league === 'nba' && nbaEltaGame(nba?.videoland, e, nba?.ids)) extra.push({ ...VIDEO, nba: true, exact: true });
+  if (e.league === 'tpbl') {
+    const channels = eltaFor(e, programs, opts, [ELTA]).filter(b => b.ch);
+    const day = twDay(Date.parse(e.start));
+    // Videoland's announced 2026–27 TPBL regular season.
+    if (day >= '2026-10-17' && day <= '2027-05-16') extra.push({ ...VIDEO, exact: true });
+    return [base[0], ...channels, ...extra];
+  }
+  const list = eltaFor(e, programs, opts, base);
+  return extra.length ? [...list.filter(b => b.exact), ...extra, ...list.filter(b => !b.exact)] : list;
+}
+
+function eltaFor(e, programs, { sides = [], others = [], prefer = 'en', nba = null, sidesOf = null }, base) {
   if (base[0]?.svc !== 'elta') return base;
   if (roundOff(e)) return [];
   const listed = eltaListed(programs, e);
@@ -514,7 +549,7 @@ export function broadcastsFor(e, programs, { sides = [], others = [], prefer = '
   if (listed) return [];
   // Past it: on ELTA by its pattern, the channel guessed, else not known.
   const guess = eltaGuess(e, programs, { others });
-  return guess ? [guessed(guess, Date.parse(e.start))] : base;
+  return guess ? [guessed(guess, Date.parse(e.start))] : [base[0]];
 }
 // A guessed channel as a broadcast: exact to the game (it's this game's), said to be a guess.
 // (預估 said beside its name by the page, not in it: a name with its note wrapped at 320.)
