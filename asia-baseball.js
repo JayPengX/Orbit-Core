@@ -171,11 +171,20 @@ export function tpblPlayoffs(games) {
   }
   return out;
 }
-async function tpbl(year, month) {
-  const seasons = await (await fetch(`${TPBL_API}/seasons`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT), cf: { cacheTtl: 6 * 3600 } })).json();
+// A new season may be published before its closing date is known.
+export function tpblSeasonsFor(seasons, year, month) {
   const first = Date.UTC(year, month - 1, 1);
   const last = Date.UTC(year, month, 1);
-  const on = (seasons || []).filter(x => Date.parse(`${x.started_at.slice(0, 10)}T00:00:00Z`) - 31 * 86_400_000 < last && Date.parse(`${x.ended_at.slice(0, 10)}T00:00:00Z`) + 31 * 86_400_000 >= first);
+  const day = 86_400_000;
+  return seasons.filter(x => {
+    const start = Date.parse(x?.started_at?.slice(0, 10));
+    const end = Date.parse(x?.ended_at?.slice(0, 10));
+    return x?.id != null && start - 31 * day < last && (Number.isFinite(end) ? end : start + 366 * day) + 31 * day >= first;
+  });
+}
+async function tpbl(year, month) {
+  const seasons = await tpblJson('/seasons', 6 * 3600);
+  const on = tpblSeasonsFor(seasons, year, month);
   const games = [];
   for (const x of on) {
     const r = await fetch(`${TPBL_API}/seasons/${x.id}/games`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT), cf: { cacheTtl: 120 } });
@@ -274,16 +283,19 @@ export function slimTpblPlayer(p) {
   };
 }
 // The season's regular-season list (its division with the most games) and a game's own record.
-async function tpblRegular() {
-  const seasons = await tpblJson('/seasons', 6 * 3600);
-  const now = Date.now();
-  const on = [...(seasons || [])].filter(x => Date.parse(x.started_at) - 31 * 86_400_000 < now).sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0];
-  if (!on) return null;
-  const games = await tpblJson(`/seasons/${on.id}/games`, 6 * 3600);
-  const count = new Map();
-  for (const g of games || []) count.set(g.division_id, (count.get(g.division_id) || 0) + 1);
-  const division = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
-  return division ? { division, games } : null;
+export async function tpblRegular(read = tpblJson, now = Date.now()) {
+  const seasons = await read('/seasons', 6 * 3600);
+  const candidates = seasons.filter(x => x?.id != null && Date.parse(x.started_at) <= now)
+    .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
+  // Keep the preceding division until the new schedule is populated.
+  for (const on of candidates.slice(0, 2)) {
+    const games = await read(`/seasons/${on.id}/games`, 6 * 3600);
+    const count = new Map();
+    for (const g of games) if (g.division_id != null) count.set(g.division_id, (count.get(g.division_id) || 0) + 1);
+    const division = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (division != null) return { division, games, year: Number(on.started_at.slice(0, 4)) };
+  }
+  return null;
 }
 async function tpblGamePhotos(id) {
   const game = await tpblJson(`/games/${id}`, 6 * 3600);
@@ -320,7 +332,7 @@ export function slimTpblStats(list) {
 async function fetchTpblStats() {
   const reg = await tpblRegular();
   if (!reg) throw new Error('tpbl no season');
-  return { players: slimTpblStats(await tpblJson(`/games/stats/players?division_id=${reg.division}`, 1800)) };
+  return { year: reg.year, players: slimTpblStats(await tpblJson(`/games/stats/players?division_id=${reg.division}`, 1800)) };
 }
 async function fetchTpblRoster(slug) {
   const reg = await tpblRegular();

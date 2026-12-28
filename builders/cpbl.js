@@ -49,7 +49,7 @@ export function parseStandings(html) {
     if (!zh || ![w, t, l].every(Number.isFinite)) continue;
     out.push({ rank, en: byZh[zh] || zh, zh, gp: Number(cell('出賽數')) || w + t + l, w, t, l, pct: cell('勝率'), gb: cell('勝差') || '-', magic: cell('淘汰指數'), home: cell('主場'), away: cell('客場'), streak: cell('連勝'), last10: cell('近十場') });
   }
-  const year = Number(/(\d{4})年/.exec(title)?.[1]) || null;
+  const year = Number(/(\d{4})\s*年/.exec(title)?.[1]) || null;
   const half = /上半季/.test(title) ? 'first' : /下半季/.test(title) ? 'second' : '';
   return { title, year, half, rows: out };
 }
@@ -100,6 +100,7 @@ async function page(get) {
 // The half on now: the official page's, else the later half Wikipedia has a
 // game of (the second once it's begun).
 export function combine(official, wiki, year) {
+  if (official?.year !== year) official = null;
   const tables = [...wiki];
   if (official?.rows?.length >= 4 && official.half) {
     const key = official.half;
@@ -125,8 +126,11 @@ export async function runCpbl({ store, get = fetch, now = Date.now() }) {
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then(d => parseWiki(d?.parse?.wikitext, year))
     .catch(() => []);
-  const pack = combine(official?.rows?.length ? official : null, wiki, year);
+  // The default league page can still show the previous season. Leave the
+  // saved pack intact until a current source has results.
+  const current = official?.rows?.length >= 4 && official.half && official.year === year;
+  const pack = combine(current ? official : null, wiki, year);
   // (`built` to the minute: the app adds the games finished after it.)
-  if (pack) await store.put('sports/cpbl/standings.json', { built: new Date(now).toISOString(), source: official?.rows?.length ? 'cpbl.com.tw' : 'zh.wikipedia.org', ...pack });
-  return { source: pack ? (official?.rows?.length ? 'cpbl.com.tw' : 'wikipedia') : 'none (kept)' };
+  if (pack) await store.put('sports/cpbl/standings.json', { built: new Date(now).toISOString(), source: current ? 'cpbl.com.tw' : 'zh.wikipedia.org', ...pack });
+  return { source: pack ? (current ? 'cpbl.com.tw' : 'wikipedia') : 'none (kept)' };
 }

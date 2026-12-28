@@ -76,3 +76,12 @@ test("CPBL's tables from the season's Wikipedia page: each half and the year, by
   assert.equal(combine(null, tables, 2026).half, 'first');
   assert.equal(combine(null, [], 2026), null);
 });
+
+test('CPBL does not merge a stale official half into a new season', async () => {
+  const { combine } = await import('../builders/cpbl.js');
+  const stale = { year: 2030, half: 'second', rows: Array(6).fill({ gp: 60 }) };
+  const first = { key: 'first', rows: Array(6).fill({ gp: 1 }) };
+  assert.deepEqual(combine(stale, [first], 2031), { year: 2031, half: 'first', tables: [first] });
+  assert.equal(combine(stale, [], 2031), null);
+  assert.equal(combine({ ...stale, year: null }, [], 2031), null);
+});

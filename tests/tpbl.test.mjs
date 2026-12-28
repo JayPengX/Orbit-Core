@@ -112,3 +112,22 @@ test("TPBL's season numbers, each player's, slim for the league's 數據", async
   ]);
   assert.deepEqual(got, [{ id: '5948', name: '克雷格', club: 'kings', face: 'https://x/sm.png', g: 6, min: 32.4, pts: 19, reb: 5.2, ast: 4.5, stl: 2, blk: 0.5, tpm: 1.8, fgm: 35, tpmTotal: 11, ftm: 33, fgp: 42.2, tpp: 31.4, ftp: 82.5 }]);
 });
+
+test('TPBL discovers changing season and division IDs even without an end date', async () => {
+  const { tpblRegular, tpblSeasonsFor } = await import('../asia-baseball.js');
+  const old = { id: 23, started_at: '2030-10-02', ended_at: '2031-06-10' };
+  const next = { id: 98, started_at: '2031-10-15', ended_at: null };
+  const seasons = [old, next, { id: 99, started_at: null }];
+  assert.deepEqual(tpblSeasonsFor(seasons, 2032, 1), [next]);
+  let ready = false;
+  const read = async url => {
+    if (url === '/seasons') return seasons;
+    if (url === '/seasons/23/games') return [{ division_id: 41 }];
+    assert.equal(url, '/seasons/98/games');
+    return ready ? [{ division_id: 89 }, { division_id: 90 }, { division_id: 90 }] : [];
+  };
+  assert.equal((await tpblRegular(read, Date.parse('2031-10-16'))).year, 2030);
+  ready = true;
+  assert.equal((await tpblRegular(read, Date.parse('2031-10-10'))).division, 41);
+  assert.equal((await tpblRegular(read, Date.parse('2032-01-01'))).division, 90);
+});
