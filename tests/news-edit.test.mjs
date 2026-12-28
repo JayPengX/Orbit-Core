@@ -105,7 +105,8 @@ test('on opening: the screen’s stories with no note, a few a call at once, ans
   assert.deepEqual(sent.sort(), ['t0', 't2', 't3', 't4', 't5', 'w0'], 't1 already has its note; an unknown id is no story');
   assert.ok(asked.every(a => a.ids.length <= OPEN_EACH && a.cap === 9 && a.name === 'news-edit'));
   assert.deepEqual([...new Set(asked.map(a => a.lang))], ['zh', 'en'], 'Taiwan’s in Chinese, the world’s in English');
-  assert.equal(asked.length, Math.ceil(5 / OPEN_EACH) + 1, 'the calls at once, a few stories each');
+  assert.equal(asked.length, Math.ceil(5 / OPEN_EACH) + 1, 'the calls at once, a few stories each (a world story alone)');
+  assert.ok(asked.filter(a => a.lang === 'en').every(a => a.ids.length === 1));
   assert.deepEqual(r.edits.t0, { t: '好標題t0', p: ['一點'] });
   assert.deepEqual(r.edits.t1, { t: '已寫好', p: ['舊'] }, 'the kept one answered too, nothing paid for it');
   assert.deepEqual(r.edits.t3, { x: 1 });

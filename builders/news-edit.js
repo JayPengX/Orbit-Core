@@ -101,6 +101,9 @@ export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = 
 // them one after another; the 15-a-call run's took half a minute).
 export const OPEN_MOST = 8;
 export const OPEN_EACH = 2;
+// (A world story's answer is twice as long, its English and its Chinese, 12-28: about 20 s for two
+// a call on the live proxy. One a call.)
+export const OPEN_EACH_EN = 1;
 // Orbit's home (no stories named): those of the front's own top (WARM_TOP: what 頭條, 台灣 and
 // 國際 open on) that need a note, once in WARM_GAP at most. Never deeper: the rest wait for a reader.
 export const WARM_GAP = 30 * 60_000;
@@ -148,7 +151,8 @@ export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = D
     const calls = [];
     for (const lang of ['zh', 'en']) {
       const mine = pick.filter(id => (byId.get(id).region === 'tw') === (lang === 'zh'));
-      for (let i = 0; i < mine.length; i += OPEN_EACH) calls.push({ lang, list: mine.slice(i, i + OPEN_EACH).map(id => byId.get(id).s) });
+      const each = lang === 'en' ? OPEN_EACH_EN : OPEN_EACH;
+      for (let i = 0; i < mine.length; i += each) calls.push({ lang, list: mine.slice(i, i + each).map(id => byId.get(id).s) });
     }
     const run = (async () => {
       const briefs = calls.map(c => c.list.map(briefOf));
