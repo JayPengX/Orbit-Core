@@ -1,9 +1,6 @@
 // Orbit Sports' where to watch in Taiwan, in the kit so the proxy's builders (the family's
 // data, data.js) run the same code as the app; Orbit Sports' lib/broadcast.mjs
 // re-exports it.
-// Where to watch in Taiwan: ELTA.tv (愛爾達's streaming service) and Apple
-// TV, the only two Orbit Sports shows, and every league it covers is on
-// one of them (lib/leagues.mjs keeps only these of the shared catalogue).
 //
 // Checked October 2026 against ELTA's own schedule (its league names below)
 // and its 2026-27 rights (NBA 2026-2030, F1 2026-2029, the European football
@@ -50,8 +47,19 @@ export const BROADCAST = {
   // (TPBL's own channel's live list until a game's own live is set: its 【LIVE】 streams, Jay 11-30.)
   tpbl: [{ ...YOUTUBE, url: 'https://www.youtube.com/channel/UCZXsCL1WTILfkPQrq9eOefQ/streams' }],
   laliga: [],
-  nfl: []
+  nfl: [{ zh: 'Netflix', en: 'Netflix', short: { zh: 'Netflix', en: 'Netflix' }, svc: 'netflix', url: 'https://www.netflix.com/search?q=NFL', note: { zh: '部分場次', en: 'selected games' } }]
 };
+
+// Netflix's global NFL games include Taiwan. ESPN names the network once
+// assigned. For feeds without a network, these standalone kickoffs are
+// confirmed by https://www.netflix.com/tudum/features/nfl-on-netflix-schedule
+const netflixStarts = new Set([
+  '2026-09-11T00:35Z', // 49ers at Rams
+  '2026-11-26T01:15Z', // Packers at Rams
+  '2026-12-25T18:00Z', // Packers at Bears
+  '2026-12-25T21:30Z', // Bills at Broncos
+  '2027-01-09T18:00Z' // Week 18, teams to be announced
+].map(Date.parse));
 
 export const broadcastsOf = league => BROADCAST[league] || [];
 // A round of a cup its service doesn't carry (the FA Cup's first two): known not on.
@@ -60,6 +68,7 @@ export const roundOff = e => Boolean(e?.round?.key && broadcastsOf(e.league)[0]?
 // channel named), NBA.com (its ELTA games, the channel not yet), else when
 // the list was checked. A league ELTA carries whole (F1) is no NBA.com game.
 export function twSource(exact, en) {
+  if (exact.some(b => b.svc === 'netflix')) return en ? "Netflix's NFL schedule" : 'Netflix NFL 賽程';
   if (exact.some(b => b.svc === 'youtube')) return en ? "The league's YouTube" : '聯盟的 YouTube 直播';
   if (exact.some(b => b.guess)) return en ? "ELTA's usual line-up" : '依愛爾達往例預估';
   if (exact.some(b => b.ch)) return en ? "ELTA's schedule" : '愛爾達節目表';
@@ -461,6 +470,10 @@ const unknownSide = x => !x || /^tbd$/i.test(String(x.abbr || x.short || '').tri
 const playoffToCome = (e, base) => e.kind === 'match' && e.series && !base.note && e.status?.state !== 'post' && !e.status?.void && !unknownSide(e.home) && !unknownSide(e.away);
 export function broadcastsFor(e, programs, { sides = [], others = [], prefer = 'en', nba = null, sidesOf = null } = {}) {
   const base = broadcastsOf(e.league);
+  if (e.league === 'nfl') {
+    const listed = e.tv?.trim() ? e.tv.split('·').some(name => /^netflix$/i.test(name.trim())) : !e.timeTbd && netflixStarts.has(Date.parse(e.start));
+    return listed ? [{ ...base[0], note: undefined, exact: true }] : [];
+  }
   if (base[0]?.svc !== 'elta') return base;
   if (roundOff(e)) return [];
   const listed = eltaListed(programs, e);
