@@ -15,6 +15,7 @@
 //   GET   /law-audio             A 代表會's recording on Google Drive, its right type, for Safari (law-audio.js)
 //   GET   /law-live              What 立法院's IVOD streams now, for Orbit Law's 議程 (law-live.js)
 //   GET   /class-news            Orbit Class's 學校公告: a school's own list, worded once an hour (class-news.js)
+//   POST  /news-edit             Orbit News' editor, as someone reads: the screen's stories (builders/news-edit.js)
 //   GET/POST /push/…             notices while an app is closed (push.js)
 //   GET   /weather/…             Orbit Weather's blended forecast (weather.js)
 //   GET   /transit/…             Orbit Transit's map, places, routes and TDX data (transit.js)
@@ -83,6 +84,7 @@ import { handleMoneyRead } from './money-read.js';
 import { logCall, callsSince, reliability, spendOf, lastFailed, providerCapped, providerToday } from './gemini-use.js';
 import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn, costOf } from './ai.js';
 import { storyTr, batchTr } from './builders/news-tr.js';
+import { editOnOpen } from './builders/news-edit.js';
 import { handleTr } from './translate.js';
 import { r2Store } from './builders/store.js';
 import { handleClassNews, classNewsTry, classNewsPeek, classNewsRead } from './class-news.js';
@@ -297,7 +299,7 @@ async function aiCap(env, ctx, feature) {
 // site's own source. Real lock-down would need a backend with real user
 // identity, which is a materially bigger change than this route currently
 // has any other reason to need.
-const GEMINI_BILLED_PATHS = new Set(['/gemini', '/nl-edit']);
+const GEMINI_BILLED_PATHS = new Set(['/gemini', '/nl-edit', '/news-edit']);
 
 // ==== /gemini - AI schedule-photo import ====================================
 
@@ -1631,6 +1633,19 @@ async function route(request, env, ctx, headers, origin) {
   if (path === '/news-tr' && request.method === 'POST') {
     const live = await sessionOf(request, env);
     return handleNewsTr(request, env, headers, Boolean(live));
+  }
+  // Orbit News' editor as someone reads (builders/news-edit.js editOnOpen, Jay 12-28): the screen's
+  // stories with no note, or none (Orbit's home warming the front up). Kept notes to anyone; a new
+  // one, which the AI bills, only for a live Pass session, within the admin's 新聞 AI 編輯 and
+  // never while the proxy is paced.
+  if (path === '/news-edit' && request.method === 'POST') {
+    if (!env.DATA) return json({ error: 'off' }, 503, headers);
+    const live = await sessionOf(request, env);
+    if (live && sessionLimited(`news-edit:${live.s || ip}`, 30)) return json({ error: 'busy' }, 429, headers);
+    const read = await readJsonBody(request, 20_000);
+    const body = read && read !== INVALID_BODY && typeof read === 'object' ? read : {};
+    const cap = live && (await paceOf(env)).pace < 1 ? await aiCap(env, ctx, 'news-edit') : 0;
+    return json(await editOnOpen({ store: r2Store(env.DATA), env, ctx, cap, ids: Array.isArray(body.ids) ? body.ids : null }), 200, headers);
   }
   // Any app's own words in the reader's language (translate.js handleTr): a Pass's, short, each kept a month.
   // (A Pass session, or the dev door as Transit's, a few a minute: a localhost preview sees the English it will get.)

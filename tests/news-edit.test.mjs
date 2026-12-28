@@ -3,7 +3,8 @@
 // (never a figure the headlines don't give), and what the desk puts on the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toEdit, briefOf, runNewsEdit, EDIT_EACH, EDIT_CALLS } from '../builders/news-edit.js';
+import { toEdit, briefOf, runNewsEdit, editOnOpen, EDIT_EACH, EDIT_CALLS, OPEN_MOST, OPEN_EACH, WARM_GAP } from '../builders/news-edit.js';
+import { runBuilders, SLOTS } from '../builders/run.js';
 import { withEdits, NEWS_PATH, NEWS_EDIT } from '../builders/news.js';
 import { FEATURES } from '../ai-features.js';
 
@@ -85,4 +86,100 @@ test('a note whose story turned to other headlines is neither shown nor kept: th
   assert.equal(withEdits([grew], { p: note })[0].ai.t, note.t);
   // (Junk that turned is looked at again, not hidden.)
   assert.equal(withEdits([turned], { p: { ...note, x: 1 } }).length, 1);
+});
+
+// 12-28, Jay: "一個月125有點貴 … 我其實不常上去": written only as someone reads.
+const fakeAsk = (asked, { junk = [] } = {}) => async (env, ctx, name, input, cap) => {
+  asked.push({ name, lang: input.lang, ids: input.stories.map(x => x.id), cap });
+  return { model: 'm', out: Object.fromEntries(input.stories.map(s => [s.id, junk.includes(s.id) ? { x: 1 } : { t: `好標題${s.id}`, p: ['一點'] }])) };
+};
+
+test('on opening: the screen’s stories with no note, a few a call at once, answered at once and kept', async () => {
+  const index = { tw: Array.from({ length: 12 }, (_, i) => story(`t${i}`, 6, 100 - i)), intl: [story('w0', 6, 500), story('w1', 6, 400)] };
+  const store = memStore({ [NEWS_PATH]: index, [NEWS_EDIT]: { at: 0, edits: { t1: { k: 6, at: 0, t: '已寫好', p: ['舊'], h: readOf(index.tw[1]) } } } });
+  const asked = [];
+  const ids = ['t0', 't1', 't2', 't3', 't4', 't5', 'w0', 'junk-id', 't6', 't7', 't8'];
+  const r = await editOnOpen({ store, env: {}, now: 7, cap: 9, ids, ask: fakeAsk(asked, { junk: ['t3'] }) });
+  // (At most OPEN_MOST named a time: t6 on is the next ask's.)
+  const sent = asked.flatMap(a => a.ids);
+  assert.deepEqual(sent.sort(), ['t0', 't2', 't3', 't4', 't5', 'w0'], 't1 already has its note; an unknown id is no story');
+  assert.ok(asked.every(a => a.ids.length <= OPEN_EACH && a.cap === 9 && a.name === 'news-edit'));
+  assert.deepEqual(asked.map(a => a.lang), ['zh', 'zh', 'en'], 'Taiwan’s in Chinese, the world’s in English');
+  assert.deepEqual(r.edits.t0, { t: '好標題t0', p: ['一點'] });
+  assert.deepEqual(r.edits.t1, { t: '已寫好', p: ['舊'] }, 'the kept one answered too, nothing paid for it');
+  assert.deepEqual(r.edits.t3, { x: 1 });
+  assert.equal(r.edits.t6, undefined);
+  assert.equal(store.data[NEWS_EDIT].edits.w0.t, '好標題w0');
+  assert.equal(store.data[NEWS_EDIT].edits.t1.t, '已寫好');
+  // The same screen again: nothing new to write, nothing asked.
+  const again = [];
+  const r2 = await editOnOpen({ store, env: {}, now: 8, cap: 9, ids, ask: fakeAsk(again) });
+  assert.equal(again.length, 0);
+  assert.equal(r2.edits.t0.t, '好標題t0');
+});
+
+test('on opening: no Pass or no cap writes nothing, the kept notes still answered; the day’s cap reached says so', async () => {
+  const index = { tw: [story('a', 6, 9), story('b', 6, 8)] };
+  const store = memStore({ [NEWS_PATH]: index, [NEWS_EDIT]: { edits: { a: { k: 6, at: 0, t: 'A', p: ['p'], h: readOf(index.tw[0]) } } } });
+  const asked = [];
+  const r = await editOnOpen({ store, env: {}, cap: 0, ids: ['a', 'b'], ask: fakeAsk(asked) });
+  assert.equal(asked.length, 0);
+  assert.deepEqual(Object.keys(r.edits), ['a']);
+  const capped = await editOnOpen({ store, env: {}, cap: 5, ids: ['b'], ask: async () => null });
+  assert.equal(capped.capped, true);
+  assert.deepEqual(capped.edits, {});
+});
+
+test('on opening: Orbit’s home warms the front’s most important up, once a half hour', async () => {
+  const index = { tw: Array.from({ length: 20 }, (_, i) => story(`t${i}`, 6, 100 - i)), intl: [{ ...story('l', 6, 1), live: 3 }] };
+  const store = memStore({ [NEWS_PATH]: index });
+  const asked = [];
+  await editOnOpen({ store, env: {}, now: 1_000, cap: 9, ask: fakeAsk(asked) });
+  const sent = asked.flatMap(a => a.ids);
+  assert.equal(sent.length, OPEN_MOST);
+  assert.ok(sent.includes('l') && sent.includes('t0') && !sent.includes('t9'), '快訊 and the heaviest first');
+  assert.equal(store.data[NEWS_EDIT].warmAt, 1_000);
+  const soon = [];
+  assert.equal((await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP - 1, cap: 9, ask: fakeAsk(soon) })).cooled, true);
+  assert.equal(soon.length, 0);
+  await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP, cap: 9, ask: fakeAsk(soon) });
+  assert.deepEqual(soon.flatMap(a => a.ids).length, OPEN_MOST, 'the next eight, half an hour on');
+  // (A screen's ask is never held by the warm-up's half hour.)
+  const screen = [];
+  await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP + 5, cap: 9, ids: ['t19'], ask: fakeAsk(screen) });
+  assert.deepEqual(screen.flatMap(a => a.ids), ['t19']);
+});
+
+test('on opening: two phones asking for the same stories at once pay for them once', async () => {
+  const index = { tw: [story('a', 6, 9), story('b', 6, 8)] };
+  const store = memStore({ [NEWS_PATH]: index });
+  let calls = 0;
+  let release;
+  const gate = new Promise(r => (release = r));
+  const ask = async (env, ctx, name, input) => {
+    calls++;
+    await gate;
+    return { model: 'm', out: Object.fromEntries(input.stories.map(s => [s.id, { t: `T${s.id}`, p: ['p'] }])) };
+  };
+  const one = editOnOpen({ store, env: {}, cap: 9, ids: ['a', 'b'], ask });
+  const two = editOnOpen({ store, env: {}, cap: 9, ids: ['a', 'b'], ask });
+  await new Promise(r => setTimeout(r, 5));
+  release();
+  const [r1, r2] = await Promise.all([one, two]);
+  assert.equal(calls, 1);
+  assert.equal(r1.edits.a.t, 'Ta');
+  assert.equal(r2.edits.b.t, 'Tb', 'the second waits for the first and answers its notes');
+});
+
+test('the half-hourly run is gone: no slot runs the editor by itself, a run by hand still does', async () => {
+  const asked = [];
+  for (const minute of Object.keys(SLOTS)) {
+    const now = Date.UTC(2026, 0, 1, 3, Number(minute));
+    const r = await runBuilders({ DATA: {} }, { now, pace: 0, log: () => {}, aiCap: async f => (asked.push(f), 50) });
+    assert.ok(r.ms, `minute ${minute} ran`);
+    assert.equal(r.newsEdit, undefined, `minute ${minute}`);
+  }
+  assert.ok(!asked.includes('news-edit'), 'its cap never even read on a slot');
+  const byHand = await runBuilders({ DATA: {} }, { only: 'news-edit', log: () => {}, aiCap: async () => 0 });
+  assert.ok(byHand.newsEdit, 'build.yml’s news-edit still runs it');
 });

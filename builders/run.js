@@ -9,8 +9,8 @@
 //   (the bus packs: GitHub's weekly build from TDX's GTFS since 2026-11,
 //   tools/gtfs-buses.mjs, started from here: :22 at 19 UTC daily, kickBuses,
 //   when none ran in a week; buses.js runBuses only by hand, POST /data/build?job=buses)
-//   :04 :34      the listed companies' 重大訊息 (filings.js); Orbit News' editor
-//                (news-edit.js: the front's new stories' headlines and points, 12-15)
+//   :04 :34      the listed companies' 重大訊息 (filings.js). (Orbit News' editor ran
+//                here too, 12-15 to 12-28; now only as someone reads: news-edit.js editOnOpen)
 //   :00 :10 :18 :30 :40 :50  Orbit News' stories (every outlet's feed, news.js),
 //                and its site published when News's main moved (newsSite)
 //   :22 daily    15 UTC CPBL's tables and its month whole (23:00 in Taiwan);
@@ -67,8 +67,9 @@ export async function runBuilders(env, { proxy, now = Date.now(), job = SLOTS[ne
   if (job === 'cutouts') await step('cutouts', () => runCutouts({ store, now }));
   if (job === 'buses') await step('buses', () => runBuses({ store, env, now, until: now + 6 * 60_000 }));
   if (job === 'ai' || only === 'filings') await step('filings', () => runFilings({ store, now }));
-  // (Orbit News' editor: the front's new and grown stories, a headline and points each, 12-15.)
-  if (job === 'ai' || only === 'news-edit') await step('newsEdit', async () => runNewsEdit({ store, env, now, cap: await aiCap('news-edit') }));
+  // (Orbit News' editor over the whole front, by hand only: it runs as someone reads since 12-28,
+  // worker.js POST /news-edit.)
+  if (only === 'news-edit') await step('newsEdit', async () => runNewsEdit({ store, env, now, cap: await aiCap('news-edit') }));
   if (job === 'news' || only === 'news') {
     // (The read here, the desk in GitHub Actions: tools/news-desk.mjs, 11-19.)
     await step('news', () => runNews({ store, now, desk: false }));

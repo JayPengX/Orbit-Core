@@ -577,7 +577,8 @@ export const FEATURES = {
 
   // Orbit News' editor (Jay 12-15: "News is kind of boring … some are junk … give it real quality,
   // better headlines and short clear content … for News you can drop the AI-only-behind-a-tap rule,
-  // just keep it cost efficient"): built once by the proxy (builders/news-edit.js), never a tap.
+  // just keep it cost efficient"): written by the proxy as someone reads (builders/news-edit.js editOnOpen, 12-28),
+  // never a tap.
   // A batch of stories, each its outlets' headlines and a summary; for each, a plain headline of
   // the event, two or three short points, and whether it is news at all. Only what the headlines
   // and summaries say: a figure in the answer must be one of theirs (clean). Taiwan's in Chinese,

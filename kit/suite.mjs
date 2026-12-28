@@ -1011,6 +1011,36 @@ export function tellInsets(doc, ins) {
     } catch {}
   }
 }
+// Orbit News' editor warmed up as Orbit opens (Orbit-Core builders/news-edit.js editOnOpen, Jay
+// 12-28): the front's most important few written while the person is still on home, so News opens
+// on them done. Only an Orbit that holds News, a phone signed in, once in half an hour (the proxy
+// holds to that too); never a saving connection, a showcase demo or a browser our tools drive.
+export const NEWS_WARM_KEY = 'orbit.news.warm';
+export const NEWS_WARM_MS = 30 * 60_000;
+export function warmNewsDue(apps, last, now = Date.now()) {
+  return (apps.length ? apps : APP_ORDER).includes('news') && !(now - (Number(last) || 0) < NEWS_WARM_MS);
+}
+function warmNews(apps = appsOf()) {
+  if (globalThis.__DEMO || globalThis.navigator?.webdriver || globalThis.navigator?.connection?.saveData) return;
+  let last = 0;
+  try {
+    last = localStorage.getItem(NEWS_WARM_KEY);
+  } catch {}
+  if (!warmNewsDue(apps, last)) return;
+  setTimeout(
+    () =>
+      import('./orbit.mjs')
+        .then(m => {
+          if (!m.storedAccount?.()) return;
+          try {
+            localStorage.setItem(NEWS_WARM_KEY, String(Date.now()));
+          } catch {}
+          return m.workerJson?.('/news-edit', 'v=1', { body: '{}', timeout: 30_000 });
+        })
+        .catch(() => {}),
+    1500
+  );
+}
 // onShow(id): told each app shown (the page puts it in the address); mine():
 // this Orbit's apps (kit orbit-mine.mjs), the ones a return may land on.
 export function host(box, { first = null, list = null, onShow = null, mine = null, edit = null } = {}) {
@@ -1454,6 +1484,7 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
       if (d) d.dispatchEvent(new Event('visibilitychange'));
     }
     if (top.visibilityState !== 'visible' || !awayAt) return;
+    warmNews(mine?.() || appsOf());
     const live = { ...liveSaved() };
     for (const f of frames.values()) if (playing(f.el.contentWindow) && !live[f.app]) live[f.app] = { t: f.used };
     let to = launchTarget(savedSuite(), live);
@@ -1469,6 +1500,7 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
     tidy();
     redraw();
   }, 15000);
+  warmNews(mine?.() || appsOf());
   if (first) {
     const t = readTrail();
     writeTrail(t.list[t.i]?.app === first.app ? t : arrive(t, first.app, first.url));
