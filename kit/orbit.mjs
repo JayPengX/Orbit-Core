@@ -1112,7 +1112,9 @@ const RETRY_MS = 15_000;
 // ESPN's core API turns the proxy away (403 on every path, 2026-10-22) but
 // answers a phone itself (open to any page): read from the device, kept
 // like any other.
-const DIRECT_HOSTS = new Set(['sports.core.api.espn.com']);
+// Wikidata and Wikipedia answer any page (origin=*): Sports' footballer
+// honours (an ESPN id to its article's 榮譽 section), read by the phone.
+const DIRECT_HOSTS = new Set(['sports.core.api.espn.com', 'www.wikidata.org', 'en.wikipedia.org']);
 const isDirect = url => {
   try {
     return DIRECT_HOSTS.has(new URL(url).hostname);

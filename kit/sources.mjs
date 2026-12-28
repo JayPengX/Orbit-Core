@@ -98,7 +98,7 @@ export const SOURCES = [
   { id: 'youtube', zh: 'YouTube', group: 'sports', apps: ['match', 'news'], feeds: '精華影片', hosts: ['www.youtube.com', 'i.ytimg.com'], where: ['worker', 'cron'] },
   { id: 'apple-tv', zh: 'Apple TV', group: 'sports', apps: ['match'], feeds: '在哪裡看（Apple TV）', hosts: ['tv.apple.com'], where: ['cron'] },
   { id: 'leagues', zh: '聯盟官網（照片）', group: 'sports', apps: ['match'], feeds: '球員官方照', hosts: ['footballapi.pulselive.com', 'resources.premierleague.com', 'www.premierleague.com', 'apim.laliga.com', 'www.bundesliga.com', 'en.legaseriea.it', 'ma-api.ligue1.fr', 'dapi.mlssoccer.com', 'wsrv.nl', 'cdn.nba.com'], where: ['cron'], fresh: { job: 'build:daily', every: 26 * HOUR } },
-  { id: 'wikipedia', zh: '維基百科', group: 'sports', apps: ['match'], feeds: '車手與球員的介紹', hosts: ['en.wikipedia.org', 'zh.wikipedia.org'], where: ['worker', 'cron'] },
+  { id: 'wikipedia', zh: '維基百科', group: 'sports', apps: ['match'], feeds: '車手與球員的介紹、足球員的榮譽', hosts: ['en.wikipedia.org', 'zh.wikipedia.org', 'www.wikidata.org'], where: ['phone', 'worker', 'cron'] },
   { id: 'rotowire', zh: 'RotoWire', group: 'sports', apps: ['match'], feeds: '傷兵', hosts: ['www.rotowire.com'], where: ['worker'] },
 
   // ---- 證券與錢 ----
