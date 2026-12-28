@@ -832,12 +832,13 @@ export function makeAppTools(h) {
         // Read here is read (Jay 12-28 "允許連接器觸發"): the stories listed with no editor's note yet
         // written now, as a phone's screen has them, eight an ask, the asks at once.
         const shown = ranked.slice(0, n);
-        const bare = shown.filter(({ x }) => !x.ai).map(({ x }) => x.id);
+        // (A world story with an English note only, from before 12-28: its Chinese asked for too.)
+        const bare = shown.filter(({ x }) => !x.ai || (a.intl && !x.ai.tz)).map(({ x }) => x.id);
         const asks = [];
         for (let i = 0; i < bare.length; i += 8) asks.push(pub(ctx, 'newsEdit', bare.slice(i, i + 8)));
         const notes = Object.assign({}, ...(await Promise.all(asks)).map(r => r?.edits || {}));
         const kept = shown.filter(({ x }) => !notes[x.id]?.x);
-        return { built: data.built ? `${dayOf(data.built)} ${new Date(data.built + TPE).toISOString().slice(11, 16)}` : null, count: list.length, stories: kept.map(({ x, s }) => ({ ...storyOf(x, mine, x.ai || notes[x.id]), ...(s ? { followed: true } : {}) })) };
+        return { built: data.built ? `${dayOf(data.built)} ${new Date(data.built + TPE).toISOString().slice(11, 16)}` : null, count: list.length, stories: kept.map(({ x, s }) => ({ ...storyOf(x, mine, notes[x.id]?.t ? notes[x.id] : x.ai), ...(s ? { followed: true } : {}) })) };
       }
     },
     {
