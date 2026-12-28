@@ -299,8 +299,16 @@ export function pickHighlights(videos, e, now = Date.now()) {
     // Football's extended cut from any official channel before a short one.
     .map(x => ({ ...x, short: football(e) && x.tier <= 1 && !isExtended(x.v.title) ? 1 : 0 }))
     .sort((a, b) => (football(e) ? a.short - b.short : 0) || a.tier - b.tier || (a.tier === 0 ? (LEAGUE_CHANNELS[e.league] || []).indexOf(a.v.channelId) - (LEAGUE_CHANNELS[e.league] || []).indexOf(b.v.channelId) : 0) || a.zh - b.zh || (a.tier === 3 ? NBA_ENGLISH.indexOf(a.v.channelId) - NBA_ENGLISH.indexOf(b.v.channelId) : 0) || a.i - b.i);
-  return fits[0] ? { ...fits[0].v, official: fits[0].tier <= 1, ...(football(e) && fits[0].tier <= 1 && isExtended(fits[0].v.title) ? { ext: true } : {}) } : null;
+  // An official cut far longer than the first (half again and two minutes more, up to twenty:
+  // never a whole game's replay) goes ahead of it: the league's full highlights over a club's
+  // short one (Jay 12-28: the Ravens' 5:01 where the NFL's own ran longer).
+  const len = x => lengthSecs(x.v.length);
+  const best = fits[0] && fits[0].tier <= 1 && len(fits[0]) ? fits.filter(x => x.tier <= 1 && len(x) <= LONGEST_CUT && len(x) >= Math.max(len(fits[0]) * 1.5, len(fits[0]) + 120)).sort((a, b) => len(b) - len(a))[0] || fits[0] : fits[0];
+  return best ? { ...best.v, official: best.tier <= 1, ...(football(e) && best.tier <= 1 && isExtended(best.v.title) ? { ext: true } : {}) } : null;
 }
+// A video's length ("5:01", "1:02:03") in seconds, or 0.
+export const lengthSecs = text => (/^\d+(:\d\d){1,2}$/.test(String(text || '').trim()) ? String(text).trim().split(':').reduce((t, n) => t * 60 + Number(n), 0) : 0);
+const LONGEST_CUT = 20 * 60;
 
 // ---- Finding it ------------------------------------------------------------------------
 
@@ -351,8 +359,11 @@ function kept() {
 // `ext`, no `x`): not known, looked for again (Jay 2026-10-23).
 const current = (e, v) => (v && (!football(e) || e.kind !== 'match' || v.ext || v.x) ? v : null);
 // A video that a better cut may yet replace: football's short one (the
-// clubs' extended cut goes up hours later). The proxy's builder looks again.
-export const standIn = (e, v) => Boolean(v && football(e) && e.kind === 'match' && !v.ext);
+// clubs' extended cut goes up hours later); any other game's from a side's
+// channel where the league has one of its own (the Ravens' cut was up before
+// the NFL's, and kept, Jay 12-28). The proxy's builder looks again.
+const sideCut = (e, v) => Boolean(v.official && v.channelId && (LEAGUE_CHANNELS[e.league] || []).length && !LEAGUE_CHANNELS[e.league].includes(v.channelId));
+export const standIn = (e, v) => Boolean(v && e?.kind === 'match' && (football(e) ? !v.ext : sideCut(e, v)));
 // The pack's first when it has the better cut (found after the phone kept a stand-in), else the phone's own.
 // A game whose league names its recap (TPBL's list: "https://youtu.be/1Zdjk4eVo-I?si=…"): that video.
 const recapOf = e => {
