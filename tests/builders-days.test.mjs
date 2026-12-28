@@ -96,3 +96,38 @@ test("a race series' next year is read once its last race is run, not at ESPN's 
   await runSports({ store: early, get, now: Date.parse('2026-11-20T16:00:00Z'), only: ['f1'], sleep: async () => {} });
   assert.deepEqual((await early.json('sports/f1/2027.json')).events, []);
 });
+
+test('all ESPN schedules keep US New Year’s Eve games once, in the correct UTC pack and Taipei day', async () => {
+  const { runSports } = await import('../builders/sports.js');
+  const { r2Store } = await import('../builders/store.js');
+  const { memoryBucket } = await import('./fixtures/bucket.mjs');
+  const { CATALOG } = await import('../kit/catalog.mjs');
+  const { BROADCAST } = await import('../kit/sports-broadcast.mjs');
+  const only = Object.keys(BROADCAST).filter(k => CATALOG[k]?.espn);
+  const store = r2Store(memoryBucket());
+  const season = { year: 2032, startDate: '2031-09-01', endDate: '2032-06-30' };
+  const get = async url => {
+    const dates = new URL(url).searchParams.get('dates');
+    const events = dates === '203112' ? [{ id: 'late', date: '2032-01-01T02:00Z', season }] : [];
+    return Response.json({ leagues: [{ season }], events });
+  };
+  const result = await runSports({ store, get, only, now: Date.parse('2032-01-02') });
+  assert.equal(result.leagues, only.length);
+  assert.deepEqual(result.failed, []);
+  for (const key of only) {
+    assert.deepEqual((await store.json(`sports/${key}/2031.json`)).events, [], key);
+    assert.deepEqual((await store.json(`sports/${key}/2032.json`)).events.map(e => e.id), ['late'], key);
+    assert.deepEqual((await store.json(`sports/${key}/days.json`)).days, ['2032-01-01'], key);
+  }
+});
+
+test('TPBL keeps the previous finals through summer and switches at the opener', async () => {
+  const { asiaBounds } = await import('../builders/sports.js');
+  const days = ['2030-10-03', '2031-06-12'];
+  const read = async (_, ym) => days.filter(d => d.startsWith(ym)).map(d => ({ start: d + 'T11:00Z' }));
+  const bounds = day => asiaBounds('tpbl', read, Date.parse(day));
+  assert.deepEqual(await bounds('2031-08-15'), { from: '2030-10-03', to: '2031-06-12' });
+  days.push('2031-10-04');
+  assert.deepEqual(await bounds('2031-09-01'), { from: '2030-10-03', to: '2032-05-31' });
+  assert.equal((await bounds('2031-10-05')).from, '2031-10-04');
+});

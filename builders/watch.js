@@ -279,7 +279,7 @@ export async function runWatch({ store, proxy, get = fetch, now = Date.now(), un
   const seasonGames = async (key, l, season) => {
     if (l.data === 'asia') {
       const months = [];
-      for (let m = new Date(Date.UTC(new Date(keptFrom(season)).getUTCFullYear(), 0, 1)); m.getTime() <= now; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) months.push(asiaMonthOf(m.getTime() + DAY));
+      for (let m = new Date(Date.UTC(Number(asiaMonthOf(keptFrom(season)).slice(0, 4)), 0, 1)); m.getTime() <= now; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) months.push(asiaMonthOf(m.getTime() + DAY));
       return asiaGames((await Promise.all(months.map(asiaMonth))).flat());
     }
     const out = [];

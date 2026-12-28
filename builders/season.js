@@ -43,9 +43,10 @@ export function seasonState(scoreboard, events, now = Date.now()) {
 // its first game of the year (the league's list has no exhibition games:
 // its regular season too), or from April whatever the list says. `games`: this year's ({ start, state }).
 export function yearSeason(games, now = Date.now()) {
-  const y = new Date(now).getUTCFullYear();
-  const begun = new Date(now).getUTCMonth() >= 3 || (games || []).some(g => g.state === 'post' && new Date(g.start).getUTCFullYear() === y);
-  return { start: Date.UTC(y, 0, 1), year: y, begun, regular: begun };
+  const local = new Date(now + 8 * 3_600_000);
+  const y = local.getUTCFullYear();
+  const begun = local.getUTCMonth() >= 3 || (games || []).some(g => ['in', 'post'].includes(g.state) && twDay(Date.parse(g.start))?.startsWith(String(y)));
+  return { start: Date.UTC(y, 0, 1) - 8 * 3_600_000, year: y, begun, regular: begun };
 }
 // Whether a game that started at `t` is kept.
 export const keeps = (season, t) => season?.begun == null || t >= season.start || (!season.begun && t >= season.start - LAST_SEASON);

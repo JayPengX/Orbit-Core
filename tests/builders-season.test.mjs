@@ -80,3 +80,11 @@ test("the days that can be asked for: the first kept game to this season's last 
   // The season over, ESPN not yet on the next: the next one's schedule.
   assert.deepEqual(seasonBounds(mlb, s, Date.parse('2026-11-12T07:59Z'), Date.parse('2026-12-01T00:00Z')).to, '2027-03-27');
 });
+
+test('CPBL rolls at Taipei midnight and recognises a live opener', () => {
+  const midnight = Date.parse('2030-12-31T16:00Z');
+  assert.equal(yearSeason([], midnight).year, 2031);
+  assert.equal(yearSeason([], midnight).begun, false);
+  const start = '2031-03-22T09:00Z';
+  assert.equal(yearSeason([{ start, state: 'in' }], Date.parse(start)).begun, true);
+});

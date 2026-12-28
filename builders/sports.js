@@ -101,8 +101,14 @@ async function leagueYear(page, espn, year, old = null, now = Date.now()) {
     if (!Array.isArray(data?.events)) throw notScoreboard(`${espn} ${year}-${m}`);
     for (const e of data.events) if (!seen.has(e.id)) seen.set(e.id, slim(e));
   }
-  // The months before, as last night (a day's grace past the first month read:
-  // a late game there is on its US day's page, the month before's).
+  // ESPN groups late US games with Dec 31. Their UTC timestamps belong
+  // in January's pack, even after the prior year has been retired.
+  if (from === 1) {
+    const dec = await page(`${SITE}/${espn}/scoreboard?dates=${year - 1}12&limit=1000`);
+    if (!Array.isArray(dec?.events)) throw notScoreboard(`${espn} December ${year - 1}`);
+    for (const e of dec.events) if (String(e.date).startsWith(`${year}-01-01`) && !seen.has(e.id)) seen.set(e.id, slim(e));
+  }
+  // Keep the first UTC day too for the same reason.
   const carryTo = from > 12 ? Infinity : Date.UTC(year, from - 1, 2);
   let carried = 0;
   // (Slimmed again: a pack from before a field was dropped sheds it too; slim(slim(e)) is slim(e).)
@@ -165,6 +171,24 @@ export async function asiaBounds(league, asiaMonth, now = Date.now()) {
       if (games.length) {
         last = Math.max(last, ...games.map(g => Date.parse(g.start)));
         break;
+      }
+    }
+    // August changes the season label before the opener. Keep the
+    // previous season accessible until the new games actually start.
+    if (!(from <= now)) {
+      for (let m = 8; m <= 12; m++) {
+        const prior = await month(y0 - 1, m);
+        if (prior.length) {
+          if (!Number.isFinite(from)) {
+            last = Date.UTC(y0, 4, 31);
+            for (let k = 7; k >= 6; k--) {
+              const finals = await month(y0, k);
+              if (finals.length) last = Math.max(last, ...finals.map(g => Date.parse(g.start)));
+            }
+          }
+          from = Math.min(...prior.map(g => Date.parse(g.start)));
+          break;
+        }
       }
     }
     return { from: Number.isFinite(from) ? twDay(from) : `${y0}-10-01`, to: twDay(last) };
@@ -237,7 +261,7 @@ export async function runSports({ store, get = fetch, now = Date.now(), sleep = 
     // Last season kept while no game of this one is played (by the packs; unknown: kept).
     const packs = new Map();
     const pack = year => (packs.has(year) ? packs.get(year) : packs.set(year, store.json(`sports/${key}/${year}.json`).catch(() => null)).get(year));
-    const events = (await Promise.all([y, y + 1].map(pack))).flatMap(p => p?.events || []);
+    const events = (await Promise.all([y - 1, y, y + 1].map(pack))).flatMap(p => p?.events || []);
     const season = seasonState(board, events, now);
     const years = yearsAt(new Date(now), start, season.begun !== true);
     // (A race series' season is over with its last race, not ESPN's year end: F1's next year went
@@ -248,7 +272,7 @@ export async function runSports({ store, get = fetch, now = Date.now(), sleep = 
       try {
         // Next season's schedule: read once this season's last possible day
         // has passed; before that a year wholly after it is an empty pack.
-        if (Date.UTC(year, 0, 1) > over && now < over) {
+        if (Date.UTC(year, 0, 1) > over && now < over && !(await pack(year))?.events?.length) {
           await store.put(`sports/${key}/${year}.json`, { leagues: [], events: [], from: new Date(over).toISOString() });
           entry.years[year] = { events: 0, bytes: 0, from: new Date(over).toISOString() };
           continue;
@@ -268,7 +292,7 @@ export async function runSports({ store, get = fetch, now = Date.now(), sleep = 
     }
     // A year no longer kept: gone.
     for (const year of Object.keys(old.leagues?.[key]?.years || {})) if (!(year in entry.years)) await store.delete(`sports/${key}/${year}.json`);
-    const bounds = seasonBounds(all, season, lastPossible(l, board));
+    const bounds = seasonBounds(all, season, lastPossible(l, board), now);
     if (bounds.from && bounds.to) entry.bounds = bounds;
     const gameDays = seasonDays(all, keptFrom(season)).filter(d => !bounds.to || d <= bounds.to);
     // (Dated by the day: the same days, the same file.)
