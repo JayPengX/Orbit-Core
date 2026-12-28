@@ -1997,7 +1997,8 @@ export function withEdits(list, edits = {}) {
     const e = edits[s.id];
     const own = e && !staleEdit(s, e);
     if (own && e.x && !grownSince(s, e)) continue;
-    out.push(own && e.t ? { ...s, ai: { t: e.t, p: e.p } } : s);
+    // (A world story's Chinese beside its English: `tz`, `pz`, 12-28.)
+    out.push(own && e.t ? { ...s, ai: { t: e.t, p: e.p, ...(e.tz ? { tz: e.tz, pz: e.pz } : {}) } } : s);
   }
   return out;
 }

@@ -582,7 +582,8 @@ export const FEATURES = {
   // A batch of stories, each its outlets' headlines and a summary; for each, a plain headline of
   // the event, two or three short points, and whether it is news at all. Only what the headlines
   // and summaries say: a figure in the answer must be one of theirs (clean). Taiwan's in Chinese,
-  // the world's in English (no translation, Jay 11-29).
+  // the world's in English, and since 12-28 in Chinese too, in the same answer (Jay: "改成中文", for a
+  // Chinese reader; the 11-29 rule of no translation stays for the outlets' own words).
   'news-edit': {
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
@@ -601,12 +602,15 @@ export const FEATURES = {
             ? 'p: two or three points, each ≤ 30 字 and one fact a reader needs: what happened, the key number or name, what comes next or why it matters. Not the headline again, no 。 at the end, no opinion, no filler (值得關注、引發熱議、據報導、據了解).'
             : 'p: two or three points, each ≤ 20 words and one fact a reader needs: what happened, the key number or name, what comes next or why it matters. Not the headline again, no opinion, no filler (sparks debate, worth watching), no "according to reports" or "reports say".',
           'Only what the headlines and the summary say: never add a fact, a figure, a date or a name they don’t give; where they disagree, say what most say. Every number you write must appear in them.',
+          lang === 'zh'
+            ? 'tz and pz: leave them empty ("" and []).'
+            : 'tz and pz: the same headline and points again in 繁體中文（台灣用語，全形標點）for Taiwan’s readers, as 中央社 would write them: tz ≤ 26 字, each of pz ≤ 30 字, no 。 at the end, the same facts and numbers, nothing added. A person’s or a company’s name the way Taiwan’s media all write it (川普, 普丁, 輝達, 黃仁勳); one they don’t, left in English letters, never a guessed Chinese one.',
           'q: "news" or "junk". junk is only: an opinion piece, column or editorial; a commentator’s, scholar’s or pundit’s speculation or advice with nothing decided or done (an adviser saying a company should change its CEO); celebrity or influencer gossip and social-media posts; a promotion, sale or sponsored piece; a horoscope, lottery or viral oddity of no public interest; clickbait that states no fact. A politician’s or official’s public statement, a court case, a disaster, a policy, a market move, a game, a crime are news. When unsure: news.',
           'Answer every story by its number i.',
           ...stories.map((x, i) => [`#${i + 1}`, ...x.h.map(([o, t]) => `- ${o}: ${t}`), x.sum ? `summary: ${x.sum}` : ''].filter(Boolean).join('\n'))
         ].join('\n\n')
       ),
-    schema: obj({ s: arr(obj({ i: N, t: S, p: arr(S), q: { type: 'string', enum: ['news', 'junk'] } })) }),
+    schema: obj({ s: arr(obj({ i: N, t: S, p: arr(S), q: { type: 'string', enum: ['news', 'junk'] }, tz: S, pz: arr(S) })) }),
     clean(raw, { lang, stories }) {
       const zh = lang === 'zh';
       const out = {};
@@ -627,7 +631,17 @@ export const FEATURES = {
           .map(v => tidy(v, zh ? 36 : 140))
           .filter(v => ok(v) && v !== t && (zh ? [...v].length <= 36 : v.split(/\s+/).length <= 24))
           .slice(0, 3);
-        if (p.length) out[st.id] = { t, p };
+        if (!p.length) continue;
+        out[st.id] = { t, p };
+        // (A world story's Chinese, 12-28: kept only whole and true, by the Chinese rules; else its English alone.)
+        if (!zh) {
+          const tz = tidy(x?.tz, 30);
+          const pz = list(x?.pz, 4)
+            .map(v => tidy(v, 36))
+            .filter(v => ok(v) && v !== tz && [...v].length <= 36 && /\p{Script=Han}/u.test(v))
+            .slice(0, 3);
+          if (ok(tz) && [...tz].length <= 30 && /\p{Script=Han}/u.test(tz) && pz.length) Object.assign(out[st.id], { tz, pz });
+        }
       }
       return Object.keys(out).length ? out : null;
     }

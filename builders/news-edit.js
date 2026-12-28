@@ -24,6 +24,12 @@ export const EDIT_TOP = { tw: 400, intl: 400 };
 const EDIT_KEEP = 4 * 86_400_000;
 const HEADLINES = 10;
 
+// A note as kept: junk, or the title and points, a world story's Chinese too (`tz`, `pz`, 12-28),
+// `z` once the editor has been asked for it (written or not: never asked again for it alone).
+export const noteOf = (e, lang) => (e.x ? { x: 1 } : { t: e.t, p: e.p, ...(e.tz ? { tz: e.tz, pz: e.pz } : {}), ...(lang === 'en' ? { z: 1 } : {}) });
+// What a phone is given of a note.
+export const shownOf = e => (e.x ? { x: 1 } : { t: e.t, p: e.p, ...(e.tz ? { tz: e.tz, pz: e.pz } : {}) });
+
 // Which stories need the editor: never edited, grown since, or turned to other headlines
 // (staleEdit); 快訊 first (the page
 // leads with them: 12-15's lead, breaking, was 54th by weight and waited), then by weight.
@@ -34,7 +40,8 @@ export function toEdit(index, edits = {}, { top = EDIT_TOP } = {}) {
     const list = [...(index?.[region] || [])].sort((a, b) => weightOf(b) - weightOf(a)).slice(0, top[region]);
     for (const s of list) {
       const e = edits[s.id];
-      if (!e || grownSince(s, e) || staleEdit(s, e)) out.push({ s, region, imp: weightOf(s) });
+      // (A world story edited before 12-28 has no Chinese yet: once more, for it.)
+      if (!e || grownSince(s, e) || staleEdit(s, e) || (region === 'intl' && !e.x && !e.z)) out.push({ s, region, imp: weightOf(s) });
     }
   }
   // (Taiwan's and the world's by importance together: the front's lead first.)
@@ -75,7 +82,7 @@ export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = 
     for (const [j, { s }] of runs[i].list.entries()) {
       const e = r.out[s.id];
       if (!e) continue;
-      kept[s.id] = { k: s.items.length, at: now, h: briefs[i][j].u, ...(e.x ? { x: 1 } : { t: e.t, p: e.p }), m: r.model };
+      kept[s.id] = { k: s.items.length, at: now, h: briefs[i][j].u, ...noteOf(e, runs[i].lang), m: r.model };
       e.x ? junk++ : edited++;
     }
   });
@@ -119,7 +126,7 @@ export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = D
       const e = kept[id];
       const s = byId.get(id)?.s;
       if (!e || !s || staleEdit(s, e) || (e.x && grownSince(s, e))) continue;
-      out[id] = e.x ? { x: 1 } : { t: e.t, p: e.p };
+      out[id] = shownOf(e);
     }
     return out;
   };
@@ -153,7 +160,7 @@ export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = D
         for (const [j, s] of calls[i].list.entries()) {
           const e = r.out[s.id];
           if (!e) continue;
-          fresh[s.id] = { k: s.items.length, at: now, h: briefs[i][j].u, ...(e.x ? { x: 1 } : { t: e.t, p: e.p }), m: r.model };
+          fresh[s.id] = { k: s.items.length, at: now, h: briefs[i][j].u, ...noteOf(e, calls[i].lang), m: r.model };
           e.x ? reply.junk++ : reply.edited++;
         }
       });

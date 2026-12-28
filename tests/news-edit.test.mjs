@@ -37,7 +37,7 @@ test('the editor sends the new and the grown stories, the most important first, 
   assert.deepEqual(asked.map(a => a.lang), ['zh', 'en', 'zh'], 'Taiwan’s and the world’s take turns, Taiwan’s first');
   assert.equal(r.waiting, 100 - asked.reduce((a, b) => a + b.n, 0));
   const kept = store.data[NEWS_EDIT].edits;
-  assert.deepEqual(kept.w0, { k: 6, at: 5, h: readOf(many.intl[0]), t: '好標題w0', p: ['一點'], m: 'm' });
+  assert.deepEqual(kept.w0, { k: 6, at: 5, h: readOf(many.intl[0]), t: '好標題w0', p: ['一點'], z: 1, m: 'm' });
   assert.equal(kept.t0.x, 1);
   // Paused (the cap 0) asks nothing.
   assert.equal((await runNewsEdit({ store, env: {}, cap: 0, ask })).off, 'paused');
@@ -74,7 +74,7 @@ test('what the model answers is cleaned: no figure the headlines don’t give, s
 
 test('a note whose story turned to other headlines is neither shown nor kept: the editor writes it again (Jay 12-18: Lutnick under "Putin tells G20…")', () => {
   const was = story('p', 8, 30, 'Putin tells G20 the war was no invasion');
-  const note = { k: 8, at: 0, t: 'Putin tells G20 Ukraine war was not an invasion', p: ['x'], h: readOf(was) };
+  const note = { k: 8, at: 0, t: 'Putin tells G20 Ukraine war was not an invasion', p: ['x'], h: readOf(was), z: 1 };
   // (Two of its headlines left, six of Lutnick's hearing joined: the id is the same.)
   const turned = { ...was, items: [...was.items.slice(0, 2), ...story('q', 6, 0, 'Lutnick faces Senate over Nvidia chips').items] };
   assert.equal(withEdits([was], { p: note })[0].ai.t, note.t, 'its own story: shown');
@@ -184,4 +184,31 @@ test('the half-hourly run is gone: no slot runs the editor by itself, a run by h
   assert.ok(!asked.includes('news-edit'), 'its cap never even read on a slot');
   const byHand = await runBuilders({ DATA: {} }, { only: 'news-edit', log: () => {}, aiCap: async () => 0 });
   assert.ok(byHand.newsEdit, 'build.yml’s news-edit still runs it');
+});
+
+// 12-28, Jay "改成中文": a world story's title and points in Chinese too, in the same answer.
+test('a world story gets its Chinese in the same answer, kept only whole and true; one edited before asked once more', async () => {
+  const f = FEATURES['news-edit'];
+  const input = { lang: 'en', stories: [{ id: 'w', h: [['reuters', 'Fire in Hokkaido town kills 2, 3 missing']], sum: '' }, { id: 'v', h: [['ap', 'Nvidia shares rise 4%']], sum: '' }] };
+  const prompt = f.parts(input)[0].text;
+  assert.match(prompt, /tz and pz: the same headline and points again in 繁體中文/);
+  assert.match(f.parts({ lang: 'zh', stories: [] })[0].text, /tz and pz: leave them empty/);
+  const out = f.clean({ s: [
+    { i: 1, t: 'Fire in Hokkaido town kills 2, leaves 3 missing', p: ['Two dead and three missing'], q: 'news', tz: '北海道小鎮火災2死3失蹤。', pz: ['2人死亡、3人下落不明'] },
+    { i: 2, t: 'Nvidia shares rise 4%', p: ['Shares rose 4%'], q: 'news', tz: '輝達股價大漲9%', pz: ['股價上漲9%'] }
+  ] }, input);
+  assert.deepEqual(out.w, { t: 'Fire in Hokkaido town kills 2, leaves 3 missing', p: ['Two dead and three missing'], tz: '北海道小鎮火災2死3失蹤', pz: ['2人死亡、3人下落不明'] });
+  assert.deepEqual(out.v, { t: 'Nvidia shares rise 4%', p: ['Shares rose 4%'] }, 'a Chinese with a figure not given: the English alone');
+  // On the page and to a phone, beside the English.
+  const s = story('w', 6, 1);
+  assert.deepEqual(withEdits([s], { w: { k: 6, h: readOf(s), ...out.w, z: 1 } })[0].ai, out.w);
+  // One edited before 12-28 (no z): sent again, once; Taiwan's never for it.
+  const old = { k: 6, at: 0, t: 'Old', p: ['x'], h: readOf(s) };
+  assert.deepEqual(toEdit({ intl: [s] }, { w: old }).map(x => x.s.id), ['w']);
+  assert.deepEqual(toEdit({ intl: [s] }, { w: { ...old, z: 1 } }), [], 'asked once: not again, written or not');
+  assert.deepEqual(toEdit({ tw: [s] }, { w: old }), []);
+  const store = memStore({ [NEWS_PATH]: { intl: [s] }, [NEWS_EDIT]: { edits: { w: old } } });
+  const r = await editOnOpen({ store, env: {}, cap: 9, ids: ['w'], ask: async () => ({ model: 'm', out: { w: out.w } }) });
+  assert.deepEqual(r.edits.w, out.w);
+  assert.equal(store.data[NEWS_EDIT].edits.w.z, 1);
 });

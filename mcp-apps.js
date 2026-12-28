@@ -798,6 +798,7 @@ export function makeAppTools(h) {
     return {
       title: note?.t || x.title,
       ...(note?.t ? { points: note.p || [], outletsTitle: x.title } : {}),
+      ...(note?.tz ? { titleZh: note.tz, pointsZh: note.pz || [] } : {}),
       ...(x.sum ? { summary: x.sum } : {}),
       outlets: x.n,
       when: x.at ? `${dayOf(x.at)} ${new Date(x.at + TPE).toISOString().slice(11, 16)}` : null,
