@@ -3,7 +3,7 @@
 // (never a figure the headlines don't give), and what the desk puts on the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toEdit, briefOf, runNewsEdit, editOnOpen, EDIT_EACH, EDIT_CALLS, OPEN_MOST, OPEN_EACH, WARM_GAP } from '../builders/news-edit.js';
+import { toEdit, briefOf, runNewsEdit, editOnOpen, EDIT_EACH, EDIT_CALLS, OPEN_MOST, OPEN_EACH, WARM_GAP, WARM_TOP } from '../builders/news-edit.js';
 import { runBuilders, SLOTS } from '../builders/run.js';
 import { withEdits, NEWS_PATH, NEWS_EDIT } from '../builders/news.js';
 import { FEATURES } from '../ai-features.js';
@@ -104,7 +104,8 @@ test('on opening: the screen’s stories with no note, a few a call at once, ans
   const sent = asked.flatMap(a => a.ids);
   assert.deepEqual(sent.sort(), ['t0', 't2', 't3', 't4', 't5', 'w0'], 't1 already has its note; an unknown id is no story');
   assert.ok(asked.every(a => a.ids.length <= OPEN_EACH && a.cap === 9 && a.name === 'news-edit'));
-  assert.deepEqual(asked.map(a => a.lang), ['zh', 'zh', 'en'], 'Taiwan’s in Chinese, the world’s in English');
+  assert.deepEqual([...new Set(asked.map(a => a.lang))], ['zh', 'en'], 'Taiwan’s in Chinese, the world’s in English');
+  assert.equal(asked.length, Math.ceil(5 / OPEN_EACH) + 1, 'the calls at once, a few stories each');
   assert.deepEqual(r.edits.t0, { t: '好標題t0', p: ['一點'] });
   assert.deepEqual(r.edits.t1, { t: '已寫好', p: ['舊'] }, 'the kept one answered too, nothing paid for it');
   assert.deepEqual(r.edits.t3, { x: 1 });
@@ -143,7 +144,8 @@ test('on opening: Orbit’s home warms the front’s most important up, once a h
   assert.equal((await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP - 1, cap: 9, ask: fakeAsk(soon) })).cooled, true);
   assert.equal(soon.length, 0);
   await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP, cap: 9, ask: fakeAsk(soon) });
-  assert.deepEqual(soon.flatMap(a => a.ids).length, OPEN_MOST, 'the next eight, half an hour on');
+  assert.deepEqual(soon.flatMap(a => a.ids), ['t7'], 'half an hour on: only the front’s own top still without a note, never deeper');
+  assert.equal(WARM_TOP.tw + WARM_TOP.intl >= OPEN_MOST, true);
   // (A screen's ask is never held by the warm-up's half hour.)
   const screen = [];
   await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP + 5, cap: 9, ids: ['t19'], ask: fakeAsk(screen) });

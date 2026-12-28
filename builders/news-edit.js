@@ -89,12 +89,15 @@ export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = 
 // ---- On opening (12-28) ------------------------------------------------------------------
 
 // The stories one ask edits: the screen's first (the phone sends those it shows, the top
-// first), a few a call and the calls at once, so the first answer is back in a few seconds,
-// not the 15-a-call run's half minute.
+// first), two a call and the calls at once, so the answer is back in a few seconds (12-28,
+// measured on the live proxy: four Chinese stories a call took about 10 s, the model writing
+// them one after another; the 15-a-call run's took half a minute).
 export const OPEN_MOST = 8;
-export const OPEN_EACH = 4;
-// Orbit's home (no stories named): the front's most important few, once in WARM_GAP at most.
+export const OPEN_EACH = 2;
+// Orbit's home (no stories named): those of the front's own top (WARM_TOP: what 頭條, 台灣 and
+// 國際 open on) that need a note, once in WARM_GAP at most. Never deeper: the rest wait for a reader.
 export const WARM_GAP = 30 * 60_000;
+export const WARM_TOP = { tw: 8, intl: 4 };
 // (The stories being edited in this isolate: a second ask for one waits for the first.)
 const busy = new Map();
 
@@ -127,11 +130,12 @@ export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = D
   if (named) pick = named.filter(id => need.has(id) && byId.has(id));
   else {
     if (saved.warmAt != null && now - saved.warmAt < WARM_GAP) return { edits: {}, cooled: true };
-    pick = toEdit(index, kept).slice(0, OPEN_MOST).map(x => x.s.id);
+    pick = toEdit(index, kept, { top: WARM_TOP }).slice(0, OPEN_MOST).map(x => x.s.id);
   }
   const wait = pick.filter(id => busy.has(id));
   pick = pick.filter(id => !busy.has(id));
   if (!(cap > 0)) pick = [];
+  const t0 = Date.now();
   const reply = { asked: pick.length, edited: 0, junk: 0 };
   if (pick.length) {
     const calls = [];
@@ -173,5 +177,6 @@ export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = D
   // (One another ask was already writing: its answer too.)
   if (wait.length) await Promise.all(wait.map(id => busy.get(id))).catch(() => {});
   if (wait.length) Object.assign(kept, (await store.json(NEWS_EDIT).catch(() => null))?.edits || {});
-  return { edits: answer(named || pick), ...reply };
+  // (`ms`: how long the answer took, the calls at once: for the speed checks, ops as-phone.)
+  return { edits: answer(named || pick), ...reply, ms: Date.now() - t0 };
 }
