@@ -320,7 +320,7 @@ they left behind is a bug.
 | --- | --- | --- |
 | Weather | 天氣 · 地點 | now, in the sky's colour · the place you're in, the others as small cards in theirs |
 | Transit | 地圖 · 交通 · 查時刻 | the map · the next trip (time, from → to, 再 N 分) · the from/to card |
-| Sports | 首頁 · 賽事 · 轉播 · 追蹤 | the lead game (team heads) · the day's biggest game · what's on now or next · your next game |
+| Sports | 首頁 · 賽事 · 轉播 · 追蹤 | the lead game (team heads) · the day's biggest game, when one stands out · what's on now or next · your next game |
 | Money | 月曆 · 帳戶 · 統計 · 工具 | 還能花 · 總資產 · the month's 支出 with its chart · the three ways to log |
 | Class | 今天 · 課表 · 工具 | the class now, in its subject's colour · the week grid · the ways to change it (its parts as tiles under) |
 | News | 頭條 · 台灣 · 國際 · 媒體 | the lead stories · the first story · the first story · what you read |
