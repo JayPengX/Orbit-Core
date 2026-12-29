@@ -18,7 +18,7 @@
 //   style: { font, size, align, head, ground, corner, btn, mark, foot } (MAIL_STYLE), each
 //     left out taken from the look, then the family's.
 //   quote: { who, at, text }, the message a reply answers, quiet under the words.
-//   bare: an ordinary mail, nothing of Orbit's (the 簡單 look from a personal address: bareFrom).
+//   bare: an ordinary mail, nothing of Orbit's (the 簡單 look from an address that isn't Orbit's: bareFrom).
 //   body: plain words; a blank line starts a paragraph, "- " a point, "1. " a numbered one,
 //   "## " a small heading, "> " a boxed note, "---" a line, **bold**, [words](https://…),
 //   an https address a link, and a picture's address alone on a line the picture. In 更新
@@ -447,7 +447,7 @@ export function splitQuote(text) {
   return at < 0 ? [String(text || ''), ''] : [lines.slice(0, at).join('\n').trimEnd(), lines.slice(at).join('\n')];
 }
 // A mail from a personal address in the 簡單 look is an ordinary mail: no Orbit mark, no footer.
-export const bareFrom = (look, cat) => look === 'plain' && cat !== 'orbit';
+export const bareFrom = (look, box) => look === 'plain' && !box?.orbit;
 // A reply's look: one of the looks, a colour (any), a name under it, its style.
 export function replyLook(r = {}) {
   return { look: MAIL_LOOKS[r?.look] ? r.look : 'plain', accent: accentId(r?.accent), sign: String(r?.sign ?? 'Jay').trim().slice(0, 60), style: styleClean(r?.style) };

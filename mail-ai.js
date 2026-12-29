@@ -59,7 +59,7 @@ export const MAIL_FEATURES = {
       const form = {};
       for (const [k, n] of Object.entries(MAIL_FIELDS)) if (typeof raw?.form?.[k] === 'string' && raw.form[k].trim()) form[k] = keep(raw.form[k], Math.min(n, 4000));
       const style = styleClean(raw?.form?.style);
-      const boxes = list(raw?.boxes, 30).map(b => ({ user: str(b?.user, 40), name: str(b?.name, 60), cat: str(b?.cat, 20) || 'personal' })).filter(b => b.user);
+      const boxes = list(raw?.boxes, 30).map(b => ({ user: str(b?.user, 40), name: str(b?.name, 60), orbit: b?.orbit === true })).filter(b => b.user);
       const tpls = list(raw?.tpls, 30).map(t => ({ id: str(t?.id, 24), name: str(t?.name, 40), f: t?.f && typeof t.f === 'object' ? t.f : {} })).filter(t => t.id && t.name);
       const thread = raw?.thread && typeof raw.thread === 'object'
         ? { subject: str(raw.thread.subject, 200), who: str(raw.thread.who, 120), msgs: list(raw.thread.msgs, 8).map(m => ({ by: m?.by === 'me' ? 'me' : 'them', at: str(m?.at, 20), text: keep(m?.text, 1500) })).filter(m => m.text) }
@@ -83,7 +83,7 @@ const RULES = [
   `Write as Jay, in ${ZH} unless the draft's lang is en or Jay asks for English: warm, plain words a high-school student reads at once, short paragraphs, the point first. No 敬啟者, 順頌時祺 or other stock phrases, no filler (希望這封信對你有幫助), no emoji unless Jay asks.`,
   'Never make anything up. A date, a time, a place, a price, a number, a name, a feature, a link, a picture or an address goes in only when Jay wrote it (his words, this chat, the draft, the thread or the 範本). When the mail needs one he didn’t give, leave that field "" (or write around it without the fact) and say in `say` what to fill in. Never write an Orbit Pass code.',
   'Recipients (`to`): only addresses Jay wrote, exactly; never guess one.',
-  'A personal address (cat not "orbit") writes as a person: 簡單 (plain) or 純文字 (text), mark "none". An Orbit address may use any look; pick the look by what the mail is for (below).',
+  'An address marked [ordinary] writes as a person: 簡單 (plain) or 純文字 (text), mark "none". One marked [orbit] may use any look; pick the look by what the mail is for (below).',
   'Body: a blank line starts a paragraph, "- " a point, "1. " a numbered one, "## " a small heading, "> " a boxed note, "---" a line, **bold** sparingly, [words](https://…) a link. In 更新 (digest) each "- 標題：說明" point is a card. 純文字 (text): plain sentences only, none of these marks.',
   'Subject at most 30 字 and says what the mail is; pre (the inbox line under it) at most 50 字 and adds to the subject, never repeats it; headline short. One button at most, with a link Jay gave or Orbit’s own page (' + `${SITE}/app/` + ').',
   'Change only what Jay asks; a field you don’t list in `set` stays as it is. To empty a field, set it to "". When he asks for a new mail (寫一封…), the draft may still hold a sample: write every field the look shows and empty the ones this mail doesn’t need (a button with no link, an eyebrow).'
@@ -102,7 +102,7 @@ function composePrompt({ ask, form, style, boxes, tpls, today }) {
     `Colours (accent): ${MAIL_ACCENTS.map(a => `${a.id}=${a.zh}`).join(', ')}, or any #rrggbb.`,
     'Style knobs (style, each a choice; left out keeps the look’s own):',
     ...knobs.map(k => `- ${k}`),
-    `Addresses (from): ${boxes.map(b => `${b.user}@${DOMAIN}${b.name ? ` (${b.name})` : ''} [${b.cat}]`).join(', ') || `hello@${DOMAIN} [orbit]`}.`,
+    `Addresses (from): ${boxes.map(b => `${b.user}@${DOMAIN}${b.name ? ` (${b.name})` : ''} [${b.orbit ? 'orbit' : 'ordinary'}]`).join(', ') || `hello@${DOMAIN} [orbit]`}.`,
     tpls.length ? `範本 Jay kept (use: its id to start from it; its fields replace the draft, then your set on top):\n${tpls.map(t => `- ${t.id} 「${t.name}」 ${MAIL_LOOKS[t.f.look]?.zh || ''} · ${str(t.f.subject, 60)}`).join('\n')}` : '範本: none kept yet.',
     `The draft now: ${JSON.stringify({ ...form, style })}`,
     'Answer:',

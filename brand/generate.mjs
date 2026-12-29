@@ -12,7 +12,7 @@ import { existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { BRANDS, FAMILY, PASS, SITE_URL, LOOKS, ORBIT_PALETTES, appIcon, familyMark, homeOf, lookApp, orbitIcon, shortPathOf } from '../kit/brand.mjs';
-import { FORMATS, shareCard } from './marks.mjs';
+import { FORMATS, OWNER, ownerIcon, shareCard } from './marks.mjs';
 
 // The global one, or a Mac's in ~/.local/opt/playwright (as tools/preview.mjs).
 const require = createRequire(`${execSync('npm root -g').toString().trim()}/`);
@@ -201,6 +201,8 @@ if (!only.length || only.includes('site')) {
   await mkdir(`${here}site/icons`, { recursive: true });
   await png(appIcon('pass', { shape: 'square' }), 180, `${here}site/icons/apple-touch-icon.png`);
   await png(appIcon('pass'), 32, `${here}site/icons/favicon-32.png`);
+  // (Jay's panel and mailbox, on his home screen: site/admin/, site/mail/.)
+  for (const id of Object.keys(OWNER)) for (const size of [180, 192, 512]) await png(ownerIcon(id), size, `${here}site/icons/${id}-${size}.png`);
   await writeFile(`${here}site/favicon.ico`, ico(await readFile(`${here}site/icons/favicon-32.png`), 32));
   await cards('pass', `${out}pass-`, ['og', 'x']);
   // Orbit's own cards (site/app/share/): the family's home and Orbit's page

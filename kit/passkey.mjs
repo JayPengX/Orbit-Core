@@ -65,11 +65,12 @@ export function passkeyName(k, lang) {
 
 // A passkey made from the Worker's `passkey-add-begin` answer → what
 // `passkey-add` takes.
-export async function makePasskey(begin, { signal } = {}) {
+// `rp`: the owner's own sites (site/owner/owner.mjs) make and use theirs on their own host, never the apps'.
+export async function makePasskey(begin, { signal, rp = rpId() } = {}) {
   const cred = await navigator.credentials.create({
     signal,
     publicKey: {
-      rp: { id: rpId(), name: 'Orbit' },
+      rp: { id: rp, name: 'Orbit' },
       user: { id: bytes(begin.user.id), name: begin.user.name, displayName: begin.user.displayName },
       challenge: bytes(begin.challenge),
       pubKeyCredParams: [-7, -8, -257].map(alg => ({ type: 'public-key', alg })),
@@ -89,11 +90,11 @@ export async function makePasskey(begin, { signal } = {}) {
 // `passkey-login` takes. Any of ours the browser has (or a phone's, by QR).
 // `conditional`: offered in the keyboard's suggestions instead of a sheet
 // (it waits until one is picked, or `signal` stops it).
-export async function usePasskey(challenge, { signal, conditional = false } = {}) {
+export async function usePasskey(challenge, { signal, conditional = false, rp = rpId() } = {}) {
   const cred = await navigator.credentials.get({
     signal,
     ...(conditional ? { mediation: 'conditional' } : {}),
-    publicKey: { rpId: rpId(), challenge: bytes(challenge), userVerification: 'required', timeout: 120_000 }
+    publicKey: { rpId: rp, challenge: bytes(challenge), userVerification: 'required', timeout: 120_000 }
   });
   const r = cred.response;
   return { id: b64url(cred.rawId), clientDataJSON: b64url(r.clientDataJSON), authenticatorData: b64url(r.authenticatorData), signature: b64url(r.signature), userHandle: r.userHandle ? b64url(r.userHandle) : '' };

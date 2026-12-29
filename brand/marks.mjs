@@ -2,6 +2,7 @@
 // Orbit Pass, as HTML pages brand/generate.mjs photographs. The marks,
 // names and colours are the kit's (kit/brand.mjs).
 import { execFileSync } from 'node:child_process';
+import { icons } from '../kit/ui.mjs';
 import { BRANDS, PASS, APP_ORDER, ORBIT_PALETTES, appIcon, familyMark } from '../kit/brand.mjs';
 
 // The cards' fonts (Inter, Noto Sans TC), cut by Google Fonts to the
@@ -35,6 +36,12 @@ function fontCss(text) {
 //   square  1200×1200  WhatsApp, WeChat and chat apps' small square previews
 //                      (the second og:image)
 //   x       1200×600   X / Twitter's large card (twitter:image, 2:1)
+// Jay's own two sites on his home screen (site/owner/owner.mjs): the panel graphite, the mailbox blue, a white glyph on each.
+export const OWNER = { admin: ['#475569', '#0f172a', 'sliders'], mail: ['#3b82f6', '#1d4ed8', 'mail'] };
+export function ownerIcon(id) {
+  const [from, to, glyph] = OWNER[id];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="512" height="512" fill="url(#g)"/><g color="#fff">${icons[glyph].replace('<svg ', '<svg x="106" y="106" width="300" height="300" ')}</g></svg>`;
+}
 export const FORMATS = {
   og: { w: 1200, h: 630, file: 'og.jpg' },
   square: { w: 1200, h: 1200, file: 'square.jpg' },

@@ -16,13 +16,15 @@
 // { to, on, quiet, name, reply } — the owner's address lives there, never in git;
 // `reply`: how the mailbox's answers look by default { look, accent, sign, style } (inbox.js `box-prefs`);
 // `tpl`: Jay's own templates, 範本 (inbox.js `box-tpl`, mail-look.mjs `tplsOf`);
-// `boxes`: the domain's addresses with a mailbox, made and named in the mailbox (Jay 12-08:
-// "not just gonna be about orbit but also about my personal domain emails"): [{ user, name, cat }],
-// `cat` the group its mail is sorted into ('orbit', 'personal' or one Jay names).
+// `boxes`: the domain's addresses, each an inbox of its own, made and named in the mailbox (inbox.js
+// `box-add`, `box-edit`, `box-remove`; Jay 12-08: "not just gonna be about orbit but also about my personal
+// domain emails"): [{ user, name, color, orbit, at, off }]: `color` one of BOX_COLORS, `orbit` mail from it
+// wears Orbit's mark (else it's an ordinary mail), `off` when it was stopped (its mail refused, what it had kept).
 
 import { keptRead, keptPut } from './kept-store.js';
 import { DOMAIN } from './kit/domain.mjs';
 import { replyLook, tplsOf } from './site/admin/mail-look.mjs';
+import { changeDoc } from './doc-store.js';
 
 export { replyLook };
 
@@ -48,22 +50,39 @@ export function addressesOf(raw) {
 
 // Addresses no mailbox may take: answered by code (privacy@), Orbit's own senders (their replies go to hello@).
 export const RESERVED = ['privacy', 'pass', 'alerts', 'postmaster', 'mailer-daemon'];
+// An address's colours, by the kit's names (orbit.css --q-…); the first not worn yet is a new one's.
+export const BOX_COLORS = ['indigo', 'teal', 'orange', 'pink', 'blue', 'green', 'purple', 'brown'];
 export const DEFAULT_BOXES = [
-  { user: 'hello', name: 'Orbit', cat: 'orbit' },
-  { user: 'jay', name: 'Jay', cat: 'personal' }
+  { user: 'hello', name: 'Orbit', color: 'indigo', orbit: true },
+  { user: 'jay', name: 'Jay', color: 'teal', orbit: false }
 ];
 export const BOXES_MAX = 30;
-export const userOk = u => /^[a-z0-9](?:[a-z0-9._-]{0,38}[a-z0-9])?$/.test(u) && !RESERVED.includes(u);
-// The address list as kept: valid, each once, hello@ always there (the apps' 聯絡 Orbit lands in it).
+export const nameOk = u => /^[a-z0-9](?:[a-z0-9._-]{0,38}[a-z0-9])?$/.test(u);
+export const userOk = u => nameOk(u) && !RESERVED.includes(u);
+// The address list as kept: valid, each once, hello@ always there and on (the apps' 聯絡 Orbit lands in it).
 export function boxesOf(list) {
   const out = [];
   for (const b of Array.isArray(list) ? list : DEFAULT_BOXES) {
     const user = String(b?.user || '').trim().toLowerCase();
     if (!userOk(user) || out.some(x => x.user === user)) continue;
-    out.push({ user, name: String(b?.name || '').trim().slice(0, 60), cat: String(b?.cat || 'personal').trim().slice(0, 20) || 'personal' });
+    const color = BOX_COLORS.includes(b.color) ? b.color : BOX_COLORS.find(c => !out.some(x => x.color === c)) || BOX_COLORS[out.length % BOX_COLORS.length];
+    // (`cat`: how a list kept before 12-29 said it.)
+    out.push({ user, name: String(b.name || '').trim().slice(0, 60), color, orbit: typeof b.orbit === 'boolean' ? b.orbit : b.cat === 'orbit', ...(b.at > 0 ? { at: b.at } : {}), ...(b.off > 0 && user !== 'hello' ? { off: b.off } : {}) });
   }
   if (!out.some(b => b.user === 'hello')) out.unshift({ ...DEFAULT_BOXES[0] });
   return out.slice(0, BOXES_MAX);
+}
+// Those that take and send mail now.
+export const openBoxes = list => list.filter(b => !b.off);
+// One change to the list, made on it as it stands: change(boxes) → the new list, or { error, status }.
+export async function changeBoxes(env, deps, change) {
+  let refused = null;
+  const next = await changeDoc(env, deps, ...MAIL_DOC, v => {
+    const list = change(boxesOf(v?.boxes));
+    refused = list?.error ? list : null;
+    return refused ? v : { ...(v || {}), boxes: boxesOf(list), at: deps.now() };
+  });
+  return refused || (next ? { boxes: boxesOf(next.boxes) } : { error: 'ECO_BUSY', status: 409 });
 }
 export async function mailSettings(env, deps) {
   const doc = await deps.fsGet(env, ...MAIL_DOC).catch(() => null);
@@ -77,7 +96,7 @@ export async function setMailSettings(env, deps, body) {
   const now = await mailSettings(env, deps);
   const to = body.to === undefined ? now.to : String(body.to || '').trim().toLowerCase();
   if (to && !isAddress(to)) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
-  const next = { to, on: body.on === undefined ? now.on : !!body.on, quiet: body.quiet === undefined ? now.quiet : !!body.quiet, name: body.name === undefined ? now.name : String(body.name || 'Orbit').trim().slice(0, 60) || 'Orbit', reply: body.reply === undefined ? now.reply : replyLook(body.reply), boxes: body.boxes === undefined ? now.boxes : boxesOf(body.boxes), tpl: body.tpl === undefined ? now.tpl : tplsOf(body.tpl), at: deps.now() };
+  const next = { to, on: body.on === undefined ? now.on : !!body.on, quiet: body.quiet === undefined ? now.quiet : !!body.quiet, name: body.name === undefined ? now.name : String(body.name || 'Orbit').trim().slice(0, 60) || 'Orbit', reply: body.reply === undefined ? now.reply : replyLook(body.reply), boxes: now.boxes, tpl: body.tpl === undefined ? now.tpl : tplsOf(body.tpl), at: deps.now() };
   await deps.fsWrite(env, ...MAIL_DOC, JSON.stringify(next));
   return next;
 }

@@ -48,6 +48,7 @@ import { alertMail } from './site/admin/mail-look.mjs';
 import { boxOps, readThread, accountThreads } from './inbox.js';
 import { privacyOps } from './privacy-mail.js';
 import { errorOps } from './app-errors.js';
+import { ownerKeyOps } from './owner-keys.js';
 
 // The developer settings (kit/devconfig.mjs), one document; GET /config
 // answers them to everyone (worker.js), the panel's 開發 changes them.
@@ -169,18 +170,29 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
   // The owner's token: the Worker's secret ECO_ADMIN_TOKEN (on GitHub, deployed with the rest),
   // or the panel's `adm` token traded for it.
   const token = typeof body.token === 'string' ? body.token : '';
-  if (!env.ECO_ADMIN_TOKEN || !token) return deps.errorJson('FORBIDDEN', 403, headers, request);
+  if (!env.ECO_ADMIN_TOKEN) return deps.errorJson('FORBIDDEN', 403, headers, request);
   secret ??= await tokenSecret(env);
+  const h = await keyTag(deps, env.ECO_ADMIN_TOKEN);
   const isKey = token.length >= 32 && !token.includes('.') && (await deps.sha256Hex(token)) === (await deps.sha256Hex(env.ECO_ADMIN_TOKEN));
   const held = !isKey && token.includes('.') ? await readToken(secret, token, 'adm', deps.now()) : null;
-  if (!isKey && !(held && held.h === (await keyTag(deps, env.ECO_ADMIN_TOKEN)))) return deps.errorJson('FORBIDDEN', 403, headers, request);
-  // The key traded for a token (only the key itself trades: a token copied
+  const signedIn = isKey || held?.h === h;
+  const sign = async () => {
+    const e = deps.now() + ADMIN_SESSION_MS;
+    return { token: await signToken(secret, { k: 'adm', h, e }), exp: e };
+  };
+  // Face ID (owner-keys.js): signing in with it is the one thing asked with no sign-in yet.
+  if (typeof body.action === 'string' && body.action.startsWith('owner-key')) {
+    if (!secret) return deps.errorJson('ADMIN_NO_SESSION', 503, headers, request);
+    const out = await ownerKeyOps(body.action, { env, deps, body, secret, h, isKey, signedIn, sign });
+    return out.error ? deps.errorJson(out.error, out.status || 400, headers, request) : deps.json(out, 200, headers);
+  }
+  if (!signedIn) return deps.errorJson('FORBIDDEN', 403, headers, request);
+  // The key traded for a token (only the key itself, or a passkey, trades: a token copied
   // away can't make itself new ones).
   if (body.action === 'session') {
     if (!isKey) return deps.errorJson('FORBIDDEN', 403, headers, request);
     if (!secret) return deps.errorJson('ADMIN_NO_SESSION', 503, headers, request);
-    const e = deps.now() + ADMIN_SESSION_MS;
-    return deps.json({ token: await signToken(secret, { k: 'adm', h: await keyTag(deps, env.ECO_ADMIN_TOKEN), e }), exp: e }, 200, headers);
+    return deps.json(await sign(), 200, headers);
   }
   // (No passes handed out, Jay 12-09: "all passes go through normal create"; every one is made
   // by its owner on a sign-in screen, eco.js create.)

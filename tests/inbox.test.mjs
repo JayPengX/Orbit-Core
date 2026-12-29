@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleEcoRequest } from '../eco.js';
 import { docStore, SCHEMA, parseDoc } from '../doc-store.js';
-import { mailIn, boxOf, personView, fit, bareSubject, caseState, replyMail, filesOut, BOX_COLL, APP_HOUR, THREAD_MAX, OUT_BYTES } from '../inbox.js';
+import { mailIn, boxOf, personView, fit, bareSubject, caseState, replyMail, filesOut, emptyTrash, BOX_COLL, APP_HOUR, THREAD_MAX, OUT_BYTES } from '../inbox.js';
+import { boxesOf } from '../mail.js';
 import { mailRender } from '../site/admin/mail-look.mjs';
 import { DOMAIN } from '../kit/domain.mjs';
 import { exportOf } from '../privacy-mail.js';
@@ -275,27 +276,95 @@ test('where a case stands', () => {
   assert.equal(caseState({ closed: { by: 'them' }, msgs: [{ by: 'them' }] }), 'closed');
 });
 
-test('addresses Jay makes take mail at once, sorted by their group; any other is refused; a personal plain mail is an ordinary one', async () => {
+const rawMail = (to, { from = 'Ann <a@example.com>', subject = 'Order', id = to } = {}) => new TextEncoder().encode(`From: ${from}\r\nTo: ${to}\r\nSubject: ${subject}\r\nMessage-ID: <${id}@x>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nhi`);
+
+test('a new address is an inbox of its own at once; taken, reserved and bad names are told apart; any other address is refused', async () => {
   const t = setup();
   const sent = [];
   t.env.MAIL = { send: async m => (sent.push(m), { messageId: 'x' }) };
-  const made = await t.admin('box-addresses', { boxes: [{ user: 'jay', name: 'Jay', cat: 'personal' }, { user: 'Shop', name: 'Jay 的店', cat: '購物' }] });
-  assert.deepEqual(made.boxes.map(b => b.user), ['hello', 'jay', 'shop'], 'hello@ always kept, names lower-cased');
-  assert.equal((await t.admin('box-addresses', { boxes: [{ user: 'privacy' }] })).error?.code, 'BOX_BAD_USER', 'privacy@ is answered by code');
-  const raw = to => new TextEncoder().encode(`From: Ann <a@example.com>\r\nTo: ${to}\r\nSubject: Order\r\nMessage-ID: <${to}@x>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nhi`);
-  const id = await mailIn({ to: `shop@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: raw(`shop@${DOMAIN}`) });
-  const box = await t.admin('box');
-  assert.equal(box.threads.find(x => x.id === id).box, 'shop');
-  assert.equal(box.boxes.find(b => b.user === 'shop').cat, '購物', 'the mailbox sorts it by the address’s group');
-  assert.equal(await mailIn({ to: `random@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: raw(`random@${DOMAIN}`) }), 'not ours');
+  const code = async (action, body) => (await t.admin(action, body)).error?.code;
+  assert.equal(await mailIn({ to: `shop@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: rawMail(`shop@${DOMAIN}`) }), 'not ours', 'before it exists');
+  // The same person, the same subject, to hello@: another inbox's.
+  const other = await mailIn({ to: `hello@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: rawMail(`hello@${DOMAIN}`) });
+  const made = await t.admin('box-add', { user: 'Shop', name: 'Jay 的店', color: 'pink', orbit: false });
+  assert.deepEqual([made.user, made.back, made.boxes.map(b => b.user)], ['shop', false, ['hello', 'jay', 'shop']]);
+  assert.equal(await code('box-add', { user: 'shop' }), 'BOX_TAKEN');
+  assert.equal(await code('box-add', { user: 'privacy' }), 'BOX_RESERVED');
+  assert.equal(await code('box-add', { user: '店' }), 'BOX_BAD_USER');
+  const id = await mailIn({ to: `shop@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: rawMail(`shop@${DOMAIN}`) });
+  assert.notEqual(id, other, 'never joined to another address’s mail');
+  assert.equal((await t.admin('box')).threads.find(x => x.id === id).box, 'shop');
 
   await t.admin('box-reply', { id, text: '你的訂單出貨了', look: 'plain', from: 'shop' });
   assert.equal(sent.at(-1).from.email, `shop@${DOMAIN}`);
   assert.equal(sent.at(-1).from.name, 'Jay 的店', 'sent in the address’s own name');
-  assert.doesNotMatch(sent.at(-1).html, /Orbit|apple-touch-icon/, 'no Orbit mark on a personal plain mail');
+  assert.doesNotMatch(sent.at(-1).html, /Orbit|apple-touch-icon/, 'no Orbit mark from an ordinary address');
   assert.doesNotMatch(sent.at(-1).text, new RegExp(`寄自 ${DOMAIN}`));
   const orbit = mailRender({ look: 'plain', body: 'hi', bare: false });
   assert.match(orbit.html, /Orbit/, 'from Orbit’s own address it keeps the small mark');
+});
+
+test('an address edited keeps the others as they are; stopped, its mail is refused and what it had stays; added again, it comes back', async () => {
+  const t = setup();
+  const code = async (action, body) => (await t.admin(action, body)).error?.code;
+  await t.admin('box-add', { user: 'shop', name: '店', color: 'pink' });
+  const id = await mailIn({ to: `shop@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: rawMail(`shop@${DOMAIN}`) });
+  const { boxes } = await t.admin('box-edit', { user: 'shop', name: '新的名字' });
+  assert.deepEqual(boxes.map(b => [b.user, b.name, b.color]), [['hello', 'Orbit', 'indigo'], ['jay', 'Jay', 'teal'], ['shop', '新的名字', 'pink']]);
+  assert.equal(await code('box-edit', { user: 'nobody' }), 'BOX_NO_USER');
+  assert.equal(await code('box-remove', { user: 'hello' }), 'BOX_KEEP', 'the apps’ 聯絡 Orbit lands there');
+  assert.ok((await t.admin('box-remove', { user: 'shop' })).boxes.find(b => b.user === 'shop').off);
+  assert.equal(await mailIn({ to: `shop@${DOMAIN}`, from: 'b@example.com' }, t.env, t.deps, { raw: rawMail(`shop@${DOMAIN}`, { from: 'b@example.com', id: 'later' }) }), 'not ours');
+  assert.ok((await t.admin('box')).threads.some(x => x.id === id), 'what it had is still there');
+  const back = await t.admin('box-add', { user: 'shop' });
+  assert.deepEqual([back.back, back.boxes.find(b => b.user === 'shop')].map(x => x.name ?? x), [true, '新的名字']);
+  assert.equal(back.boxes.find(b => b.user === 'shop').off, undefined);
+});
+
+test('a list of addresses kept before 12-29 (with its groups) still reads: no colour or style lost', () => {
+  assert.deepEqual(boxesOf([{ user: 'hello', name: 'Orbit', cat: 'orbit' }, { user: 'jay', name: 'Jay', cat: 'personal' }, { user: 'shop', name: '店', cat: '購物' }]), [
+    { user: 'hello', name: 'Orbit', color: 'indigo', orbit: true },
+    { user: 'jay', name: 'Jay', color: 'teal', orbit: false },
+    { user: 'shop', name: '店', color: 'orange', orbit: false }
+  ]);
+});
+
+test('a mail Jay sends is only sent until it is answered', async () => {
+  const t = setup();
+  t.env.MAIL = { send: async () => ({ messageId: 'x' }) };
+  await t.admin('box-new', { from: 'jay', to: 'a@example.com', subject: 'Tomorrow', body: '三點', look: 'plain' });
+  const line = async () => (await t.admin('box')).threads[0];
+  assert.deepEqual([(await line()).them, (await line()).mine], [false, T0]);
+  t.advance(60_000);
+  await mailIn({ to: `jay@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: rawMail(`jay@${DOMAIN}`, { subject: 'Re: Tomorrow' }) });
+  assert.deepEqual([(await line()).them, (await line()).seen, (await line()).n], [true, false, 2], 'their answer, on the same thread');
+});
+
+test('deleted mail waits in the trash: put back, kept 30 days, then gone with its files; a new answer takes it out', async () => {
+  const t = setup();
+  const made = (await newPass(t.call, t.deps, 'match')).data;
+  const sent = (await t.call({ op: 'contact', qt: made.token, do: 'send', kind: 'bug', app: 'match', text: '打不開', shots: [{ data: PNG, type: 'image/png' }] })).data.thread;
+  const mail = await mailIn({ to: `hello@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: rawMail(`hello@${DOMAIN}`) });
+  const cases = async () => (await t.call({ op: 'contact', qt: made.token, do: 'list' })).data.threads.length;
+  assert.equal(await cases(), 1);
+  assert.equal((await t.admin('box-delete', { id: sent.id })).thread.trash, T0);
+  assert.equal(await cases(), 0, 'gone from the person’s app at once');
+  assert.equal((await t.admin('box')).unseen, 1, 'the trash is never counted unread');
+  assert.equal((await t.admin('box-delete', { id: sent.id, back: true })).thread.trash, 0);
+  assert.equal(await cases(), 1);
+  assert.equal((await t.admin('box-purge', { id: sent.id })).error?.code, 'BOX_NOT_FOUND', 'only what is in the trash goes for good');
+
+  await t.admin('box-delete', { id: sent.id });
+  await t.admin('box-delete', { id: mail });
+  t.advance(29 * 86_400_000);
+  assert.deepEqual(await emptyTrash(t.env, t.deps), { deleted: 0 });
+  // Their answer by mail: out of the trash and unread, never lost in it.
+  const again = await mailIn({ to: `hello@${DOMAIN}`, from: 'a@example.com' }, t.env, t.deps, { raw: new TextEncoder().encode(`From: a@example.com\r\nTo: hello@${DOMAIN}\r\nSubject: Re: Order\r\nMessage-ID: <n@x>\r\nIn-Reply-To: <hello@${DOMAIN}@x>\r\n\r\nstill here`) });
+  t.advance(2 * 86_400_000);
+  assert.equal(t.env.DATA.m.size, 1);
+  assert.deepEqual(await emptyTrash(t.env, t.deps), { deleted: 1 });
+  assert.deepEqual((await t.admin('box')).threads.map(x => [x.id, x.trash]).filter(([x]) => x === sent.id || x === again), [[again, 0]]);
+  assert.equal(t.env.DATA.m.size, 0, 'its pictures too');
 });
 
 test('an answer quotes only their own words, never the chain under them', () => {

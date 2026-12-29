@@ -1,0 +1,71 @@
+/* ---- owner.css: the frame of Jay's own two sites (site/owner/owner.mjs), over orbit.css ----
+   The look is the family's (docs/DESIGN.md); here only what a page of an app doesn't have: the sign-in,
+   the bar at the top, the tabs that are a side bar on a computer, plain rows and fields. */
+:root { --ow-side: 248px; --ow-bar: 52px; --ow-top: env(safe-area-inset-top, 0px); --ow-foot: env(safe-area-inset-bottom, 0px); }
+html { -webkit-text-size-adjust: 100%; }
+/* (Edge to edge: the page's own parts keep their margins, and the room an app leaves for its bars isn't here.) */
+:root > body { margin: 0; padding: 0; max-width: none; min-height: 100dvh; background: var(--q-page); color: var(--q-text); font: 400 16px/1.45 var(--q-font); -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+/* A phone zooms the page into any field under 16 px. */
+input, select, textarea { font-family: var(--q-font); font-size: 16px; }
+:focus-visible { outline: 2px solid var(--q-accent); outline-offset: 2px; }
+
+/* The sign-in: the site's icon, its name, one button. */
+html.ow-out body > :not(.ow-gate, dialog, script, .q-toast) { display: none !important; }
+.ow-gate { min-height: 100dvh; display: grid; place-items: center; padding: calc(var(--ow-top) + 24px) 20px calc(var(--ow-foot) + 24px); box-sizing: border-box; }
+.ow-gate-card { width: min(340px, 100%); display: grid; justify-items: center; gap: 12px; }
+.ow-gate-card h1 { margin: 0 0 16px; font: var(--q-t-title2); }
+.ow-mark { border-radius: 17px; display: block; }
+.ow-gate-in, .ow-gate-form { width: 100%; display: grid; gap: 10px; }
+.ow-gate-form .q-field { min-height: 50px; background: var(--q-surface); }
+.ow-gate-say { margin: 0 0 8px; text-align: center; color: var(--q-label-2); }
+.ow-user { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ow-err { margin: 0; color: var(--q-bad); font-size: 14px; line-height: 1.45; }
+.ow-err:empty { display: none; }
+.ow-gate-card > .ow-err { text-align: center; }
+
+/* A round button of the bar: 44 to touch. */
+.ow-ib { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--q-text); cursor: pointer; position: relative; }
+.ow-ib svg { width: 22px; height: 22px; }
+.ow-ib:active { background: var(--q-fill-3); }
+.ow-ib:disabled { opacity: 0.35; }
+.ow-ib.back svg { transform: scaleX(-1); }
+@media (hover: hover) { .ow-ib:hover:not(:disabled) { background: var(--q-fill-4); } }
+
+/* Rows in a card: an icon, a name with a line under it, a value or a button at the end. */
+.ow-list { border-radius: var(--q-r-card); background: var(--q-surface); overflow: hidden; }
+.ow-list:empty { display: none; }
+.ow-row { position: relative; width: 100%; min-height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border: 0; background: none; color: var(--q-text); text-align: left; text-decoration: none; }
+.ow-row + .ow-row::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: var(--q-hairline) solid var(--q-sep); }
+:is(button, a).ow-row { cursor: pointer; }
+:is(button, a).ow-row:active { background: var(--q-fill-4); }
+@media (hover: hover) { :is(button, a).ow-row:hover { background: var(--q-fill-4); } }
+.ow-row-ic { flex: none; width: 24px; height: 24px; display: grid; place-items: center; color: var(--q-accent); }
+.ow-row-ic svg { width: 22px; height: 22px; }
+.ow-row-t { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 2px 0; }
+.ow-row-t b { font-weight: 500; overflow-wrap: anywhere; }
+.ow-row-t small { color: var(--q-label-2); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.ow-row-v { flex: none; max-width: 50%; padding-right: 8px; color: var(--q-label-2); font-size: 15px; font-variant-numeric: tabular-nums; text-align: right; }
+.ow-row.danger, .ow-row.danger .ow-row-ic { color: var(--q-bad); }
+
+/* A field with its name over it. */
+.ow-field { display: grid; gap: 6px; min-width: 0; }
+.ow-field > span { color: var(--q-label-2); font-size: 13.5px; font-weight: 500; }
+.ow-field > small { color: var(--q-label-2); font-size: 13.5px; line-height: 1.45; }
+.ow-form { display: grid; gap: 16px; }
+textarea.q-field { padding: 12px 14px; line-height: 1.45; resize: none; }
+select.q-field { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 18px; }
+.ow-inline { display: flex; gap: 8px; margin-top: 10px; }
+.ow-inline .q-field { flex: 1; min-width: 0; background: var(--q-surface); }
+.ow-inline .q-btn { flex: none; }
+.ow-inline .q-btn.block { flex: 1; }
+.ow-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.ow-acts .q-btn { flex: 1 1 0; min-width: max-content; }
+.ow-muted { color: var(--q-label-2); }
+.ow-spin { width: 22px; height: 22px; margin: 28px auto; border: 2.5px solid var(--q-fill-1); border-top-color: var(--q-accent); border-radius: 50%; animation: ow-spin 0.8s linear infinite; }
+@keyframes ow-spin { to { transform: rotate(1turn); } }
+[aria-busy='true'].q-btn { opacity: 0.6; }
+.q-toast { z-index: 60; }
+/* What can't be taken back sits quietly at the foot, in red words; the yes-or-no after it is the red button. */
+.q-btn.plain.danger { background: none; box-shadow: none; color: var(--q-bad); }

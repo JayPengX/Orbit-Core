@@ -1708,6 +1708,15 @@ export const icons = {
   bell: g('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>'),
   // An envelope: mail (the admin panel's 郵件).
   mail: g('<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/>'),
+  // A mail's own: put away, answered, sent on, a file with it, what else can be done.
+  archive: g('<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M9.8 13h4.4"/>'),
+  reply: g('<path d="M9.5 5.5 4 11l5.5 5.5M4 11h9.5a6.5 6.5 0 0 1 6.5 6.5v1"/>'),
+  forward: g('<path d="M14.5 5.5 20 11l-5.5 5.5M20 11h-9.5A6.5 6.5 0 0 0 4 17.5v1"/>'),
+  clip: g('<path d="m19.5 11.5-7.6 7.6a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.9 7.9a1.5 1.5 0 0 1-2.2-2.2l7.1-7"/>'),
+  more: g('<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>'),
+  copy: g('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M5.5 15.5A2 2 0 0 1 3.5 13.5V6A2.5 2.5 0 0 1 6 3.5h7.5a2 2 0 0 1 2 2"/>'),
+  palette: g('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.7-2.1-.4-1.5.5-2.9 2.1-2.9h2.2a2.5 2.5 0 0 0 2.5-2.5c0-5.3-4-9.5-8.5-9.5z"/><path d="M8 11.5h.01M11 8h.01M15.5 9h.01"/>'),
+  eye: g('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/>'),
   // A compass: a link out to the web (the Pass sheet's 打開連結).
   compass: g('<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
   bus: g('<rect x="5" y="3.5" width="14" height="14" rx="3"/><path d="M5 11h14M8.5 20.5v-3M15.5 20.5v-3"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/>'),

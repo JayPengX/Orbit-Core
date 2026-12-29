@@ -36,7 +36,7 @@
 import { watchRelay, flushSources, asSourceCall, pruneSources, takeBeacon, readSources } from './sources.js';
 import { takeUsage, flushUsage, pruneUsage, topErrors } from './usage.js';
 import { pruneReports } from './rec-report.js';
-import { mailIn, moveAccountThreads, dropAccountThreads } from './inbox.js';
+import { mailIn, moveAccountThreads, dropAccountThreads, emptyTrash } from './inbox.js';
 import { SOURCES, freshAt, sourceState } from './kit/sources.mjs';
 import { handleLawAsk, useLawSite, addOne, countOf, twDay } from './law.js';
 import { handleLawChat, lawChatTimes, lawCompare, COMPARE_QS } from './law-chat.js';
@@ -2179,6 +2179,8 @@ async function cronTick(event, env, ctx, part) {
     // The Pass's store kept safe each night, 04:30 Taiwan: old versions
     // thinned (doc-store.js), then the whole store copied to R2 (store-backup.js).
     if (min === 30 && tick.getUTCHours() === 20) run('store-backup', async () => ({ pruned: await DOCS.prune(env), sources: await pruneSources(env, tick.getTime()).catch(e => ({ failed: String(e?.message || e).slice(0, 80) })), usage: await pruneUsage(env, tick.getTime()).catch(e => ({ failed: String(e?.message || e).slice(0, 80) })), bugs: await pruneReports(env, tick.getTime()).catch(e => ({ failed: String(e?.message || e).slice(0, 80) })), ...(await backupStore(env, DOCS, tick.getTime())) }));
+    // The mailbox's 垃圾桶 (inbox.js): what has been in it 30 days, gone (04:46 Taiwan).
+    if (min === 46 && tick.getUTCHours() === 20) run('mail-trash', () => emptyTrash(env, ECO_DEPS), r => (r.deleted ? r : null));
     // 資料整理 by itself each night, 04:52 Taiwan, after the backup (eco-admin.js tidyNightly): what no
     // account owns any more, gone; or, when that looks wrong, nothing, and why (the panel's 資料整理, an alert).
     if (min === 52 && tick.getUTCHours() === 20) run('tidy', () => tidyNightly(env, ECO_DEPS, tick.getTime()), r => r);

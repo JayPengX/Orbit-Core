@@ -36,6 +36,7 @@
 //                          hanging or answering garbage; a data-proxy batch's item alone)
 //
 //   app   sports | securities | words | orbit | weather | transit | beats | law | money | news (or the repo's folder name)
+//         | mail  (the mailbox, site/mail/: made-up mail through inbox.js's own code, tools/mail-demo.mjs)
 //         | admin [overview accounts use money sys set src jobs errs runs data cap cf ai tdx dev mail invite recover notify backup clean]  (the admin panel, made-up accounts, --people n of them; money: the 證券的錢 sheet)
 //
 // Orbit Transit: /transit is answered by transit.js itself on made-up TDX
@@ -375,7 +376,7 @@ async function snapshotRoot(when, repos) {
 }
 const [appArg, ...hashes] = args;
 
-const APPS = { sports: ['Orbit-Sports', 'match'], securities: ['Orbit-Securities', 'stock'], words: ['Orbit-Words', 'vocab'], orbit: ['Orbit-Class', 'orbit'], weather: ['Orbit-Weather', 'weather'], transit: ['Orbit-Transit', 'transit'], beats: ['Orbit-Beats', 'beats'], law: ['Orbit-Law', 'law'], money: ['Orbit-Money', 'money'], news: ['Orbit-News', 'news'], admin: ['Orbit-Core', 'admin'] };
+const APPS = { sports: ['Orbit-Sports', 'match'], securities: ['Orbit-Securities', 'stock'], words: ['Orbit-Words', 'vocab'], orbit: ['Orbit-Class', 'orbit'], weather: ['Orbit-Weather', 'weather'], transit: ['Orbit-Transit', 'transit'], beats: ['Orbit-Beats', 'beats'], law: ['Orbit-Law', 'law'], money: ['Orbit-Money', 'money'], news: ['Orbit-News', 'news'], admin: ['Orbit-Core', 'admin'], mail: ['Orbit-Core', 'mail'] };
 // The admin panel's key in a preview: the run's own, never the owner's.
 const ADMIN_KEY = 'preview-admin-key-0123456789abcdef0123456789';
 // The old names still work.
@@ -383,7 +384,9 @@ const ALIAS = { fixtures: 'sports', hub: 'words', class: 'orbit' };
 const key = Object.keys(APPS).find(k => k === (ALIAS[appArg] || appArg) || APPS[k][0].toLowerCase() === String(appArg).toLowerCase());
 if (!key) throw new Error(`usage: node tools/preview.mjs <${Object.keys(APPS).join('|')}> [hash…]`);
 const [repo, appId] = APPS[key];
-const dir = key === 'orbit' ? join(ROOT, repo, 'dist') : key === 'admin' ? join(ROOT, repo, 'site') : join(ROOT, repo, 'public');
+// Jay's own two sites, answered by the Worker's own code on made-up accounts and mail.
+const owner = key === 'admin' || key === 'mail';
+const dir = key === 'orbit' ? join(ROOT, repo, 'dist') : owner ? join(ROOT, repo, 'site') : join(ROOT, repo, 'public');
 if (!existsSync(dir)) throw new Error(`${dir} missing${key === 'orbit' ? ' (run npm run build in Orbit-Class)' : ''}`);
 
 // What's served: the current repos, or --upgrade's old ones for the first opening.
@@ -477,7 +480,7 @@ const server = (h2 && !serve ? (fn => createSecureServer(h2Cert(), fn)) : create
   // (The admin panel's side tools' icons, from their own sites: Apply's, /apply/.)
   if (key === 'admin' && path.startsWith('/apply/')) file = join(ROOT, 'Apply-116/dist', path.slice(7));
   // (The mailbox, /mail/: its mail looks are the panel's one copy, beside it on its own host: deploy/cf-site.mjs.)
-  if (key === 'admin' && path === '/Orbit-Core/mail/mail-look.mjs') file = join(served.dir, 'admin/mail-look.mjs');
+  if (owner && path === '/Orbit-Core/mail/mail-look.mjs') file = join(served.dir, 'admin/mail-look.mjs');
   // (--cdn-lag: the CDN still on the old file at this path.)
   if (lagUntil > Date.now() && oldRoot) {
     const was = path.startsWith('/Orbit-Core/kit/') ? join(oldRoot, path) : join(oldRoot, repo, key === 'orbit' ? 'dist' : 'public', path.replace(/^\/[^/]+\//, '/'));
@@ -766,14 +769,14 @@ await context.addInitScript(
       // (Only as the page starts: a reload keeps what the page wrote since, as a phone
       // would; a trip replayed by the tester reloads into its own clock and fixes.)
       // (The admin panel keeps its sign-in in its tab alone: sessionStorage.)
-      if (!sessionStorage.getItem('orbit.preview.seeded')) for (const [k, v] of stores) (k === 'orbit.admin' ? sessionStorage : localStorage).setItem(k, v);
+      if (!sessionStorage.getItem('orbit.preview.seeded')) for (const [k, v] of stores) (k === 'orbit.admin' || k === 'orbit.mail' ? sessionStorage : localStorage).setItem(k, v);
       sessionStorage.setItem('orbit.preview.seeded', '1');
       if (refresh) localStorage.setItem('orbit.refresh', refresh);
       if (refresh) localStorage.setItem('orbit.account', '0123456789abcdef');
       localStorage.setItem('orbit.lang', lang);
     } catch {}
   },
-  [signedOut ? '' : refresh, lang, key === 'admin' && !signedOut ? [...stores, ['orbit.admin', ADMIN_KEY]] : stores]
+  [signedOut ? '' : refresh, lang, owner && !signedOut ? [...stores, [`orbit.${key}`, ADMIN_KEY]] : stores]
 );
 // Orbit Weather's routes (see the top): weather.js on the fixtures, one KV
 // for the run.
@@ -936,7 +939,7 @@ await context.route(/^https:\/\/api\.jaypengx\.com\/(?!weather|push|transit|spor
 // handler on made-up accounts in this run's memory, opened with a throwaway
 // key of the run's (never the owner's, never the live Worker's). A view
 // named is the tab clicked once it opens (accounts, money, dev…).
-if (key === 'admin') {
+if (owner) {
   const { handleAdmin } = await import('../eco-admin.js');
   const { WALLET_COLLECTION } = await import('../eco.js');
   const { createHash, randomBytes } = await import('node:crypto');
@@ -1074,6 +1077,7 @@ if (key === 'admin') {
       for (const op of ops) op.delete ? docs.delete(op.delete.join('/')) : op.update && docs.set(`${op.update[0]}/${op.update[1]}`, { payload: op.update[2], updateTime: stamp() });
     }
   };
+  if (key === 'mail') await (await import('./mail-demo.mjs')).seedMail(env, deps);
   await context.route(/^https:\/\/api\.jaypengx\.com\/eco/, async route => {
     const body = route.request().postDataJSON?.() || {};
     const res = await handleAdmin({ env, deps, headers: {}, request: new Request('https://x/eco'), ip: '127.0.0.1', body });
@@ -1446,7 +1450,7 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
   const cdp = profile && engine !== 'webkit' ? await context.newCDPSession(page) : null;
   if (cdp) await cdp.send('Profiler.enable').then(() => cdp.send('Profiler.setSamplingInterval', { interval: 500 })).then(() => cdp.send('Profiler.start'));
   // (With --net, from the page's first bytes: a slow connection's whole load is what's measured below.)
-  const went = await page.goto(key === 'admin' ? `${base}admin/` : door ? base.replace(/[^/]+\/$/, 'app/') : `${base}${hash ? `#${hash}` : ''}`, net ? { waitUntil: 'commit' } : {}).then(() => '', e => e.message.split('\n')[0]);
+  const went = await page.goto(owner ? `${base}${key}/` : door ? base.replace(/[^/]+\/$/, 'app/') : `${base}${hash ? `#${hash}` : ''}`, net ? { waitUntil: 'commit' } : {}).then(() => '', e => e.message.split('\n')[0]);
   if (went) console.log(`net: the page didn't open (${went})`);
   if (net && !first && !went) {
     // When the loading screen went (a person stuck behind it is the bug), and what the page says.

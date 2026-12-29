@@ -170,7 +170,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 
 | Route | File | What |
 | --- | --- | --- |
-| `/eco` | `eco.js`, `eco-admin.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
+| `/eco` | `eco.js`, `eco-admin.js`, `owner-keys.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
 | `/mcp` | `mcp.js` | AI apps' door, MCP+OAuth, `mcp-apps.js` `mcp-sports.js`, `site/app/mcp/`; trial: `orbit-mcp-dev` `dev-mcp-worker.js` `wrangler.mcp-dev.toml` `mcp-dev.yml` |
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
@@ -409,12 +409,12 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 - **Outside sources** (admin 外部來源): real calls, a D1 upsert an isolate per 5 min; beats, R2 ages, Law's `data/status.json`.
 - **Errors**: each route's 5xx (`err:<route>:<day>`), the guard's `/errors`;
   部署 runs workflows (`GH_ACTIONS_TOKEN`).
-- **Mail** (`mail.js`, `MAIL`): admin's red, `mail-alerts.js`; 寫信, `site/admin/mail-look.mjs`.
-- **容量** (`capacity.js` `quotas`): people each quota holds (this week's × room ÷ people's use; under `FEW`: `TYPICAL_DAY`); people's share: what pages called (`pageShare`).
+- **Mail** (`mail.js`, `MAIL`): admin's red, `mail-alerts.js`; looks, `site/admin/mail-look.mjs`.
+- **容量** (`capacity.js` `quotas`): people each quota holds (this week's × room ÷ use; under `FEW`: `TYPICAL_DAY`); people's share: what pages called (`pageShare`).
 - **`orbit-guard`** (`guard.js`, every 5 minutes) reads the use against
   `PLAN`, paces on real use only (`paceFor`: past 60/75/85% at a rate
   reaching the stop; 85% `newcomers: false`; `pace.js`), a forecast only
-  warns (`forecastOf`), a push notice to the owner at 50/75/90% (`ops.js` `tellOwner`); 90%: the proxy off. Google: Maps stops at 90% of each SKU's free
+  warns (`forecastOf`), a notice to Jay at 50/75/90% (`ops.js` `tellOwner`); 90%: the proxy off. Google: Maps stops at 90% of each SKU's free
   month, Weather under 8,500 a month (`googleDayCap`).
 - **TDX** (`transit.js`): `tdxPlan` (free from 12-01: 3 points a month);
   `tdxGuard`: people's share a day, kept longer as it's spent, copies only
@@ -426,17 +426,17 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   `/__dev/b/development/` and deploys `api-dev.yml`/`mcp-dev.yml` from Core's branch of it (`shared-dev.mjs`);
   `release-worker.mjs`: still ahead? The Pass offers it only then. The flat look: `kit/orbit.css`.
 - `main` deploys:
-  - `deploy.yml`: the proxy and `orbit-relay` (and `orbit-site`);
-  - `deploy-guard.yml`: the guard, when its files change;
-  - `pages.yml`: the kit and `site/`, to Cloudflare (tests first);
-  - `news-site.yml`: News's site (this repo's token), started by `newsSite`;
-  - `news-clips.yml`: the clips in Taiwan's articles, started by `newsClips`;
-  - every app's `deploy.yml`: calls `app-deploy.yml` (tests, build, its site to Cloudflare); Law and Showcase have their own.
-- Every 3 hours: `free-watch.yml` (`startFreeWatch`): pages, routes, free amounts; never fails, findings to the alert mail.
-- GitHub stops a public repo's schedules after 60 days without a commit:
-  `github-keep.js` (hourly) restarts them (`GH_ACTIONS_TOKEN`); Jay is mailed 21 days before.
+  - `deploy.yml`: the proxy, `orbit-relay`, `orbit-site`;
+  - `deploy-guard.yml`: the guard;
+  - `pages.yml`: the kit and `site/`, to Cloudflare ;
+  - `news-site.yml`: News's site (this repo's token), by `newsSite`;
+  - `news-clips.yml`: articles' clips, by `newsClips`;
+  - every app's `deploy.yml`: calls `app-deploy.yml` (tests, build, its site to Cloudflare); Law, Showcase: their own.
+- Every 3 hours: `free-watch.yml` (`startFreeWatch`): pages, routes, free amounts; findings to the alert mail.
+- GitHub stops schedules after 60 days without a commit: `github-keep.js`
+  restarts them hourly; Jay is mailed 21 days before.
 - By hand: `build.yml` (a builder, a check), `tail.yml` (logs),
-  `audit.yml` (secrets, store counts), `zone-speed.yml`, `credit.yml` (`tools/credit/`), `agent.yml` (a task).
+  `audit.yml` (secrets, store counts), `zone-speed.yml`, `credit.yml` (`tools/credit/`), `agent.yml`.
 - Never a cancelling `concurrency:` (a cancel mails Jay): a `queue` job that
   `uses:` `queue.yml`; builds check out main's tip. Actions by commit, one exact wrangler
   (`WRANGLER`), `permissions:` in each (`tests/ci-pins.test.mjs`).
@@ -449,7 +449,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
   each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
-  `orbit-mail` the mailbox (`mail.`). Mail in: Email Routing's catch-all to the proxy: privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links: `box-privacy`), others refused. `deploy.yml`
+  `orbit-mail` the mailbox (`mail.`); both on `site/owner/` (sign-in, calls, Face ID; never `orbit.mjs`). Mail in: Email Routing's catch-all to the proxy: privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links: `box-privacy`), others refused; trash kept 30 days (`emptyTrash`). `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
 - **Moving Orbit** (another account, host or agent): `HANDOFF.md`.

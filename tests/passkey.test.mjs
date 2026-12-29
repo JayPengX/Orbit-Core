@@ -408,3 +408,55 @@ test("a passkey of another account proves nothing here; a device code carries it
   assert.equal(there.status, 200);
   assert.equal((await t.post({ op: 'rotate', qt: there.data.token })).data.error?.code, 'ECO_PROOF_NEEDED');
 });
+
+// ---- The owner's passkeys (owner-keys.js, Jay 12-29: Face ID into the panel and the mailbox) ----
+const KEY = 'o'.repeat(40);
+const ADMIN_AT = 'https://admin.jaypengx.com';
+const MAIL_AT = 'https://mail.jaypengx.com';
+async function ownerKey(t, a, { origin = ADMIN_AT, token = KEY } = {}) {
+  const begin = await t.post({ op: 'admin', token, action: 'owner-key-add-begin' });
+  if (begin.status !== 200) return begin;
+  return t.post({ op: 'admin', token, action: 'owner-key-add', challenge: begin.data.challenge, credential: a.create(begin.data.challenge, { origin }), device: 'iPhone' });
+}
+async function ownerIn(t, a, { origin = ADMIN_AT, ...extra } = {}) {
+  const { challenge } = (await t.post({ op: 'admin', action: 'owner-key-begin' })).data;
+  const body = { op: 'admin', action: 'owner-key-login', challenge, credential: await a.get(challenge, { origin, ...extra }) };
+  return { res: await t.post(body), body };
+}
+
+test('owner: a passkey made with the admin key signs in to its own site, once a challenge, and is removed', async () => {
+  const t = setup();
+  const a = await authenticator({ rpId: 'admin.jaypengx.com' });
+  const made = await ownerKey(t, a);
+  assert.equal(made.status, 200, JSON.stringify(made.data));
+  assert.deepEqual(made.data.keys.map(k => [k.rp, k.via, k.on]), [['admin.jaypengx.com', 'icloud', 'iPhone']]);
+  assert.ok(!JSON.stringify(made.data).includes('jwk'));
+  const { res, body } = await ownerIn(t, a);
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal((await t.post({ op: 'admin', token: res.data.token, action: 'owner-keys' })).data.keys.length, 1, 'the token it gives works');
+  assert.equal((await t.post(body)).status, 401, 'the same answer sent again: refused');
+  // A kept sign-in makes no lasting one: only the key does.
+  assert.equal((await ownerKey(t, await authenticator({ rpId: 'admin.jaypengx.com' }), { token: res.data.token })).status, 403);
+  assert.deepEqual((await t.post({ op: 'admin', token: res.data.token, action: 'owner-key-remove', id: a.id })).data.keys, []);
+  assert.equal((await ownerIn(t, a)).res.status, 404, 'removed: signs in no more');
+});
+
+test('owner: refused from another site, from the apps, with an app’s passkey, without a sign-in, or after a new admin key', async () => {
+  const t = setup();
+  const a = await authenticator({ rpId: 'admin.jaypengx.com' });
+  assert.equal((await ownerKey(t, a)).status, 200);
+  assert.equal((await ownerIn(t, a, { origin: MAIL_AT })).res.status, 401, 'the panel’s on the mailbox');
+  assert.equal((await ownerIn(t, a, { origin: MAIL_AT, rp: 'mail.jaypengx.com' })).res.status, 401);
+  assert.equal((await ownerIn(t, a, { origin: ORIGIN })).res.status, 401, 'on an app’s page');
+  // One made for the bare domain (an Orbit Pass passkey) or on an app's page is never taken in.
+  assert.equal((await ownerKey(t, await authenticator({ rpId: RP_ID }))).status, 400);
+  assert.equal((await ownerKey(t, await authenticator({ rpId: RP_ID }), { origin: ORIGIN })).status, 400);
+  const acct = await signedIn(t);
+  const app = await authenticator();
+  assert.equal((await addKey(t, acct, app)).status, 200);
+  assert.equal((await ownerIn(t, app, { origin: ORIGIN })).res.status, 404, 'an app’s passkey is unknown here');
+  assert.equal((await t.post({ op: 'admin', action: 'owner-keys' })).status, 403);
+  assert.equal((await t.post({ op: 'admin', action: 'overview' })).status, 403);
+  t.env.ECO_ADMIN_TOKEN = 'n'.repeat(40);
+  assert.equal((await ownerIn(t, a)).res.status, 404, 'made with the old key: worthless');
+});

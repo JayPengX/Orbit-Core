@@ -124,6 +124,11 @@ holds no key that opens it.
   a new pass moves them, and the data copy (`exportOf`) holds them.
   Only when Jay taps AI 擬稿 on a thread (12-09, `mail-ai.js`) are its last 8 messages' words
   (no pictures, files or diagnostics) sent to the AI model to draft his answer; nothing is kept.
+  12-29: a thread Jay deletes leaves the person's list at once and waits in his 垃圾桶 30 days, then goes with
+  its files (`emptyTrash`); an account deleted takes its threads with it at once, those in the 垃圾桶 too.
+- **Jay's own sign-in** (12-29, `owner-keys.js`): the panel and the mailbox open with the admin key or a passkey
+  made there. A passkey belongs to its one site (RP ID `admin.` or `mail.`), can be added only with the key itself,
+  stops with a new key, and each challenge is used once; the sign-in lives in the tab alone.
 - **App errors** (12-07, `app-errors.js`): an error's words, place, page (no
   query), kit and browser, never an account or an address; grouped, 21 days.
 - **Not yet:** a passkey unlocking it (WebAuthn PRF), and a merge of two

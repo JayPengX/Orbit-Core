@@ -32,7 +32,7 @@ import { DOMAIN } from './kit/domain.mjs';
 import { BRANDS } from './kit/brand.mjs';
 import { parseMail, textOfHtml } from './mime.js';
 import { changeDoc, parseDoc } from './doc-store.js';
-import { mailSettings, setMailSettings, replyLook, sendMail, isAddress, addressesOf, MAX_TO, boxesOf, userOk, BOXES_MAX } from './mail.js';
+import { mailSettings, setMailSettings, replyLook, sendMail, isAddress, addressesOf, MAX_TO, boxesOf, openBoxes, changeBoxes, nameOk, RESERVED, BOXES_MAX, BOX_COLORS } from './mail.js';
 import { updateWallet } from './eco.js';
 import { accountOfMail } from './pass-mail.js';
 import { sessionLimited } from './orbit-token.js';
@@ -42,7 +42,7 @@ import { mailRender, cardMailHtml, esc, replyMail, bareFrom, TPL_MAX } from './s
 export { replyMail };
 
 export const BOX_COLL = 'orbit-mail';
-// The addresses with a mailbox are Jay's list (mail.js `boxes`, made in the mailbox), and
+// The addresses with an inbox are Jay's list (mail.js `boxes`, made in the mailbox), and
 // privacy@, always (the privacy policy's; Jay 12-09: his to answer, privacy-mail.js). Mail reaches the proxy by Email Routing's catch-all
 // (deploy.yml), so an address made here takes mail at once; one not on the list is refused.
 // Mail to these is a reply to something Orbit sent: kept with hello@'s.
@@ -65,6 +65,8 @@ export const OUT_BYTES = 5_000_000;
 export const APP_HOUR = 6;
 export const APP_DAY = 30;
 const ALERT_EVERY = 10 * 60_000;
+// What Jay deletes waits in 垃圾桶 this long (復原), then goes for good (emptyTrash, nightly).
+export const TRASH_DAYS = 30;
 const DAY = 86_400_000;
 const SITE = `https://orbit.${DOMAIN}`;
 export const BOX_SITE = `https://mail.${DOMAIN}`;
@@ -117,6 +119,10 @@ export function summaryOf(t) {
     snippet: String(last.text || '').replace(/\s+/g, ' ').slice(0, 140),
     files: t.msgs.reduce((n, m) => n + (m.files?.length || 0), 0),
     log: t.msgs.some(m => m.log),
+    // `them`: anything came in (a mail of Jay's nobody has answered is only in 寄件備份); `mine`: when he last wrote; `to`: whom.
+    them: t.msgs.some(m => m.by === 'them'),
+    mine: t.msgs.findLast(m => m.by === 'me')?.at || 0,
+    trash: t.trash || 0,
     unreadThem: t.unreadThem || 0
   };
 }
@@ -202,17 +208,20 @@ async function alertJay(env, deps, t, m) {
 
 // ---- Mail in (worker.js email()) ----
 // Which mailbox a mail to `to` is for: privacy@, an address on the list (`users`), a reply to pass@ or alerts@ (hello@'s), else ''.
-export function boxOf(to, users = ['hello', 'jay']) {
+export function boxOf(to, users = openBoxes(boxesOf()).map(b => b.user)) {
   const m = String(to || '').trim().toLowerCase().match(/^([^@+]+)(?:\+[^@]*)?@(.+)$/);
   if (!m || m[2] !== DOMAIN) return '';
   if (m[1] === PRIVACY_BOX || users.includes(m[1])) return m[1];
   return SENDERS.includes(m[1]) ? 'hello' : '';
 }
 // The sender for a mail from Jay: an address on the list (else `fallback`) and its name.
-const senderOf = (set, user, fallback = 'hello') => set.boxes.find(b => b.user === user) || set.boxes.find(b => b.user === fallback) || set.boxes[0];
+const senderOf = (set, user, fallback = 'hello') => {
+  const open = openBoxes(set.boxes);
+  return open.find(b => b.user === user) || open.find(b => b.user === fallback) || open.find(b => b.user === 'hello');
+};
 export async function mailIn(message, env, deps, { raw = null, waitUntil = null } = {}) {
   const set = await mailSettings(env, deps).catch(() => ({ boxes: boxesOf() }));
-  const box = boxOf(message.to, set.boxes.map(b => b.user));
+  const box = boxOf(message.to, openBoxes(set.boxes).map(b => b.user));
   if (!box) return 'not ours';
   const bytes = raw || new Uint8Array(await new Response(message.raw).arrayBuffer());
   const mail = parseMail(bytes);
@@ -221,13 +230,13 @@ export async function mailIn(message, env, deps, { raw = null, waitUntil = null 
   if (!isAddress(from)) return 'no sender';
   let text = (mail.text || textOfHtml(mail.html)).slice(0, MAIL_TEXT_MAX);
   const m = { id: msgId(now), by: 'them', at: now, text, ...(mail.html ? { html: mail.html.slice(0, MAIL_HTML_MAX) } : {}), files: [], mid: mail.messageId, to: mail.to, cc: mail.cc, ...(mail.auto ? { auto: true } : {}) };
-  // Its thread: the one a message it answers belongs to, else the same sender's same subject in 60 days, else a new one.
+  // Its thread: the one a message it answers belongs to, else the same sender's same subject to the same address in 60 days, else a new one.
   const mids = parseDoc(await deps.fsGet(env, BOX_COLL, MIDS_ID))?.map || {};
   let id = [...midsOf(mail.inReplyTo), ...midsOf(mail.references).reverse()].map(x => mids[x]).find(Boolean) || '';
   if (!id && deps.fsList) {
     const want = bareSubject(mail.subject);
     const all = (await deps.fsList(env, BOX_COLL, 300)).map(listed).filter(t => t?.id && t.ch === 'mail');
-    id = all.find(t => t.who.addr === from && bareSubject(t.subject) === want && now - t.last < 60 * DAY)?.id || '';
+    id = all.find(t => t.box === box && !t.trash && t.who.addr === from && bareSubject(t.subject) === want && now - t.last < 60 * DAY)?.id || '';
   }
   id ||= threadId(now);
   for (const [i, f] of mail.files.entries()) {
@@ -238,7 +247,7 @@ export async function mailIn(message, env, deps, { raw = null, waitUntil = null 
   }
   const t = await changeThread(env, deps, id, x =>
     x
-      ? { ...x, last: now, seen: false, done: false, msgs: [...x.msgs, m].slice(-200) }
+      ? { ...x, last: now, seen: false, done: false, trash: 0, msgs: [...x.msgs, m].slice(-200) }
       : { id, ch: 'mail', box, subject: mail.subject.slice(0, 300), who: { name: mail.from.name.slice(0, 120), addr: from }, at: now, last: now, seen: false, done: false, msgs: [m] }
   );
   if (!t) throw new Error('inbox: thread busy');
@@ -260,7 +269,7 @@ export async function contactOp(ctx, c) {
   const now = deps.now();
   const what = str(body.do, 12);
   const idx = parseDoc(await deps.fsGet(env, BOX_COLL, accountIndex(c.d))) || { threads: [] };
-  const mine = async () => (await Promise.all(idx.threads.slice(0, 30).map(id => readThread(env, deps, id)))).filter(t => t?.who?.account === c.d);
+  const mine = async () => (await Promise.all(idx.threads.slice(0, 30).map(id => readThread(env, deps, id)))).filter(t => t?.who?.account === c.d && !t.trash);
   if (what === 'list') {
     if (sessionLimited(`contact-list:${c.s}`, 30, 60_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
     const list = await mine();
@@ -379,6 +388,12 @@ export async function listThreads(env, deps) {
   for (const id of listKept.keys()) if (!stampOf.has(id)) listKept.delete(id);
   return ids.map(d => listKept.get(d.id)).filter(Boolean);
 }
+// What Jay chooses of an address: only what was sent is changed.
+const boxFields = body => ({
+  ...(typeof body.name === 'string' ? { name: body.name.trim().slice(0, 60) } : {}),
+  ...(BOX_COLORS.includes(body.color) ? { color: body.color } : {}),
+  ...(typeof body.orbit === 'boolean' ? { orbit: body.orbit } : {})
+});
 export const boxOps = {
   // Every thread, newest first; `q`: words to find.
   async box({ env, deps, body }) {
@@ -386,15 +401,35 @@ export const boxOps = {
     const q = str(body.q, 80).trim().toLowerCase();
     const threads = (await listThreads(env, deps)).filter(x => !q || x.hay.includes(q)).map(x => x.sum).sort((a, b) => b.last - a.last);
     const set = await mailSettings(env, deps).catch(() => ({}));
-    return { threads, unseen: threads.filter(t => !t.seen && !t.done).length, me: set.to || '', name: set.name || 'Orbit', reply: set.reply || replyLook(), boxes: set.boxes, domain: DOMAIN };
+    return { threads, unseen: threads.filter(t => !t.seen && !t.done && !t.trash).length, me: set.to || '', name: set.name || 'Orbit', reply: set.reply || replyLook(), boxes: set.boxes || boxesOf(), reserved: RESERVED };
   },
-  // The domain's addresses: made, named, sorted into a group, or removed (hello@ stays). Its mail stays where it is.
-  async 'box-addresses'({ env, deps, body }) {
-    const list = Array.isArray(body.boxes) ? body.boxes : [];
-    if (list.length > BOXES_MAX) return { error: 'BOX_TOO_MANY', status: 400 };
-    if (list.some(b => !userOk(String(b?.user || '').trim().toLowerCase()))) return { error: 'BOX_BAD_USER', status: 400 };
-    const next = await setMailSettings(env, deps, { boxes: list });
-    return next.error ? next : { boxes: next.boxes };
+  // The domain's addresses, each an inbox of its own (Jay 12-29: a new one was only a name). One added
+  // takes mail at once (Email Routing's catch-all); a stopped one added again comes back with its mail.
+  async 'box-add'({ env, deps, body }) {
+    const user = str(body.user, 60).trim().toLowerCase();
+    if (!nameOk(user)) return { error: 'BOX_BAD_USER', status: 400 };
+    if (RESERVED.includes(user)) return { error: 'BOX_RESERVED', status: 409 };
+    let back = false;
+    const next = await changeBoxes(env, deps, list => {
+      const was = list.find(b => b.user === user);
+      if (was && !was.off) return { error: 'BOX_TAKEN', status: 409 };
+      if (!was && list.length >= BOXES_MAX) return { error: 'BOX_TOO_MANY', status: 400 };
+      back = !!was;
+      const { off, ...kept } = was || { at: deps.now() };
+      const box = { ...kept, ...boxFields(body), user };
+      return was ? list.map(b => (b === was ? box : b)) : [...list, box];
+    });
+    return next.error ? next : { ...next, user, back };
+  },
+  // Its name, colour and style; never the address itself (mail to the old one would be refused).
+  async 'box-edit'({ env, deps, body }) {
+    const next = await changeBoxes(env, deps, list => (list.some(b => b.user === body.user && !b.off) ? list.map(b => (b.user === body.user ? { ...b, ...boxFields(body) } : b)) : { error: 'BOX_NO_USER', status: 404 }));
+    return next;
+  },
+  // Stopped: mail to it is refused from now; what it had stays, under 已停用.
+  async 'box-remove'({ env, deps, body }) {
+    if (body.user === 'hello') return { error: 'BOX_KEEP', status: 400 };
+    return changeBoxes(env, deps, list => (list.some(b => b.user === body.user && !b.off) ? list.map(b => (b.user === body.user ? { ...b, off: deps.now() } : b)) : { error: 'BOX_NO_USER', status: 404 }));
   },
   // How answers look unless changed for one: { look, accent, sign } (mail.js replyLook).
   async 'box-prefs'({ env, deps, body }) {
@@ -450,11 +485,18 @@ export const boxOps = {
     );
     return t ? { thread: summaryOf(t) } : { error: 'BOX_NOT_FOUND', status: 404 };
   },
+  // To 垃圾桶 (gone from a person's app at once), or back out of it.
   async 'box-delete'({ env, deps, body }) {
+    const t = await changeThread(env, deps, str(body.id, 24), x => (x ? { ...x, trash: body.back === true ? 0 : deps.now(), seen: true } : x));
+    return t ? { thread: summaryOf(t) } : { error: 'BOX_NOT_FOUND', status: 404 };
+  },
+  // Gone for good: one that's in 垃圾桶, or (no `id`) all of it.
+  async 'box-purge'({ env, deps, body }) {
+    if (!body.id) return emptyTrash(env, deps, Infinity);
     const t = await readThread(env, deps, str(body.id, 24));
-    if (!t) return { error: 'BOX_NOT_FOUND', status: 404 };
+    if (!t?.trash) return { error: 'BOX_NOT_FOUND', status: 404 };
     await dropThread(env, deps, t);
-    return { deleted: t.id };
+    return { deleted: 1 };
   },
   // An answer: to the app (the thread, a notice, the account's dot) or by mail from hello@ or jay@.
   async 'box-reply'({ env, deps, body }) {
@@ -482,10 +524,10 @@ export const boxOps = {
     }
     const set = await mailSettings(env, deps);
     // (A privacy@ request is answered from privacy@ unless Jay picks another.)
-    const box = t.box === PRIVACY_BOX && (body.from || PRIVACY_BOX) === PRIVACY_BOX ? { user: PRIVACY_BOX, name: 'Orbit', cat: 'orbit' } : senderOf(set, body.from, t.box);
+    const box = t.box === PRIVACY_BOX && (body.from || PRIVACY_BOX) === PRIVACY_BOX ? { user: PRIVACY_BOX, name: 'Orbit', orbit: true } : senderOf(set, body.from, t.box);
     const from = box.user;
     const r = replyMail(t, body, set);
-    const look = mailRender({ ...r, bare: bareFrom(r.look, box.cat) });
+    const look = mailRender({ ...r, bare: bareFrom(r.look, box) });
     const last = [...t.msgs].reverse().find(x => x.by === 'them' && x.mid);
     const refs = [...new Set([...midsOf(last?.mid), ...t.msgs.flatMap(x => midsOf(x.mid))])].slice(-10).join(' ');
     try {
@@ -542,7 +584,7 @@ export const boxOps = {
     if (to.length > MAX_TO) return { error: 'MAIL_TOO_MANY', status: 400 };
     if (to.some(a => !isAddress(a))) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
     const box = senderOf(set, body.from);
-    const look = mailRender({ ...body, bare: bareFrom(body.look, box.cat) });
+    const look = mailRender({ ...body, bare: bareFrom(body.look, box) });
     if (!look.subject) return { error: 'MAIL_NO_SUBJECT', status: 400 };
     const out = filesOut(body.files);
     if (out.error) return { error: out.error, status: 400 };
@@ -572,6 +614,21 @@ export const boxOps = {
 export async function noteMine(env, deps, id, m, { done = false } = {}) {
   const now = deps.now();
   return changeThread(env, deps, id, x => (x ? { ...x, last: now, seen: true, ...(done ? { done: true } : {}), msgs: [...x.msgs, { id: msgId(now), by: 'me', at: now, files: [], ...m }].slice(-200) } : x));
+}
+
+// 垃圾桶's mail past its days gone for good (worker.js, nightly; `until` Infinity: 清空, all of it).
+export async function emptyTrash(env, deps, until = deps.now() - TRASH_DAYS * DAY) {
+  let deleted = 0;
+  if (!deps.fsList) return { deleted };
+  for (const { sum } of await listThreads(env, deps)) {
+    if (!sum.trash || sum.trash > until) continue;
+    const t = await readThread(env, deps, sum.id);
+    // (Taken out of it, or answered, since the list was read: kept.)
+    if (!t?.trash || t.trash > until) continue;
+    await dropThread(env, deps, t);
+    deleted++;
+  }
+  return { deleted };
 }
 
 // A thread and its files gone.
