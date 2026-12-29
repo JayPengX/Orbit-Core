@@ -21,7 +21,7 @@ import { DASH, pct, price as fmtPrice, twDay, addDays as dayAdd } from './format
 export { scrollBusy, freshScreen, preserveScrollPosition } from './hold-place.mjs';
 import { letGo, keepScroll } from './hold-place.mjs';
 // (A wide screen's board, and a detail docked beside the list.)
-export { board, boardCount, covered, closeBeside } from './wide.mjs';
+export { board, boardCount, covered, closeBeside, tappedBeside } from './wide.mjs';
 import { covered, sheetsOver, overPanel, dock, dealWith } from './wide.mjs';
 import { heroColors, contrast, hexOf, INK_ON } from './brand.mjs';
 

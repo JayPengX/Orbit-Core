@@ -122,6 +122,8 @@ export function dock(d) {
   }
   return true;
 }
+// The docked detail the last tap was in, or null (tapped in the page: what opens takes its place).
+export const tappedBeside = () => (from?.isConnected && from.classList.contains('q-docked') ? from : null);
 const tabNow = () => document.querySelector('.q-tabbar .q-tab[aria-selected="true"]');
 export function closeBeside() {
   for (const d of docked().reverse()) (globalThis.orbitCloseSheet || (x => x.close()))(d);
