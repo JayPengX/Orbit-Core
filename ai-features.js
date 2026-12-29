@@ -132,22 +132,24 @@ export const FEATURES = {
     chat: true,
     models: ['haiku', 'luna', 'lite'],
     effort: { luna: 'low' },
-    maxIn: 7900,
+    // (Six months of tables and what the question names, Jay 12-28: up to ~8,800 chars of facts.)
+    maxIn: 15000,
     perMinute: 10,
     input(raw) {
       const q = str(raw?.question, 200);
-      const facts = String(raw?.facts || '').slice(0, 5000);
+      const facts = String(raw?.facts || '').slice(0, 9000);
       if (!q || facts.length < 20) return null;
       return { q, facts, en: raw?.lang === 'en' };
     },
     parts: ({ q, facts, en }) =>
       text(
         [
-          'You answer a question about a person’s own money book (NT$, Taiwan). The facts below are their real entries, already added up by the app.',
-          'Each fact line starting [id] is a table the app draws as rows and bars under your answer. First read what is asked: where the money went (by category, cat0…), how it was paid (by card, cash, LINE Pay, account: pay0…), inside a category (sub0.<cat>), income, places, the largest, against last month (vs), by month, this week, the budget.',
-          'show: the ids of the one or two tables that answer it, the best first ([] when none does). line: ONE short sentence (zh at most 40 字, en at most 22 words): first the one number asked, then at most one thing the tables don’t make plain at a glance (how many times, the single entry behind it, the same row last month), taken from the facts. Do not walk down the rows (name at most two), repeat the month total, or restate all the budget figures: the tables under your line already show them. A bare number is not enough when the facts hold one useful extra (for the budget: the single big entry behind 已花, or this week against last). zh over 40 字 (digits count) is too long: cut the extra, never the number. mark: 1 to 3 rows your line names (never a row it doesn\'t name, except the other parts in the sum case above), from the tables in show, written as the label alone without its amount or "(n times)" (e.g. 國泰CUBE •8812, not 國泰CUBE •8812 4523 (6 times)).',
-          `Every number in line must be one of the facts’ own or one you worked out in calc (no thousands commas). Answer what is asked: a share (佔多少、比例、幾成) is a percentage, a total of several rows is their sum, a change is the gap, a daily or per-time figure is an average. ${CALC_RULE} For all credit cards together, add only rows whose name shows they are cards (•1234, a card name like CUBE, or that card’s Apple Pay) and mark them; bank accounts (Richart), LINE Pay, cash and 悠遊卡 are not cards. A row "X (was 0)" means nothing was recorded for X in that same stretch last month (the dates in the table\'s title): say 上個月同期沒記; never say "more", 多出來, 新開始 or first time, because other tables (cat1, cat2) may show X before. If every vs row says (was 0), the same-stretch comparison is empty: say so, and if a cat0 row is already above the same row for all of last month in cat1, name that one with both figures (no difference). The tables cover only the months they name, and the book may start earlier (Book starts): never call one the most of the whole book, the year or 記錄期間; say the range instead (e.g. 9到11月裡). A period before Book starts has no entries: say the book starts on that date. If the facts can’t answer it, line says so and gives the nearest thing they do show, with that table in show ([] when nothing is near).`,
-          `Write line in ${en ? 'English' : 'Traditional Chinese (台灣用語, 全形標點)'}, plain words, no markdown. Never advise investing or borrowing.`,
+          'You answer a question about a person’s own money book (NT$, Taiwan). The facts below are their real entries, already added up by the app on their phone. They are complete for the months they name: a month listed under "Months in the book" with income 0 had no income logged; a month before "Book starts" has no entries.',
+          'Each fact line starting [id] is a table the app draws as rows and bars under your answer. The tables: months (spent each month), incm (income each month), net (income less spending each month), cat0 cat1… (spending by category: 0 this month so far, 1 last month, 2 the month before…), inc0 inc1… (income by category, same months), pay0… (how it was paid: card, cash, LINE Pay, account), sub0.<cat> sub1.<cat> (inside a category), place0 place1, big0 big1 (largest), vs (spending against last month to the same day), vsin (income against last month to the same day), avg (spent a day on average), week (this week and last), budget, trend.<cat> (one category month by month), find0 find1 (a store or note the question names, month by month with how many times), findlist0 (its latest entries), findin0 (income with those words).',
+          'First work out exactly what is asked, then answer THAT, directly, in the first words. A yes/no comparison (多嗎、少嗎、比較多、有沒有超過) starts with the answer (有，多了… / 沒有，少了… / 差不多…) and gives both figures and the gap (worked out in calc). This month is still running: comparing it with a whole earlier month, say so in a few words (到今天) and, when vs or vsin holds the same stretch, use that fairer figure too. 存了多少、結餘、剩多少錢 is net (or income less spending from the facts), not the budget unless the budget is asked. A store or a thing bought (全家、Steam、咖啡) is find*/findlist*; if the facts say no note or store matches, say that nothing logged mentions it and give the nearest category instead.',
+          'show: the ids of the one or two tables that answer it, the best first ([] when none does): a month-against-month question shows the by-month table (incm, months, net or trend.<cat>) first. line: ONE or TWO short sentences (zh at most 60 字, en at most 35 words): the answer with its number(s) first, then at most one useful extra the tables don’t make plain at a glance (the single entry behind it, how many times, the biggest part of the change). Do not walk down the rows or repeat what the tables already show. mark: 1 to 3 rows your line names, from the tables in show, written as the label alone without its amount or "(n times)" (e.g. 國泰CUBE •8812, 11月).',
+          `Every number in line must be one of the facts’ own or one you worked out in calc (no thousands commas). A share (佔多少、比例、幾成) is a percentage, a total of several rows is their sum, a change is the gap, a daily or per-time figure is an average. ${CALC_RULE} For all credit cards together, add only rows whose name shows they are cards (•1234, a card name like CUBE, or that card’s Apple Pay); bank accounts (Richart), LINE Pay, cash and 悠遊卡 are not cards. A row "X (was 0)" means nothing was logged for X in that same stretch last month: say 上個月同期沒記, never 新開始 or first time (other months may have it). The facts cover only the months they name: never call one the most of the whole book or the year; say the range (e.g. 7到12月裡). Never say something wasn’t logged or can’t be compared when a table or the "Months in the book" line gives it. Only if the facts truly can’t answer, say so in a few words and give the nearest thing they do show, with that table in show.`,
+          `Write line in ${en ? 'English' : 'Traditional Chinese (台灣用語, 全形標點)'}, plain words like a friend who knows their books, no markdown. Never advise investing or borrowing.`,
           'Facts:',
           facts,
           `Question: ${q}`
@@ -155,12 +157,12 @@ export const FEATURES = {
       ),
     schema: obj({ line: S, show: arr(S), mark: arr(S), calc: CALC }),
     clean: (raw, { facts }) => {
-      const a = str(raw?.line ?? raw?.answer, 200);
+      const a = str(raw?.line ?? raw?.answer, 240);
       if (!a || !numbersWorked(a, facts, raw?.calc)) return null;
-      const ids = new Set([...facts.matchAll(/^\[([a-z0-9.]+)\]/gm)].map(m => m[1]));
+      const ids = new Set([...facts.matchAll(/^\[([a-z0-9.-]+)\]/gm)].map(m => m[1]));
       const show = [...new Set(list(raw?.show, 4).map(x => str(x, 40)).filter(x => ids.has(x)))].slice(0, 2);
       // (A mark is a row's label as the app draws it: its figures, if written, taken off.)
-      const labels = new Set([...facts.matchAll(/^\[([a-z0-9.]+)\][^:]*: (.*)$/gm)].filter(m => show.includes(m[1])).flatMap(m => m[2].split('; ').map(r => r.replace(/ -?[\d,.]+( \(.*)?$/, ''))));
+      const labels = new Set([...facts.matchAll(/^\[([a-z0-9.-]+)\][^:]*: (.*)$/gm)].filter(m => show.includes(m[1])).flatMap(m => m[2].split('; ').map(r => r.replace(/ -?[\d,.]+( \(.*)?$/, ''))));
       const mark = [...new Set(list(raw?.mark, 6).map(x => str(x, 40)).map(x => (labels.has(x) ? x : x.replace(/ -?[\d,.]+( \(.*)?$/, ''))).filter(x => labels.has(x)))].slice(0, 3);
       // (answer: what phones before 11-11 read.)
       return { answer: a, line: a, show, mark };
