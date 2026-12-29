@@ -176,8 +176,8 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/gemini`, `/nl-edit` | `worker.js` | Orbit Class's photo import and plain-language edits (fixed prompts) |
 | `/ai` | `ai.js`, `ai-features.js`, `law-ai.js`, `apply-ai.js`, `mail-ai.js`, `ai-util.js`, `ai-fixtures.js`, `showcase-know.js` | Every app's AI by name: fixed prompt, models in turn, lean input (`maxIn`), caps, asks back (`clarify`, `pick`), earlier turns (`chat`, `readHistory`), a prefix kept an hour (`cache`); builders' `aiOnce`; `ai-try` (`site/ai-try/`). A retired model: its line's newest (`ai-models.js`, daily) |
 | `/ai/build` | `ai.js` | A build's `build:` features (Law's key: 法案週報) |
-| `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; points (`costOf`) |
-| `/law-chat` | `law-chat.js`, `ai-other.js`, `law-names.mjs` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); points settled as it ends (`turnWorth`) |
+| `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; points by its tokens (`pointsOf`) |
+| `/law-chat` | `law-chat.js`, `ai-other.js`, `law-names.mjs` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); points settled by its tokens as it ends |
 | `/law-page` | `law-page.js`, `law-hosts.js` | A gov.tw/edu.tw page in Law, cleaned, edge-cached, via Taiwan (build key: any gov.tw, `file=1` raw, `/law-judicial` 司法院's API); 500 a day a Pass; `/law-audio` (`law-audio.js`): a 代表會's Drive recording, its true type, a Pass's |
 | `/law-live` | `law-live.js` | 立法院's IVOD streams now, 60 s at the edge (last good read 30 min); ours only |
 | `/news-tr`, `/tr` | `builders/news-tr.js`, `translate.js` | One language, Google (`TR_PAID`), on-screen titles only: `news/tr/<id>.json`, `tr/<id>.json`; kit `translateMarked`. New ones only for a 完整 pass; D1 `tr_day` caps a day |
@@ -370,9 +370,9 @@ A season is kept until the next one's first game.
   **Orbit AI allowances** (`ai-allow.js` `ruleOf`): an account's own (自訂 AI) or
   every account's, a day, a month or in all, until a date; without its own, a
   verified email first. Points. Built in: accounts and the showcase share points a day by the AI money left
-  (`publicDay`: a 14th a day, to zero; low, Jay is mailed: `LOW_USD`; ask costs `AI_COST`), an account's
-  at most 100 at fixed prices, out of one pool never split (what others don't use is anyone's). Taken in
-  D1 `ai_use` as a model is asked (`aiSpend`); a kept answer is free. Its id:
+  (`publicDay`: a 14th a day, to zero; low, Jay is mailed: `LOW_USD`; a point is
+  `POINT_USD`), an account's at most 100 out of one pool never split (what others don't use is anyone's). An ask costs its tokens' worth (`pointsOf`): about one held in
+  D1 `ai_use` as it starts (`aiHold`, `holdOf`), settled once its calls are logged (`worker.js` `spendFor`, `gemini-use.js` `meterOn`, `aiSettle`); a kept answer is free. Its id:
   PBKDF2 of the pass, peppered by `ECO_TOKEN_SECRET` (`passKey`), which
   **must never change**. Sign-ins: 30 an hour an address.
 - **Passkeys** (`passkey.js`, `webauthn.js`; `kit/passkey.mjs`): any number

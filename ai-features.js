@@ -448,9 +448,9 @@ export const FEATURES = {
     effort: { luna: 'low' },
     // (The first part, the rules and the whole knowledge, is the same every ask: kept an hour.)
     cache: 1,
-    // (Points an ask, ai-allow.js: about 80k tokens read, at a tenth of the price once kept:
+    // (Points held as it starts, ai.js holdOf: about 80k tokens read, at a tenth of the price once kept:
     // an ask within the hour ~US$0.0015, the hour's first ~US$0.018.)
-    cost: 6,
+    hold: 6,
     perMinute: 6,
     maxIn: 360_000,
     timeoutMs: 45_000,

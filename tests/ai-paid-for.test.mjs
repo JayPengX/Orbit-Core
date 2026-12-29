@@ -6,7 +6,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wholeWorker } from './whole-worker.mjs';
-import { turnWorth } from '../law-chat.js';
 
 const file = { mime_type: 'image/png', data: 'iVBORw0KGgo=' };
 async function withAllowance(n = 5, app = 'orbit') {
@@ -64,9 +63,22 @@ test('問法律 streamed: a turn that fails gives back all it took', async () =>
   assert.equal(await used(), 0);
 });
 
-test("問法律: a kept answer is free, a plan that found nothing is 1, only a written answer is the ask's points", () => {
-  assert.equal(turnWorth({}, 200, 25), 0);
-  assert.equal(turnWorth({ planned: true }, 200, 25), 1);
-  assert.equal(turnWorth({ planned: true, wrote: true }, 200, 25), 25);
-  assert.equal(turnWorth({ planned: true, wrote: true }, 502, 25), 0);
+// Jay 12-30: "I am being charged by token". The whole way: held at the door, settled by what Google says it read and wrote.
+test('讀課表: charged what its tokens cost, a long one more than a short one', async () => {
+  const real = globalThis.fetch;
+  let usage = null;
+  globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }], usageMetadata: usage }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  try {
+    const { t, used, ask } = await withAllowance(100);
+    t.env.GEMINI_API_KEY = 'k';
+    usage = { promptTokenCount: 200_000, candidatesTokenCount: 100 };
+    assert.equal((await ask('/gemini', { model: 'gemini-3.5-flash-lite', files: [file] })).status, 200);
+    const long = await used();
+    assert.ok(long > 1, `${long}`);
+    usage = { promptTokenCount: 900, candidatesTokenCount: 100 };
+    assert.equal((await ask('/gemini', { model: 'gemini-3.5-flash-lite', files: [file] })).status, 200);
+    assert.equal((await used()) - long, 1);
+  } finally {
+    globalThis.fetch = real;
+  }
 });

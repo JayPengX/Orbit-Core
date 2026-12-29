@@ -11,7 +11,7 @@
 //     { feature, input }  → { out, ask, model } | { error: 'signin' | 'origin' | 'feature' | 'input' | 'level' | 'used' | 'site' | 'off' | 'cap' | 'busy' | 'paused' | 'upstream' }
 //
 // One mechanism (Jay 12-28): a tap takes the person's points (ai-allow.js, its feature's
-// AI_COST), shared work never does; each app's taps on or off and each shared feature's safety
+// tokens' worth, pointsOf), shared work never does; each app's taps on or off and each shared feature's safety
 // ceiling a day (the admin panel's DEV `ai*`); every call counts toward the family's money a day
 // (ai-day.js: 'site' once it's spent). A tap's only other limit is its asks a minute (perMinute).
 // Built-once work (builders: a recap, a title) runs through aiOnce with its ceiling only, its
@@ -60,15 +60,25 @@ export const priceOf = (model, at = Date.now()) =>
 
 export const twDay = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
 
-// What an ask costs in points (Jay 12-08, the free AI a day, ai-allow.js publicDay): one a quick
-// answer (Haiku, Luna, Flash-Lite: about US$0.0007, POINT_USD), a picture read (Flash) 3, a
-// judgment (Sonnet, Sol: 問法律, 升學顧問, a contract checked, about US$0.014–0.023) 25.
-// By the feature's first model, what answers it nearly always (gemini_call, 30 days to 12-08).
-export const AI_COST = { sonnet: 25, sol: 25, flash: 3, haiku: 1, luna: 1, lite: 1 };
+// Points follow the tokens (Jay 12-30: "Basing our points on ask also make no sense cause I am being
+// charged by token"): an ask's are what its own calls cost (`pointsOf`: a point is POINT_USD, a
+// question at least one). 100 are about US$0.12: four 問法律 as they ran in the 70 days to 12-30
+// (US$0.012 to 0.056 each, 0.029 the middle), or a hundred quick answers.
+export const POINT_USD = 0.0012;
+export const usdOf = calls => Object.values(spendOf(calls).providers).reduce((a, b) => a + b, 0);
+// (`held`: what stands when a model answered and said no tokens.)
+export function pointsOf(calls, held = 1) {
+  if (!calls.some(c => c.status === 200)) return 0;
+  const usd = usdOf(calls);
+  return usd > 0 ? Math.max(1, Math.round(usd / POINT_USD)) : held;
+}
+// What's held as an ask starts, till its tokens are known: about what one takes, by the feature's
+// first model (a judgment, Sonnet or Sol, 25; a picture read, Flash, 6; a quick answer 1).
+export const AI_HOLD = { sonnet: 25, sol: 25, flash: 6, haiku: 1, luna: 1, lite: 1 };
 // (問法律 and 法律白話 ask Flash-Lite to plan and Sonnet to answer, law-chat.js; Class's photo and edit and Money's 拍照記帳, Flash.)
-const ROUTE_COST = { 'law-chat': 'sonnet', 'law-ask': 'lite', gemini: 'flash', 'nl-edit': 'flash', 'money-read': 'flash' };
-// (A feature's own `cost` where its first model alone doesn't say it: the showcase's reads ~80k tokens.)
-export const costOf = name => FEATURES[name]?.cost ?? (AI_COST[FEATURES[name]?.models?.[0] || ROUTE_COST[name]] || 1);
+const ROUTE_MODEL = { 'law-chat': 'sonnet', 'law-ask': 'lite', gemini: 'flash', 'nl-edit': 'flash', 'money-read': 'flash' };
+// (A feature's own `hold` where its first model alone doesn't say it: the showcase's reads ~80k tokens.)
+export const holdOf = name => FEATURES[name]?.hold ?? (AI_HOLD[FEATURES[name]?.models?.[0] || ROUTE_MODEL[name]] || 1);
 
 // The Pass behind an app's session, or null.
 // ('*': any app's; 'showcase': the showcase's
@@ -263,7 +273,7 @@ export async function aiOnce(env, ctx, name, input, cap) {
 
 // POST /ai: a tap from an app.
 // (`spend`: takes one of the account's Orbit AI allowance as a call starts,
-// ai-allow.js aiSpend → true | 'level' | 'used'; `full`, a test's yes to all.
+// ai-allow.js aiHold → true | 'level' | 'used'; `full`, a test's yes to all.
 // A shared answer already kept is anyone's, and never counted.)
 // The most a tap's ask and a build's ask may send (worker.js reads them only this far: a
 // stranger's 100 MB body, read whole to find its feature, could take the isolate and every

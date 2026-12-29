@@ -76,7 +76,7 @@ let textStatus = 200;
 const MODEL_STATUS = {};
 const FAILS = {};
 // (Claude's answer: its status, or a refusal; streamed as Anthropic's server-sent events.)
-let claude = { status: 200, refuse: false };
+let claude = { status: 200, refuse: false, read: 900 };
 globalThis.fetch = async (url, init) => {
   const u = String(url);
   if (u.startsWith('https://api.anthropic.com/')) {
@@ -86,7 +86,7 @@ globalThis.fetch = async (url, init) => {
     const t = claude.refuse ? '' : JSON.stringify(answer);
     const ev = o => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
     return new Response(
-      ev({ type: 'message_start', message: { usage: { input_tokens: 900, output_tokens: 1 } } }) +
+      ev({ type: 'message_start', message: { usage: { input_tokens: claude.read ?? 900, output_tokens: 1 } } }) +
         ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }) +
         (t ? ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t.slice(0, 30) } }) + ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t.slice(30) } }) : '') +
         ev({ type: 'message_delta', delta: { stop_reason: claude.refuse ? 'refusal' : 'end_turn' }, usage: { output_tokens: 120 } }) +
@@ -651,4 +651,28 @@ test("every model failing the plan: the code's own finds the articles and the an
   asked.length = 0;
   await answerChat(readChat(q), 'acct-code-plan-2', env, ctx, {}, fake);
   assert.equal(asked[0], 'plan');
+});
+
+// Jay 12-30: "I am being charged by token". A turn is streamed: its points are known only once it ends.
+test('a streamed turn is charged what its tokens cost once it ends; the same question again, kept, is free', async () => {
+  const env = envOf();
+  const used = async () => {
+    await new Promise(r => setTimeout(r, 40));
+    return Number((await env.STORE.prepare("SELECT SUM(n) AS n FROM ai_use WHERE k LIKE 'tok|%'").first())?.n) || 0;
+  };
+  const turn = async q => (await chat({ q, lang: 'zh', stream: true }, { pass: 'tok', env })).text();
+  const was = claude;
+  try {
+    claude = { status: 200, refuse: false, read: 30_000 };
+    await turn('房東不還押金可以提告嗎');
+    const long = await used();
+    assert.equal(long, Math.round((30_000 * 2 + 120 * 10) / 1e6 / 0.0012), 'a long one, past the 25 held');
+    await turn('房東不還押金可以提告嗎');
+    assert.equal(await used(), long);
+    claude = { status: 200, refuse: false, read: 4_000 };
+    await turn('押金最多可以收幾個月');
+    assert.equal((await used()) - long, Math.round((4_000 * 2 + 120 * 10) / 1e6 / 0.0012), 'a short one');
+  } finally {
+    claude = was;
+  }
 });

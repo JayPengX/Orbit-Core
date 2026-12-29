@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FEATURES } from '../ai-features.js';
-import { costOf } from '../ai.js';
+import { holdOf } from '../ai.js';
 import { requestOf, geminiShapeOf } from '../ai-other.js';
 import { knowCards, corpusOf, treeOf, resetKnow, KNOW_URL } from '../showcase-know.js';
 
@@ -112,7 +112,7 @@ test('a kept prefix: Claude marks the last shared part an hour, and its write is
   assert.deepEqual([u.promptTokenCount, u.cachedContentTokenCount], [160_050, 0]);
   const r = geminiShapeOf('claude-haiku-5-5', { content: [], usage: { input_tokens: 50, cache_read_input_tokens: 80_000, output_tokens: 300 } }).usageMetadata;
   assert.deepEqual([r.promptTokenCount, r.cachedContentTokenCount], [80_050, 80_000]);
-  assert.equal(costOf('showcase-ask'), FEATURES['showcase-ask'].cost);
+  assert.equal(holdOf('showcase-ask'), FEATURES['showcase-ask'].hold);
 });
 
 test('showcase-ask: all it knows fits its maxIn (the showcase\'s know.json at 12-09: 221k characters in Chinese, 282k in English)', async () => {

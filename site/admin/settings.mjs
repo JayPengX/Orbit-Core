@@ -108,7 +108,7 @@ function everyone(alw) {
       h('p', { class: 'a-lead', text: rule ? `現在：${ruleText(rule)}。` : t?.points ? `現在：每人每天 100 點。大家今天一共 ${nf(t.free)} 點，看 AI 餘額；別人沒用的，用得多的人就能用到自己的 100 點。` : 'AI 餘額用完了，現在每個人都沒有點數。' }),
       ...f.nodes,
       alw.own ? h('label', { class: 'ow-row a-pick a-boxed' }, [h('span', { class: 'ow-row-t' }, [h('b', { text: `也換掉 ${alw.own} 個帳戶自己的點數` })]), also]) : null,
-      h('p', { class: 'a-note', text: '快的問答 1 點，看照片 3 點，問法律和升學顧問 25 點。要驗證過信箱才有。' })
+      h('p', { class: 'a-note', text: '照每次實際的 token 花費扣，1 點約 NT$0.04：快的問答約 1 點，看照片幾點，問法律大多 10 到 45 點。要驗證過信箱才有。' })
     ].filter(Boolean),
     run: async () => {
       const next = f.read();

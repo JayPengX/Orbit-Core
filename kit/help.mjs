@@ -549,7 +549,7 @@ export const HELP = {
       ]],
       ['ask', '問法律', [
         '用白話問，例如「房東不還押金怎麼辦」。AI 先從法規、裁判和函釋裡找出相關的條文，只用找到的回答：先給結論，每一點都附出處，點出處直接看原文。可以接著問。',
-        '你的城市（問法律裡選）會帶進地方自治法規。每問一次用掉你 25 點 Orbit AI 點數（一天 100 點）；沒答成、或這題已經有現成的回答，都不算。'
+        '你的城市（問法律裡選）會帶進地方自治法規。每問一次照實際的用量扣 Orbit AI 點數（一天 100 點），問得越長、查的條文越多扣越多，大多 10 到 45 點；沒答成、或這題已經有現成的回答，都不算。'
       ]],
       ['read', '讀法規', [
         '一條條讀，目錄跳到章節；條文裡的「第幾條」「前項」「某某法第幾條」都是連結。每條的「白話解釋」用平常的話說它在講什麼。⋯ 裡有沿革（每次修了什麼）、施行日期、英文版和相關的判決。',
@@ -574,7 +574,7 @@ export const HELP = {
       ]],
       ['ask', 'Ask the law', [
         'Ask in plain words, say “my landlord won’t return the deposit”. The AI finds the articles, rulings and agency letters that apply and answers from them only: the verdict first, every point cited, a tap on a citation shows the text. Ask on from there.',
-        'Your city (chosen in Ask) brings in its own local rules. Each question uses 25 of your 100 Orbit AI points a day; one that fails, or that already has an answer, uses none.'
+        'Your city (chosen in Ask) brings in its own local rules. Each question uses Orbit AI points (100 a day) by how much it really takes, mostly 10 to 45: the longer the question and the more articles it reads, the more; one that fails, or that already has an answer, uses none.'
       ]],
       ['read', 'Reading a law', [
         'Read it article by article, contents to jump; “Article 5”, “the preceding paragraph” and another law’s article are all links. Explain says what an article means in everyday words. ⋯ has its history (what each amendment changed), when it took effect, the English version and the rulings on it.',

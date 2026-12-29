@@ -1,7 +1,7 @@
 // Orbit AI allowances (Jay 11-14: "AI allowance should be able to be set for
 // all account, existing account and limit or duration, just give me options").
 // How many points a day, a month or in all an account may spend on Orbit AI
-// (a model call started for that person, at its ask's points, ai.js costOf; an
+// (a model call started for that person, at what its tokens cost, ai.js pointsOf; an
 // answer already kept for everyone is free and never counted). One unit for
 // every rule (Jay 12-28, one mechanism: an account's own and every account's
 // counted asks till then). Only a person's own taps: shared work (News's editor,
@@ -23,7 +23,7 @@
 import { WALLET_COLLECTION, parseWallet, gen } from './eco.js';
 import { twDay } from './law.js';
 import { stamp } from './doc-store.js';
-import { moneyLeft, PROVIDERS } from './ai.js';
+import { moneyLeft, PROVIDERS, POINT_USD } from './ai.js';
 import { callsSince } from './gemini-use.js';
 
 export const PERS = ['day', 'month', 'total'];
@@ -53,15 +53,13 @@ const running = (r, now) => Boolean(r) && !(r.until && r.until <= now);
 // "allow AI credit to drain to 0, just make sure I get the alerts when it's low"; with a few
 // dollars in all, 1% a day and US$2 kept back left almost nothing). mail-alerts.js mails him
 // as it runs low; a top-up opens it up again.
-// In points (ai.js AI_COST: one a quick answer, POINT_USD): 60% for every account
+// In points (ai.js POINT_USD, pointsOf: an ask's tokens' worth): 60% for every account
 // together; the rest for the showcase's visitors (showcase.js showAi), each address a quarter of
-// it, 25 to 50 (one 問法律 fits). An account has DAY_POINTS a day, never more, and an ask always
-// takes the same (1, 3, 25; Jay 12-30: "100 is still the fixed number"): only the pool follows the
-// money. It's never split into shares, so what others don't use is there for whoever asks more
+// it, 25 to 50 (one 問法律 fits). An account has DAY_POINTS a day, never more (Jay 12-30: "100 is
+// still the fixed number"), each worth the same: only the pool follows the money. It's never split into shares, so what others don't use is there for whoever asks more
 // (Jay: "some high user can use up more when other aren't using it"), to their 100; spent, it's
 // everyone's limit ('site').
 export const DAY_POINTS = 100;
-export const POINT_USD = 0.0007;
 export const PUBLIC = { share: 1 / 14, most: 0.5, free: 0.6, place: [25, 50] };
 export function publicDay(left) {
   const usd = Number.isFinite(left) && left > 0 ? Math.min(PUBLIC.most, left * PUBLIC.share) : 0;
@@ -159,6 +157,16 @@ async function takeSome(env, k, most, e, w = 1) {
     .first();
   return row ? Number(row.n) : 0;
 }
+// `w` more, or as many of them as still fit: how many were taken (0: none left).
+async function takeUpTo(env, k, most, e, w) {
+  for (let i = 0; i < 4; i++) {
+    const some = most === null ? w : Math.min(w, most - (await usedOf(env, k)));
+    if (some <= 0) return 0;
+    if (await takeSome(env, k, most, e, some)) return some;
+    // (Another ask of theirs took some meanwhile: what's left now.)
+  }
+  return 0;
+}
 async function giveSome(env, k, w = 1) {
   if (!env.STORE?.prepare) return void (memory.get(k) > 0 && memory.set(k, Math.max(0, memory.get(k) - w)));
   await env.STORE.prepare('UPDATE ai_use SET n = MAX(0, n - ?2) WHERE k = ?1').bind(k, w).run();
@@ -217,11 +225,12 @@ export async function aiMay(env, deps, c) {
   return a.n === 0 ? (a.auto ? 'used' : 'level') : a.left === 0 ? 'used' : true;
 }
 
-// …and counted as the call starts: the ask's points (ai.js costOf) from the account's allowance
-// (`auto`: from its own 100 and from every account's together).
-// → true | 'level' | 'used' (the account's own, used up) | 'site' (everyone's free AI, today's spent).
-export async function aiSpend(env, deps, c, cost = 1) {
-  if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return true;
+// …and held as the call starts: about what such an ask takes (ai.js holdOf), or all that's left of
+// the account's when that's less (the last one is answered, never past its points), and the same
+// of every account's together for `auto`. Settled by its tokens as it ends (aiSettle).
+// → { … } the hold | 'level' | 'used' (the account's own, used up) | 'site' (everyone's free AI, today's spent).
+export async function aiHold(env, deps, c, about = 1) {
+  if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return {};
   const wallet = await walletOf(env, deps, c);
   if (!wallet) return 'level';
   const now = deps.now();
@@ -230,30 +239,30 @@ export async function aiSpend(env, deps, c, cost = 1) {
   try {
     if (env.STORE?.prepare) await table(env, now);
     const { p, e } = periodOf(rule, now);
-    const mine = `${c.d}|${p}`;
-    if (!(await takeSome(env, mine, rule.n, e, cost))) return 'used';
-    if (!rule.auto) return true;
-    if (await takeSome(env, `free|${p}`, rule.pool, e, cost)) return true;
-    await giveSome(env, mine, cost);
+    const k = `${c.d}|${p}`;
+    const mine = await takeUpTo(env, k, rule.n, e, about);
+    if (!mine) return 'used';
+    const held = { k, most: rule.n, e, mine };
+    if (!rule.auto) return held;
+    const all = `free|${p}`;
+    if (await takeSome(env, all, rule.pool, e, about)) return { ...held, all, pool: about };
+    await giveSome(env, k, mine);
     return 'site';
   } catch {
     // (The count can't be read: no call started.)
     return 'used';
   }
 }
-
-// What was taken given back: a call that made nothing (refused as it came, the day's cap, every
-// model down) isn't the person's to pay for (worker.js route).
-export async function aiBack(env, deps, c, cost = 1) {
-  if (c && OWNER_SESSIONS.has(c.d) && c.s === c.d) return;
-  const wallet = await walletOf(env, deps, c);
-  if (!wallet) return;
-  const now = deps.now();
-  const rule = await ruleNow(env, deps, wallet, now);
-  if (rule.n === 0) return;
-  const { p } = periodOf(rule, now);
-  await giveSome(env, `${c.d}|${p}`, cost);
-  if (rule.auto) await giveSome(env, `free|${p}`, cost);
+// What an ask came to (`points`, ai.js pointsOf; 0: nothing asked, or no answer): the rest of what
+// was held given back, or the difference taken, the account's own never past its points.
+export async function aiSettle(env, held, points) {
+  if (!held?.k) return;
+  const { k, most, e, mine, all, pool } = held;
+  if (points < mine) await giveSome(env, k, mine - points);
+  else if (points > mine) await takeUpTo(env, k, most, e, points - mine);
+  if (!all) return;
+  if (points < pool) await giveSome(env, all, pool - points);
+  else if (points > pool) await takeSome(env, all, null, e, points - pool);
 }
 
 // For the phone (eco.js sessionReply): what's left, plainly. null: no AI.

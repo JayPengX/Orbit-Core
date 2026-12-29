@@ -69,7 +69,7 @@ export async function showcaseOf(request, env, { ip = '', origin = '', now = Dat
   return { s: claims.s, place: claims.ip, showcase: true };
 }
 
-// One AI ask of a showcase pass (`weight`: its points, ai.js costOf), taken from the
+// One AI ask of a showcase pass (`weight`: the points held, ai.js holdOf), taken from the
 // address's day and everyone's (`limits`: today's { show, place }, ai-allow.js
 // publicToday): true, or why not ('place' | 'day'). Counted before the call; a count
 // that can't be read is a full one (addOne's Infinity).
@@ -80,4 +80,11 @@ export async function showAi(env, show, weight = 1, limits = { show: 0, place: 0
   if ((await addOne(env, 'show:ai', day, weight)) > limits.show) return 'day';
   await addOne(env, mine, day, weight);
   return true;
+}
+// …and settled by what its tokens cost (ai.js pointsOf; 0: nothing asked, or no answer).
+export async function showSettle(env, show, held, points, now = Date.now()) {
+  if (points === held) return;
+  const day = twDay(now);
+  await addOne(env, 'show:ai', day, points - held);
+  await addOne(env, `show:ai:${show?.place || show?.s || '?'}`, day, points - held);
 }

@@ -44,14 +44,36 @@ async function table(env) {
   ready.add(env.STORE);
 }
 
+// One ask's own calls (worker.js spendFor): the env and ctx its handler runs with, `calls` each
+// model call as it's logged, `done()` once all that was left running has ended (a streamed answer,
+// a reply's tokens read off its tee).
+export function meterOn(env, ctx) {
+  const calls = [];
+  const running = [];
+  return {
+    calls,
+    env: Object.create(env, { AI_METER: { value: calls } }),
+    ctx: {
+      waitUntil(p) {
+        running.push(p);
+        ctx?.waitUntil?.(p);
+      }
+    },
+    async done() {
+      for (let i = 0; i < running.length; i++) await Promise.resolve(running[i]).catch(() => {});
+    }
+  };
+}
+
 // One call as Google answered it (usage: its usageMetadata, when it sent one).
 export async function logCall(env, { feature, model, status, usage = null, at = Date.now(), ms = null }) {
-  if (!env?.STORE) return;
   const u = usage || {};
   const cached = u.cachedContentTokenCount ?? 0;
   const tin = Math.max(0, (u.promptTokenCount ?? 0) - cached);
   // (Thinking is billed as output.)
   const tout = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
+  env?.AI_METER?.push({ at, model: String(model), status: status | 0, tin, cached, tout });
+  if (!env?.STORE) return;
   try {
     await table(env);
     await env.STORE.prepare('INSERT INTO gemini_call (at, feature, model, status, tin, cached, tout, ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)').bind(at, String(feature), String(model), status | 0, tin, cached, tout, Number.isFinite(ms) ? Math.round(ms) : null).run();

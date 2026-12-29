@@ -48,10 +48,10 @@ import { handleLawLive } from './law-live.js';
 import en from './locales/en.js';
 import zhTW from './locales/zh-TW.js';
 import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, sealSweep, rekeyAccount, restorePlain } from './eco.js';
-import { aiSpend, aiBack, moveUse, publicToday } from './ai-allow.js';
+import { aiHold, aiSettle, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { readToken, tokenSecret, signToken, sessionLimited, minuteLeft, READ_GRACE_MS } from './orbit-token.js';
-import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from './showcase.js';
+import { handleShowcasePass, showcaseOf, showAi, showSettle, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, offWatched, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather, cellForecast, townships } from './weather.js';
 import { readGround } from './law-ground.js';
@@ -80,9 +80,9 @@ import { handleStock, moveBook } from './stock-fill.js';
 import { runBuilders, SLOTS as BUILD_SLOTS } from './builders/run.js';
 import { docStore, storeReady } from './doc-store.js';
 import { handleMoneyRead } from './money-read.js';
-import { logCall, callsSince, reliability, spendOf, lastFailed } from './gemini-use.js';
+import { logCall, meterOn, callsSince, reliability, spendOf, lastFailed } from './gemini-use.js';
 import { useAiDay, aiDayNow, aiDayOut } from './ai-day.js';
-import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn, costOf } from './ai.js';
+import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn, holdOf, pointsOf } from './ai.js';
 import { storyTr, batchTr } from './builders/news-tr.js';
 import { editOnOpen } from './builders/news-edit.js';
 import { handleTr } from './translate.js';
@@ -1492,27 +1492,36 @@ async function route(request, env, ctx, headers, origin) {
 
   // What a pass may spend on AI is read from the account at each ask (ai-allow.js), so a
   // phone can't lift it and the admin panel's change holds at once.
-  // (Each AI call started for a person takes one of the account's Orbit AI
-  // allowance, ai-allow.js: true | 'level' (none) | 'used' (none left now).
-  // An answer already kept for everyone is free.)
-  // (`took`: one was taken, for `paidFor` below. `cost`: the ask's points, ai.js costOf: a
-  // account's free AI a day is counted in them, ai-allow.js publicDay; 'site' when
-  // everyone's is spent for today.)
-  const spendFor = (session, cost = 1) => {
+  // Points follow the tokens (Jay 12-30): about what such an ask takes is held as it starts
+  // (`spend()`: true | 'level' (none) | 'used' (none left now) | 'site' (everyone's is spent for
+  // today)), and settled by its own calls' tokens once it ends (`paidFor`). The handler runs with
+  // `spend.env` and `spend.ctx`, whose calls are metered (gemini-use.js meterOn). An answer already
+  // kept for everyone asks no model, so it's free.
+  const spendFor = (session, about = 1) => {
     const spend = async () => {
-      const why = session ? await aiSpend(env, ECO_DEPS, session, cost) : 'level';
-      if (why === true) spend.took = (spend.took || 0) + 1;
-      return why;
+      if (spend.held) return true;
+      const held = session ? await aiHold(env, ECO_DEPS, session, about) : 'level';
+      if (typeof held === 'string') return held;
+      spend.held = held;
+      spend.settle = points => aiSettle(env, held, points);
+      return true;
     };
-    spend.cost = cost;
-    return spend;
+    return Object.assign(spend, { about, meter: meterOn(env, ctx), failed: false });
   };
-  // A call that came to nothing isn't the person's to pay for: refused as it came (a picture too
-  // big, the minute's limit), the day's cap, every model down. What was taken for it is given back.
+  // A showcase pass's: its hold was taken at the door (showAsk).
+  const spendShown = (show, about, at = Date.now()) => Object.assign(async () => true, { about, meter: meterOn(env, ctx), failed: false, settle: points => showSettle(env, show, about, points, at) });
+  // Nothing to pay with, or nothing to pay: shared work, another pass's door.
+  const spendNone = why => Object.assign(async () => why, { about: 0, meter: { env, ctx }, failed: false });
+  // An ask that came to nothing isn't the person's to pay for: refused as it came (a picture too
+  // big, the minute's limit), the day's cap, every model down (`failed`: a streamed one, said so).
   // (The allowance was taken before the request was even read: a pass's five a month went on five refusals.)
-  const paidFor = async (session, spend, answer) => {
+  const paidFor = async (spend, answer) => {
     const res = await answer;
-    if (spend.took && res && !res.ok) ctx.waitUntil(Promise.all(Array.from({ length: spend.took }, () => aiBack(env, ECO_DEPS, session, spend.cost))).catch(() => {}));
+    const settle = async () => {
+      if (res?.ok) await spend.meter.done();
+      await spend.settle(res?.ok && !spend.failed ? pointsOf(spend.meter.calls, spend.about) : 0);
+    };
+    if (spend.settle) ctx.waitUntil(settle().catch(() => {}));
     return res;
   };
   // (Google's translations: any signed-in pass's live session makes new ones, Jay
@@ -1524,11 +1533,11 @@ async function route(request, env, ctx, headers, origin) {
   // Orbit Class's AI features need a Orbit Pass session (`qt=`).
   if (path === '/gemini' || path === '/nl-edit') {
     const session = await sessionOf(request, env);
-    const spend = spendFor(session, costOf(path.slice(1)));
+    const spend = spendFor(session, holdOf(path.slice(1)));
     if (request.method === 'POST' && session && (await aiDayOut(env))) return errorJson('DAILY_QUOTA_EXCEEDED', 429, headers, request);
     const why = request.method === 'POST' && session ? await spend() : true;
     if (why !== true) return errorJson(why === 'level' ? 'PASS_LEVEL' : 'AI_USED', why === 'level' ? 403 : 429, headers, request);
-    return paidFor(session, spend, path === '/gemini' ? handleGeminiRequest(request, env, headers, ip, ctx, session) : handleNlEditRequest(request, env, headers, ip, ctx, session));
+    return paidFor(spend, path === '/gemini' ? handleGeminiRequest(request, spend.meter.env, headers, ip, spend.meter.ctx, session) : handleNlEditRequest(request, spend.meter.env, headers, ip, spend.meter.ctx, session));
   }
   // One Orbit's manifest, read from its tag (orbit-manifest.js): its name and icon at Add to Home Screen.
   if (path === '/orbit-manifest') return handleOrbitManifest(request, headers);
@@ -1556,19 +1565,20 @@ async function route(request, env, ctx, headers, origin) {
   // thinking: the model's thinking level, 'low' unless said.)
   // (A Claude model asked for by name, /law-chat's answer: streamed through the relay, logged as
   // Gemini's calls are; thinking is then its effort, 'low' | 'medium' | 'high'.)
-  const lawGemini = (feature, { backups } = {}) => (parts, schema, model = GEMINI_ALLOWED_MODELS[0], { onText = null, thinking = null } = {}) => {
-    if (makerOf(model)) return claudeAnswer(model, parts, schema, env, ctx, feature, { onText, effort: thinking });
+  // (`env`, `ctx`: an ask's own, metered, where a person pays for it: spendFor.)
+  const lawGemini = (feature, { backups, env: on = env, ctx: at = ctx } = {}) => (parts, schema, model = GEMINI_ALLOWED_MODELS[0], { onText = null, thinking = null } = {}) => {
+    if (makerOf(model)) return claudeAnswer(model, parts, schema, on, at, feature, { onText, effort: thinking });
     const m = GEMINI_ALLOWED_MODELS.includes(model) ? model : GEMINI_ALLOWED_MODELS[0];
     const level = ['minimal', 'low', 'medium'].includes(thinking) ? thinking : null;
     // (Flash stuck or failing: Flash-Lite's answer instead, then Haiku's, then Luna's: geminiAnswer.)
-    return geminiAnswer(m, parts, schema, env, headers, ctx, feature, { timeoutMs: 40_000, liteMs: 25_000, thinking: level, onText, backups });
+    return geminiAnswer(m, parts, schema, on, headers, at, feature, { timeoutMs: 40_000, liteMs: 25_000, thinking: level, onText, backups });
   };
   // (A showcase demo's 問法律: its pass, out of the showcase's AI day, showcase.js showAi: the
-  // ask's points, ai.js costOf, within today's points by the AI money left, ai-allow.js publicToday.)
+  // ask's points held, ai.js holdOf, within today's points by the AI money left, ai-allow.js publicToday.)
   const showAsk = async (signed, app, feature = path.slice(1)) => {
     const show = !signed && request.method === 'POST' && (await showcaseOf(request, env, { ip, origin }));
     if (!show) return null;
-    const why = await showAi(env, show, costOf(feature), await publicToday(env, ECO_DEPS));
+    const why = await showAi(env, show, holdOf(feature), await publicToday(env, ECO_DEPS));
     return why === true ? { ...show, a: app, d: show.s } : why;
   };
   // (An address's share used: 'used', its own; everyone's for today: 'site'. kit/ai.mjs aiSays words each.)
@@ -1578,16 +1588,17 @@ async function route(request, env, ctx, headers, origin) {
     const show = path === '/law-chat' ? await showAsk(signed, 'law') : null;
     if (typeof show === 'string') return showFull(show);
     const session = signed || show;
-    const spend = show ? async () => true : spendFor(session, costOf(path.slice(1)));
+    const about = holdOf(path.slice(1));
+    const spend = show ? spendShown(show, about) : spendFor(session, about);
     // (問法律's every turn asks a model: taken here. A quick question may be kept: taken only when it isn't.)
     if (path === '/law-chat' && request.method === 'POST' && session) {
       if (await aiDayOut(env)) return refused('site');
       const why = await spend();
       if (why !== true) return refused(why);
     }
-    // (Its answer is streamed, 200 whatever comes: what it's worth is settled as it ends, law-chat.js turnWorth.)
-    const paid = spend.took ? { points: spend.cost, back: n => ctx.waitUntil(aiBack(env, ECO_DEPS, session, n).catch(() => {})) } : null;
-    return paidFor(session, spend, path === '/law-ask' ? handleLawAsk(request, env, ctx, headers, session, lawGemini('law-ask'), await aiCap(env, ctx, 'law-ask'), spend) : handleLawChat(request, env, ctx, headers, session, lawGemini('law-chat'), await aiCap(env, ctx, 'law-chat'), paid));
+    const on = spend.meter;
+    const failed = () => (spend.failed = true);
+    return paidFor(spend, path === '/law-ask' ? handleLawAsk(request, on.env, on.ctx, headers, session, lawGemini('law-ask', on), await aiCap(env, ctx, 'law-ask'), spend) : handleLawChat(request, on.env, on.ctx, headers, session, lawGemini('law-chat', on), await aiCap(env, ctx, 'law-chat'), failed));
   }
   // …and government pages read inside the app (law-page.js): the same Pass, gov.tw only, nothing stored.
   if (path === '/law-page') return handleLawPage(request, env, ctx, headers, await sessionOf(request, env));
@@ -1656,8 +1667,9 @@ async function route(request, env, ctx, headers, origin) {
     const session = own ? show && { s: show.s, place: show.place, showcase: true } : signed || show;
     // (Shared work never takes a person's points, Jay 12-28: a `shared` feature's answer is kept for
     // everyone, so whoever asks first would pay for all; its ceiling a day and the family's money bound it.)
-    const spend = show ? async () => true : own ? async () => 'level' : FEATURES[feature]?.shared ? async () => true : spendFor(session, costOf(feature));
-    return paidFor(session, spend, handleAi(request, env, ctx, headers, session, { text, cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [] }), spend }));
+    const spend = show ? spendShown(show, holdOf(feature)) : own ? spendNone('level') : FEATURES[feature]?.shared ? spendNone(true) : spendFor(session, holdOf(feature));
+    const on = spend.meter;
+    return paidFor(spend, handleAi(request, on.env, on.ctx, headers, session, { text, cap: FEATURES[feature] ? await aiCap(env, ctx, feature) : 0, gemini: lawGemini(feature || 'ai', { backups: [], env: on.env, ctx: on.ctx }), spend }));
   }
   // Orbit Class's 學校公告摘要 (class-news.js): a school's list read by code, worded once an hour by the AI, kept in R2.
   // Orbit News in one language: a story's own headlines and summary in the reader's, as it's opened (builders/news-tr.js).
@@ -1696,13 +1708,13 @@ async function route(request, env, ctx, headers, origin) {
   }
   if (path === '/money-read') {
     const session = await sessionOf(request, env);
-    const spend = spendFor(session, costOf('money-read'));
+    const spend = spendFor(session, holdOf('money-read'));
     if (session && request.method === 'POST') {
       if (await aiDayOut(env)) return refused('site');
       const why = await spend();
       if (why !== true) return refused(why);
     }
-    return paidFor(session, spend, handleMoneyRead(request, env, headers, session, lawGemini('money-read'), await aiCap(env, ctx, 'money-read')));
+    return paidFor(spend, handleMoneyRead(request, spend.meter.env, headers, session, lawGemini('money-read', spend.meter), await aiCap(env, ctx, 'money-read')));
   }
   // The bill's guard (guard.js), as it last read the bill: armed or not,
   // each count's share of the $5 plan, stopped or not. No key or token.

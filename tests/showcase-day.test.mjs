@@ -6,7 +6,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { showcaseOf, placeOf } from '../showcase.js';
 import { publicDay, forgetMoney } from '../ai-allow.js';
-import { costOf } from '../ai.js';
 import { addOne, forgetLawCounts, twDay } from '../law.js';
 import { signToken } from '../orbit-token.js';
 import { wholeWorker } from './whole-worker.mjs';
@@ -43,13 +42,16 @@ test('a demo’s AI box: a showcase pass asks the quick features, within its add
   assert.equal((await send('/ai', { feature: 'words-check', input: {} })).data.error, 'signin', 'no pass: nothing');
   assert.equal((await ask('law-chat', '/law-chat')).data.error, 'q', '問法律: past the door, its ask read');
   // An address's points: past them, refused before anything is asked, as its own share used up.
-  let spent = costOf('words-check') + costOf('law-chat');
-  while (spent + costOf('words-check') <= today.place) (await ask('words-check'), (spent += costOf('words-check')));
+  // (The four above came to nothing: none of its points are gone.)
+  const day = twDay();
+  await new Promise(r => setTimeout(r, 20));
+  const mine = `${day}|show:ai:${placeOf('198.18.4.20')}`;
+  assert.equal((await w.env.STORE.prepare('SELECT n FROM law_day WHERE k = ?1').bind(mine).first()).n, 0);
+  await w.env.STORE.prepare('UPDATE law_day SET n = ?1 WHERE k = ?2').bind(today.place, mine).run();
   const over = await ask('words-check');
   assert.equal(over.status, 429);
   assert.equal(over.data.error, 'used');
   // Everyone's day: a fresh address is refused once it's spent, as everyone's.
-  const day = twDay();
   await w.env.STORE.prepare('UPDATE law_day SET n = ?1 WHERE k = ?2').bind(today.show, `${day}|show:ai`).run();
   const ip2 = '198.18.9.20';
   const other = await ask('words-check', '/ai', await passFor(ip2), ip2);
