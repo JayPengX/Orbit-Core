@@ -15,7 +15,7 @@
 // GUIDES[app] = [{ tap | show (a selector), say: [zh, en], wait (ms after the tap), optional }, …]
 // A step with neither is a line with 下一步 (the opening one).
 // Each app's steps are checked against its page by tests/kit-coach.test.mjs.
-import { h, toast } from './ui.mjs';
+import { h, toast, covered as pageCovered } from './ui.mjs';
 
 export const GUIDES = {
   match: [
@@ -181,7 +181,7 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
   // Inside the sheet that's open, if one is (a modal sheet makes all outside it untappable,
   // the bubble's 下一步 and 結束 too: 11-19, Securities' stock sheet), else on the page.
   const lift = () => {
-    const host = [...document.querySelectorAll('dialog[open]:not(.q-leaving)')].pop() || document.body;
+    const host = [...document.querySelectorAll('dialog[open]:not(.q-leaving, .q-docked)')].pop() || document.body;
     if (bubble.parentNode !== host) host.append(ring, bubble);
     if (!layer) return;
     for (const x of [ring, bubble])
@@ -233,7 +233,7 @@ export function coachTour(steps, { lang = 'zh', onEnd = () => {}, first = false 
     again();
     // (Its sheet closed or closing under it, or another sheet opened over it: moved to where it's seen.)
     const home = bubble.parentNode;
-    const top = [...document.querySelectorAll('dialog[open]:not(.q-leaving)')].pop() || document.body;
+    const top = [...document.querySelectorAll('dialog[open]:not(.q-leaving, .q-docked)')].pop() || document.body;
     if (home !== top) lift();
     const vw = innerWidth;
     const vh = innerHeight;
@@ -475,7 +475,7 @@ export function guideOffer(s, tries = 3) {
   if (!s.wallet || s.wallet.settings?.[GUIDE_KEY(app)]?.value != null) return false;
   const later = left => (setTimeout(() => guideOffer(s, left), 4_000), false);
   if (running) return false;
-  if (document.querySelector('dialog[open]') || document.visibilityState === 'hidden') return later(tries);
+  if (pageCovered() || document.visibilityState === 'hidden') return later(tries);
   if (document.querySelector('.q-banner') && tries > 1) return later(tries - 1);
   keep(s, app, 'offered');
   startGuide(s, app, s.lang, { first: true }).catch(() => {});

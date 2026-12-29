@@ -94,7 +94,10 @@ long time away.
 Every tab and the app's `check` pages (`tools/shots/pages.mjs`) at 320, an
 iPad on its side (touch) and a laptop (a mouse), dark, live data. Fails on a
 wide screen's page in a narrow band down the middle, one half empty beside a
-full one (`tools/layout-faults.mjs`, also in an open wide sheet), and
+full one (`tools/layout-faults.mjs`, also in an open wide sheet), columns
+narrower than a phone's or ending far apart, a row of cards cut inside a
+column, text over an icon, a page-wide card mostly empty, a title against
+the top, and
 anything wider than the screen or sliding sideways. A shot that can't be
 taken (no network) is skipped, never a failure. Run by hand (push.sh no longer
 runs it: 11-15, pushes fast). Each shot is taken once its page stops changing (`preview.mjs

@@ -6965,7 +6965,7 @@ html.q-wide .q-day-bar .q-day-strip {
   --q-inset-r: env(safe-area-inset-right, 0px);
   --q-tabrail-w: 0px;
   --q-left: calc(var(--q-inset-l) + var(--q-tabrail-w));
-  --q-right: var(--q-inset-r);
+  --q-right: calc(var(--q-inset-r) + var(--q-beside-room, 0px));
   --q-page-max: 720px;
   /* (What an app that lays out in columns raises the page to: `:root.q-wide
      { --q-page-max: var(--q-wide-max, 1180px) }`; more on a big computer.) */
@@ -7231,7 +7231,7 @@ html.q-tabrail.q-float:not(.q-desk):has(.q-tab-action):not([data-ai-lock='level'
    good on phone and ipad, then the first time I open on my laptop is like
    this". A tablet (touch first) keeps the rail above. */
 html.q-tabrail.q-desk {
-  --q-desk-w: 224px;
+  --q-desk-w: 200px;
   --q-desk-bg: color-mix(in srgb, var(--q-label) 4%, var(--q-page));
   --q-desk-edge: color-mix(in srgb, var(--q-label) 10%, transparent);
   /* (The tabs start under the app's name.) */
@@ -7246,7 +7246,7 @@ html.q-tabrail.q-desk {
    columns gets more of it, never a narrow band between two wide margins. */
 @media (min-width: 1680px) {
   html.q-tabrail.q-desk {
-    --q-wide-max: 1400px;
+    --q-wide-max: 1520px;
   }
 }
 @media (min-width: 2200px) {
@@ -7439,6 +7439,12 @@ html.q-tabrail .q-day-bar:not(.flat) {
     font-size: 14.5px;
   }
 }
+/* A tablet's and a computer's page starts 20 below the top edge (there is no
+   top line above it there), level with the rail's first tab. (2026-12-29:
+   every app's first title touched the edge.) */
+html.q-tabrail.q-float body > main {
+  padding-top: 20px;
+}
 /* An accessory (a player, an order bar) at the foot of the page, as wide
    as it needs, never a strip across a computer. */
 html.q-tabrail .q-accessory,
@@ -7505,6 +7511,49 @@ html.q-kb.q-float dialog.q-sheet[open] {
 }
 :is(:root.q-wide, :root:not(.q-wide)) .q-cols > .q-span {
   grid-column: 1 / -1;
+}
+/* ---- The board (wide.mjs board(), docs/DESIGN.md §10): a tab on a wide
+   screen, its sections where the app put them, in two or three columns, each
+   a phone's or wider. .q-board-laid > .q-board-col, one of them maybe across
+   two, holding columns of its own (.q-board-cols). A section marked .q-fill
+   takes the height its column has left (a calendar, a chart, a map: what's in
+   it grows); rows marked .q-extra are real ones a phone doesn't show, shown
+   here while they make the columns end together. ---- */
+:is(:root.q-wide, :root:not(.q-wide)) :is(.q-board.q-board-laid, .q-board-cols) {
+  display: grid;
+  grid-template-columns: repeat(var(--q-board-n, 2), minmax(0, 1fr));
+  gap: 0 16px;
+  align-items: stretch;
+}
+.q-board-col {
+  grid-column: span var(--q-board-span, 1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:is(:root.q-wide, :root:not(.q-wide)) .q-board-col > * {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: var(--q-board-gap, 20px) 0;
+}
+:is(:root.q-wide, :root:not(.q-wide)) .q-board-col > :first-child {
+  margin-top: 0;
+}
+:is(:root.q-wide, :root:not(.q-wide)) .q-board-col > :is(.q-fill, .q-board-cols) {
+  flex: 1 0 auto;
+}
+/* (Its columns read at their own heights, for a moment: wide.mjs fill.) */
+.q-board-measure.q-board-measure.q-board-measure,
+.q-board-measure.q-board-measure.q-board-measure .q-board-cols {
+  align-items: start;
+}
+.q-board-measure.q-board-measure.q-board-measure .q-board-col > * {
+  flex: none;
+}
+.q-extra:not(.q-in),
+.q-board:not(.q-board-laid) .q-extra {
+  display: none !important;
 }
 /* A grid of like cards (.q-grid): as many as fit, none under --q-grid-min
    (240), by its own width; the same on a phone, an iPad and a computer. */
@@ -7579,6 +7628,49 @@ html.q-tabrail:not(.q-float) dialog.q-sheet.q-sheet-wide {
 }
 dialog.q-sheet.q-sheet-wide {
   container: q-sheet / inline-size;
+}
+/* Beside the list (wide.mjs, docs/DESIGN.md §12): on a wide screen a page's
+   sheet (sheet({ beside: true })) stands down the right side, no dimming, the
+   page next to it still there; the row it's of is lit. */
+:root.q-beside {
+  --q-beside-room: calc(var(--q-beside) + 20px);
+}
+:root.q-float dialog.q-sheet.q-docked.q-docked.q-docked {
+  position: fixed;
+  z-index: 70;
+  inset: calc(var(--q-top) + 10px) calc(var(--q-inset-r) + 10px) 10px auto;
+  width: var(--q-beside);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--q-label) 9%, transparent), 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+:root.q-float dialog.q-docked[open]:not(.q-risen):not(.q-leaving) {
+  animation: q-beside-in 260ms var(--q-ease);
+}
+:root.q-float dialog.q-docked.q-docked.q-leaving {
+  transition: transform var(--q-leave, 240ms) cubic-bezier(0.4, 0, 0.7, 0.4);
+}
+@keyframes q-beside-in {
+  from {
+    transform: translateX(calc(100% + 24px));
+  }
+}
+/* (The keys up: its foot above them.) */
+html.q-kb.q-float dialog.q-sheet.q-docked.q-docked.q-docked {
+  bottom: calc(var(--q-kb) + 10px);
+  padding-bottom: 12px;
+}
+.is-beside.is-beside {
+  background-color: color-mix(in srgb, var(--q-accent) 16%, var(--q-surface));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--q-accent) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.q-float dialog.q-docked[open]:not(.q-risen):not(.q-leaving) {
+    animation: none;
+  }
 }
 @container q-sheet (min-width: 600px) {
   /* (A grid, never CSS columns: Safari put every card of a two-column
@@ -8483,13 +8575,6 @@ html.q-tabrail .q-suite-live {
 html:not(.q-tabrail) .q-suite-on .q-suite-dot {
   display: none;
 }
-html.q-tabrail.q-desk .q-appbar .q-actions > .q-suite .q-suite-dot {
-  right: 3px;
-  bottom: 7px;
-  width: 8px;
-  height: 8px;
-  box-shadow: 0 0 0 2px var(--q-desk-bg);
-}
 .q-suite-dot {
   position: absolute;
   right: 2px;
@@ -8875,6 +8960,24 @@ html.q-tabrail .q-suite-dot {
   .q-suite-desk-a:not(.now):hover {
     background: color-mix(in srgb, var(--q-label) 6%, transparent);
   }
+}
+/* (Under way: a green dot, and the minutes left where it knows them.) */
+.q-suite-desk-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+  color: var(--q-label-2);
+  font: 500 12px/16px var(--q-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.q-suite-desk-live::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--q-green, #30d158);
 }
 html:not(.q-desk) .q-suite-desk {
   display: none;

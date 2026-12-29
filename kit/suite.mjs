@@ -431,7 +431,8 @@ function drawTabs(H) {
   // Jay 2026-11-14 "I can no longer go back and select more". kit orbit-mine.mjs)
   const active = tabs.filter(x => x.live);
   const compact = globalThis.matchMedia?.('(max-width: 580px)')?.matches;
-  const max = compact ? (active.length ? 1 : 0) : active.length ? TABS_MAX - 1 : TABS_MAX;
+  // (A computer's side bar has every app on it already, each once: deskOrbit.)
+  const max = document.documentElement.classList.contains('q-desk') ? 0 : compact ? (active.length ? 1 : 0) : active.length ? TABS_MAX - 1 : TABS_MAX;
   const extra = Math.max(0, active.length - max);
   bar ||= el('div', { class: 'q-suite', role: 'group', 'aria-label': 'Orbit' });
   bar.replaceChildren(
@@ -458,7 +459,29 @@ function place() {
 // Orbit on a computer (Jay 11-15: "orbit on computer browser should default
 // to orbit, not individual app"): the side bar is Orbit's, headed by its mark
 // and name, and under the app's tabs this Orbit's apps, the one shown lit, a
-// click away (the ⌄ sheet still there at the foot for what's open).
+// click away; one with something under way says so on its own row (a green
+// dot, the minutes left). Each app is there once: no row of open ones at the
+// foot as well (Jay 12-29); the ⌄ sheet still is.
+// deskApps({ ids, now, live: [{ app, detail }], onPick(id, live) }): that list,
+// Orbit's home beside it too (site/app). Its sig says when it must be drawn anew.
+const deskSig = ({ ids, now, live }) => `${ids.join()}|${now || ''}|${live.map(x => `${x.app}:${x.detail?.compact || ''}`).join()}`;
+export function deskApps({ ids, now = '', live = [], onPick }) {
+  const under = new Map(live.map(x => [x.app, x]));
+  const list = el('nav', { class: 'q-suite-desk', 'aria-label': W('Orbit 的 App', 'Orbit’s apps') }, [
+    el('p', { class: 'q-suite-desk-h', text: 'App' }),
+    ...ids.map(id => {
+      const x = under.get(id);
+      const says = x ? x.detail?.detail || W('進行中', 'under way') : '';
+      return el('button', { class: `q-suite-desk-a${id === now ? ' now' : ''}`, type: 'button', 'aria-current': id === now ? 'page' : null, 'aria-label': says ? `${short(id)} · ${says}` : short(id), onclick: () => id !== now && onPick(id, Boolean(x)) }, [
+        img(id),
+        el('span', { text: short(id) }),
+        x ? el('span', { class: 'q-suite-desk-live', 'aria-hidden': 'true', text: x.detail?.compact || '' }) : null
+      ].filter(Boolean));
+    })
+  ]);
+  list.dataset.sig = deskSig({ ids, now, live });
+  return list;
+}
 let deskList = null;
 let familyIcon = '';
 function deskOrbit() {
@@ -469,18 +492,17 @@ function deskOrbit() {
   if (!familyIcon) import('./brand.mjs').then(b => ((familyIcon = `url("data:image/svg+xml,${encodeURIComponent(b.familyMark())}")`), deskOrbit()));
   nav.style.setProperty('--q-desk-name', JSON.stringify('Orbit'));
   if (familyIcon) nav.style.setProperty('--q-desk-mark', familyIcon);
-  const ids = appsOf().length ? appsOf() : APP_ORDER;
-  const sig = `${ids.join()}|${app}`;
-  if (!deskList || deskList.dataset.sig !== sig) {
+  const live = (H.tabs?.() || []).filter(x => x.live);
+  const mine = appsOf().length ? appsOf() : APP_ORDER;
+  // (And one under way that this Orbit doesn't hold: the way back to it.)
+  const ids = [...mine, ...live.map(x => x.app).filter(id => !mine.includes(id) && BRANDS[id])];
+  const want = { ids, now: app, live, onPick: (id, on) => (remember(), on && H.full ? H.full(id) : H.go(id)) };
+  if (!deskList || deskList.dataset.sig !== deskSig(want)) {
+    const at = deskList?.scrollTop || 0;
     deskList?.remove();
-    deskList = el('nav', { class: 'q-suite-desk', 'aria-label': W('Orbit 的 App', 'Orbit’s apps') }, [
-      el('p', { class: 'q-suite-desk-h', text: 'App' }),
-      ...ids.map(id =>
-        el('button', { class: `q-suite-desk-a${id === app ? ' now' : ''}`, type: 'button', 'aria-current': id === app ? 'page' : null, onclick: () => id !== app && (remember(), H.go(id)) }, [img(id), el('span', { text: short(id) })])
-      )
-    ]);
-    deskList.dataset.sig = sig;
+    deskList = deskApps(want);
     document.body.append(deskList);
+    deskList.scrollTop = at;
   }
   // (Under the tabs and the app's action, wherever they end.)
   let end = 0;

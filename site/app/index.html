@@ -183,7 +183,7 @@ try {
   .door-hero.q-hero-card { box-sizing: border-box; display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 28px; cursor: pointer; transition: scale 0.1s ease-out; }
   .door-hero img.door-icon { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 8px 18px -10px rgb(0 0 0 / 55%); }
   .door-hero-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
-  .door-hero-name { font: 700 28px/34px var(--q-font); letter-spacing: -0.01em; }
+  .door-hero-name { color: var(--q-hc-on); font: 700 28px/34px var(--q-font); letter-spacing: -0.01em; }
   .door-go { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--q-hc-on); }
   .door-go::after { content: ''; position: absolute; left: 13px; top: 14px; width: 9px; height: 9px; border: solid var(--q-hc-a); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); }
   button.door-hero:active { scale: 0.98; }
@@ -214,6 +214,31 @@ try {
   .door.over > * { box-sizing: border-box; max-width: 528px; margin-left: auto; margin-right: auto; }
   /* (The button's own margin: 0 sat it at the left edge on an iPad, Jay 12-10.) */
   .door.over > .door-edit { margin-inline: auto; }
+  /* A wide screen (kit measureScreen): the app to go on with and what's under way on the left, every
+     app on the right (Jay 12-29: a phone's column down the middle of a laptop). A computer has the
+     side bar it has in every app, where it is there (kit suite.mjs deskApps). */
+  .door-side { display: none; }
+  html.q-w3 .door { max-width: 1120px; min-height: 100dvh; display: grid; align-content: center; padding: calc(env(safe-area-inset-top) + 28px) 32px 8vh; }
+  html.q-w3 .door[hidden] { display: none; }
+  html.q-w3 .door.over { max-width: none; padding-inline: max(32px, calc((100vw - 1120px) / 2 + 32px)); }
+  html.q-w3 .door.over > * { max-width: none; }
+  html.q-w3 .door-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 48px; align-items: stretch; }
+  html.q-w3 .door-main > :first-child { display: flex; flex-direction: column; gap: 14px; }
+  html.q-w3 .door-hero.q-hero-card { flex: 1; min-height: 132px; margin: 0; }
+  html.q-w3 .door-hero.door-welcome { justify-content: flex-end; }
+  html.q-w3 .door-hero.door-welcome .door-hero-text { flex: none; }
+  html.q-w3 .door-apps h2 { margin-top: 2px; }
+  html.q-w3 .door-grid { gap: 28px 8px; }
+  html.q-w3 .door-head { padding-bottom: 28px; }
+  html.q-w3 .door-tile-icon img.door-icon { width: 80px; height: 80px; border-radius: 19px; }
+  html.q-w3 .door-tile-name { font-size: 14px; line-height: 18px; }
+  html.q-desk .door { margin-left: var(--q-desk-w); max-width: none; padding-inline: max(32px, calc((100vw - var(--q-desk-w) - 1120px) / 2 + 32px)); }
+  html.q-desk .door.over { margin-left: 0; padding-left: calc(var(--q-desk-w) + max(32px, (100vw - var(--q-desk-w) - 1120px) / 2 + 32px)); }
+  html.q-desk .door > .door-side { position: fixed; inset: 0 auto 0 0; display: block; width: var(--q-desk-w); background: var(--q-desk-bg); box-shadow: inset -1px 0 0 var(--q-desk-edge); }
+  .door-side-name { position: absolute; top: calc(var(--q-top) + 20px); left: 20px; display: flex; align-items: center; gap: 12px; margin: 0; color: var(--q-label); font: 700 17px/36px var(--q-font); letter-spacing: -0.01em; }
+  .door-side-name img { width: 34px; height: 34px; }
+  .door-side .q-suite-desk { top: var(--q-desk-top); bottom: 12px; padding-top: 0; border-top: 0; }
+  .door-side .q-suite-desk-h { display: none; }
   /* Orbit's window: each app's frame the whole screen, as the app on its own
      (the phone's safe area written into its styles: kit suite.mjs tellInsets). */
   /* (The window itself never scrolls: an app's scroll that runs past its end
@@ -334,6 +359,11 @@ try {
         en = lang === 'en';
         if (en) document.documentElement.lang = 'en';
         ui = u;
+        // (The window made wider or narrower, an iPad turned: the home laid out for it.)
+        let laid = '';
+        const shape = f => `${f.w3}|${f.desk}`;
+        laid = shape(o.screenFit());
+        o.onScreen(f => shape(f) !== laid && ((laid = shape(f)), !door.hidden && door.querySelector('.door-head') && signedIn() && showList()));
         // (The address may say the app in use from here on: addressOf below.)
         setTimeout(() => ((addressed = true), wanted && addressOf(wanted[0])), 300);
       },
@@ -449,7 +479,8 @@ try {
       .map(([id]) => id);
     // (This Orbit's apps only, and anything under way in another.)
     const apps = myApps();
-    const first = [...live].find(id => BRANDS[id]) || used.find(id => apps.includes(id)) || null;
+    const lives = [...live].filter(id => BRANDS[id]);
+    const first = lives[0] || used.find(id => apps.includes(id)) || null;
     const head = ui.h('header', { class: 'door-head' }, [ui.h('img', { src: myIcon, alt: '' }), ui.h('div', {}, [ui.h('h1', { text: setup.name }), ui.h('p', { text: factsLine(apps.length, apps.filter(id => live.has(id)).length) })])]);
     // (Every app of this Orbit as a home screen's icons, in the family's
     // order, rows kept even: Jay 11-14 "this is ugly" of the long list.)
@@ -460,30 +491,40 @@ try {
       ]);
     const grid = ui.h('div', { class: 'door-grid' }, apps.map(tile));
     const all = ui.h('section', { class: 'door-apps' }, [ui.h('h2', { text: W('App', 'Apps') }), ui.evenGrid?.(grid, { min: 50, max: 5 }) || grid]);
-    const tint = first ? BRANDS[first].color : ORBIT_ACCENT || '#5e5ce6';
-    const tintStyle = ui.heroStyle?.(tint) || `--q-hero-b:${tint}`;
-    const hero = first
-      ? ui.h('button', { class: 'q-hero-card door-hero', type: 'button', style: tintStyle, onclick: () => (live.has(first) ? openLive(first) : openApp(first)), 'aria-label': `${BRANDS[first].short}，${live.has(first) ? W('進行中', 'under way') : W('上次用的', 'used last')}` }, [
-          icon(first),
-          ui.h('span', { class: 'door-hero-text' }, [
-            live.has(first) ? ui.h('span', { class: 'door-live', text: W('進行中', 'Under way') }) : ui.h('span', { class: 'q-hc-eyebrow', text: W('接著用', 'Pick up') }),
-            ui.h('span', { class: 'door-hero-name', text: BRANDS[first].short }),
-            ui.h('span', { class: 'q-hc-sub', text: role(first) }),
-          ]),
-          ui.h('span', { class: 'door-go', 'aria-hidden': 'true' }),
-        ])
-      : ui.h('div', { class: 'q-hero-card door-hero door-welcome', style: tintStyle }, [
+    const tintOf = color => ui.heroStyle?.(color) || `--q-hero-b:${color}`;
+    const heroOf = id =>
+      ui.h('button', { class: 'q-hero-card door-hero', type: 'button', style: tintOf(BRANDS[id].color), onclick: () => (live.has(id) ? openLive(id) : openApp(id)), 'aria-label': `${BRANDS[id].short}，${live.has(id) ? W('進行中', 'under way') : W('上次用的', 'used last')}` }, [
+        icon(id),
+        ui.h('span', { class: 'door-hero-text' }, [
+          live.has(id) ? ui.h('span', { class: 'door-live', text: W('進行中', 'Under way') }) : ui.h('span', { class: 'q-hc-eyebrow', text: W('接著用', 'Pick up') }),
+          ui.h('span', { class: 'door-hero-name', text: BRANDS[id].short }),
+          ui.h('span', { class: 'q-hc-sub', text: role(id) }),
+        ]),
+        ui.h('span', { class: 'door-go', 'aria-hidden': 'true' }),
+      ]);
+    // (A wide screen has room for what's under way and the apps used last, three in all.)
+    const wide = document.documentElement.classList.contains('q-w3');
+    const heroes = wide ? [...new Set([...lives, ...used.filter(id => apps.includes(id))])].slice(0, 3) : [first].filter(Boolean);
+    const hero = heroes.length
+      ? heroes.map(heroOf)
+      : [ui.h('div', { class: 'q-hero-card door-hero door-welcome', style: tintOf(ORBIT_ACCENT || '#5e5ce6') }, [
           ui.h('span', { class: 'door-stack', 'aria-hidden': 'true' }, apps.slice(0, 3).map(icon)),
           ui.h('span', { class: 'door-hero-text' }, [
             ui.h('span', { class: 'q-hc-eyebrow', text: W('歡迎來到 Orbit', 'Welcome to Orbit') }),
             ui.h('span', { class: 'door-hero-name', text: W('選一個 App 開始', 'Pick an app to start') }),
             ui.h('span', { class: 'q-hc-sub', text: W('下次打開會接著用。', 'Next time, Orbit picks up there.') }),
           ]),
-        ]);
+        ])];
+    const side = document.documentElement.classList.contains('q-desk') && suite.deskApps
+      ? ui.h('aside', { class: 'door-side' }, [
+          ui.h('p', { class: 'door-side-name' }, [ui.h('img', { src: './favicon.svg', alt: '' }), ui.h('span', { text: 'Orbit' })]),
+          suite.deskApps({ ids: apps, live: [...(held?.tabs?.() || []).filter(x => x.live), ...lives.map(app => ({ app }))], onPick: (id, on) => (on ? openLive(id) : openApp(id)) }),
+        ])
+      : null;
     const edit = mine?.setApps
       ? ui.h('button', { class: 'door-edit', type: 'button', onclick: () => editApps() }, [ui.h('span', { class: 'door-edit-glyph', 'aria-hidden': 'true' }), ui.h('span', { text: W('選擇這個 Orbit 裡的 App', 'Choose the apps in this Orbit') })])
       : null;
-    door.replaceChildren(...[head, hero, all, edit].filter(Boolean));
+    door.replaceChildren(...(wide ? [side, head, ui.h('div', { class: 'door-main' }, [ui.h('div', {}, hero), ui.h('div', {}, [all, edit].filter(Boolean))])] : [head, ...hero, all, edit]).filter(Boolean));
     if (held) addressOf(null);
     door.classList.toggle('over', !!held);
     door.hidden = false;

@@ -20,6 +20,9 @@ import { DASH, pct, price as fmtPrice, twDay, addDays as dayAdd } from './format
 // (A live redraw never moves the page: the kit holds every scroller's place, hold-place.mjs.)
 export { scrollBusy, freshScreen, preserveScrollPosition } from './hold-place.mjs';
 import { letGo, keepScroll } from './hold-place.mjs';
+// (A wide screen's board, and a detail docked beside the list.)
+export { board, boardCount, covered, closeBeside } from './wide.mjs';
+import { covered, sheetsOver, overPanel, dock } from './wide.mjs';
 import { heroColors, contrast, hexOf, INK_ON } from './brand.mjs';
 
 const dataProps = (data = null) => Object.fromEntries(Object.entries(data || {}).filter(([, v]) => v != null && v !== false).map(([k, v]) => [`data-${String(k).replace(/[^a-z0-9-]/gi, '')}`, v === true ? '' : String(v)]));
@@ -312,8 +315,7 @@ export function daySwipe(panel, step, { can = null, page = true } = {}) {
     // (Not under a sheet: the one on top has the finger; a panel inside it swipes. Only the top one:
     // a team's or player's page opened from a game's stands over it, and the game's below had kept
     // its swipe from it, Jay 11-26: "match sheet can swipe … but team and player can't".)
-    const top = [...document.querySelectorAll('dialog[open]')].pop();
-    const over = Boolean(top && !top.contains(panel));
+    const over = overPanel(panel, ev.target);
     const box = ev.touches.length === 1 && !over ? (src === 'panel' ? sideways(ev.target) : null) : true;
     start = box !== true ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY, at: Date.now(), lock: null, box, src } : null;
   };
@@ -372,7 +374,7 @@ export function daySwipe(panel, step, { can = null, page = true } = {}) {
     if (W.lock == null) {
       W.x += ev.deltaX * k;
       W.y += ev.deltaY * k;
-      const over = [...document.querySelectorAll('dialog[open]')].some(d => !d.contains(panel));
+      const over = overPanel(panel, ev.target);
       const box = over ? true : sideways(ev.target);
       const x = Math.abs(W.x) > Math.abs(W.y) * 1.5 && box !== true && !(box && canScroll(box, -W.x)) && (!can || can(W.x > 0 ? 1 : -1));
       // (Not judged yet: a sideways start is kept from the browser's own back swipe meanwhile.)
@@ -651,6 +653,9 @@ export function pickSeg(options, current, onPick, { cls = '', chips = false, seg
 // calls close()); detent 'medium' (about half the screen, dragged up to
 // large) | 'large' (the screen less its top inset, as iOS's); foot: a node
 // stuck to the bottom above the safe area (sheetFoot()); body: nodes.
+// beside: a page of its own (a game, a story, a law): on a wide screen it docks
+// down the right side, the list still there (wide.mjs). Its onClose may then
+// come after another one opened in its place: it clears only what is its own.
 // Returns { el, close, head, setDetent }. The ✕, Escape, a tap on the
 // dimmed page and a swipe down all close it the same way (orbit.mjs's
 // closeSheet: it slides to the foot), and onClose fires once.
@@ -667,17 +672,20 @@ export function setSheetDetent(d, detent) {
 // Returns close().
 export function bindSheet(d, { onClose = () => {} } = {}) {
   let done = false;
+  const gone = () => {
+    if (done) return;
+    done = true;
+    d.remove();
+    onClose();
+  };
+  // (wide.mjs: gone at once, another one in its place beside the list.)
+  d.__qGone = gone;
   const shut = () => {
     if (done) return;
     // (orbit.mjs's closeSheet: the slide down, every app's sheets alike.)
     (globalThis.orbitCloseSheet || (x => x.close()))(d);
   };
-  d.addEventListener('close', () => {
-    if (done) return;
-    done = true;
-    d.remove();
-    onClose();
-  });
+  d.addEventListener('close', gone);
   // Escape: the browser would drop it at once; it slides away like the rest.
   d.addEventListener('cancel', e => {
     e.preventDefault?.();
@@ -691,7 +699,7 @@ export function bindSheet(d, { onClose = () => {} } = {}) {
   });
   return shut;
 }
-export function sheet({ title = '', body = [], onClose = () => {}, cls = '', lead = null, trailing = null, detent = '', foot = null, closeLabel = kitW('關閉', 'Close'), label = '', subtitle = '' } = {}) {
+export function sheet({ title = '', body = [], onClose = () => {}, cls = '', lead = null, trailing = null, detent = '', foot = null, closeLabel = kitW('關閉', 'Close'), label = '', subtitle = '', beside = false } = {}) {
   const d = h('dialog', { class: `q-sheet ${cls}`.trim(), 'aria-label': label || (typeof title === 'string' ? title : '') || null });
   if (foot) d.classList.add('q-has-foot');
   if (DETENTS.includes(detent)) {
@@ -704,7 +712,7 @@ export function sheet({ title = '', body = [], onClose = () => {}, cls = '', lea
   if (foot) d.append(foot);
   const shut = bindSheet(d, { onClose });
   document.body.append(d);
-  d.showModal();
+  if (!beside || !dock(d)) d.showModal();
   return { el: d, close: shut, head, setDetent: x => setSheetDetent(d, x) };
 }
 
@@ -873,7 +881,7 @@ export function toast(text, { tone = '', ms = 2200, action = null, batch = '' } 
   // (Not one sliding away: a toast put in the sheet that a save had just
   // closed left with it half a second later, 記好了 and its 復原 too. And
   // should its sheet close while it's up, it moves to the page. Money, 2026-11-12.)
-  const over = [...(document.querySelectorAll?.('dialog[open]') || [])].filter(x => !x.classList?.contains('q-leaving')).at(-1);
+  const over = sheetsOver().filter(x => !x.classList?.contains('q-leaving')).at(-1);
   if (over && typeof t.showPopover === 'function') {
     const show = () => {
       over.append(t);
@@ -1392,7 +1400,7 @@ export function pullToRefresh(onRefresh, { threshold = 70, disabled = () => fals
     live = false;
     if (busy || e.touches.length !== 1 || e.target.closest?.(skip) || disabled() || top() > 0) return;
     // (Any screen over the page: a <dialog>, or one of an app's own marked modal, Beats' rhythm game, Jay 11-29.)
-    if (root.querySelector('dialog[open], [aria-modal="true"]:not([hidden]):not(dialog), #loading:not([hidden])') || scrolledBox(e.target)) return;
+    if (e.target.closest?.('dialog') || covered(root) || root.querySelector('[aria-modal="true"]:not([hidden]):not(dialog), #loading:not([hidden])') || scrolledBox(e.target)) return;
     [x0, y0, live, pulling, armed] = [e.touches[0].clientX, e.touches[0].clientY, true, false, false];
   };
   const move = e => {
@@ -2486,7 +2494,7 @@ export function edgeBack({ target, back, edge = 24, within = null } = {}) {
     const root = within?.();
     if (within) {
       if (!root || !root.contains(e.target) || [...document.querySelectorAll('dialog[open]')].at(-1) !== root.closest('dialog') || t.clientX - root.getBoundingClientRect().left > edge) return;
-    } else if (t.clientX > edge || document.querySelector('dialog[open]')) return;
+    } else if (t.clientX > edge || covered() || e.target.closest?.('dialog')) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable], [data-noswipe]')) return;
     const page = target();
     if (!page) return;

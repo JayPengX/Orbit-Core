@@ -6,7 +6,8 @@
 // time I open on my laptop is like this"):
 //
 //   layout    a wide screen's page in a narrow band, or one half empty
-//             beside a full one (tools/layout-faults.mjs; a wide sheet too)
+//             beside a full one (tools/layout-faults.mjs; a wide sheet too),
+//             thin or uneven columns, a cut row, an empty card, a title at the top
 //   wide      anything wider than the screen, the page sliding sideways
 //   sideways  a sheet or page a finger can push left and right
 //

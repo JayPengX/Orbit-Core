@@ -61,7 +61,7 @@ test('in a page: the side bar down the left edge on a computer, the rail on an i
       const at = `${width}×${height}`;
       assert.match(r.cls, /q-desk/, at);
       assert.deepEqual([r.nav.left, r.nav.top, Math.round(r.nav.height)], [0, 0, r.h], `${at}: the side bar is the whole left edge`);
-      assert.equal(r.nav.width, 224, at);
+      assert.equal(r.nav.width, 200, at);
       assert.equal(r.name, '"Orbit Sports"', `${at}: headed by the app's name`);
       // The tabs are rows: wider than tall, one under another, inside the bar.
       for (const [i, b] of r.tabs.entries()) {

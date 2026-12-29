@@ -1,8 +1,10 @@
 // The layout check (tools/layout-faults.mjs) on made-up pages: a computer's
 // page in a narrow band, or with one half empty, fails; two full columns, a
 // row of cards cut by its scroller and any phone pass; in a wide sheet, a
-// lone card shrunk to its content fails. Chromium, where one
-// is here.
+// lone card shrunk to its content fails. And a dashboard's own faults (Jay
+// 2026-12-29): thin columns, one ending far above the next, a row of cards cut
+// by its column, words over an icon, a wide card with one short line, the
+// first line against the top. Chromium, where one is here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -17,9 +19,18 @@ try {
 const lines = n => Array.from({ length: n }, (_, i) => `<p>第 ${i + 1} 行，一些字</p>`).join('');
 const frame = body => `<!doctype html><html class="q-tabrail q-desk"><body style="margin:0;font:16px/24px sans-serif">
 <nav id="tabs" style="position:fixed;left:0;top:0;bottom:0;width:224px"><button>今天</button></nav>
-<main style="margin-left:240px;padding:0 16px">${body}</main></body></html>`;
+<main style="margin-left:240px;padding:20px 16px 0">${body}</main></body></html>`;
 const two = (l, r) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px"><div>${l}</div><div>${r}</div></div>`;
+const col = n => `<div style="background:#333;min-width:0">${lines(n)}</div>`;
+const board = (n, cols) => `<div class="q-board-cols" style="display:grid;align-items:start;grid-template-columns:repeat(${n},minmax(0,1fr));gap:16px">${cols.join('')}</div>`;
 const PAGES = {
+  boardGood: [frame(board(2, [col(20), col(19)])), []],
+  thin: [frame(board(4, [col(20), col(20), col(20), col(20)])), ['narrow column']],
+  uneven: [frame(board(2, [col(24), col(12)])), ['uneven']],
+  cutRow: [frame(board(2, [`<div style="background:#333;min-width:0"><p>這幾小時</p><div style="display:flex;gap:8px;overflow-x:auto">${'<div style="flex:0 0 150px;height:90px;background:#555">卡片</div>'.repeat(6)}</div>${lines(17)}</div>`, col(20)])), ['cut row']],
+  overIcon: [frame(`<p style="display:flex;width:60px;white-space:nowrap"><span style="flex:0 0 40px;min-width:0">日出 06:38</span><svg width="20" height="20" style="flex:none;background:#555"></svg></p>${two(lines(20), lines(20))}`), ['over an icon']],
+  emptyCard: [frame(`<p></p><div style="background:#333;padding:16px"><b>總資產</b><p>100</p></div>${two(lines(20), lines(20))}`), ['empty card']],
+  atTop: [frame(`<h2 style="margin:-20px 0 0">今天</h2>${two(lines(30), lines(30))}`), ['against the top']],
   good: [frame(two(lines(30), lines(30))), []],
   narrow: [frame(`<div style="max-width:480px;margin:0 auto">${lines(40)}</div>`), ['narrow']],
   halfEmpty: [frame(two(lines(40), '<p>一行</p>')), ['half empty']],

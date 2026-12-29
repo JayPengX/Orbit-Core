@@ -80,6 +80,7 @@ first screen's modules for modulepreload.
 | `orbit.css` | The design system: iOS 27's tokens (colour, type, space, radius, Liquid Glass, springs) and every `q-` component; the apps' accents (`tools/accent-css.mjs`); at its end Orbit 2, the last word (DESIGN §11) |
 | `ui.mjs` | The builders (§3.3) and their HTML-string twins (`…Html`), `picViewer` (pictures full screen); loads `hold-place.mjs` |
 | `hold-place.mjs` | A redraw never moves page, sheet or panel; a tap holds the control under the finger; not a drawing (`loose`); a sized sheet keeps its height (`--q-sheet-floor`); `scrollBusy()` holds `everyDev`; `freshScreen()`: a new screen at the top; `letGo()`: a drag carries its grip away |
+| `wide.mjs` | Wide screens: `board()`, a detail docked beside the list (DESIGN §10, §12) |
 | `steady-pics.mjs` | A picture drawn again is eager and decoded at once |
 | `usage.mjs` | Usage as counts, no id (`usageStep`), to `/usage`; Pass › 使用統計; `site/privacy/` |
 | `sources.mjs`, `source-watch.mjs` | Outside sources (`SOURCES`, `sourceOf`, `stateOf`: admin 外部來源); a phone's own outside reads, beaconed to `/sources` |
@@ -122,7 +123,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Switching a view | `view()` (cross-faded with View Transitions); `segmented` / `segHtml` + `settleSegs` for a whole tab's view (at most 4); a one-choice filter row: `.q-chips.q-texttabs` |
 | A day | `dayBar` + `dayStrip` + `daySwipe` (`dayStep`, `dayList`, `dayTop`, `dayNum`, `dayToday`, `dayLine`): the date picker (≤ a week); a swipe moves all but head, `.q-seg`, `.q-chips`, `.q-day-still` (`.q-day-frame`: its insides) |
 | Going back | `edgeBack({ target, back })`: a swipe from the left edge |
-| A page on top | `sheet({ detent, foot, lead, trailing })`, `bindSheet`, `setSheetDetent`; `closeSheet` (orbit.mjs) slides it out; `sheetHero`, `sheetFoot` / `.q-sheet-foot`; a whole page (a game, a team, a law) in `.q-sheet-wide` with `.q-sheet-cols` / `.q-sheet-pair` |
+| A page on top | `sheet({ detent, foot, lead, trailing })`, `bindSheet`, `setSheetDetent`; `closeSheet` (orbit.mjs) slides it out; `sheetHero`, `sheetFoot` / `.q-sheet-foot`; a whole page (a game, a team, a law) in `.q-sheet-wide` with `.q-sheet-cols` / `.q-sheet-pair`; `beside: true` docks it beside the list on a wide screen; `covered()` |
 | Typing | Nothing to call (`watchKeyboard`, `landField`); a sheet to type in focuses its field in the opening tap, never later. In Orbit a phone's frames keep the whole screen (suite `fit`); `--q-inset-bottom` is 0 with keys up |
 | A question | `ask()` / `tell()` (orbit.mjs), `confirm()` (ui.mjs), never the browser's popups; one-tap delete: `toast` with 復原 |
 | An AI chat | `chatLog(box, { foot, typing })`, `.q-chat` (its box), `.q-chat-screen` |
@@ -138,7 +139,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Icons | `ICONS` (orbit.mjs) / `icons` (ui.mjs): one drawing per idea; new ones read as `kitUI.icons?.x` |
 | Live data | `everyDev(key, fn)` beats at the owner's speeds (not while a finger is down); `data-q-live` + `liveChanged` pop a changed number; patch in place, never rebuild; `hold-place.mjs` keeps the reader's place; `steady-pics.mjs` the pictures |
 | Fitting | `fitNames` (`.q-fit`, `.q-fit-wrap`, `.q-fit-same`), `fitNumbers`/`watchFit`, `balanceRows` (`.q-balance`), `fullRows` (`.q-rows-full`/`-keep`/`-snug`/`-even`), `.q-even`/`3` |
-| Every screen | `screenFit()` / `onScreen(fn)` mark `html.q-tabrail`, `q-float`, `q-desk`, `q-wide`, `q-w3`; `--q-page-max`, `--q-vw`. By their own width, anywhere: `.q-cols`, `.q-flow` + `flowColumns(root)` (even; `-refit`; redrawn: `flowPut`), `.q-grid`, `.q-split` (list|detail) (DESIGN §10) |
+| Every screen | `screenFit()` / `onScreen(fn)` mark `html.q-tabrail`, `q-float`, `q-desk`, `q-wide`, `q-w3`; `--q-page-max`, `--q-vw`. A tab's sections: `board({ phone, cols3, cols2 })` (`.q-fill`, `.q-extra`). By their own width, anywhere: `.q-cols`, a sheet's cards in `.q-flow` + `flowColumns(root)` (even; `-refit`; redrawn: `flowPut`), `.q-grid`, `.q-split` (list|detail) (DESIGN §10) |
 | Pull to refresh, taps, links | `pullToRefresh`; `haptic()` / `tick()`; `PRESS_DELAY`, `pressSelector`; `openLink` (Pass 連結) |
 | Offline | `onlineOnly` (live apps: Securities, Transit, Sports), `keepOffline` (the rest open on what they kept), `netState` / `netVerdict` |
 | Picks for you | `rank` + `feedback.mjs` (`lifter`, `shown`, `picked`, `did`, `keep`); measured: `tools/picks-backtest.mjs` |
@@ -148,17 +149,12 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 
 ### 3.4 Tokens (`orbit.css`)
 
-Type `--q-t-large`, `--q-t-title1..3`, `--q-t-headline`, `--q-t-body`,
-`--q-t-subhead`, `--q-t-footnote`, `--q-t-caption`, `--q-t-focal`,
-`--q-t-figure`; colour (the iOS palette, `--q-label*`, `--q-fill-1..4`,
-`--q-bg`, `--q-grouped*`, `--q-up`/`--q-down` with Taiwan's red up, `--q-good`,
-`--q-live`, the app's accent; one name for light and dark); space
-`--q-s-1..7` (4…48); radius `--q-r-card` 22, `--q-r-cell` 12, `--q-r-sheet`
-38; glass `--q-glass*`; motion `--q-spring-snappy|smooth|bouncy`,
-`--q-dur-*`; Native's own (`html[data-look='native']`): `--nv-display` (big
-numbers), `--nv-card` (`-up` on a sheet), `--nv-edge`, `--nv-lift`.
-`node tools/kit-find.mjs --css <word>` lists them. Apps build on these and
-the `q-` components; they don't restyle them.
+`node tools/kit-find.mjs --css <word>` lists them: type `--q-t-*`; colour
+(`--q-label*`, `--q-fill-1..4`, `--q-bg`, `--q-grouped*`, `--q-up`/`--q-down`
+with Taiwan's red up, `--q-good`, `--q-live`, the app's accent; one name for
+light and dark); space `--q-s-1..7` (4…48); radius `--q-r-*`; glass
+`--q-glass*`; motion `--q-spring-*`, `--q-dur-*`; Native's own `--nv-*`.
+Apps build on these and the `q-` components; they don't restyle them.
 
 ## 4. The APIs: the proxy (`orbit-workers-proxy`)
 
@@ -406,7 +402,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 - **AI**: points, shared ceilings (`DEV ai*`, `law_day`), money a day (`ai-day.js`); a row a call in `gemini_call` (tokens, ms); admin › AI: balances typed less calls since (`moneyLeft`)
 - **Outside sources** (admin 外部來源): real calls, a D1 upsert an isolate per 5 min; beats, R2 ages, Law's `data/status.json`.
 - **Errors**: each route's 5xx (`err:<route>:<day>`), the guard's `/errors`;
-  a failed deploy's 重試 (`GH_ACTIONS_TOKEN`).
+  a failed deploy's 重試.
 - **Mail** (`mail.js`, `MAIL`): admin's red, `mail-alerts.js`; looks, `site/admin/mail-look.mjs`.
 - **The panel** (`site/admin/`): `admin.mjs` the way between pages, `core.mjs` rows, sheets and calls, `problems.mjs` what's wrong and its fix, then a file a tab: `today`, `accounts`, `system`, `settings` (`use`, `export` beside).
 - **`orbit-guard`** (`guard.js`, every 5 minutes) reads the use against
@@ -450,11 +446,10 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   `orbit-mail` the mailbox (`mail.`); both on `site/owner/` (sign-in, calls, Face ID; never `orbit.mjs`). Mail in: Email Routing's catch-all to the proxy: privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links: `box-privacy`), others refused; trash kept 30 days (`emptyTrash`). `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
-- **Moving Orbit** (another account, host or agent): `HANDOFF.md`.
 
 ## 11. Tools and tests
 
-Every tool: `tools/README.md`; everyday commands: `CLAUDE.md`.
+`tools/README.md`; everyday commands: `CLAUDE.md`.
 
 ## 12. If you change…
 

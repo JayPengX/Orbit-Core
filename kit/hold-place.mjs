@@ -330,7 +330,9 @@ function keepTap(t) {
   const n = t.node.isConnected && shown(t.node) ? t.node : standIn(s, { node: t.node, sig: t.sig, y: t.y, top: t.top }, true);
   // Gone (a part with no such control), or grown above it (a list opened over its 再看): the view's place.
   const off = n ? atView(s, n) + s.scrollTop : 0;
-  if (!n || off > t.off + 1) {
+  // (Pinned: the page itself got narrower or wider, a detail opened or closed beside it. Everything above
+  // the row moved, so "grown above it" says nothing: the row stays where it was on the screen.)
+  if (!n || (!t.pin && off > t.off + 1)) {
     if (held.has(s)) restore(s);
     return;
   }
@@ -339,6 +341,20 @@ function keepTap(t) {
   t.top = s.scrollTop;
   if (s.scrollTop > 0) anchor(s);
 }
+
+// The page about to be laid out at another width (wide.mjs: a detail opening or
+// closing beside it): `node` stays where it is on the screen, through what the
+// app draws anew just after. Answers what to call once the new width is set.
+export function pinRow(node) {
+  noteTap(node);
+  if (!tap) return () => {};
+  tap.pin = true;
+  const t = tap;
+  return () => t === tap && keepTap(t);
+}
+// A row drawn anew: the one that says what `node` said ({ node, sig }, from sameMark), or null.
+export const sameMark = node => ({ node, sig: sigOf(node) });
+export const sameRow = m => (m.node.isConnected ? m.node : standIn(document.body, { ...m, y: 0, top: 0 }));
 
 // A drag that carries its own control away (a reorder's grip, ui.mjs
 // reorder): no longer a tap to hold under the finger, or the page would

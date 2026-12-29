@@ -265,7 +265,7 @@ screen (`orbit.mjs` `screenFit()`, `onScreen(fn)`) and marks `<html>`:
 | --- | --- | --- |
 | `q-tabrail` | a phone on its side (520 px tall or less), or 1100 px wide and up | the tab bar stands down the left side as a slim rail (60 wide: 22 px icons, the pick a capsule hugging its tab; `--q-tabrail-bw`); the app's round action under it; nothing floats along the foot but an accessory |
 | `q-float` | 600 px wide and up, taller than 520 | sheets are cards in the middle of the screen, every corner round |
-| `q-desk` | a computer: a mouse or a trackpad, 1000 px wide and up | the rail is a side bar down the whole left edge (224 wide, `--q-desk-w`): the app's mark and name at its top, the tabs as rows, the app's action a row under them, the account and round buttons along its foot; the page beside it. A tablet keeps the rail |
+| `q-desk` | a computer: a mouse or a trackpad, 1000 px wide and up | the rail is a side bar down the whole left edge (200 wide, `--q-desk-w`): the app's mark and name at its top, the tabs as rows, the app's action a row under them, the account and round buttons along its foot; the page beside it. A tablet keeps the rail |
 | `q-wide` | the page has 640 px or more | the app lays the page out as a board |
 | `q-w3` | the page has 1000 px or more | three columns where there's content for them |
 
@@ -284,17 +284,24 @@ an iPad, a computer, in a sheet and in one side of a split:
 - **The hero leads**: across the top, or top left with the first list under
   it and the secondary cards (tools, places, the next thing) beside. Read
   left to right, top to bottom, it is the phone's order.
-- **Columns of phone width** (`.q-cols`: two once each is 290 wide,
-  `.q-cols-3` three, `.q-span` across), each laid out as on a phone. A tab's
-  sections go in a `.q-flow`, dealt by `flowColumns(root)` to the shortest
-  column so the tops read in order and the ends come out even (two from 600,
-  three from 960, `.q-flow-2` two at most; Jay 11-01). Sections drawn later
-  want `.q-flow-refit` (dealt again when one would move, never while typing;
-  11-11); a live redraw uses `flowPut(f, parts)` so what's the same stays put
-  (12-18). Never a fixed two-column split of a page's sections.
-- **A list and what it opens, side by side** (games, laws, entries):
-  `.q-split` > `.q-split-list` (300) + `.q-split-main` (420 at least), one
-  over the other when both don't fit.
+- **The app places its sections** (Jay 12-29, "differ quite from mobile and
+  just lack quality": dealt by height, they changed places and left holes):
+  `board({ phone, cols3, cols2 })` (`kit/wide.mjs`), the same section in the
+  same place every day, a wide one across two columns (`span: 2`) over
+  columns of its own. Three columns only where each is a phone's width
+  (325), else two; a phone's own order below that. Called again it moves only
+  what changed.
+- **Columns end together**: a section marked `.q-fill` (a calendar, a chart)
+  takes the height left; rows marked `.q-extra`, real ones a phone doesn't
+  show, come in while their column is the shorter. Never padding.
+- **A timeline or a row of cards gets the width it needs** (two columns, or
+  the page), or becomes rows; never a phone's sideways rail cut off inside a
+  column. **A card across the page is full**, or it's one column's.
+- **A sheet's cards** are a `.q-flow` (`flowColumns(root)`, `flowPut`), dealt
+  by height: two from 600, three from 960. A page's sections never are.
+- **A list and what it opens, side by side**: the thing opens beside the list
+  (§12). A list that never leaves (a law's 目錄) is `.q-split` >
+  `.q-split-list` (300) + `.q-split-main` (420 at least).
 - **Like cards are a grid** (`.q-grid`, `--q-grid-min` 240; tile grids three
   or four across), never a row 1200 px long; a sideways rail shows more
   cards, never a lone half card at its end.
@@ -303,7 +310,7 @@ an iPad, a computer, in a sheet and in one side of a split:
 - **No empty band at the top**: on the rail's screens the round buttons (the
   account, refresh) stand in the rail, so the page starts at the top; on a
   tablet straight under the tabs, one column (Jay 12-18); a phone on its
-  side keeps them at the foot.
+  side keeps them at the foot. Its first line sits 20 below the edge.
 - **A phone on its side is short** (330–390 px): heads, day strips and rows a
   size tighter, the hero compact (half the screen at most), nothing extra
   pinned to the top or foot, sheets up from the foot, 600 wide at most. A
@@ -378,6 +385,15 @@ iOS's:
 - **A thing opens as a sheet over where you are**, whatever tab it was
   tapped on (a game, a bill, an article, an entry, a story), and ✕, a swipe
   down or Escape is back exactly there.
+- **On a wide screen it opens beside the list** (Jay 12-29, like Mail on an
+  iPad): a page of a thing (a game, a story, a stock, a law) passes
+  `beside: true` to `sheet()`, and where the page has 900 px (an iPad on its
+  side, a computer) it docks down the right, 520 to 760 wide. The list goes
+  on beside it, the row it's of lit and where it was; another row takes its
+  place, a link inside opens over it, ✕ and Escape go back, another tab puts
+  it away. The iPad turned upright, it goes on as a sheet. Settings, pickers
+  and forms stay sheets over the page. "Is something over the page?" is
+  `covered()`, never `dialog[open]`.
 - **A sheet's link opens over it.** Sheets stack: closing the top one shows
   the one under it as it was, drawn again when what changed it was saved
   (an account's balance after 轉帳, 固定收支's list after a repeat). A sheet

@@ -3,6 +3,11 @@
 // narrow band down the middle, or one half of it empty while the other is
 // full (Jay 2026-11-06, his laptop: "the first time I open on my laptop is
 // like this"). An open wide sheet is read the same way inside itself.
+// And what a dashboard gets wrong (Jay 2026-12-29, iPad and laptop: "differ
+// quite from mobile and just lack quality"): columns narrower than a phone's,
+// one ending far above its neighbours, a row of cards cut by its column, words
+// over an icon, a card across the page with one short line in it, the page's
+// first line against the top edge.
 // preview.mjs prints them as `layout:`; shots.mjs and layout-check.mjs read
 // that. Guarded by tests/layout-faults.test.mjs.
 export function layoutFaults() {
@@ -76,5 +81,71 @@ export function layoutFaults() {
   const [l, r] = [cover(0), cover(1)];
   const full = Math.max(l, r), empty = Math.min(l, r);
   if (!out.length && full > 0.45 * tall && empty < 0.2 * full) out.push(`half empty: the ${l < r ? 'left' : 'right'} half ${Math.round(empty)} px drawn beside ${Math.round(full)} px${sheet ? ' (in the sheet)' : ''}`);
+  if (!sheet) out.push(...boardFaults());
   return out;
+
+  // ---- A page of columns ----
+  function boardFaults() {
+    const bad = [];
+    const say = (kind, el, why) => bad.push(`${kind}: ${(el.className?.baseVal ?? el.className ?? el.tagName).toString().trim().split(/\s+/).slice(0, 2).join('.') || el.tagName.toLowerCase()} ${why}`);
+    const words = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const on = r => r.width > 1 && r.height > 1 && r.right > area.left + 1 && r.left < area.right - 1;
+    const page = [...document.querySelectorAll('body *')].filter(el => !el.closest(FRAME) && !el.closest('dialog, svg, [aria-hidden="true"], .leaflet-container, .maplibregl-map, .gm-style'));
+    // (Page columns: boxes side by side from one top, each holding a section or more.)
+    const COL = '.q-flow-laid, .q-board-laid, .q-board-cols, .q-cols, [class*="-cols"], [class*="board"]';
+    for (const g of page.filter(el => el.matches(COL) && getComputedStyle(el).display === 'grid')) {
+      const box = g.getBoundingClientRect();
+      if (!on(box) || !shown(g) || box.width < 600) continue;
+      const cols = [...g.children].map(el => ({ el, r: el.getBoundingClientRect() })).filter(c => on(c.r) && c.r.width < 0.75 * box.width && words(c.el).length > 12);
+      const row = cols.filter(c => Math.abs(c.r.top - cols[0].r.top) < 6);
+      if (row.length < 2 || row.length > 4 || !row.some(c => c.r.height > 320)) continue;
+      for (const c of row) if (c.r.width < 324) { say('narrow column', c.el, `${Math.round(c.r.width)} px of a page ${Math.round(width)} px wide`); break; }
+      // (What a row opened stays put beside its list: a pane of its own, not a column.)
+      if (row.some(c => getComputedStyle(c.el).position === 'sticky')) continue;
+      // (Where each one's content ends, not its box: a stretched column ends where its last card does.)
+      const ends = row.map(c => Math.max(c.r.top, ...[...c.el.children].map(k => k.getBoundingClientRect()).filter(on).map(r => r.bottom)));
+      const far = Math.max(...ends), low = Math.min(...ends);
+      if (far - low > 260 && low < vh * 1.4) say('uneven', row[ends.indexOf(low)].el, `ends ${Math.round(far - low)} px above the column beside it`);
+    }
+    // (A row of cards cut by a column's edge: a phone's rail inside a strip, not the page's own width.)
+    for (const el of page) {
+      const r = el.getBoundingClientRect();
+      if (!on(r) || r.top > vh || r.width > 0.6 * width || el.scrollWidth < el.clientWidth + 60 || !shown(el)) continue;
+      if (!/auto|scroll/.test(getComputedStyle(el).overflowX) || el.matches('input, textarea, table, .q-chips, .q-seg, [role="tablist"]')) continue;
+      const cut = [...el.children].filter(k => { const b = k.getBoundingClientRect(); return b.width > 60 && b.height > 60 && b.left < r.right - 8 && b.right > r.right + 8; });
+      if (cut.length) say('cut row', el, `its cards run past a ${Math.round(r.width)} px column`);
+    }
+    // (Words over a picture that isn't their ground.)
+    const pics = page.filter(el => el.matches('img, .q-icon, [class*="icon"]')).map(el => ({ el, r: el.getBoundingClientRect() })).filter(p => on(p.r) && p.r.width <= 64 && p.r.height <= 64 && p.r.top < vh && shown(p.el));
+    const svgs = [...document.querySelectorAll('body svg')].filter(el => !el.closest(FRAME) && !el.closest('dialog')).map(el => ({ el, r: el.getBoundingClientRect() })).filter(p => on(p.r) && p.r.width <= 64 && p.r.height <= 64 && p.r.top < vh && shown(p.el));
+    for (const { el, r: a } of boxes) {
+      if (el.closest('svg, img') || a.top > vh || !shown(el) || !words(el)) continue;
+      const hit = [...pics, ...svgs].find(({ el: p, r: b }) => {
+        if (p.contains(el) || el.contains(p) || p.parentElement !== el.parentElement) return false;
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return w > 4 && h > 6;
+      });
+      if (hit) { say('over an icon', el, `"${words(el).slice(0, 20)}"`); break; }
+    }
+    // (A card across the page with a word or two in it: drawn over under a third of its width, all down it.)
+    for (const el of page) {
+      const cs = getComputedStyle(el);
+      if ((cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none') || el.matches('input, button, .q-seg, .q-chips')) continue;
+      const r = el.getBoundingClientRect();
+      if (!on(r) || r.width < 0.8 * width || r.height < 56 || r.height > 0.6 * vh || r.top > vh || !shown(el)) continue;
+      const inside = boxes.filter(b => b.el !== el && el.contains(b.el) && b.r.width).map(b => b.r);
+      if (!inside.length || el.querySelector('canvas, video, iframe, [class*="map"]')) continue;
+      const slots = 24, full = new Set();
+      for (const b of inside) for (let i = 0; i < slots; i++) { const x = r.left + ((i + 0.5) * r.width) / slots; if (x >= b.left - 12 && x <= b.right + 12) full.add(i); }
+      if (full.size / slots < 0.4) say('empty card', el, `${Math.round(r.width)} px wide, ${Math.round((100 * full.size) / slots)}% of it drawn`);
+    }
+    // (The page's first line, at its top.)
+    if (scrollY < 2) {
+      const heads = boxes.filter(b => !b.self && shown(b.el) && b.r.top > -40);
+      const first = Math.min(...heads.map(b => b.r.top));
+      const what = heads.find(b => b.r.top === first)?.el;
+      if (heads.length && first < 12 && !what.closest('[class*="map"], .q-day-bar')) say('against the top', what, `"${words(what).slice(0, 16)}" ${Math.round(first)} px from the edge`);
+    }
+    return [...new Set(bad)].slice(0, 12);
+  }
 }

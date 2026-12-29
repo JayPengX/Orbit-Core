@@ -37,6 +37,7 @@ import { API, DOMAIN, MCP, SITE as HOME, HELLO, isApi, onDomain } from './domain
 import { passkeyHere, passkeyName, deviceName, makePasskey, usePasskey, forgetPasskey, cancelled } from './passkey.mjs';
 import { icons, cell, pullToRefresh, setSheetDetent, toast, sheet, heroStyle, h as node } from './ui.mjs';
 import { scrollBusy } from './hold-place.mjs';
+import { covered, fitBeside, undock } from './wide.mjs';
 import * as V from './vault.mjs';
 import { NOTICE_KINDS } from './notice-kinds.mjs';
 import { mergeHeard } from './family.mjs';
@@ -1383,6 +1384,7 @@ export function closeSheet(d, speed = 0) {
   // Where the finger left it (a swipe's translateY) and how far is left to go: the
   // way to the foot measured from its place at rest, as the transform is (from where
   // it was dragged to, it stopped that far short of the foot, then vanished: the owner, 2026-10-18).
+  if (d.classList.contains('q-docked')) return leaveBeside(d);
   const now = new DOMMatrixReadOnly(getComputedStyle(d).transform === 'none' ? undefined : getComputedStyle(d).transform).m42 || 0;
   const foot = Math.ceil(innerHeight - (d.getBoundingClientRect().top - now) + 40);
   const rest = Math.max(1, foot - now);
@@ -1414,6 +1416,14 @@ export function closeSheet(d, speed = 0) {
   };
   d.addEventListener('transitionend', e => e.target === d && e.propertyName === 'transform' && shut());
   setTimeout(shut, ms + 60);
+}
+// Docked beside the page: off to the right, the page taking its room back as it goes.
+function leaveBeside(d) {
+  d.style.setProperty('--q-leave', '240ms');
+  d.classList.add('q-leaving', 'q-risen');
+  undock();
+  d.style.transform = 'translateX(calc(100% + 24px))';
+  setTimeout(() => d.close(), 250);
 }
 if (typeof globalThis !== 'undefined') globalThis.orbitCloseSheet = closeSheet;
 
@@ -1469,7 +1479,7 @@ function sheetSwipe() {
     e => {
       const s = e.target.closest?.('dialog.q-sheet[open]');
       sheet = null;
-      if (!s || e.touches.length !== 1 || s.scrollTop > 0 || s.classList.contains('q-leaving')) return;
+      if (!s || e.touches.length !== 1 || s.scrollTop > 0 || s.matches('.q-leaving, .q-docked')) return;
       // (Nor from what a finger reads or drags sideways, [data-noswipe]: a chart scrubbed, a strip;
       // a scrub begun a little downward with the sheet at its top pulled the sheet along and it
       // sprang back on letting go, Jay 12-15, a game's 勝率走勢.)
@@ -1929,7 +1939,7 @@ export function onScreen(fn) {
 }
 let insetProbe = null;
 // (The computer's side bar: orbit.css --q-desk-w.)
-const DESK_W = 224;
+const DESK_W = 200;
 // The top inset seen this way up, kept (--q-top-seen), and the screen's
 // height (--q-vh), not taken while the keys may be up (their own sheet
 // rules: --q-vvh). Back in an installed app iOS can answer an inset of 0 and
@@ -1967,7 +1977,9 @@ function measureScreen() {
   const float = w >= 600 && h > 520;
   // (The rail's room: the slim one on a phone on its side, a tablet's wider,
   // a computer's side bar; orbit.css --q-tabrail-w + 12.)
-  const width = Math.round(w - insets - (desk ? DESK_W + 28 : rail ? (w >= 600 && h > 520 ? 112 : 92) : 0));
+  // (And less what a detail docked beside the page takes: wide.mjs.)
+  const room = Math.round(w - insets - (desk ? DESK_W + 28 : rail ? (w >= 600 && h > 520 ? 112 : 92) : 0));
+  const width = room - fitBeside({ room, w, h });
   const now = { rail, float, desk, wide: width >= 640, w3: width >= 1000, width };
   const sbw = Math.max(0, Math.round((globalThis.innerWidth || w) - w));
   if (root.style.getPropertyValue('--q-sbw') !== `${sbw}px`) root.style.setProperty('--q-sbw', `${sbw}px`);
@@ -1983,6 +1995,8 @@ function measureScreen() {
   }
   return now;
 }
+globalThis.orbitMeasure = measureScreen;
+globalThis.orbitRoom = () => screenFit().width;
 function watchScreen() {
   if (typeof document === 'undefined' || document.documentElement.dataset.qScreen) return;
   document.documentElement.dataset.qScreen = '1';
@@ -2121,7 +2135,7 @@ export function orbitSession(app, { lang = detectLang(), heartbeat = 120_000, si
   // A link to a guide (#help=<app>:<topic>) opens the Orbit Pass
   // sheet on it, once the app's first screen is up.
   const help = typeof location !== 'undefined' && /(?:^|[#&])help=([a-z]+)(?::([a-z0-9]+))?/.exec(location.hash);
-  if (help && typeof document !== 'undefined') setTimeout(() => !document.querySelector('dialog[open]') && openHelp(made, help[1], help[2] || null), 800);
+  if (help && typeof document !== 'undefined') setTimeout(() => !covered() && openHelp(made, help[1], help[2] || null), 800);
   made.app ??= app;
   made.on('wallet', () => msTick(made));
   dataSession = made;
@@ -4285,7 +4299,7 @@ export async function passkeyOffer(s) {
   const ch = addChallenge(s);
   if (!(await ch.get().catch(() => null))) return;
   // (Nothing else of Orbit's on screen first: no sheet, no sign-in, no dialog, no other banner.)
-  if (document.querySelector('dialog[open]') || document.visibilityState === 'hidden' || passkeysOf(s).length || bannerEl?.isConnected) return;
+  if (covered() || document.visibilityState === 'hidden' || passkeysOf(s).length || bannerEl?.isConnected) return;
   writeStore(KEY_TIP_AT, String(Date.now()));
   // (Answers whether it showed: the recovery email's tip waits for another open.)
   return Boolean(quietTip({
@@ -4313,7 +4327,7 @@ export async function passkeyOffer(s) {
 export async function mailOffer(s) {
   if (typeof document === 'undefined' || !dev('passMail') || !s.wallet || s.wallet.mail || s.wallet.settings?.mailAsk?.value === 'never') return false;
   if (globalThis.navigator?.webdriver || installCovered) return false;
-  if (document.querySelector('dialog[open]') || document.visibilityState === 'hidden' || bannerEl?.isConnected) return false;
+  if (covered() || document.visibilityState === 'hidden' || bannerEl?.isConnected) return false;
   const m = await mailKit();
   return m.mailTip(s, { quietTip, accent: '#30b0c7', openSheet: () => openMail(s), readStore, writeStore });
 }
@@ -5080,7 +5094,7 @@ function usageRows(s) {
 // storage doesn't show it again.
 export function usageNotice(s) {
   if (typeof document === 'undefined' || usageNoticeSeen() || s?.wallet?.settings?.usageSeen?.value || !usageOn() || globalThis.navigator?.webdriver || installCovered) return;
-  if (document.querySelector('dialog[open]') || document.visibilityState === 'hidden' || bannerEl?.isConnected) return;
+  if (covered() || document.visibilityState === 'hidden' || bannerEl?.isConnected) return;
   const T = (zh, e) => (s?.lang === 'en' ? e : zh);
   const shown = quietTip({
     mark: node('span', { class: 'q-tip-mark', html: icons.chart || icons.ai || '' }),
@@ -7924,7 +7938,7 @@ function contactRow(s, act) {
 let contactTold = false;
 function contactOffer(s) {
   const tryNow = () => {
-    if (contactTold || !contactUnread(s) || !kindOn('pass', 'reply') || document.querySelector('dialog[open]')) return;
+    if (contactTold || !contactUnread(s) || !kindOn('pass', 'reply') || covered()) return;
     const en = s.lang === 'en';
     if (
       quietTip({

@@ -11,13 +11,18 @@ Words used below:
 
 - **Home**: Orbit's own screen. It shows the app to go on with as one card,
   then this Orbit's apps as a home screen's icons in even rows (ten: five by
-  two), then a button to choose which apps the Orbit holds.
+  two), then a button to choose which apps the Orbit holds. On an iPad on its
+  side and a computer: what's under way and the apps used last (three cards
+  at most) on the left, the apps on the right; a computer also has the side
+  bar it has inside every app (Jay 12-29).
 - **Tab**: an app open in Orbit. Tabs sit beside the ⌄ switcher at the top
   line's left, or in the rail on a wide screen (under its tabs on a tablet).
+  A computer's side bar lists this Orbit's apps, each once, and the ⌄; no
+  separate tabs (Jay 12-29).
 - **Live**: something under way that the person expects to keep running:
   a Transit trip, a YouBike rental, a bus alert counting down, Class's
   專注飛行, or Beats playing.
-- **進行中**: how a live app's tab, card and switcher row say it is live. Live rows come first, ordered by the nearest known finish. A fresh ride estimate or focus timer can show minutes. Only a running Transit frame supplies the alighting stop. If the fix expires, fall back to 進行中.
+- **進行中**: how a live app's tab, card and switcher row say it is live (on a computer, a green dot and the minutes on its row in the side bar). Live rows come first, ordered by the nearest known finish. A fresh ride estimate or focus timer can show minutes. Only a running Transit frame supplies the alighting stop. If the fix expires, fall back to 進行中.
 - **Closed**: Orbit swiped away in the app switcher, or the phone restarted.
 
 ## The table
