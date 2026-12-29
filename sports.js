@@ -137,7 +137,7 @@ const CACHE_LIVE = { tier: 'live', fresh: 10 * SECOND, stale: 0 };
 // was read from ESPN every 10 seconds of viewing until the night's mirror).
 const CACHE_FINAL = { tier: 'final', fresh: DAY, stale: 0 };
 
-// The developer settings (kit/devconfig.mjs, the admin panel's 開發), read
+// The developer settings (kit/devconfig.mjs), read
 // at most once a minute through worker.js's reader (`useDevSettings`, the
 // one GET /config answers from): how long a live answer and a game over are
 // kept here.
@@ -1393,7 +1393,7 @@ async function resolveOne(upstreamUrl, trim, ctx, { mirror = true, within } = {}
       return old(isFresh ? 'HIT' : 'STALE');
     }
   }
-  const keepKey = mirror && dataBucket && dev.mirror !== false && settleable(upstreamUrl) ? `${mirrorPath(upstreamUrl.toString(), trim)}.gz` : null;
+  const keepKey = mirror && dataBucket && settleable(upstreamUrl) ? `${mirrorPath(upstreamUrl.toString(), trim)}.gz` : null;
   const kept = keepKey ? await readKept(keepKey, upstreamUrl) : null;
   if (kept) {
     const result = { status: 200, contentType: 'application/json', body: kept, final: true };

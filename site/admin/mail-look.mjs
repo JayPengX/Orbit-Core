@@ -208,8 +208,8 @@ export const MAIL_LOOKS = {
 };
 
 const WORDS = {
-  zh: { wrote: (at, who) => `${at}，${who} 寫道：`, sent: `寄自 ${DOMAIN}`, why: '你會收到這封信，是因為寄件人把你的信箱加進了收件人。', pass: '你的 Orbit Pass', alerts: 'Orbit 管理警示', open: '打開管理面板', allOk: '全部恢復正常', fixed: '已恢復', still: '還沒好', settings: '在管理面板 › 工具 › 郵件 可以關掉或改信箱。', when: '時間', where: '地點', map: '看地圖', join: '打開連結', kind: { announce: '公告', digest: '更新', news: '電子報', event: '活動', alert: '重要通知', invite: '邀請' } },
-  en: { wrote: (at, who) => `On ${at}, ${who} wrote:`, sent: `Sent from ${DOMAIN}`, why: 'You got this because the sender added your address.', pass: 'Your Orbit Pass', alerts: 'Orbit admin alerts', open: 'Open the admin panel', allOk: 'All clear', fixed: 'Recovered', still: 'Still on', settings: 'Turn these off or change the address in admin › 工具 › 郵件.', when: 'When', where: 'Where', map: 'Map', join: 'Open the link', kind: { announce: 'Announcement', digest: 'Update', news: 'Newsletter', event: 'Event', alert: 'Notice', invite: 'Invitation' } }
+  zh: { wrote: (at, who) => `${at}，${who} 寫道：`, sent: `寄自 ${DOMAIN}`, why: '你會收到這封信，是因為寄件人把你的信箱加進了收件人。', pass: '你的 Orbit Pass', alerts: 'Orbit 管理警示', open: '打開管理面板', allOk: '全部恢復正常', fixed: '已恢復', still: '還沒好', settings: '在管理面板 › 設定 › 警示信 可以關掉或改信箱。', when: '時間', where: '地點', map: '看地圖', join: '打開連結', kind: { announce: '公告', digest: '更新', news: '電子報', event: '活動', alert: '重要通知', invite: '邀請' } },
+  en: { wrote: (at, who) => `On ${at}, ${who} wrote:`, sent: `Sent from ${DOMAIN}`, why: 'You got this because the sender added your address.', pass: 'Your Orbit Pass', alerts: 'Orbit admin alerts', open: 'Open the admin panel', allOk: 'All clear', fixed: 'Recovered', still: 'Still on', settings: 'Turn these off or change the address in admin › 設定 › 警示信.', when: 'When', where: 'Where', map: 'Map', join: 'Open the link', kind: { announce: 'Announcement', digest: 'Update', news: 'Newsletter', event: 'Event', alert: 'Notice', invite: 'Invitation' } }
 };
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

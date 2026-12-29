@@ -9,7 +9,7 @@
 //                         its cap, else Taiwan's NLSC map (free, no key)
 //   GET /transit/tdx      a TDX API path from the allowlist (TDX_RULES), cached
 //                         for as long as that data stays true (live: the
-//                         admin panel's 開發, 10 s; timetables 6 h; stations a day), shared
+//                         kit/brand.mjs DEV, 10 s; timetables 6 h; stations a day), shared
 //   GET /transit/search   places by name: Google's autocomplete, or
 //                         OpenStreetMap's search past the cap
 //   GET /transit/place    one place's position and name (Google Place Details)
@@ -179,8 +179,8 @@ async function meterAdd(env, adds, now, ctx, countOnly) {
 // True (and counted) while `sku` has room for `n` more this month.
 // `by`: who spent it when it isn't a person: 'dev' (our own tools, the dev
 // door), 'show' (the showcase's demo) or 'build' (the builders), also counted
-// as `dev:<sku>`, …, so the admin panel's 容量 counts people's use without
-// ours (capacity.js). Our tools yield to people: none past half of a free
+// as `dev:<sku>`, …, so the admin panel's 用量 counts people's use without
+// ours. Our tools yield to people: none past half of a free
 // month (DEV_SHARE), the rest is theirs.
 // Google's free month beside the Maps SKUs: Translation's characters
 // (translate.js, cap TR_MONTH) and Weather's calls (weather.js), each with its cap.
@@ -966,7 +966,7 @@ async function myTurn(env, now = Date.now()) {
   return true;
 }
 
-// The developer settings (the admin panel's 開發): how long a live answer is
+// The developer settings (kit/brand.mjs DEV): how long a live answer is
 // fresh here. GET /config's copy in this colo's cache, looked at once a
 // minute; none there (no app has asked lately), the defaults.
 const devT = { at: 0, v: cleanDev() };
@@ -981,7 +981,7 @@ async function devNow() {
 }
 // TDX's own numbers (its 會員中心, the owner's page, 2026-11-06) for the days
 // the meter counted short (calls lost, bytes not counted): those days are
-// TDX's, not the meter's, in the month's points (the guard, 容量).
+// TDX's, not the meter's, in the month's points (the guard, 用量).
 export const TDX_BOOK = {
   '2026-11-01': { calls: 3953, kb: 218826, points: 5.658 },
   '2026-11-02': { calls: 931, kb: 32696, points: 1.402 },

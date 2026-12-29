@@ -169,7 +169,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 
 | Route | File | What |
 | --- | --- | --- |
-| `/eco` | `eco.js`, `eco-admin.js`, `owner-keys.js`, `money.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
+| `/eco` | `eco.js`, `eco-admin.js`, `owner-keys.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
 | `/mcp` | `mcp.js` | AI apps' door, MCP+OAuth, `mcp-apps.js` `mcp-sports.js`, `site/app/mcp/`; trial: `orbit-mcp-dev` `dev-mcp-worker.js` `wrangler.mcp-dev.toml` `mcp-dev.yml` |
 | `/stock` | `stock-fill.js`, `stock-check.js` | Securities' fills at the proxy's own quote; the account replayed on each save |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (an ESPN final, a Yahoo price, weather, a bus, a school's new posts hourly 07–22) |
@@ -197,7 +197,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/config` | `worker.js`, `kit/devconfig.mjs` | The live speeds (`DEV`), a minute cached |
 | `/guard` | `worker.js` | The guard as it last read the bill (no key) |
 | `/store/check` | `worker.js`, `doc-store.js` | Each collection's count, localhost only |
-| `/ops` | `ops.js`, `worker.js`, `ai-other.js` | Checks (Bearer `DATA_PUSH_SECRET`): `?check=` `gemini*`, `law-chat`, `ai-*`, `as-phone`, `system`, `capacity`, `cpu`, `sources`, `sources-state` |
+| `/ops` | `ops.js`, `worker.js`, `ai-other.js` | Checks (Bearer `DATA_PUSH_SECRET`): `?check=` `gemini*`, `law-chat`, `ai-*`, `as-phone`, `system`, `cpu`, `sources`, `sources-state` |
 
 - **The gate:** every route needs a Pass session (`qt=`), counted per
   session in memory, each app's own (`session-limits.js`: every limit, three
@@ -216,7 +216,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
   or curl with that Origin.
 
 - **Crons:** even minutes (notices, builders, weather scoring and radar,
-  capacity, the meter's copy), odd ones 按下車鈴 (`offCheck`), F1 laps
+  the meter's copy), odd ones 按下車鈴 (`offCheck`), F1 laps
   in session (`f1:live`), run by Runner alarms ('main' in the routes' object).
   Never new Cron Triggers (since 10-2026 they never ran).
 - **The proxy is the only one adding money:** `eco.js appEntries` takes only
@@ -255,7 +255,7 @@ OpenF1's tables (`openF1Raw`), kept in R2.
 | Worker | File, toml | What |
 | --- | --- | --- |
 | `orbit-api-dev` | `dev-api-worker.js`, `wrangler.api-dev.toml`, `api-dev.yml` | 開發版's proxy: `OWN` routes run the trial, the rest go to `PROXY` |
-| `orbit-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; for the panel `/errors`, `/hours` (7 days), `/cpu` |
+| `orbit-guard` | `guard-worker.js`, `guard.js`, `wrangler.guard.toml` | The bill's guard (§9); DO `GuardClock` (5-minute alarm), KV state; `/errors` for the panel, `/cpu` |
 | `orbit-relay` | `relay.js`, `wrangler.relay.toml` | AI calls and Taiwan-only pages from Taiwan (`gcp:asia-east1`) |
 | `orbit-site` | `site.js`, `wrangler.site.toml` | The custom domains |
 | `orbit-<slug>`, `orbit-core`, `orbit-home` | `deploy/cf-site.mjs` | Each repo's static site, an assets-only Worker on routes of its paths (§10) |
@@ -401,15 +401,14 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 
 ## 9. Speeds, capacity and the bill
 
-- **Live speeds** are the owner's (`kit/brand.mjs DEV`, set in admin, served
-  by `/config`): `sportsList`, `sportsGame`, `f1*`, `playLive`, `tdx*`,
-  `transit*`; `autoScale` slows them as the family grows (`capacity.js`).
-- **AI**: points, shared ceilings (`DEV ai*`, `law_day`), money a day (`ai-day.js`); a row a call in `gemini_call` (tokens, ms); admin AI 錢包: balances typed less calls since (`moneyLeft`)
+- **Live speeds** (`kit/brand.mjs DEV`, served by `/config`): `sportsList`, `sportsGame`, `f1*`, `playLive`, `tdx*`,
+  `transit*`: fixed, slowed only by the guard's pace; admin sets the AI, sign-up and mail ones.
+- **AI**: points, shared ceilings (`DEV ai*`, `law_day`), money a day (`ai-day.js`); a row a call in `gemini_call` (tokens, ms); admin › AI: balances typed less calls since (`moneyLeft`)
 - **Outside sources** (admin 外部來源): real calls, a D1 upsert an isolate per 5 min; beats, R2 ages, Law's `data/status.json`.
 - **Errors**: each route's 5xx (`err:<route>:<day>`), the guard's `/errors`;
-  部署 runs workflows (`GH_ACTIONS_TOKEN`).
+  a failed deploy's 重試 (`GH_ACTIONS_TOKEN`).
 - **Mail** (`mail.js`, `MAIL`): admin's red, `mail-alerts.js`; looks, `site/admin/mail-look.mjs`.
-- **容量** (`capacity.js` `quotas`): people each quota holds (this week's × room ÷ use; under `FEW`: `TYPICAL_DAY`); people's share: what pages called (`pageShare`).
+- **The panel** (`site/admin/`): `admin.mjs` the way between pages, `core.mjs` rows, sheets and calls, `problems.mjs` what's wrong and its fix, then a file a tab: `today`, `accounts`, `system`, `settings` (`use`, `export` beside).
 - **`orbit-guard`** (`guard.js`, every 5 minutes) reads the use against
   `PLAN`, paces on real use only (`paceFor`: past 60/75/85% at a rate
   reaching the stop; 85% `newcomers: false`; `pace.js`), a forecast only

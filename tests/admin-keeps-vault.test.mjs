@@ -1,4 +1,4 @@
-// The admin panel's 重設 and 復原 on an account whose data is locked (kit
+// The admin panel's 清除資料 and 復原 on an account whose data is locked (kit
 // vault.mjs, every account since 11-15). Found 2026-11-17: both wrote a
 // wallet without today's vault. The apps' data stayed, locked under a key
 // the wallet no longer named: unreadable on every device, for good.
@@ -13,13 +13,13 @@ const withVault = async (t, id) => {
   await t.put('eco-wallets', id, JSON.stringify({ ...w, vault: VAULT }));
 };
 
-test('重設 with apps kept: the vault stays, so the kept apps\' locked data still opens', async () => {
+test('清除資料 of other apps: the vault stays, so the kept apps\' locked data still opens', async () => {
   const t = wholeWorker();
   const a = await t.account('vocab');
   await withVault(t, a.id);
   const back = await t.eco({ op: 'refresh', refresh: a.refresh, app: 'vocab', claim: true });
   assert.equal((await t.eco({ op: 'write', qt: back.data.token, payload: `e1:${VAULT.id}:aXY:bG9ja2Vk` }, 'vocab')).status, 200);
-  const r = await t.admin('reset', { passcode: a.passcode, keep: ['vocab'] });
+  const r = await t.admin('clear', { wallet: a.id.slice(0, 8), apps: ['stock', 'orbit'] });
   assert.equal(r.status, 200);
   const after = JSON.parse(await t.doc('eco-wallets', a.id));
   assert.equal(after.vault?.id, VAULT.id);

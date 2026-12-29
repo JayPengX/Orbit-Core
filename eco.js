@@ -58,7 +58,6 @@
 //   POST   /eco { op: 'mail-…' }                       the recovery email (pass-mail.js)
 //   POST   /eco { op: 'now', qt, set?, family? }       what's under way, the family's notebook (below)
 
-import { retire } from './money.js';
 import { storeReady } from './doc-store.js';
 import { tokenSecret, signToken, readToken, seal, unseal, sessionLimited, SESSION_MS, REFRESH_MS, HANDOFF_MS } from './orbit-token.js';
 import { admit, seenNow, fullBody, doorShut } from './door.js';
@@ -167,8 +166,10 @@ export function paydayEntries(wallet, now) {
   // This month's overdraft interest, on what's owed before the pay.
   const owed = -(poolBalance(wallet) + out.reduce((sum, e) => sum + e.amount, 0));
   if (owed >= 100 && !have.has(`eco:od:${month}`)) out.push({ id: `eco:od:${month}`, t: now, app: 'eco', kind: 'od', amount: -Math.round(owed * OVERDRAFT_RATE) });
-  const created = Number.isFinite(wallet.created) ? Math.min(wallet.created, now) : now;
-  // Each week's pay from the week the pass was made, back pay too.
+  // (`v2`: when its money started, the day the pass was made or Securities was cleared, eco-admin.js clear.)
+  const from = wallet.v2 > 1 ? wallet.v2 : wallet.created;
+  const created = Number.isFinite(from) ? Math.min(from, now) : now;
+  // Each week's pay from the week its money started, back pay too.
   for (let w = weekStart(created), n = 0; w <= now && n < 520; w += WEEK, n++) {
     const id = `eco:wpay:${mondayId(w)}`;
     if (!have.has(id)) out.push({ id, t: now, app: 'eco', kind: 'pay', amount: PAY.week });
@@ -696,7 +697,7 @@ export async function handleEcoRequest(request, env, headers, ip, deps, waitUnti
       await deps.fsDelete(env, ECO_APPS[app].collection, docId);
       return json({ deleted: true }, 200, headers);
     }
-    await deleteAccount(env, deps, docId, { retire: true });
+    await deleteAccount(env, deps, docId);
     return json({ deleted: true }, 200, headers);
   } catch (error) {
     return upstreamFailed(error, headers);
@@ -1126,7 +1127,7 @@ async function pairRedeem(ctx) {
   if (!pair || !(pair.exp > deps.now())) return deps.errorJson('ECO_PAIR_NOT_FOUND', 404, headers, request);
   const w = await deps.fsGet(env, WALLET_COLLECTION, pair.d);
   if (!w.exists || gen(parseWallet(w.payload)) !== pair.g) return deps.errorJson('ECO_PAIR_NOT_FOUND', 404, headers, request);
-  // (A code the owner made in the admin panel, 找回帳戶: the person signs in on the owner's trust, Jay 12-01, data
+  // (A code the owner made in the admin panel, 幫他登入: the person signs in on the owner's trust, Jay 12-01, data
   // and all; never with a sign-in's proof, eco.js PROOF_MS.)
   // (The code is spent: never turned away at the door.)
   const res = await signIn(ctx, pair.d, { seat: true, proof: pair.adm ? 0 : Number(pair.pt) || 0 });
@@ -1477,7 +1478,7 @@ export async function restorePlain(env, deps, docId, plainOf, go = false) {
 }
 // The wallet's own parts locked as the phones lock them (kit vault.mjs
 // sealParts, the same e1: form): every setting's value, and each app's
-// figures but those money.js counts with (SNAP_OPEN). For a wallet written
+// figures but those the Worker counts with (SNAP_OPEN). For a wallet written
 // open (an older kit, a device without the key).
 const SNAP_OPEN = new Set(['t', 'cash', 'held', 'opened', 'pl', 'gov']);
 // (Not 開發版's switch: read here, OPEN_SETTINGS.)
@@ -1711,12 +1712,10 @@ export async function updateWallet(env, deps, docId, change, { create = false, s
   throw new Error('wallet busy, try again');
 }
 
-// `retire`: deleted for good (not moved to another pass by a merge or a new
-// passcode), so its money goes back to the system's books (money.js).
-export async function deleteAccount(env, deps, docId, { retire: gone = false } = {}) {
+// An account gone: deleted for good, or moved to another pass by a merge or a new passcode.
+export async function deleteAccount(env, deps, docId) {
   const doc = await deps.fsGet(env, WALLET_COLLECTION, docId);
   const wallet = doc.exists ? parseWallet(doc.payload) : null;
-  if (gone && wallet) await retire(env, deps, wallet).catch(() => {});
   for (const ids of Object.values(wallet?.inbox || {})) for (const id of ids) await deps.fsDelete(env, INBOX_COLLECTION, id);
   for (const { collection } of Object.values(ECO_APPS)) await deps.fsDelete(env, collection, docId);
   for (const name of [...Object.keys(ECO_APPS), FAMILY_SHELF]) await deps.fsDelete(env, NOW_COLLECTION, shelfId(docId, name));
@@ -1737,7 +1736,7 @@ export async function deleteAccount(env, deps, docId, { retire: gone = false } =
 // screenshot) without that secret gives nothing to guess against, and with
 // it each guess costs 100,000 hashes. ECO_TOKEN_SECRET must therefore never
 // change: the passes made since would no longer find their accounts (the
-// admin page's 找回帳戶 still would).
+// admin panel's 幫他登入 still would).
 //
 // Passes made before keep their id, the pass's plain SHA-256 (the
 // cheapest to guess against a stolen copy): they move to the new kind when

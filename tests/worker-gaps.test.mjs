@@ -56,7 +56,7 @@ test('the Runner takes heavy routes; light ones (data, config, sources, guard, T
 test('the cron in two parts: builders and the slow jobs apart from notices and the live work', () => {
   assert.equal(partOf('build:news'), 'slow');
   assert.equal(partOf('notices'), 'main');
-  for (const j of ['store-backup', 'capacity']) assert.equal(partOf(j), 'slow', j);
+  for (const j of ['store-backup', 'tidy']) assert.equal(partOf(j), 'slow', j);
 });
 
 // F1's odd minutes wake the Runner only while a session runs (worker.js f1Mark), as the even minute's look found.

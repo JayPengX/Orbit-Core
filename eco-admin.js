@@ -14,25 +14,21 @@
 // The token is checked against the Worker's secret ECO_ADMIN_TOKEN (by its
 // SHA-256; the token itself is never in the repo). Without the secret, no one gets in.
 
-import { doorReport } from './door.js';
 import { keptPut, keptRead } from './kept-store.js';
-import { systemReport, alertAccount, tell, OPS_DOC, beats } from './ops.js';
-import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet } from './eco.js';
-import { sendPush, dueLists, pushStore, decorate, subsOf } from './push.js';
+import { systemReport, beats } from './ops.js';
+import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, gen } from './eco.js';
+import { sendPush, pushStore, decorate, subsOf } from './push.js';
 import { usage as transitUsage, CAPS as TRANSIT_CAPS, TDX_POINTS, TDX_BOOK, tdxPoints, tdxGuard, tdxUse, tdxPlan } from './transit.js';
 import { aiUse, callsSince } from './gemini-use.js';
 import { aiMoneyDoc, moneyLeft, spendOf, healthOf, PROVIDERS, MODELS, runFeature, readHistory, twDay } from './ai.js';
 import { FEATURES } from './ai-features.js';
 import { twDate, googleToday, GOOGLE_MONTH_CALLS } from './weather.js';
-import { cleanDev, DEV } from './kit/devconfig.mjs';
+import { cleanDev, DEV, devSettable } from './kit/devconfig.mjs';
 import { BRANDS, capOf } from './kit/brand.mjs';
 import { aiDayOut, aiDayNow } from './ai-day.js';
 import { GH_OWNER, GH_REPOS } from './github-keep.js';
-import { SITE } from './kit/domain.mjs';
-import { sidesOf, addSides, LEDGER } from './money.js';
-import { plan as capacityPlan, usersFrom } from './capacity.js';
-import { STATE_KEY as GUARD_STATE } from './guard.js';
-import { govOf } from './kit/gov.mjs';
+import { FILLS_COLLECTION } from './stock-fill.js';
+import { VERIFIED_COLLECTION } from './stock-check.js';
 import { listBackups, fromBackup } from './store-backup.js';
 import { PASSKEY_COLLECTION, passkeySummary, removePasskey } from './passkey.js';
 import { MAIL_COLLECTION, MAIL_CODES, mailSummary, mailIndexId } from './pass-mail.js';
@@ -50,54 +46,17 @@ import { privacyOps } from './privacy-mail.js';
 import { errorOps } from './app-errors.js';
 import { ownerKeyOps } from './owner-keys.js';
 
-// The developer settings (kit/devconfig.mjs), one document; GET /config
-// answers them to everyone (worker.js), the panel's 開發 changes them.
+// The settings Jay sets in the panel's 設定 (kit/devconfig.mjs), one document; GET /config
+// answers them to everyone (worker.js), with the live refreshes' own speeds beside them (never set by
+// hand since 12-29: only the bill's guard and a busy door slow them, pace.js).
 export const CONFIG_COLLECTION = 'orbit-config';
-// Stored: the settings in use, the owner's own (`base`: what they saved;
-// the same unless capacity.js slowed the live ones for more people) and
-// the last adjustment (`auto`). GET /config answers only the ones in use.
-async function readDevDoc(env, deps) {
+export async function readDev(env, deps) {
   const d = await deps.fsGet(env, CONFIG_COLLECTION, 'dev').catch(() => ({ exists: false }));
   let raw = {};
   try {
     raw = d.exists ? JSON.parse(d.payload) : {};
   } catch {}
-  const now = { ...cleanDev(raw), at: Number(raw.at) || 0 };
-  return { now, base: raw.base ? cleanDev(raw.base) : cleanDev(raw), auto: raw.auto || null };
-}
-export async function readDev(env, deps) {
-  return (await readDevDoc(env, deps)).now;
-}
-// What's needed for capacity.js: people from the wallets, the metered use.
-async function capacityNow(env, deps, base, inUse = base) {
-  const now = deps.now();
-  const list = (await deps.fsList(env, WALLET_COLLECTION, 300)).map(w => parseWallet(w.payload)).filter(Boolean);
-  const users = usersFrom(list, now, lastUsed, appsOf);
-  const usage = await ADMIN_TOOLS.usage({ env, deps }).catch(() => ({}));
-  // The month's real Cloudflare bill so far, as the guard last read it (guard.js).
-  const guard = env.RATE_LIMIT_KV ? JSON.parse((await env.RATE_LIMIT_KV.get(GUARD_STATE).catch(() => null)) || 'null') : null;
-  // The last 7 days hour by hour (the guard's /hours, kept an hour): the crons' floor apart from people's part.
-  const hours = env.GUARD ? await env.GUARD.fetch('https://guard/hours').then(r => r.json()).catch(() => null) : null;
-  return { ...capacityPlan({ users, base, inUse, usage, guard, hours: hours?.hours ? hours : null, now }), hours: hours && { at: hours.at, n: hours.hours?.length || 0, error: hours.error || null, off: !!hours.off }, guard: guard && { at: guard.at, armed: guard.armed, error: guard.error, stopAt: guard.stopAt, plan: guard.plan, use: guard.use, share: guard.share, projected: guard.projected, forecast: guard.forecast || null, pace: guard.pace || 0, period: guard.period, cpuWay: guard.cpuWay, partial: guard.partial, stopped: guard.stopped ? { at: guard.stopped.at, why: guard.stopped.why } : null } };
-}
-async function writeDev(env, deps, base, p) {
-  const applied = base.autoScale && p ? cleanDev(p.applied) : base;
-  const next = { ...applied, at: deps.now(), base, auto: p ? { at: p.at, scale: p.scale, over: p.over, week: p.users.week, expected: p.users.expected, on: !!base.autoScale } : null };
-  await deps.fsWrite(env, CONFIG_COLLECTION, 'dev', JSON.stringify(next));
-  // GET /config's minute in the cache let go here (this colo's), so the change is read at once.
-  if (typeof caches !== 'undefined') await caches.default.delete(new Request('https://orbit-config.orbit/dev')).catch(() => {});
-  return next;
-}
-// The cron's check (worker.js, every 6 hours): with 依人數自動調整 on, the
-// live refreshes follow the people expected; written only when they change.
-export async function capacityCron(env, deps) {
-  const doc = await readDevDoc(env, deps);
-  if (!doc.base.autoScale) return { off: true };
-  const p = await capacityNow(env, deps, doc.base, doc.now);
-  const next = cleanDev(p.applied);
-  const same = Object.keys(next).every(k => next[k] === doc.now[k]);
-  if (!same) await writeDev(env, deps, doc.base, p);
-  return { scale: p.scale, week: p.users.week, expected: p.users.expected, changed: !same };
+  return { ...cleanDev(Object.fromEntries(Object.entries(raw).filter(([k]) => devSettable(k)))), at: Number(raw.at) || 0 };
 }
 
 // (Play's saves, slips, tickets and Kambi watch, and Slips' saves: retired
@@ -202,9 +161,7 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
   // `device-code` { wallet: reference } makes a one-time device code for it
   // (10 minutes), so its owner signs in and sets a new pass.
   if (body.action === 'wallets') return deps.json({ wallets: await walletList(env, deps) }, 200, headers);
-  // The panel's other views and tools (adminTools below): an overview,
-  // one account in full, money by hand, signing an account out,
-  // a never-used pass removed, notices, the sources' health.
+  // The panel's other views and tools (ADMIN_TOOLS below).
   // (The mailbox's and privacy@'s ops looked up here, not copied in: the modules read each other in a circle, and a copy made at the start found them not made yet.)
   const tool = Object.hasOwn(ADMIN_TOOLS, body.action) ? ADMIN_TOOLS[body.action] : Object.hasOwn(boxOps, body.action) ? boxOps[body.action] : Object.hasOwn(privacyOps, body.action) ? privacyOps[body.action] : null;
   if (tool) {
@@ -225,45 +182,6 @@ export async function handleAdmin({ env, deps, headers, request, ip, body, secre
     // (`adm`: the owner's code, never a sign-in's proof: eco.js pairRedeem.)
     await deps.fsWrite(env, PAIR_COLLECTION, code, JSON.stringify({ d: hits[0].id, g: gen(wallet), exp, adm: 1 }));
     return deps.json({ code, exp }, 200, headers);
-  }
-  // Starting an account over, at its owner's request: `reset` { passcode,
-  // keep: [apps] } leaves the pass and the kept apps' data (their settings
-  // and inbox too) and makes everything else new: a fresh wallet (the
-  // opening money comes with the next sign-in), every other app's data gone,
-  // every device signed out (so no device sends its old copy back).
-  if (body.action === 'reset') {
-    const code = String(body.passcode || '').trim().toUpperCase().replace(/[\s-]/g, '');
-    const docId = code ? await passAccount(env, deps, code) : '';
-    const w = docId ? await deps.fsGet(env, WALLET_COLLECTION, docId) : { exists: false };
-    const wallet = w.exists ? parseWallet(w.payload) : null;
-    if (!wallet) return deps.errorJson('SYNC_PASSCODE_NOT_FOUND', 404, headers, request);
-    const keep = new Set((Array.isArray(body.keep) ? body.keep : []).filter(a => ECO_APPS[a]));
-    const now = deps.now();
-    const kept = key => [...keep].some(a => key.startsWith(a) || key === `aff:${a}`);
-    const fresh = {
-      ...emptyWallet(now),
-      v2: now,
-      sec: { ...(wallet.sec || {}), gen: gen(wallet) + 1 },
-      settings: Object.fromEntries(Object.entries(wallet.settings || {}).filter(([k]) => kept(k) || k === 'lang' || k === 'notify')),
-      apps: Object.fromEntries(Object.entries(wallet.apps || {}).filter(([a]) => keep.has(a))),
-      inbox: Object.fromEntries(Object.entries(wallet.inbox || {}).filter(([a]) => keep.has(a))),
-      // (Its passkeys and recovery email stay, as the pass does: they're how its owner signs in.)
-      ...(wallet.passkeys ? { passkeys: wallet.passkeys } : {}),
-      ...(wallet.mail ? { mail: wallet.mail } : {}),
-      // (And the vault: the kept apps' data and settings are locked under its key. Without it they stayed, unreadable for good.)
-      ...(wallet.vault ? { vault: wallet.vault } : {})
-    };
-    const gone = [];
-    for (const [app, { collection }] of Object.entries(ECO_APPS)) {
-      if (keep.has(app)) continue;
-      await deps.fsDelete(env, collection, docId);
-      gone.push(app);
-      for (const id of wallet.inbox?.[app] || []) if (id.startsWith(`${docId}-`)) await deps.fsDelete(env, INBOX_COLLECTION, id);
-    }
-    await deps.fsWrite(env, WALLET_COLLECTION, docId, JSON.stringify(fresh));
-    // (Every device is signed out: none is sent its notices until it signs in again, push.js keepDevices.)
-    await deps.keepDevices?.(env, docId, []).catch(() => {});
-    return deps.json({ reset: true, gone, kept: [...keep], settings: Object.keys(fresh.settings) }, 200, headers);
   }
   const plan = await planClean(env, deps);
   // (The panel's 資料整理: what a clean would take, in kinds, and what the last one did.)
@@ -475,7 +393,6 @@ function summary(plan) {
 // the start of its reference (the first 6+ characters of its id, as the
 // panel's table shows it): exactly one must match.
 const DAY = 86_400_000;
-const MAX_GRANT = 1_000_000;
 // Only the apps there are now (ECO_APPS): an old wallet's apps.slip (Slips,
 // retired) is never shown or counted; 資料整理 takes it out (tidyWallet).
 const appsOf = w => Object.entries(w?.apps || {}).filter(([app]) => ECO_APPS[app]).map(([app, a]) => ({ app, first: a.first || null, last: a.last || null }));
@@ -489,14 +406,6 @@ async function findWallet(env, deps, ref) {
   return wallet ? { id: hits[0].id, wallet, updateTime: hits[0].updateTime } : null;
 }
 const notFound = { error: 'ECO_PAIR_NOT_FOUND', status: 404 };
-// How many times an account got relief (kit/pay.mjs), and its taxes.
-export function creditOf(wallet) {
-  return {
-    reliefs: (wallet?.entries || []).filter(e => e.app === 'eco' && e.kind === 'relief').length,
-    // 政府 (kit/gov.mjs): taxes paid, all time.
-    tax: govOf(wallet).paidTotal
-  };
-}
 // The plain words for a push service's answer (sendPush's), the gone one removed.
 // Each service by who runs it and what device it means (Jay 11-15: not every
 // device is Apple's), and where to look when a notice taken doesn't show.
@@ -543,21 +452,6 @@ async function pushRecords(env, prefix = 'push:') {
   }
   return out;
 }
-// The sources the apps lean on, each asked once (public reads only, no keys),
-// with what each one feeds.
-const HEALTH = [
-  ['ESPN', 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard', 'Sports：比分、賽程、球員'],
-  ['Kambi', 'https://eu-offering-api.kambicdn.com/offering/v2018/ub/listView/formula_1/all/all/all/competitions.json?lang=en_GB&market=GB', 'Sports：場中比分'],
-  ['Polymarket', 'https://gamma-api.polymarket.com/events?limit=1&closed=false', 'Sports：預測市場機率'],
-  ['OpenF1', 'https://api.openf1.org/v1/sessions?session_key=latest', 'Sports：F1 賽段、勝率'],
-  ['NLSC 地點', 'https://api.nlsc.gov.tw/other/TownVillagePointQuery1/121.5645/25.0341', 'Weather、Transit：所在的鄉鎮'],
-  // (Read from the bucket itself: a Worker asking its own workers.dev address gets a 404.)
-  // (The sports index: written every night, changed or not, so its date is
-  // the last build's; a league's days.json is written only when its days
-  // change and read two days old with the builder fine.)
-  ['資料（R2）', 'r2:sports/index.json', '所有 App：每晚建好的資料']
-];
-
 export const ADMIN_TOOLS = {
   // Jay's mailbox (inbox.js; read at mail.<domain>, site/mail/) and the apps' own errors (app-errors.js).
   ...errorOps,
@@ -588,10 +482,9 @@ export const ADMIN_TOOLS = {
       return { error: 'AI_NOTHING', status: 502 };
     }
   },
-  // The whole pass at a glance: accounts, who’s active, the money, each
+  // The whole pass at a glance: accounts, who’s active, each
   // app's users, the last 14 days' sign-ups and last uses.
-  // The family at a glance, by Pass and use (Jay 12-09: "stop using virtual money as base for pass";
-  // Securities' money is in its own sheet, `money`).
+  // The family at a glance, by Pass and use (Jay 12-09: "stop using virtual money as base for pass").
   async overview({ env, deps }) {
     const now = deps.now();
     const list = (await deps.fsList(env, WALLET_COLLECTION, 300)).map(w => ({ id: w.id, w: parseWallet(w.payload) })).filter(x => x.w);
@@ -623,7 +516,7 @@ export const ADMIN_TOOLS = {
       newest: [...rows].sort((a, b) => b.created - a.created).slice(0, 5)
     };
   },
-  // One account in full: its apps, money, settings, the last records, its notices.
+  // One account in full: its apps, settings, ways to sign in, notices, conversations and AI (never its play money: Securities shows that).
   async wallet({ env, deps, body }) {
     const hit = await findWallet(env, deps, body.wallet);
     if (!hit) return notFound;
@@ -636,11 +529,7 @@ export const ADMIN_TOOLS = {
       created: wallet.created || null,
       lastUsed: lastUsed(wallet) || null,
       gen: gen(wallet),
-      balance: poolBalance(wallet),
       apps: appsOf(wallet),
-      entries: wallet.entries.length,
-      recent: [...wallet.entries].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 200).map(e => ({ id: e.id, t: e.t, app: e.app, kind: e.kind, amount: e.amount, note: e.note || '', undone: wallet.entries.some(x => x.id === `eco:undo:${e.id}`) })),
-      snaps: Object.fromEntries(Object.entries(wallet.snap || {}).map(([k, v]) => [k, typeof v?.cash === 'number' ? v.cash : null])),
       settings: Object.keys(wallet.settings || {}).sort(),
       inbox: Object.fromEntries(Object.entries(wallet.inbox || {}).map(([k, v]) => [k, v.length])),
       pushes,
@@ -648,15 +537,10 @@ export const ADMIN_TOOLS = {
       mail: mailSummary(wallet),
       // (Its 聯絡 Orbit conversations, for the account's 紀錄: when, what about, where each stands; never their words.)
       cases: (await accountThreads(env, deps, id).catch(() => [])).map(t => ({ id: t.id, at: t.at, subject: t.subject, kind: t.kind, state: t.state })),
-      gift: Boolean(wallet.gift),
       // (Orbit AI 額度, ai-allow.js: the rule in force and what's used of it; `own`, the account's own rule.)
-      ai: { ...(await allowanceOf(env, deps, id, wallet, now).catch(() => null)), own: wallet.sec?.ai || null },
-      ...creditOf(wallet),
-      gov: govOf(wallet)
+      ai: { ...(await allowanceOf(env, deps, id, wallet, now).catch(() => null)), own: wallet.sec?.ai || null }
     };
   },
-  // The door (door.js): the people in now, the line and its state.
-  door: async ({ env }) => ({ door: await doorReport(env).catch(() => null) }),
   // Orbit AI 額度 (ai-allow.js, Jay 11-14): every account's rule as set (or none: the
   // built-in one), the built-in one, and how many accounts have their own; `today`: the
   // free AI a day by the money left (ai-allow.js publicDay).
@@ -696,18 +580,6 @@ export const ADMIN_TOOLS = {
     if (body.rule != null && !rule) return { error: 'ADMIN_BAD_AMOUNT', status: 400 };
     return { ok: true, ...(await grantAll(env, deps, rule)) };
   },
-  // Money by hand (a correction, a prize): an 'eco' entry, kind 'admin', with its reason.
-  async grant({ env, deps, body }) {
-    const amount = Math.round(Number(body.amount) * 100) / 100;
-    const note = String(body.note || '').trim().slice(0, 60);
-    if (!Number.isFinite(amount) || !amount || Math.abs(amount) > MAX_GRANT || !note) return { error: 'ADMIN_BAD_AMOUNT', status: 400 };
-    const hit = await findWallet(env, deps, body.wallet);
-    if (!hit) return notFound;
-    const now = deps.now();
-    const entry = { id: `eco:admin:${now}`, t: now, app: 'eco', kind: 'admin', amount, note };
-    const res = await updateWallet(env, deps, hit.id, w => ({ ...w, entries: [...w.entries, entry] }));
-    return { ok: true, entry, balance: poolBalance(res.wallet) };
-  },
   // Every device signed out (the pass still works: they sign in again).
   async signout({ env, deps, body }) {
     const hit = await findWallet(env, deps, body.wallet);
@@ -724,34 +596,6 @@ export const ADMIN_TOOLS = {
     if (!(hit.wallet.passkeys?.keys || []).some(k => k.id === body.id)) return { error: 'ECO_PASSKEY_UNKNOWN', status: 404 };
     const res = await removePasskey(env, deps, hit.id, body.id);
     return { ok: true, passkeys: passkeySummary(res?.wallet) };
-  },
-  // A pass handed out and never used, taken back (its code stops working).
-  async remove({ env, deps, body }) {
-    const hit = await findWallet(env, deps, body.wallet);
-    if (!hit) return notFound;
-    if (lastUsed(hit.wallet) || hit.wallet.entries.some(e => e.app !== 'eco' || e.kind !== 'start')) return { error: 'ADMIN_IN_USE', status: 409 };
-    await deleteAccount(env, deps, hit.id, { retire: true });
-    return { ok: true };
-  },
-  // Notices: who's subscribed, per app, and what's waiting to be sent.
-  async pushes({ env, deps }) {
-    const records = await pushRecords(env);
-    const kv = pushStore(env);
-    const due = kv?.list ? Object.fromEntries(await dueLists(kv)) : {};
-    // A subscription outlives an account removed some other way (it keeps
-    // 60 days in KV): those are shown apart and 整理 takes them.
-    const accounts = new Set((await deps.fsList(env, WALLET_COLLECTION, 300)).map(w => w.id));
-    const live = records.filter(r => accounts.has(r.account) && ECO_APPS[r.app]);
-    const apps = {};
-    for (const r of live) apps[r.app] = (apps[r.app] || 0) + 1;
-    const next = Object.values(due).filter(Number.isFinite).sort((a, b) => a - b);
-    const list = await Promise.all(
-      records.slice(0, 50).map(async r => {
-        const v = kv ? await kv.get(r.key, 'json').catch(() => null) : null;
-        return { ref: r.account.slice(0, 8), app: r.app, exists: accounts.has(r.account), items: v?.items?.length || 0, last: v?.last || null };
-      })
-    );
-    return { records: live.length, accounts: new Set(live.map(r => r.account)).size, orphans: records.length - live.length, apps, list, due: next.length, next: next[0] || null };
   },
   // A test notice to one account's device for one app. Answers per subscription:
   // state 'none' (nothing saved), 'sent' (taken by the push service: Apple's
@@ -813,11 +657,10 @@ export const ADMIN_TOOLS = {
     const hit = await findWallet(env, deps, body.wallet);
     if (!hit) return notFound;
     if (String(body.confirm || '').trim() !== hit.id.slice(0, 8)) return { error: 'ADMIN_CONFIRM', status: 400 };
-    const balance = poolBalance(hit.wallet);
     // (Its notices go with the account, eco.js deleteAccount: counted first, for the panel's line.)
     const kv = pushStore(env);
     const pushes = kv ? (await pushRecords(env, `push:${hit.id}:`).catch(() => [])).length : 0;
-    await deleteAccount(env, deps, hit.id, { retire: true });
+    await deleteAccount(env, deps, hit.id);
     let shares = 0;
     for (const name of [SHARE_COLLECTION, PAIR_COLLECTION]) {
       for (const d of await deps.fsList(env, name, 300).catch(() => [])) {
@@ -836,7 +679,7 @@ export const ADMIN_TOOLS = {
       for (const r of await pushRecords(env, `push:${hit.id}:`).catch(() => [])) await kv.delete(r.key);
       await kv.delete(`push:prefs:${hit.id}`).catch(() => {});
     }
-    return { ok: true, ref: hit.id.slice(0, 8), balance, apps: appsOf(hit.wallet).map(a => a.app), shares, pushes };
+    return { ok: true, ref: hit.id.slice(0, 8), apps: appsOf(hit.wallet).map(a => a.app), shares, pushes };
   },
   // The account behind a Orbit Pass someone read out (its reference).
   async find({ env, deps, body }) {
@@ -846,36 +689,32 @@ export const ADMIN_TOOLS = {
     if (!id) return { error: 'SYNC_PASSCODE_NOT_FOUND', status: 404 };
     return { ref: id.slice(0, 8) };
   },
-  // One record undone: an 'admin' entry of the opposite amount, once.
-  async undo({ env, deps, body }) {
+  // Apps' data for an account gone, at its owner's request (their settings and inbox too), every
+  // device signed out so none sends its old copy back. The pass, its ways to sign in, its vault and
+  // the other apps stay. Securities starts over: its money, orders and record are the wallet's, so
+  // they go with it, and the opening money comes with the next sign-in.
+  async clear({ env, deps, body }) {
+    const apps = [...new Set(Array.isArray(body.apps) ? body.apps : [])];
+    if (!apps.length || apps.some(a => !Object.hasOwn(ECO_APPS, a))) return { error: 'ADMIN_NO_APP', status: 400 };
     const hit = await findWallet(env, deps, body.wallet);
     if (!hit) return notFound;
-    const target = hit.wallet.entries.find(e => e.id === body.entry);
-    if (!target || !target.amount) return { error: 'ADMIN_NO_ENTRY', status: 404 };
-    const id = `eco:undo:${target.id}`;
-    if (hit.wallet.entries.some(e => e.id === id)) return { error: 'ADMIN_DONE_ALREADY', status: 409 };
+    for (const app of apps) {
+      for (const id of hit.wallet.inbox?.[app] || []) if (id.startsWith(`${hit.id}-`)) await deps.fsDelete(env, INBOX_COLLECTION, id);
+      await deps.fsDelete(env, ECO_APPS[app].collection, hit.id);
+    }
+    const stock = apps.includes('stock');
+    if (stock) for (const c of [FILLS_COLLECTION, VERIFIED_COLLECTION]) await deps.fsDelete(env, c, hit.id);
     const now = deps.now();
-    const entry = { id, t: now, app: 'eco', kind: 'admin', amount: -target.amount, note: `撤銷 ${target.app}:${target.kind}`.slice(0, 60) };
-    const res = await updateWallet(env, deps, hit.id, w => (w.entries.some(e => e.id === id) ? w : { ...w, entries: [...w.entries, entry] }));
-    return { ok: true, entry, balance: poolBalance(res.wallet) };
-  },
-  // One app's data for an account gone (its inbox too), every device signed
-  // out so none sends its old copy back. The wallet and its money stay.
-  async 'clear-app'({ env, deps, body }) {
-    const app = String(body.app || '');
-    if (!ECO_APPS[app]) return { error: 'ADMIN_NO_APP', status: 400 };
-    const hit = await findWallet(env, deps, body.wallet);
-    if (!hit) return notFound;
-    for (const id of hit.wallet.inbox?.[app] || []) if (id.startsWith(`${hit.id}-`)) await deps.fsDelete(env, INBOX_COLLECTION, id);
-    await deps.fsDelete(env, ECO_APPS[app].collection, hit.id);
-    const res = await updateWallet(env, deps, hit.id, w => {
-      const apps = { ...(w.apps || {}) };
-      const inbox = { ...(w.inbox || {}) };
-      delete apps[app];
-      delete inbox[app];
-      const settings = Object.fromEntries(Object.entries(w.settings || {}).filter(([k]) => !k.startsWith(app) && k !== `aff:${app}`));
-      return { ...w, apps, inbox, settings, sec: { ...(w.sec || {}), gen: gen(w) + 1 }, live: null };
-    });
+    const left = map => Object.fromEntries(Object.entries(map || {}).filter(([k]) => !apps.includes(k)));
+    const res = await updateWallet(env, deps, hit.id, w => ({
+      ...w,
+      apps: left(w.apps),
+      inbox: left(w.inbox),
+      settings: Object.fromEntries(Object.entries(w.settings || {}).filter(([k]) => !apps.some(a => k.startsWith(a) || k === `aff:${a}`))),
+      ...(stock ? { entries: [], snap: {}, v2: now } : {}),
+      sec: { ...(w.sec || {}), gen: gen(w) + 1 },
+      live: null
+    }));
     // (The notices it had waiting go with it, and no device is sent the account's others until it signs in again: push.js keepDevices.)
     await deps.keepDevices?.(env, hit.id, []).catch(() => {});
     return { ok: true, apps: appsOf(res.wallet).map(a => a.app) };
@@ -897,42 +736,6 @@ export const ADMIN_TOOLS = {
     }
     // (Never the vault's recovery copy, even wrapped: only that there is one, Jay 11-15.)
     return { ref: hit.id.slice(0, 8), at: deps.now(), wallet: { ...hit.wallet, ...(hit.wallet.vault ? { vault: publicVault(hit.wallet.vault) } : {}) }, apps };
-  },
-  // A notice to everyone subscribed in an app (or every app): a news item
-  // or a heads-up. Answers how many it reached.
-  async broadcast({ env, deps, body }) {
-    const title = String(body.title || '').trim().slice(0, 60);
-    const text = String(body.body || '').trim().slice(0, 200);
-    const app = String(body.app || 'all');
-    if (!title || !text) return { error: 'ADMIN_BAD_NOTICE', status: 400 };
-    const kv = pushStore(env);
-    if (!kv) return { error: 'ADMIN_NO_PUSH', status: 404 };
-    const records = (await pushRecords(env)).filter(r => app === 'all' || r.app === app).slice(0, 500);
-    const out = { sent: 0, failed: 0, gone: 0 };
-    const tag = `admin:${deps.now()}`;
-    // Each device once: an Orbit's apps share the phone's one address, a list an app (所有 App rang it once an app, 11-17).
-    const asked = new Map();
-    const once = x => {
-      if (!asked.has(x.endpoint))
-        asked.set(
-          x.endpoint,
-          sendPush(env, x, { title, body: text, tag })
-            .then(String, e => String(e?.message || e))
-            .then(res => (out[res === 'sent' ? 'sent' : res === 'gone' ? 'gone' : 'failed']++, res))
-        );
-      return asked.get(x.endpoint);
-    };
-    for (let i = 0; i < records.length; i += 20)
-      await Promise.all(
-        records.slice(i, i + 20).map(async r => {
-          const rec = await kv.get(r.key, 'json').catch(() => null);
-          const subs = subsOf(rec);
-          if (!subs.length) return;
-          const answers = await Promise.all(subs.map(once));
-          if (answers.every(res => res === 'gone')) await kv.delete(r.key).catch(() => {});
-        })
-      );
-    return { ok: true, asked: records.length, ...out };
   },
   // What the Worker uses of what it's allowed: Google (Transit's month,
   // Weather's day, Gemini's day), TDX this Taiwan month, each AI feature's day.
@@ -982,7 +785,6 @@ export const ADMIN_TOOLS = {
       weather: { googleToday: weatherCalls, ...(await googleToday(env, now).then(m => ({ cap: m.cap, monthBefore: m.before, monthCap: GOOGLE_MONTH_CALLS })).catch(() => ({ cap: null }))) }
     };
   },
-  // The sources the apps read, each asked once: answered, how fast.
   // The AI tab: each provider's money left (the balance typed, less the
   // calls since), this month's spend by feature and model, each feature's
   // speed and health, and its cap (DEV ai*). From gemini_call (70 days).
@@ -1016,57 +818,21 @@ export const ADMIN_TOOLS = {
     await deps.fsWrite(env, CONFIG_COLLECTION, 'ai-money', JSON.stringify(saved));
     return saved;
   },
-  // The developer settings: as they are, and saved (each in range).
-  // (The owner's own numbers to edit, `base`; the ones in use beside them.)
+  // The settings (kit/devconfig.mjs): as they are, and saved: only the ones named, each in range.
   async config({ env, deps }) {
-    const doc = await readDevDoc(env, deps);
-    return { ...doc.base, at: doc.now.at, now: doc.now, auto: doc.auto };
+    return readDev(env, deps);
   },
   async 'config-set'({ env, deps, body }) {
-    const base = cleanDev(body.config || {});
-    const p = base.autoScale ? await capacityNow(env, deps, base).catch(() => null) : null;
-    const next = await writeDev(env, deps, base, p);
-    return { ...base, at: next.at, now: { ...cleanDev(next), at: next.at }, auto: next.auto };
-  },
-  // People and the plans (capacity.js), and the bill (guard.js): the panel's 容量.
-  async capacity({ env, deps }) {
-    const doc = await readDevDoc(env, deps);
-    return capacityNow(env, deps, doc.base, doc.now);
-  },
-  // Orbit's money as a whole (money.js): what the system gave, what Orbit
-  // earned and what players made, by market, live accounts and deleted ones.
-  async money({ env, deps }) {
-    const wallets = (await deps.fsList(env, WALLET_COLLECTION, 300)).map(w => parseWallet(w.payload)).filter(Boolean);
-    let live = {};
-    for (const w of wallets) live = addSides(live, sidesOf(w));
-    const doc = await deps.fsGet(env, ...LEDGER).catch(() => ({ exists: false }));
-    let retired = null;
-    try {
-      retired = doc.exists ? JSON.parse(doc.payload) : null;
-    } catch {}
-    return { at: deps.now(), live, retired };
+    const next = { ...cleanDev({ ...(await readDev(env, deps)), ...(body.config || {}) }), at: deps.now() };
+    await deps.fsWrite(env, CONFIG_COLLECTION, 'dev', JSON.stringify(Object.fromEntries(Object.entries(next).filter(([k]) => k === 'at' || devSettable(k)))));
+    // GET /config's minute in the cache let go here (this colo's), so the change is read at once.
+    if (typeof caches !== 'undefined') await caches.default.delete(new Request('https://orbit-config.orbit/dev')).catch(() => {});
+    return readDev(env, deps);
   },
   // The proxy watching itself (ops.js): the bill and its pace, every cron
   // job's heartbeat, the store, R2's folders, which secrets are set.
   async system({ env, deps }) {
     return systemReport(env, deps);
-  },
-  // Who hears of the bill (ops.js tellOwner): an account, found by its id or its pass.
-  async 'alerts-set'({ env, deps, body }) {
-    let account = String(body.account || '').trim();
-    const code = String(body.passcode || '').trim().toUpperCase().replace(/[\s-]/g, '');
-    if (code) account = await passAccount(env, deps, code);
-    if (code && !account) return { error: 'SYNC_PASSCODE_NOT_FOUND', status: 404 };
-    if (account && !(await deps.fsGet(env, WALLET_COLLECTION, account).catch(() => null))?.exists) return { error: 'SYNC_PASSCODE_NOT_FOUND', status: 404 };
-    await deps.fsWrite(env, ...OPS_DOC, JSON.stringify({ alertAccount: account, at: deps.now() }));
-    return { alertAccount: account ? account.slice(0, 8) : '' };
-  },
-  // A notice to that account now, to see it arrive.
-  async 'alert-test'({ env, deps }) {
-    const account = await alertAccount(env, deps);
-    if (!account) return { told: 'no account set' };
-    const told = await tell(env, account, lang => ({ title: lang === 'en' ? 'Orbit admin: a test notice' : 'Orbit 管理：測試通知', body: lang === 'en' ? 'Bill alerts arrive here.' : '帳單警示會送到這裡。', tag: 'ops:test', kind: 'bill', url: `${SITE}/admin/` }));
-    return { told };
   },
   // ---- 郵件 (mail.js, mail-alerts.js): the alert mails' address and switches ----
   async mail({ env, deps }) {
@@ -1081,7 +847,7 @@ export const ADMIN_TOOLS = {
     const to = String(body.to || '').trim().toLowerCase() || (await mailSettings(env, deps)).to;
     if (!isAddress(to)) return { error: 'MAIL_BAD_ADDRESS', status: 400 };
     try {
-      return { sent: await sendMail(env, { to, ...alertMail({ test: true, issues: [{ tone: 'warn', title: '範例：Claude 的預付餘額剩 22%', detail: '約 US$1.10，照最近 7 天的速度約 9 天用完。', go: 'usage' }] }), from: { name: 'Orbit 警示', user: 'alerts' }, kind: 'test' }, { now: deps.now() }), to };
+      return { sent: await sendMail(env, { to, ...alertMail({ test: true, issues: [{ tone: 'warn', title: '範例：Claude 的預付餘額剩 22%', detail: '約 US$1.10，照最近 7 天的速度約 9 天用完。', go: 'ai' }] }), from: { name: 'Orbit 警示', user: 'alerts' }, kind: 'test' }, { now: deps.now() }), to };
     } catch (e) {
       return { failed: e.why || String(e?.message || e), needsResend: !!e.needsResend, to };
     }
@@ -1091,16 +857,6 @@ export const ADMIN_TOOLS = {
     return { issues: await gather(env, deps, ['fast', 'mid', 'slow']) };
   },
   // (寫信 is the mailbox's now: inbox.js `box-new`, site/mail/.)
-  // One tiny Gemini call through the relay.
-  async 'gemini-check'({ env, deps }) {
-    return deps.geminiCheck ? deps.geminiCheck(env) : { ok: false, error: 'not here' };
-  },
-  // A builder now, whatever the pace (builders/run.js).
-  async build({ env, deps, body }) {
-    const job = String(body.job || '');
-    if (!['watch', 'watch-full', 'cutouts', 'buses', 'asia', 'cpbl', 'sports', 'photos', 'winprob', 'news'].includes(job)) return { error: 'ECO_UNKNOWN_OP', status: 400 };
-    return deps.build(env, job);
-  },
   // 使用: how the apps are used, the last 35 days' counts (usage.js; no id in them).
   async use({ env, deps, body }) {
     return readUsage(env, { days: Number(body.days) || 35, now: deps.now() });
@@ -1128,28 +884,6 @@ export const ADMIN_TOOLS = {
       files: Object.fromEntries(files.map((f, i) => [f, heads[i]?.uploaded ? new Date(heads[i].uploaded).getTime() : 0])),
       law: law?.parts || null
     };
-  },
-  async health({ env } = {}) {
-    const one = async ([name, url, use]) => {
-      const t = Date.now();
-      if (url.startsWith('r2:')) {
-        // The file there and when it was last built (late past two days).
-        const obj = await env?.DATA?.head(url.slice(3)).catch(() => null);
-        const built = obj?.uploaded ? new Date(obj.uploaded).getTime() : 0;
-        return { name, use, ok: !!obj, status: obj ? 200 : 404, ms: Date.now() - t, built, late: !!built && Date.now() - built > 2 * DAY };
-      }
-      try {
-        const res = await fetch(url, { headers: { 'User-Agent': 'curl/8.4.0' }, signal: AbortSignal.timeout(8000) });
-        const text = await res.text();
-        // A 429 is the source turning the shared address away for a while: the proxy answers its kept copy meanwhile.
-        // OpenF1 shuts everyone without a paid key out while an F1 session is on (401, "Live F1 session in progress"), past sessions too, till it ends: the same.
-        const locked = res.status === 401 && /live f1 session/i.test(text);
-        return { name, use, ok: res.ok, status: res.status, ms: Date.now() - t, busy: res.status === 429, locked };
-      } catch (e) {
-        return { name, use, ok: false, status: 0, ms: Date.now() - t, error: String(e?.name || e) };
-      }
-    };
-    return { at: Date.now(), checks: await Promise.all(HEALTH.map(one)) };
   }
 };
 
@@ -1243,14 +977,13 @@ async function ghPost(env, path, body) {
   return res.ok ? { ok: true } : { ok: false, why: res.status === 401 || res.status === 403 ? 'token' : res.status === 404 ? 'missing' : `HTTP ${res.status}` };
 }
 Object.assign(ADMIN_TOOLS, {
-  // { repo, workflow } starts it on main; { repo, run } re-runs that run's failed jobs.
+  // { repo, run }: a failed deploy's failed jobs again.
   async 'gh-run'({ env, body }) {
     const repo = String(body.repo || '');
-    const workflow = Number(body.workflow);
     const run = Number(body.run);
-    if (!GH_REPOS.includes(repo) || !(workflow > 0 || run > 0)) return { error: 'ECO_UNKNOWN_OP', status: 400 };
+    if (!GH_REPOS.includes(repo) || !(run > 0)) return { error: 'ECO_UNKNOWN_OP', status: 400 };
     if (!env.GH_ACTIONS_TOKEN) return { ok: false, why: 'unset' };
-    return run > 0 ? ghPost(env, `${repo}/actions/runs/${run}/rerun-failed-jobs`) : ghPost(env, `${repo}/actions/workflows/${workflow}/dispatches`, { ref: 'main' });
+    return ghPost(env, `${repo}/actions/runs/${run}/rerun-failed-jobs`);
   },
   // { routes: { '/transit': { today, yesterday } }, workers: guard's 24 hours }
   async errors({ env, deps }) {

@@ -61,18 +61,13 @@ test('pushTestResult: accepted by Apple, gone and removed, failed with its statu
   assert.equal(removed, 1);
 });
 
-test('pushes, delete and broadcast list and drop subscriptions in D1', async () => {
+test('an account deleted takes its subscriptions in D1 with it', async () => {
   const { env, deps } = setup();
   await save(env, `push:${ID}:orbit`, { sub: { endpoint: 'https://evil.example/x' }, items: [] });
   await save(env, `push:${ID}:weather`, { items: [] });
-  const list = await ADMIN_TOOLS.pushes({ env, deps });
-  assert.equal(list.records, 2);
-  const b = await ADMIN_TOOLS.broadcast({ env, deps, body: { title: 't', body: 'b', app: 'orbit' } });
-  assert.equal(b.asked, 1);
-  assert.equal(b.gone, 1);
   const del = await ADMIN_TOOLS.delete({ env, deps, body: { wallet: ID.slice(0, 8), confirm: ID.slice(0, 8) } }).catch(e => e);
   // (deleteAccount needs the whole store; the push part is what's looked at.)
-  if (!(del instanceof Error)) assert.equal(del.pushes, 1);
+  if (!(del instanceof Error)) assert.equal(del.pushes, 2);
 });
 
 test('the admin download never carries the vault’s recovery copy, only that there is one', async () => {

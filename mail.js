@@ -12,7 +12,7 @@
 //     month; we stop at RESEND_DAY and RESEND_MONTH.
 // Resend first; Cloudflare when Resend fails or its free amount is spent.
 //
-// The settings (the panel's 工具 › 郵件): D1 `orbit-config/mail`
+// The settings (the panel's 設定): D1 `orbit-config/mail`
 // { to, on, quiet, name, reply } — the owner's address lives there, never in git;
 // `reply`: how the mailbox's answers look by default { look, accent, sign, style } (inbox.js `box-prefs`);
 // `tpl`: Jay's own templates, 範本 (inbox.js `box-tpl`, mail-look.mjs `tplsOf`);

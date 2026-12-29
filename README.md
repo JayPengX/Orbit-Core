@@ -73,7 +73,7 @@ The family page is at [orbit.jaypengx.com](https://orbit.jaypengx.com/); how it'
 - **Notices** that reach a phone while the app is closed: game starts, class reminders, bus arrivals, rain, price alerts.
 - **Data builds** on the proxy's cron into Cloudflare R2: seasons, game days, bus routes and shapes, photos, highlights, the news stories and CWA's rain radar.
 - **Runs for NT$0:** the domain is the only thing paid for. The proxy lives inside Cloudflare's Workers Free plan (its heavy routes and the crons' work in the Runner, a Durable Object), and Transit reads the operators' own sites first (台鐵, 高鐵, each city's buses, the metros, YouBike), most of them straight from the phone, with TDX's free tier only as a backup.
-- **External sources' health** (admin 健康 › 外部來源): every outside source counted from the calls the apps make anyway, so a broken one shows.
+- **External sources' health** (admin 系統 › 外部來源): every outside source counted from the calls the apps make anyway, so a broken one shows.
 - **The kit:** the shared look (an iOS-style design system) on every screen either way up (a phone upright or on its side, a tablet, a computer: the tab bar becomes a rail at the side, sheets centred cards, pages in columns), the sign-in sheet, sheets, tab bars, the date strip, offline handling, the service worker and the helpers every app loads.
 - **Add to Home Screen** steps written for the phone's own browser (Safari, iPad, Chrome on iPhone, Android Chrome, Samsung Internet, LINE and other in-app browsers), in Chinese and English.
 - **Recommendations that learn** (`kit/feedback.mjs`): what a list of picks showed and what was opened from it, kept on the phone for 30 days, so picks you pass over sink.
@@ -134,11 +134,11 @@ worker.js            the proxy's router; each route's work in its own file:
 ├── transit.js, transit-free.js                transit (the operators' own sites first)
 ├── sports.js, sports-today.js, f1-live.js, asia-baseball.js
 ├── stock-fill.js, stock-check.js, fund-nav.js, taifex.js   Securities
-├── money.js, money-read.js                 Money
+├── money-read.js                           Money
 ├── law.js, law-chat.js, law-ground.js, law-more.js, law-page.js, law-hosts.js
 ├── showcase.js (the showcase's pass)
 ├── runner.js (heavy routes and crons in a Durable Object), door.js, sources.js
-└── data.js, http.js, capacity.js, pace.js, ops.js, doc-store.js, store-backup.js
+└── data.js, http.js, pace.js, ops.js, doc-store.js, store-backup.js
 relay.js      Gemini, pinned to Taiwan
 guard.js             the cost guard (its own Worker)
 site.js              the site Worker (orbit.jaypengx.com, jaypengx.com)

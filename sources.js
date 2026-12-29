@@ -1,6 +1,6 @@
 // ---- sources.js: how the outside sources answer us ----
 //
-// The admin panel's 健康 › 外部來源 (Jay, 2026-11-10: the apps "rely heavily on
+// The admin panel's 系統 › 外部來源 (Jay, 2026-11-10: the apps "rely heavily on
 // outside sources… so when it break I can come back to you"). No polling of
 // our own: every outside call the proxy makes anyway is counted, and phones
 // count theirs and send it back now and then (kit/source-watch.mjs).

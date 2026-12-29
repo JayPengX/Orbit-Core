@@ -218,10 +218,12 @@ export function familyMark({ shape = 'rounded', plain = false } = {}) {
   return orbitIcon(DEFAULT_LOOK, { shape, plain });
 }
 
-// The developer settings (the admin panel's 開發): how fast live data is
-// read again, by the apps and by the sports proxy, and the switches. Kept
-// on the Worker (POST /eco admin 'config-set', GET /config for everyone);
-// each app and the proxy read them, a missing or bad value its default.
+// The settings kept on the Worker (GET /config for everyone; each app and
+// the proxy read them, a missing or bad value its default): how fast live
+// data is read again, and what the panel's 設定 sets (the groups in
+// DEV_GROUPS, POST /eco admin 'config-set'). The live speeds are these
+// numbers, set by hand nowhere (12-29): only the bill's guard and a busy
+// door slow them (pace.js applyScale).
 //
 // The defaults chase the sources' own speed, the worst case cut too: ESPN
 // changes a live game about every 10 seconds and asking past its CDN gains
@@ -230,35 +232,29 @@ export function familyMark({ shape = 'rounded', plain = false } = {}) {
 // the proxy 2 s, the phone 2 s, an open game read every 3 s (at most ~5 s
 // behind ESPN). F1's feed is a fresh connection each read: every 4 s.
 export const DEV = {
-  proxyLive: { def: 2, min: 0, max: 60, unit: 's', group: 'proxy', zh: '代理保留即時資料', en: 'Proxy keeps live data', note: '越短越即時；0 = 跟著來源（ESPN 說可以保留多久的一半，2–5 秒）' },
-  proxyFinalH: { def: 24, min: 1, max: 72, unit: 'h', group: 'proxy', zh: '代理保留已結束的比賽', en: 'Proxy keeps a game over', note: '比賽結束、整天都結束後，第一個人讀到就給所有人用這麼久' },
-  sportsGame: { def: 3, min: 2, max: 120, unit: 's', group: 'sports', zh: '比賽頁重新讀取', en: 'Game sheet refresh', note: 'Orbit Sports 打開一場進行中的比賽時' },
-  sportsList: { def: 5, min: 3, max: 120, unit: 's', group: 'sports', zh: '列表重新讀取', en: 'Lists refresh', note: '首頁、轉播、追蹤有比賽進行中時' },
-  f1Feed: { def: 10, min: 4, max: 120, unit: 's', group: 'f1', zh: 'F1 即時計時（全 App）', en: 'F1 live timing, app-wide', note: '首頁卡片和誰在場上' },
-  f1Board: { def: 4, min: 2, max: 60, unit: 's', group: 'f1', zh: 'F1 即時看板', en: 'F1 live board', note: '賽事頁打開進行中的一節（F1 的來源每 4 秒一次）' },
-  f1Laps: { def: 15, min: 5, max: 120, unit: 's', group: 'f1', zh: 'F1 每圈資料', en: 'F1 laps', note: '數據的車手比較與圈速' },
+  proxyLive: { def: 2, min: 0, max: 60, unit: 's', group: 'live' }, // the proxy keeps live data (0: half of ESPN's own max-age)
+  proxyFinalH: { def: 24, min: 1, max: 72, unit: 'h', group: 'live' }, // …and a game over
+  sportsGame: { def: 3, min: 2, max: 120, unit: 's', group: 'live' }, // an open game's sheet
+  sportsList: { def: 5, min: 3, max: 120, unit: 's', group: 'live' }, // the lists, while a game is on
+  f1Feed: { def: 10, min: 4, max: 120, unit: 's', group: 'live' }, // F1's timing, app-wide
+  f1Board: { def: 4, min: 2, max: 60, unit: 's', group: 'live' }, // F1's board, a session on
+  f1Laps: { def: 15, min: 5, max: 120, unit: 's', group: 'live' }, // F1's laps
   // Orbit Transit (TDX, measured 2026-10-11 by its own update times): bus
   // arrivals and the metro's board change every 30 s, trains' every 20-30,
   // YouBike every 60. Kept a third of that on the Worker, read as often.
-  tdxLive: { def: 15, min: 5, max: 60, unit: 's', group: 'transit', zh: 'Worker 保留即時交通資料', en: 'Worker keeps live TDX', note: '公車到站、捷運與台鐵看板（TDX 每 30 秒更新）' },
-  tdxBike: { def: 30, min: 10, max: 120, unit: 's', group: 'transit', zh: 'Worker 保留 YouBike', en: 'Worker keeps YouBike', note: 'TDX 每 60 秒更新' },
-  transitLive: { def: 20, min: 5, max: 120, unit: 's', group: 'transit', zh: '交通卡片重新讀取', en: 'Transit cards refresh', note: '公車、捷運、台鐵、行程中（資料每 30 秒更新）' },
-  transitBike: { def: 60, min: 15, max: 300, unit: 's', group: 'transit', zh: 'YouBike 重新讀取', en: 'YouBike refresh', note: '地圖上附近的車位（資料每 60 秒更新）' },
-  // capacity.js: the live refreshes above slowed together when the people
-  // expected in 30 days would run past Cloudflare's $5 plan (checked every
-  // 6 hours); the numbers above stay the owner's own, the floor.
-  autoScale: { def: false, group: 'scale', zh: '依人數自動調整', en: 'Scale with people', note: '人數預估會超過 Cloudflare 的額度時，上面的即時更新一起放慢（每 6 小時檢查）；有空間就回到上面的設定' },
-  // Orbit, every app in one (kit/suite.mjs): offered in the separate apps at a hop to another app.
-  // Set by the Worker, never in 設定 (no group shown there): whether the Pass's
-  // recovery email can mail anyone (pass-mail.js; worker.js devBody).
-  passMail: { def: false, group: 'worker', zh: '救援信箱能寄信', en: 'Recovery email can send' },
+  tdxLive: { def: 15, min: 5, max: 60, unit: 's', group: 'live' },
+  tdxBike: { def: 30, min: 10, max: 120, unit: 's', group: 'live' },
+  transitLive: { def: 20, min: 5, max: 120, unit: 's', group: 'live' }, // its cards
+  transitBike: { def: 60, min: 15, max: 300, unit: 's', group: 'live' }, // its map's YouBike
+  // Set by the Worker, never in 設定: whether the Pass's recovery email can mail
+  // anyone (pass-mail.js; worker.js devBody).
+  passMail: { def: false, group: 'worker' },
   // Orbit Passes anyone makes for themselves in an app (eco.js ecoCreate), everyone together a Taiwan day; 0 closes it.
   passNewDay: { def: 200, min: 0, max: 5000, unit: '個', group: 'pass', zh: '每天可自己建立的 Orbit Pass', en: 'Orbit Passes people can make a day', note: '在 App 的登入畫面自己建立，是基本等級（沒有 AI）；0 = 不開放' },
   // Orbit's mails a day, everyone together (pass-mail.js): codes to new
   // addresses stop at 60% of it, recovery's go on to 95% (Resend free: 100 a
   // day, mail.js stops at 90; the owner's alerts need a few).
   mailDay: { def: 80, min: 0, max: 50000, unit: '封', group: 'pass', zh: '每天寄信上限', en: 'Mails a day', note: '驗證碼和通知一起算；新信箱用到 60% 就停，找回帳戶留到 95%。照寄信服務的方案設（Resend 免費每天 100，留一些給管理通知）' },
-  mirror: { def: true, group: 'data', zh: '使用每晚的資料副本', en: 'Use the nightly copies', note: '關掉：所有 App 都直接問代理（除錯用）' },
   // Orbit's AI in one mechanism (Jay 12-28: "好好整理所有的限制重新訂一個新的…有些是個人有些是共用"):
   // a person's own taps take their points (ai-allow.js), shared work never does; every AI call,
   // both kinds, counts toward one day's money (ai-day.js). Three groups below:
@@ -283,7 +279,9 @@ export const DEV = {
   aiFamily: { def: true, group: 'aiApps', ai: ['showcase-ask'], zh: '全家 AI', en: 'Family AI', note: 'Showcase 問答' },
   aiMail: { def: true, group: 'aiApps', ai: ['mail-write'], zh: '信箱 AI', en: 'Mailbox AI', note: '信箱裡的 AI 寫信、回信（只有管理員）' }
 };
-export const DEV_GROUPS = { proxy: '代理（sports-proxy）', sports: 'Orbit Sports', f1: 'F1', transit: 'Orbit Transit（TDX）', scale: '容量', data: '資料', orbit: 'Orbit（全部 App 合一）', pass: 'Orbit Pass', aiMoney: 'AI 全站花費上限', aiShared: 'AI 共用功能保險上限（不扣個人點數）', aiApps: 'AI 各 App 開關（扣個人點數）' };
+export const DEV_GROUPS = { pass: 'Orbit Pass', aiMoney: 'AI 全站花費上限', aiShared: 'AI 共用功能保險上限（不扣個人點數）', aiApps: 'AI 各 App 開關（扣個人點數）' };
+// Whether the panel sets it.
+export const devSettable = k => Object.hasOwn(DEV, k) && Object.hasOwn(DEV_GROUPS, DEV[k].group);
 // The setting that caps a Gemini feature ('law-chat' → 'aiLaw').
 // …and what it lets through a day as a number: an app's taps on (Infinity) or off (0), a shared
 // feature's ceiling ('law-chat', its setting's value as saved or the default).

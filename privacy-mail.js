@@ -370,7 +370,7 @@ export async function privacyDo(ctx) {
     return deps.json({ file }, 200, headers);
   }
   if (c.w === 'delete') {
-    await deleteAccount(env, deps, docId, { retire: true });
+    await deleteAccount(env, deps, docId);
     await deps.fsDelete(env, PRIVACY_COLLECTION, `a-${docId}`).catch(() => {});
     return deps.json({ deleted: true }, 200, headers);
   }

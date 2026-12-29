@@ -1,16 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEV, cleanDev } from '../kit/devconfig.mjs';
+import { DEV, cleanDev, devSettable } from '../kit/devconfig.mjs';
 import { freshFor, quietFor } from '../sports.js';
+import { applyScale, SCALED } from '../pace.js';
+import { readDev, ADMIN_TOOLS } from '../eco-admin.js';
 
 test('developer settings: each in range, a bad or missing one its default', () => {
-  const d = cleanDev({ sportsGame: 1, sportsList: '30', f1Board: 'x', mirror: 'no', extra: 5 });
+  const d = cleanDev({ sportsGame: 1, sportsList: '30', f1Board: 'x', aiLaw: 'no', extra: 5 });
   assert.equal(d.sportsGame, DEV.sportsGame.min);
   assert.equal(d.sportsList, 30);
   assert.equal(d.f1Board, DEV.f1Board.def);
-  assert.equal(d.mirror, true);
+  assert.equal(d.aiLaw, true);
   assert.equal('extra' in d, false);
   assert.deepEqual(cleanDev(), Object.fromEntries(Object.entries(DEV).map(([k, s]) => [k, s.def])));
+});
+
+test('the live refreshes slowed together (the guard, a busy door), never past their slowest; nothing else moves', () => {
+  const base = cleanDev();
+  assert.deepEqual(applyScale(base, 1), base);
+  const slow = applyScale(base, 8);
+  for (const k of SCALED) assert.equal(slow[k], Math.min(DEV[k].max, DEV[k].def * 8), k);
+  assert.equal(slow.proxyFinalH, base.proxyFinalH);
+  assert.equal(slow.aiMoneyDay, base.aiMoneyDay);
+});
+
+test('設定 saves only what is named, and never a live speed (Jay 12-29: "lol none"): one saved before reads as its default', async () => {
+  const docs = new Map([['dev', JSON.stringify({ sportsGame: 60, aiMoneyDay: 50, aiLaw: false, at: 1 })]]);
+  const deps = { now: () => 9, fsGet: async (_e, _c, id) => ({ exists: docs.has(id), payload: docs.get(id) }), fsWrite: async (_e, _c, id, p) => void docs.set(id, p) };
+  const was = await readDev({}, deps);
+  assert.deepEqual([was.sportsGame, was.aiMoneyDay, was.aiLaw], [DEV.sportsGame.def, 50, false]);
+  const next = await ADMIN_TOOLS['config-set']({ env: {}, deps, body: { config: { passNewDay: 5, sportsList: 99 } } });
+  assert.deepEqual([next.passNewDay, next.sportsList, next.aiMoneyDay, next.aiLaw, next.at], [5, DEV.sportsList.def, 50, false, 9]);
+  assert.ok(Object.keys(JSON.parse(docs.get('dev'))).every(k => k === 'at' || devSettable(k)));
 });
 
 test("the proxy's live cache: the seconds set, or half the source's max-age, and a game over its hours", () => {

@@ -1,9 +1,9 @@
-// The proxy watching itself (ops.js): heartbeats, the bill's alerts, the report.
+// The proxy watching itself (ops.js): heartbeats, the report.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keptPut } from '../kept-store.js';
 import { GH_KEEP } from '../github-keep.js';
-import { beat, beats, news, billNotice, tellOwner, systemReport, dataFolders, TOLD_KEY, OPS_DOC } from '../ops.js';
+import { beat, beats, systemReport, dataFolders } from '../ops.js';
 import { fakeD1 } from './fake-d1.mjs';
 import { memoryBucket } from './fixtures/bucket.mjs';
 
@@ -32,39 +32,6 @@ test('heartbeats: one row a job; a failure counted in a row until it works again
   assert.ok(rows.find(r => r.job === 'kambi').okAt);
   // No store: the job still runs.
   assert.equal(await beat({}, 'x', async () => 7), 7);
-});
-
-test('the bill\'s news: a higher alert, a stop, a pace that changed; a new period starts over', () => {
-  const g = (alert, pace = 0, stopped = null, start = 1) => ({ period: { start }, alert, pace, stopped, share: { requests: 0.6 }, top: 'requests' });
-  assert.equal(news(g(0), null), null);
-  assert.deepEqual(news(g(1), null), { period: 1, alert: 1, pace: 0, stopped: false });
-  assert.equal(news(g(1), { period: 1, alert: 1, pace: 0, stopped: false }), null);
-  assert.ok(news(g(1, 1), { period: 1, alert: 1, pace: 0, stopped: false }), 'a pace is news');
-  assert.ok(news(g(1, 0), { period: 1, alert: 1, pace: 1, stopped: false }), 'and back');
-  assert.ok(news(g(3, 3, { at: 1 }), { period: 1, alert: 3, pace: 3, stopped: false }), 'a stop');
-  assert.ok(news(g(1, 0, null, 2), { period: 1, alert: 3, pace: 0, stopped: false }), 'a new period');
-  const n = billNotice(g(1, 2), 'zh');
-  assert.match(n.title, /Workers 請求 已用 60%/);
-  assert.match(n.body, /×4/);
-  assert.match(billNotice(g(3, 3), 'zh').body, /×8，先顧基本功能：新的人先等/, 'pace 3: basics first');
-  assert.match(billNotice(g(3, 3), 'en').body, /nobody new let in/);
-  assert.equal(billNotice(g(1), 'en').title, 'Cloudflare: requests at 60% of the $5 plan');
-});
-
-test('the owner told once a news, on the first app with notices on; nobody set, nothing sent', async () => {
-  const state = { period: { start: 1 }, alert: 1, pace: 0, share: { requests: 0.55 }, top: 'requests' };
-  const kv = fakeKv({ 'guard:state': JSON.stringify(state) });
-  const docs = new Map();
-  const deps = { fsGet: async (env, c, id) => (docs.has(`${c}/${id}`) ? { exists: true, payload: docs.get(`${c}/${id}`) } : { exists: false }) };
-  const env = { RATE_LIMIT_KV: kv };
-  assert.deepEqual(await tellOwner(env, deps), { news: true, told: 'no account set' });
-  assert.equal(kv.m.get(TOLD_KEY), undefined);
-  docs.set(OPS_DOC.join('/'), JSON.stringify({ alertAccount: 'acct' }));
-  // No device subscribed for any app: 'none', kept as told (asked again only on new news).
-  const r = await tellOwner(env, deps);
-  assert.equal(r.told, 'none');
-  assert.equal(JSON.parse(kv.m.get(TOLD_KEY)).alert, 1);
-  assert.deepEqual(await tellOwner(env, deps), { news: false });
 });
 
 test('the report: secrets and bindings set or not (never a value), R2 by folder, the store\'s counts', async () => {

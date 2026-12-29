@@ -7,12 +7,22 @@
 //     read) are slowed `slow` times, never past each one's own slowest;
 //   - each session's reads a minute are `reads` of the usual;
 //   - the builders that can wait (pace 1) or all of them (pace 2 and up), and
-//     the hourly extras (Weather's scoring, the capacity check), are skipped;
+//     the hourly extras (Weather's scoring) are skipped;
 //   - `newcomers` false (pace 3): nobody new is let in by whatever seats
 //     people; sign-in, sync and notices go on for those already in.
 // Read once a minute an isolate at most (KV's edge copy kept 5 minutes).
 
 import { PACE_KEY, PACES } from './guard.js';
+import { DEV } from './kit/brand.mjs';
+
+// The live refreshes on the phones, slowed `scale` times together, never past each one's own slowest.
+export const SCALED = ['sportsList', 'sportsGame', 'f1Board', 'f1Feed', 'transitLive', 'transitBike'];
+export function applyScale(dev, scale) {
+  const out = { ...dev };
+  if (!(scale > 1)) return out;
+  for (const k of SCALED) out[k] = Math.min(DEV[k].max, Math.ceil((dev[k] ?? DEV[k].def) * scale));
+  return out;
+}
 
 let memo = { at: 0, v: null };
 export async function paceOf(env, now = Date.now()) {

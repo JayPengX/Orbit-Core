@@ -111,7 +111,7 @@ Values are never written anywhere else. The admin panel's system report and
   `GOOGLE_WEATHER_KEY`, `GOOGLE_TRANSLATE_KEY` (falls back to the weather
   key), `CWA_KEY`, `MOENV_KEY`, `TDX_CLIENT_ID`, `TDX_CLIENT_SECRET`,
   `GH_ACTIONS_TOKEN` (a GitHub fine-grained token, Actions read and write on the
-  family's repos, so the admin panel's 部署 and the cron can start workflows
+  family's repos, so the admin panel's 重試 and the cron can start workflows
   and keep GitHub's schedules on, github-keep.js; it has an end date: Jay is
   mailed 21 days before, then makes a new one and types it in), `FIREBASE_PRIVATE_KEY` (until 12-05).
 
@@ -211,7 +211,7 @@ them on by hand in each repo's Actions tab.
   mail from the domain; usage analytics and the privacy policy; several
   Orbits, single-app ones too; each app's data locked on the phone (11-15).
 - **To check by hand now and then:** `node tools/layout-check.mjs <app…>`,
-  `node tools/test-apps.mjs`, and the admin's 健康 tab.
+  `node tools/test-apps.mjs`, and the admin's 系統 tab.
 - **Dates to watch:** 12-01 TDX's free tier starts (Transit switches by
   date; check it 12-02); 12-05 the Firebase key goes; 12-24 the 3-month US
   bill matures (Securities); 12-25 the 代表會 term ends (Law's 104 town

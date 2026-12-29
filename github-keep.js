@@ -68,8 +68,8 @@ export async function keepWorkflows(env, now = Date.now(), fetchImpl = fetch) {
 export function keepIssues(state, now = Date.now()) {
   if (!state) return [];
   const out = [];
-  if (state.bad?.status === 401) out.push({ id: 'gh:token', tone: 'bad', mail: true, title: 'GitHub 的金鑰失效了', detail: 'GH_ACTIONS_TOKEN 不能用了：法律資料、Sports、Showcase 等 GitHub 排程停了之後沒辦法自動打開。到 GitHub › Settings › Developer settings 做一把新的（Actions 讀寫），放進代理 Worker。', go: 'health' });
+  if (state.bad?.status === 401) out.push({ id: 'gh:token', tone: 'bad', mail: true, title: 'GitHub 的金鑰失效了', detail: 'GH_ACTIONS_TOKEN 不能用了：法律資料、Sports、Showcase 等 GitHub 排程停了之後沒辦法自動打開。到 GitHub › Settings › Developer settings 做一把新的（Actions 讀寫），放進代理 Worker。', go: 'system' });
   const days = state.tokenEnds ? Math.floor((state.tokenEnds - now) / 86_400_000) : null;
-  if (days != null && days < 21 && state.bad?.status !== 401) out.push({ id: 'gh:token-ends', tone: days < 7 ? 'bad' : 'warn', mail: true, title: days < 0 ? 'GitHub 的金鑰已經到期' : `GitHub 的金鑰 ${days} 天後到期`, detail: '到期後 GitHub 的排程（法律資料、Sports、Showcase…）停了就沒辦法自動打開。到 GitHub › Settings › Developer settings 換一把新的 GH_ACTIONS_TOKEN（Actions 讀寫），放進代理 Worker。', go: 'health' });
+  if (days != null && days < 21 && state.bad?.status !== 401) out.push({ id: 'gh:token-ends', tone: days < 7 ? 'bad' : 'warn', mail: true, title: days < 0 ? 'GitHub 的金鑰已經到期' : `GitHub 的金鑰 ${days} 天後到期`, detail: '到期後 GitHub 的排程（法律資料、Sports、Showcase…）停了就沒辦法自動打開。到 GitHub › Settings › Developer settings 換一把新的 GH_ACTIONS_TOKEN（Actions 讀寫），放進代理 Worker。', go: 'system' });
   return out;
 }

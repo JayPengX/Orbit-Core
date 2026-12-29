@@ -37,7 +37,7 @@
 //
 //   app   sports | securities | words | orbit | weather | transit | beats | law | money | news (or the repo's folder name)
 //         | mail  (the mailbox, site/mail/: made-up mail through inbox.js's own code, tools/mail-demo.mjs)
-//         | admin [overview accounts use money sys set src jobs errs runs data cap cf ai tdx dev mail invite recover notify backup clean]  (the admin panel, made-up accounts, --people n of them; money: the 證券的錢 sheet)
+//         | admin [today use accounts account/<code> system sources errors usage settings ai backup]  (the admin panel, made-up accounts, --people n of them)
 //
 // Orbit Transit: /transit is answered by transit.js itself on made-up TDX
 // answers around 新竹車站 (tests/fixtures/transit; until the TDX key is set no
@@ -937,8 +937,7 @@ await context.route(/^https:\/\/api\.jaypengx\.com\/(?!weather|push|transit|spor
 });
 // The admin panel (site/admin, `admin [view…]`): eco-admin.js's own
 // handler on made-up accounts in this run's memory, opened with a throwaway
-// key of the run's (never the owner's, never the live Worker's). A view
-// named is the tab clicked once it opens (accounts, money, dev…).
+// key of the run's (never the owner's, never the live Worker's).
 if (owner) {
   const { handleAdmin } = await import('../eco-admin.js');
   const { WALLET_COLLECTION } = await import('../eco.js');
@@ -962,13 +961,14 @@ if (owner) {
     ];
     // (Taxes as Securities reports them, on every other account.)
     const snap = i % 2 ? {} : { stock: { gov: { trade: 450 + i * 37, withheld: i % 3 ? 0 : 1_350, nhi: i === 4 ? 422 : 0 } } };
-    const w = { v: 1, v2: made, created: made, entries, snap, settings: {}, apps, inbox: {}, sec: { ...(i === 3 ? { ai: { n: null, per: 'day', until: 0, at: made } } : {}), ...(NAMES[i] ? { name: NAMES[i] } : {}) } };
+    const passkeys = i % 3 ? undefined : { keys: [{ id: `pk${i}`, via: 'icloud', on: 'iPhone', be: true, t: made + DAY, used: now - i * 3_600_000 }] };
+    const w = { v: 1, v2: made, created: made, entries, snap, settings: { notify: { value: { on: true, off: [] }, t: made } }, ...(passkeys ? { passkeys } : {}), ...(i % 2 ? {} : { mail: { addr: `demo${i}@example.com`, t: made + 3_600_000 } }), apps, inbox: {}, sec: { ...(i === 3 ? { ai: { n: null, per: 'day', until: 0, at: made } } : {}), ...(NAMES[i] ? { name: NAMES[i] } : {}) } };
     docs.set(`${WALLET_COLLECTION}/${createHash('sha256').update(`PREVIEW${i}`).digest('hex')}`, { payload: JSON.stringify(w), updateTime: new Date(made).toISOString() });
   }
   const kv = new Map();
   const env = { ECO_ADMIN_TOKEN: ADMIN_KEY, ECO_TOKEN_SECRET: 'preview-token-secret', RATE_LIMIT_KV: { get: async k => kv.get(k) ?? null, put: async (k, v) => void kv.set(k, v), list: async () => ({ keys: [] }), delete: async k => void kv.delete(k) } };
   // (The bill as the guard keeps it, at the live shares of 2026-11-03, and its
-  // last 7 days hour by hour: the panel's 容量. Made up, never the account's.)
+  // Workers' errors of the day. Made up, never the account's.)
   {
     const { PLAN, STATE_KEY } = await import('../guard.js');
     const share = { requests: 0.057, cpuMs: 0.19, kvRead: 0.012, kvWrite: 0.018, kvList: 0.013, kvBytes: 0.007, doRequests: 0.019, r2ClassA: 0.069, r2ClassB: 0.052, r2Bytes: 0.032, d1RowsRead: 0.00001, d1RowsWritten: 0.0014, d1Bytes: 0.0003 };
@@ -977,29 +977,11 @@ if (owner) {
     const use = Object.fromEntries(Object.keys(PLAN).map(k => [k, Math.round((share[k] || 0) * PLAN[k])]));
     const projected = Object.fromEntries(Object.entries(use).map(([k, v]) => [k, /Bytes$/.test(k) ? v : Math.round((v * 32) / 22)]));
     kv.set(STATE_KEY, JSON.stringify({ at: now - 120_000, armed: true, stopAt: 0.9, plan: PLAN, use, projected, period, cpuWay: 'sum', partial: {} }));
-    const end = Math.floor(now / 3_600_000) * 3_600_000;
-    const hours = [];
-    for (let t = end - 7 * DAY; t < end; t += 3_600_000) {
-      const tw = new Date(t + 8 * 3_600_000).getUTCHours();
-      const busy = tw >= 7 ? (tw >= 18 ? 1.6 : 1) : 0.15;
-      // (People's part, the proxy's near Taiwan: a tenth of the CPU, as on 2026-11-06; the rest our tools and the crons.)
-      hours.push([t, Math.round(520 + 1150 * busy), Math.round(6500 + 11500 * busy), Math.round(90 * busy), Math.round(1500 * busy)]);
-    }
-    env.GUARD = { fetch: async () => new Response(JSON.stringify({ at: now - 600_000, people: true, hours })) };
+    env.GUARD = { fetch: async () => new Response(JSON.stringify({ at: now - 600_000, workers: { 'orbit-workers-proxy': { requests: 48_200, errors: 31, by: { clientDisconnected: 22, exceededCpu: 9 } }, 'orbit-site': { requests: 21_000, errors: 0, by: {} } } })) };
     // (Transit's month of Google and TDX, made up: a share of each spent by our tools, counted apart.)
     const { billingMonth } = await import('../transit.js');
     const twToday = new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
-    kv.set(`transit:use:${billingMonth(now)}`, JSON.stringify({ maps: 420, autocomplete: 380, details: 40, textSearch: 60, routes: 260, matrix: 700, 'dev:maps': 90, 'dev:routes': 110, 'dev:matrix': 380, [`tdx:b:${twToday}`]: 9000, [`tdx:a:${twToday}`]: 900, [`dev:tdx:a:${twToday}`]: 400 }));
-  }
-  // (The door, door.js, made up: 184 people in, a peak and some turned away today.)
-  {
-    const { Door } = await import('../door.js');
-    const kept = new Map();
-    const door = new Door({ storage: { get: async k => kept.get(k), put: async (k, v) => void kept.set(k, v) } }, env);
-    const book = (await door.load());
-    for (let i = 0; i < 184; i++) book.seats[`p${i}`] = now - (i % 14) * 60_000;
-    Object.assign(book, { day: new Date(now + 8 * 3_600_000).toISOString().slice(0, 10), peak: { n: 200, at: now - 2 * 3_600_000 }, turned: 37 });
-    env.DOOR = { idFromName: () => 'door', get: () => ({ fetch: (url, init) => door.fetch(new Request(url, init)) }) };
+    kv.set(`transit:use:${billingMonth(now)}`, JSON.stringify({ maps: 420, autocomplete: 380, details: 40, textSearch: 60, routes: 260, matrix: 700, 'dev:maps': 90, 'dev:routes': 110, 'dev:matrix': 380, [`tdx:b:${twToday}`]: 300, [`tdx:a:${twToday}`]: 300, [`dev:tdx:a:${twToday}`]: 400 }));
   }
   // (Made-up Gemini calls over the week, the panel's AI 今天 and Google's day: D1 over node:sqlite.)
   env.STORE = (await import('../tests/fake-d1.mjs')).fakeD1((await import('../doc-store.js')).SCHEMA);
@@ -1056,7 +1038,9 @@ if (owner) {
     day('host:api.example.org', 'worker', 1, { from: 3 });
     await flushSources(env, null, { force: true });
     for (const job of ['build:news', 'radar', 'build:daily', 'build:watch']) await beat(env, job, async () => (job === 'build:news' ? { items: 812, fresh: 40, failed: ['nypost: 403'] } : { ok: 1 }));
-    env.DATA = { head: async () => ({ uploaded: new Date(now - 2 * DAY) }), get: async () => null, list: async () => ({ objects: [] }) };
+    for (const job of ['notices', 'mail-alerts', 'store-backup', 'tidy', 'free-watch', 'meter']) await beat(env, job, async () => ({ ok: 1 }));
+    const night = d => new Date(now - d * DAY).toISOString().slice(0, 10);
+    env.DATA = { head: async () => ({ uploaded: new Date(now - 2 * DAY) }), get: async () => null, list: async ({ prefix = '' } = {}) => ({ objects: prefix ? [1, 2, 3].map(d => ({ key: `${prefix}${night(d)}.jsonl.gz`, size: 412_000 - d * 900, customMetadata: { docs: '96' } })) : [] }) };
     const part = (h, n) => ({ built: now - h * H, n });
     useLawSite({ fetch: async () => new Response(JSON.stringify({ built: now - 9 * H, parts: { laws: part(9, 11843), bills: part(9, 3120), notices: part(9, 64), ly: part(9, 113), agenda: part(9, 40), councils: part(57, 22), agency: part(9, 18400), local: part(9, 9120), rulings: part(9, 2400), cons: part(9, 830), gov: part(9, 310) } })) });
   }
@@ -1077,6 +1061,24 @@ if (owner) {
       for (const op of ops) op.delete ? docs.delete(op.delete.join('/')) : op.update && docs.set(`${op.update[0]}/${op.update[1]}`, { payload: op.update[2], updateTime: stamp() });
     }
   };
+  // (The kept versions of an account's data, and one deleted lately: made up.)
+  deps.store = {
+    kept: async () => [{ id: 'c0ffee00c0ffee00', at: now - 3 * DAY }],
+    versions: async () => [1, 5, 26, 50, 74].flatMap((h, i) => [{ coll: 'vocab-progress-sync', updated: `u${i}`, at: now - h * 3_600_000, why: i === 1 ? 'shrink' : 'hour', size: 18_000 - i * 700 }, ...(i % 2 ? [] : [{ coll: 'eco-wallets', updated: `w${i}`, at: now - h * 3_600_000, why: 'hour', size: 5_200 }])]),
+    version: async () => null
+  };
+  if (key === 'admin') {
+    // (The apps' errors as the kit sends them, the alert mails' address, two makers' balances: made up.)
+    const { errorsOp } = await import('../app-errors.js');
+    const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X)';
+    for (const [app, message, n] of [['transit', "Cannot read properties of undefined (reading 'stops')", 24], ['money', 'The quota has been exceeded.', 3], ['news', 'Load failed', 1]]) for (let i = 0; i < n; i++) await errorsOp({ env, deps: { ...deps, now: () => now - (24 - i) * 3_600_000 }, headers: {}, ip: `${app}${i}`, body: { app, kit: '20261228-1', ua, errors: [{ message, stack: `TypeError: ${message}\n    at draw (https://orbit.example/${app}/app.js:212:18)`, page: `/${app}/#home` }] } });
+    docs.set('orbit-config/mail', { payload: JSON.stringify({ to: 'me@example.com', on: true, quiet: true }), updateTime: stamp() });
+    docs.set('orbit-config/ai-money', { payload: JSON.stringify({ rate: 32.1, rateAt: now, anthropic: { usd: 6.4, at: now - 4 * DAY }, openai: { usd: 4.1, at: now - 9 * DAY }, google: { twd: 40, at: now - 6 * DAY } }), updateTime: stamp() });
+    // (Every key and binding there, as on the live Worker: none is used here.)
+    const { SECRETS, BINDINGS } = await import('../ops.js');
+    for (const k of [...SECRETS, ...BINDINGS]) env[k] ??= 'preview';
+    (await import('../ai-day.js')).useAiDay(async () => ({ twd: 30, rate: 32.1 }));
+  }
   if (key === 'mail') await (await import('./mail-demo.mjs')).seedMail(env, deps);
   await context.route(/^https:\/\/api\.jaypengx\.com\/eco/, async route => {
     const body = route.request().postDataJSON?.() || {};
@@ -1245,6 +1247,15 @@ await context.route(/^https:\/\/(?!orbit-workers-proxy|sports-proxy|api\.jaypeng
 // dev door gives the browser key when asked (?map=google), and Google is asked
 // as from the site (the key only works there): its Referer, and the page's
 // address in what Maps sends, are the site's.
+if (key === 'admin') {
+  // (GitHub's last run of each repo, one failed: made up.)
+  await context.route(/^https:\/\/api\.github\.com\/repos\//, route => {
+    const repo = new URL(route.request().url()).pathname.split('/')[3];
+    const run = (id, name, conclusion, h) => ({ id, name, workflow_id: id, status: 'completed', conclusion, created_at: new Date(Date.now() - h * 3_600_000).toISOString(), updated_at: new Date(Date.now() - h * 3_600_000 + 240_000).toISOString(), html_url: `https://github.com/example/${repo}/actions/runs/${id}` });
+    const runs = repo === 'Orbit-Core' ? [run(11, 'Kit to Cloudflare', 'success', 2), run(12, 'Deploy Cloudflare Worker', 'success', 2), run(13, 'News desk', 'success', 1)] : [run(21, 'Deploy to Cloudflare', repo === 'Orbit-Law' ? 'failure' : 'success', 5)];
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ workflow_runs: runs }) });
+  });
+}
 if (googleMap) {
   const site = 'https://orbit.jaypengx.com/transit/';
   const asSite = url => url.split(encodeURIComponent(base)).join(encodeURIComponent(site)).split(base).join(site).split(encodeURIComponent(new URL(base).origin)).join(encodeURIComponent(new URL(site).origin));
@@ -1450,7 +1461,7 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
   const cdp = profile && engine !== 'webkit' ? await context.newCDPSession(page) : null;
   if (cdp) await cdp.send('Profiler.enable').then(() => cdp.send('Profiler.setSamplingInterval', { interval: 500 })).then(() => cdp.send('Profiler.start'));
   // (With --net, from the page's first bytes: a slow connection's whole load is what's measured below.)
-  const went = await page.goto(owner ? `${base}${key}/` : door ? base.replace(/[^/]+\/$/, 'app/') : `${base}${hash ? `#${hash}` : ''}`, net ? { waitUntil: 'commit' } : {}).then(() => '', e => e.message.split('\n')[0]);
+  const went = await page.goto(owner ? `${base}${key}/${hash ? `#${hash}` : ''}` : door ? base.replace(/[^/]+\/$/, 'app/') : `${base}${hash ? `#${hash}` : ''}`, net ? { waitUntil: 'commit' } : {}).then(() => '', e => e.message.split('\n')[0]);
   if (went) console.log(`net: the page didn't open (${went})`);
   if (net && !first && !went) {
     // When the loading screen went (a person stuck behind it is the bug), and what the page says.
@@ -1595,11 +1606,9 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
     Object.assign(result, await page.evaluate(() => ({ longs: globalThis.__gate.longs, pageErrors: globalThis.__gate.errors })));
     console.log(`gate: ${JSON.stringify(result)}`);
   }
-  // The admin panel's views are tabs, not addresses: the one named, clicked.
   // (With --click, the profile is of the clicks alone.)
   if (cdp && clicks.length) await cdp.send('Profiler.stop').then(() => cdp.send('Profiler.start'));
-  // (money: 證券的錢 is a sheet over 總覽, opened from its 這週的錢.)
-  for (const sel of [...(key === 'admin' && hash ? [hash === 'money' ? 'js:document.querySelector(\'[data-go="money"]\').click()' : `js:document.querySelector('[data-view="${hash}"]').click()`] : []), ...clicks]) {
+  for (const sel of clicks) {
     // ('js:<code>': run on the page instead, e.g. a click on something the tab bar covers.)
     if (sel.startsWith('js:')) await page.evaluate(sel.slice(3)).catch(e => errors.push(`click ${sel}: ${e.message.split('\n')[0]}`));
     // ('xy:<x>,<y>': a finger's tap at that point of the page, e.g. on a map.)
@@ -1628,7 +1637,7 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
   if (scriptFile) await (await import(pathToFileURL(resolve(scriptFile)).href)).default({ page, context, base, out, errors, hash }).catch(e => console.log(`script: ${e.stack || e}`));
   // The language and what was clicked in the name: runs that differ only in those don't overwrite each other.
   const slug = c => c.replace(/^js:/, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 32);
-  const file = join(out, `${key}-${hash || 'start'}${reopen ? (first ? '-1' : '-2') : ''}${lang !== 'zh' ? `-${lang}` : ''}${clicks.length ? `-${clicks.map(slug).join('+').slice(0, 160)}` : ''}${dark ? '-dark' : ''}${engine === 'webkit' ? '-webkit' : ''}.png`);
+  const file = join(out, `${key}-${(hash || 'start').replaceAll('/', '-')}${reopen ? (first ? '-1' : '-2') : ''}${lang !== 'zh' ? `-${lang}` : ''}${clicks.length ? `-${clicks.map(slug).join('+').slice(0, 160)}` : ''}${dark ? '-dark' : ''}${engine === 'webkit' ? '-webkit' : ''}.png`);
   await page.screenshot({ path: file, fullPage: full });
   if (shotSel) {
     // The element at its whole height: its scrollers opened up, laid over the page's top.

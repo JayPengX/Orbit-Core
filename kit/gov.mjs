@@ -1,6 +1,5 @@
 // 政府: what the government took and gave one account (all time, whole
-// NT$). One copy for Securities' 真相 (kit/orbit.mjs) and the admin page's
-// 金流 (money.js), so the two always agree.
+// NT$). Securities' 真相 (kit/orbit.mjs).
 //
 // Taken: 證交稅 and other trade taxes, tax withheld on dividends and interest
 // (a foreign government's too) and 二代健保's supplementary premium

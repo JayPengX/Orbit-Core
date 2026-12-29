@@ -172,8 +172,7 @@ export async function forgetKeys() {
 // Every setting's value (places, interests, follows, links, Orbits…) goes up as
 // { t, e: 'e1:…' }: the Worker merges by `t` alone and never reads a value. An
 // app's figures (`snap`) keep only what the Worker counts with in the open
-// (Securities' cash and its cost, its result and taxes by market: money.js's
-// books); the rest in `e`.
+// (Securities' cash and its cost, its result and taxes by market); the rest in `e`.
 export const SNAP_OPEN = new Set(['t', 'cash', 'held', 'opened', 'pl', 'gov']);
 const sealedPart = v => typeof v?.e === 'string' && isLocked(v.e);
 // (Never locked: 開發版's switch, which Orbit's page asks the Worker for before anything loads, eco.js ecoBuild.

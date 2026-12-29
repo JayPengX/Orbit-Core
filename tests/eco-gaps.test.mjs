@@ -189,15 +189,19 @@ test('the panel keeps a 14-day sign-in, not the key: only the key trades for one
   assert.equal((await t.call('POST', '', { op: 'admin', token: key, action: 'wallets' })).status, 200);
 });
 
-test('reset (owner only): the kept apps stay, every other app\'s data goes, devices out, the opening money again', async () => {
+test('清除資料 (owner only): the apps named go, the others stay, devices out; Securities cleared starts over with its opening money', async () => {
   const t = setup();
   const a = await newPass(t, 'vocab');
   await t.call('PATCH', `${t.qt(a.token)}&app=vocab`, { payload: '{"words":1}' });
   const b = await t.call('POST', '?app=orbit', { op: 'login', passcode: a.passcode });
   await t.call('PATCH', `${t.qt(b.data.token)}&app=orbit`, { payload: '{"days":[1]}' });
-  const r = await t.call('POST', '', { op: 'admin', token: 'o'.repeat(40), action: 'reset', passcode: a.passcode, keep: ['vocab'] });
+  const admin = (action, extra) => t.call('POST', '', { op: 'admin', token: 'o'.repeat(40), action, ...extra });
+  const { ref } = (await admin('find', { passcode: a.passcode })).data;
+  assert.equal((await admin('clear', { wallet: ref, apps: [] })).status, 400, 'nothing named, nothing cleared');
+  assert.equal((await admin('clear', { wallet: ref, apps: ['nope'] })).status, 400);
+  const r = await admin('clear', { wallet: ref, apps: ['orbit', 'stock'] });
   assert.equal(r.status, 200);
-  assert.ok(r.data.gone.includes('orbit') && !r.data.gone.includes('vocab'));
+  assert.ok(r.data.apps.includes('vocab') && !r.data.apps.includes('orbit'));
   assert.equal((await t.call('GET', `${t.qt(a.token)}&app=vocab`)).data.error?.code, 'ECO_SIGNED_OUT');
   const again = await t.call('POST', '?app=vocab', { op: 'login', passcode: a.passcode });
   assert.equal(again.status, 200);

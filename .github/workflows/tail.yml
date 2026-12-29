@@ -107,8 +107,7 @@ jobs:
       # invocations, 7 days, scaled to the whole): an app's page (a host on the
       # family's domain, orbit.<domain> or <domain>, at /api/…) or anything else
       # (our tools on api.<domain> or workers.dev, the checks), in any country.
-      # Needs Workers Observability Edit on the guard's token (guard.js
-      # pageShare reads the same for the panel's 容量).
+      # Needs Workers Observability Edit on the guard's token.
       - name: Who calls, from the Workers Logs
         if: inputs.cpu
         continue-on-error: true

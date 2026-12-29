@@ -25,8 +25,8 @@
 //   GET   /data/…                the family's data in R2: packs, the mirror, bus packs (data.js)
 //   GET   /config                the developer settings
 //
-// The crons (scheduled, below): notices, the weather's scoring and
-// capacity on the even minutes; F1's laps each minute Thursday to Monday;
+// The crons (scheduled, below): notices, the weather's scoring
+// on the even minutes; F1's laps each minute Thursday to Monday;
 // the family's data (builders/: hourly or daily). Every route but /eco's sign-in needs a
 // Orbit Pass session (`qt=`); CORS and JSON answers come from http.js. It
 // runs in Taiwan ([placement], wrangler.toml), where the people and most
@@ -59,19 +59,18 @@ import { SITE, HOME } from './kit/domain.mjs';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
 import { handleTransit, tally, warmBikes, mirrorMeter, MIRROR_EVERY } from './transit.js';
-import { readDev, capacityCron, CONFIG_COLLECTION, ADMIN_TOOLS, tidyNightly } from './eco-admin.js';
+import { readDev, CONFIG_COLLECTION, ADMIN_TOOLS, tidyNightly } from './eco-admin.js';
 import { PASSKEY_COLLECTION } from './passkey.js';
 import { MAIL_COLLECTION, mailReady, mailPage } from './pass-mail.js';
 import { backupStore } from './store-backup.js';
 import { paceOf } from './pace.js';
-import { beat, tellOwner, systemReport, countFolders, FOLDERS_KEY, startFreeWatch, startShowcaseLook, moveAlertAccount } from './ops.js';
+import { beat, systemReport, countFolders, FOLDERS_KEY, startFreeWatch, startShowcaseLook } from './ops.js';
 import { keepWorkflows } from './github-keep.js';
 import { liveGeminiUrl, checkModels } from './ai-models.js';
 import { mailAlerts, gather as alertsNow, keepWatchReport, alertState } from './mail-alerts.js';
 import { mailSettings, sendMail, mailLog } from './mail.js';
 import { sweepKept, keptText } from './kept-store.js';
 import { withDataFallback, sweepDataFiles } from './data-fallback.js';
-import { applyScale } from './capacity.js';
 import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings, readThrough } from './sports.js';
 import { handleToday } from './sports-today.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
@@ -1324,10 +1323,8 @@ const ECO_DEPS = {
   // The Pass's codes and notices (pass-mail.js), from pass@ the domain through mail.js (Resend for anyone's address).
   sendMail: (env, m) => sendMail(env, { to: m.to, subject: m.subject, html: mailPage(m), text: m.text, from: { name: 'Orbit Pass', user: 'pass' }, kind: 'pass' }),
   mailReady,
-  // The admin panel's 系統 (ops.js): the store's collections, a Gemini check, a builder by hand.
+  // The admin panel's 系統 (ops.js): the store's collections.
   count: DOCS.count,
-  geminiCheck: env => geminiCheck(env),
-  build: (env, job) => runBuilders(env, { proxy: builderProxy(env), aiCap: builderCap(env), now: Date.now(), ...(job === 'watch-full' ? { job: 'watch', full: true } : ['watch', 'cutouts', 'buses'].includes(job) ? { job } : { only: job }), log: () => {} }),
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
   // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
   stockRead: (env, url) => stockReads(env)(url),
@@ -1350,14 +1347,13 @@ const ECO_DEPS = {
   siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
   checkStock: (env, docId, payload, wallet) => checkStock(env, docId, payload, wallet, { read: url => stockReads(env)(url), fsGet: DOCS.get, fsWrite: DOCS.write }, LOCK_SINCE),
   // What this Worker keeps under an account's id beside its documents, to the id it goes on under. A pass merged
-  // into another: Securities' order book (the fills it issued), and the bill's notices if they go to it (ops.js). A new pass for the same account (`whole`, eco.js
+  // into another: Securities' order book (the fills it issued). A new pass for the same account (`whole`, eco.js
   // ecoRotate): also Securities' checked events (without both, every trade was counted again as one this Worker
   // never issued, at the worst price since), the account's notices and their switches, and its Orbit AI count.
   // Each can be done again: a second ask of the same rotate goes over them.
   moveRecords: async (env, from, to, now, { whole = false } = {}) => {
     const deps = { fsGet: DOCS.get, fsWrite: DOCS.write, fsDelete: DOCS.delete, fsList: DOCS.list, now: () => Date.now() };
     await moveBook(env, deps, from, to, now);
-    await moveAlertAccount(env, deps, from, to);
     // (Its 聯絡 Orbit threads: inbox.js.)
     await moveAccountThreads(env, deps, from, to);
     if (!whole) return;
@@ -1722,8 +1718,7 @@ async function route(request, env, ctx, headers, origin) {
     return json({ d1: true, collections: await DOCS.count(env) }, 200, headers);
   }
   // The repo's own checks (Orbit-Core's build.yml), Bearer DATA_PUSH_SECRET:
-  // ?check=gemini (one tiny call through the relay), system (ops.js) or
-  // capacity (the panel's 容量).
+  // ?check=gemini (one tiny call through the relay), system (ops.js), …
   if (path === '/ops' && request.method === 'POST') {
     if (!bearerOk(request, env.DATA_PUSH_SECRET)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
     const check = new URL(request.url).searchParams.get('check');
@@ -1897,10 +1892,7 @@ async function route(request, env, ctx, headers, origin) {
       for (const k of ['group', 'keys', 'script', 'hours', 'where']) if (q.get(k)) u.searchParams.set(k, q.get(k));
       return new Response(await (await env.GUARD.fetch(u.toString())).text(), { status: 200, headers: { ...headers, 'Content-Type': 'application/json' } });
     }
-    // The admin panel's 容量 (capacity.js): people (counts only), every quota
-    // and how many people it holds.
     if (check === 'use-errors') return json(await topErrors(env, { days: Number(new URL(request.url).searchParams.get('days')) || 7 }), 200, headers);
-    if (check === 'capacity') return json(await ADMIN_TOOLS.capacity({ env, deps: ECO_DEPS }), 200, headers);
     // R2's folders counted now, as the 6-hourly job does (build.yml `folders`): its heartbeat kept too.
     if (check === 'folders') return json(await beat(env, 'data-folders', () => countFolders(env)), 200, headers);
     // Each outside source's last 7 days as the proxy and the phones counted
@@ -1944,7 +1936,7 @@ async function route(request, env, ctx, headers, origin) {
       const all = await readSources(env);
       return json(want.length ? Object.fromEntries(want.map(s => [s, all[s] || null])) : all, 200, headers);
     }
-    return json({ error: { message: 'check=gemini|system|capacity|sources|sources-state' } }, 400, headers);
+    return json({ error: { message: 'check=gemini|system|sources|sources-state' } }, 400, headers);
   }
   // A builder's job now (builders/run.js), by hand: Bearer DATA_PUSH_SECRET
   // (Orbit-Core's build.yml). ?job=watch|cutouts|buses, or
@@ -2149,11 +2141,9 @@ async function cronTick(event, env, ctx, part) {
     const pace = (await paceOf(env)).pace;
     // The family's data (builders/), each job at its minute.
     if (event.cron !== ODD_CRON && BUILD_SLOTS[min]) run(`build:${BUILD_SLOTS[min]}`, () => runBuilders(env, { proxy: builderProxy(env), aiCap: builderCap(env), now: tick.getTime(), pace, log: () => {} }));
-    // The bill's guard: its clock woken (started if it isn't); and what the
-    // owner should hear of it (ops.js tellOwner: a higher alert, a stop, a new pace).
+    // The bill's guard: its clock woken (started if it isn't).
     if (event.cron !== ODD_CRON && min % 10 === 0) {
       if (env.GUARD && part !== 'slow') ctx.waitUntil(env.GUARD.fetch('https://guard/tick').catch(() => {}));
-      if (storeReady(env)) run('alerts', () => tellOwner(env, ECO_DEPS), r => (r.news ? r : null));
       // The owner's alert mails (mail-alerts.js): what the panel would show red, mailed once.
       if (storeReady(env)) run('mail-alerts', () => mailAlerts(env, ECO_DEPS, tick.getTime()), r => (r.mailed || r.failed ? r : null));
     }
@@ -2184,9 +2174,7 @@ async function cronTick(event, env, ctx, part) {
     // 資料整理 by itself each night, 04:52 Taiwan, after the backup (eco-admin.js tidyNightly): what no
     // account owns any more, gone; or, when that looks wrong, nothing, and why (the panel's 資料整理, an alert).
     if (min === 52 && tick.getUTCHours() === 20) run('tidy', () => tidyNightly(env, ECO_DEPS, tick.getTime()), r => r);
-    // The live refreshes by how many people there are (capacity.js), every 6 hours.
-    if (min === 20 && tick.getUTCHours() % 6 === 0) run('capacity', () => capacityCron(env, ECO_DEPS));
-    // R2's folders for the panel's 健康 (ops.js countFolders), every 6 hours (and on the first run after a deploy).
+    // R2's folders for the panel's 系統 (ops.js countFolders), every 6 hours (and on the first run after a deploy).
     // (At :44, a minute no builder has: at :40 it shared the news build's tick and was cut off with it, 11-18.)
     if (env.DATA && min === 44 && (tick.getUTCHours() % 6 === 0 || !(await keptText(env, FOLDERS_KEY)))) run('data-folders', () => countFolders(env));
     // What the Worker kept for itself (kept-store.js, D1) and has ended, deleted: every 6 hours.

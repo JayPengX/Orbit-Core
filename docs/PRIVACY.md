@@ -76,7 +76,7 @@ holds no key that opens it.
   admin page and anyone reading them can't open anyone's data; the Worker's
   code, holding its secret, could, and does only for a verified recovery.
   That is the one place it isn't strictly end to end, chosen on purpose.
-- **The admin panel's 找回帳戶** (a device code for someone who lost their pass) signs them in with
+- **The admin panel's 幫他登入** (a device code for someone who lost their pass) signs them in with
   their data on the owner's trust (Jay 12-01: "if I trust them it's my thing"): the one way, besides
   the recovery email, the Worker hands an account's key to a device not proven by it.
 - **Signed out by the Pass** (a new pass elsewhere, 登出所有裝置) a device
@@ -106,7 +106,7 @@ holds no key that opens it.
   account's notice lists only while that account is signed in on it. Signing
   out there takes it off (`/push/forget`, before the wipe); 登出其他所有裝置
   and a new pass keep only the device that asked (`keepDevices`, the kit's
-  `keep`), the admin's 登出, 重設 and 復原 none; signing in as someone else
+  `keep`), the admin's 登出, 清除資料 and 復原 none; signing in as someone else
   takes the device off every other account's lists (`unclaim`). Signed out
   offline, it stays until one of those or until its subscription ends.
 - **A link never changes who is signed in** (kit `takeHandoff`, `sitePage`, 11-17): a sign-in handed over in

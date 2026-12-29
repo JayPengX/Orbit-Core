@@ -9,7 +9,7 @@
 // proxy's own cron (which runs) wakes it through the service binding GUARD
 // every ten minutes in case it ever stopped, and it keeps running while the
 // guard has the proxy stopped, to start it again in the next period.
-import { guardRun, workerErrors, useByHour, cpuByRoute, useDetail } from './guard.js';
+import { guardRun, workerErrors, cpuByRoute, useDetail } from './guard.js';
 
 const EVERY = 5 * 60_000;
 const next = now => Math.floor(now / EVERY) * EVERY + EVERY;
@@ -51,18 +51,12 @@ export class GuardClock {
   }
 }
 
-// /errors: each Worker's errors in 24 hours, for the admin panel; /hours:
-// the last 7 days hour by hour (the panel's 容量, capacity.js); /cpu;
+// /errors: each Worker's errors in 24 hours, for the admin panel; /cpu;
 // /detail: who wrote D1's rows and spent Durable Objects' time today.
 async function answer(request, env) {
   const path = new URL(request.url).pathname;
   if (path === '/errors')
     return workerErrors(env).then(
-      r => Response.json(r),
-      e => Response.json({ error: String(e?.message || e).slice(0, 200) })
-    );
-  if (path === '/hours')
-    return useByHour(env).then(
       r => Response.json(r),
       e => Response.json({ error: String(e?.message || e).slice(0, 200) })
     );
@@ -94,7 +88,7 @@ export default {
     const path = new URL(request.url).pathname;
     const clock = env.CLOCK.get(env.CLOCK.idFromName('clock'));
     if (path === '/tick') return clock.fetch('https://clock/');
-    if (path === '/errors' || path === '/hours' || path === '/cpu' || path === '/detail') return clock.fetch(request);
+    if (path === '/errors' || path === '/cpu' || path === '/detail') return clock.fetch(request);
     return new Response('', { status: 404 });
   },
   // (Kept: should the cron ever run, it's the same.)

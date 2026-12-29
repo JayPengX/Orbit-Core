@@ -303,7 +303,7 @@ node tools/preview.mjs sports --live --width 375
 | `--freezes` | Report main-thread stalls while it runs |
 
 Without `--live`, Transit uses made-up TDX around 新竹車站 and Weather its
-saved fixtures. `admin [view…]` opens the admin panel on twelve made-up
+saved fixtures. `admin [page…]` (`today`, `account/<code>`, `system`…) opens the admin panel on twelve made-up
 accounts, never the owner's key. `DEBUG=1` lists every upstream fetch.
 
 ## Service worker

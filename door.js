@@ -253,9 +253,6 @@ export function seenNow(env, { id, waitUntil = null, now = Date.now() } = {}) {
   if (waitUntil) waitUntil(p);
 }
 
-// The admin panel: the door now.
-export const doorReport = env => (env?.DOOR ? stub(env).fetch('https://door/now').then(r => r.json()) : Promise.resolve(null));
-
 // How many times slower the live refreshes are while busy or full.
 export const doorSlow = state => (state === 'full' ? 3 : state === 'busy' ? 2 : 1);
 

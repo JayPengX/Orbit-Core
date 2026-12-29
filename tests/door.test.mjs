@@ -169,9 +169,9 @@ test('/eco: full, a newcomer is turned away with a place in line; someone alread
   // The one already in refreshes and is let in.
   const again = await t.call({ op: 'refresh', refresh: first.data.refresh, app: 'stock', claim: true });
   assert.equal(again.status, 200);
-  const list = await ADMIN_TOOLS.door({ env: t.env, deps: t.deps });
-  assert.equal(list.door.closed, true);
-  assert.equal(list.door.line, 1);
+  const now = await (await t.door.fetch(new Request('https://door/now'))).json();
+  assert.equal(now.closed, true);
+  assert.equal(now.line, 1);
 });
 
 // Turned away after the wallet was written, a sign-in that never happened had
