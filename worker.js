@@ -2181,9 +2181,9 @@ async function cronTick(event, env, ctx, part) {
     if (min === 42 && tick.getUTCHours() % 6 === 0) run('kept-sweep', async () => ({ kept: await sweepKept(env), files: await sweepDataFiles(env) }));
     // The free plans' watch (free-watch.yml) started every 3 hours, on an even minute (the odd ones run F1 only): GitHub's own timer ran it none of the first 6 (2026-11-13).
     if (min === 18 && tick.getUTCHours() % 3 === 0) run('free-watch', () => startFreeWatch(env));
-    // The showcase's demos caught up with the apps (ops.js startShowcaseLook): its deploy looks every
-    // hour from 08:22 to 21:22 in Taiwan (UTC 0–13), on an even minute (odd ones run F1 only).
-    if (min === 22 && tick.getUTCHours() <= 13) run('showcase-look', () => startShowcaseLook(env), r => (r.failed ? r : null));
+    // The showcase's demos caught up with the apps, and 大學選系 with its main (ops.js startShowcaseLook):
+    // its deploy looks every hour, on an even minute (odd ones run F1 only); at night only 大學選系 counts.
+    if (min === 22) run('showcase-look', () => startShowcaseLook(env), r => (r.failed ? r : null));
     // The family's GitHub schedules kept on with nobody committing (github-keep.js): one repo an hour, in turn.
     if (min === 12) run('github-keep', () => keepWorkflows(env, tick.getTime()), r => (r.revived || r.failed ? r : null));
     // Each maker's models, once a day (03:36 Taiwan): one of ours retired is answered by its own line's newest (ai-models.js).
