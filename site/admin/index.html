@@ -98,41 +98,6 @@
     .tiles, .card .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
-  #door .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (min-width: 900px) { #door .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .tile strong.warn { color: var(--q-warn, #c77700); }
-  .tile.bad strong { color: var(--q-red, #e5484d); }
-  .tile.warn strong { color: var(--q-warn, #c77700); }
-  #aim-tiles .tile em { white-space: normal; }
-  .aim-rows { display: grid; gap: 8px; margin-top: 10px; }
-  .aim-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-  .aim-row b { font-size: 15px; }
-  .aim-in { display: flex; align-items: center; min-width: 0; border-radius: var(--q-r-cell); background: var(--q-fill-3); }
-  .aim-in span { flex: none; padding-left: 12px; color: var(--q-muted); font-size: 15px; font-weight: 600; }
-  .aim-in input { flex: 1 1 0; width: 100%; min-width: 0; padding-left: 6px; background: none; font-variant-numeric: tabular-nums; outline: none; box-shadow: none; }
-  .aim-in:focus-within { box-shadow: 0 0 0 2px var(--q-accent, #0a84ff); }
-  .ai-list { list-style: none; margin: 14px 0 0; padding: 0; }
-  .ai-list li { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--q-divider); }
-  .ai-list li > div { min-width: 0; }
-  .ai-list li small { display: block; color: var(--q-muted); font-size: 12px; margin-top: 2px; }
-  .ai-list li small.neg { color: var(--q-bad); }
-  .ai-list li small.warnt { color: var(--q-warn, #c77700); }
-  .ai-list li .v { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
-  .ai-list li.grp { padding-top: 18px; border-bottom-width: 2px; flex-wrap: wrap; row-gap: 2px; }
-  /* (Its figures on a line of their own under the name, never half beside it: 11-26.) */
-  .ai-list li.grp .v { flex-basis: 100%; }
-  .ai-list li.grp strong { white-space: nowrap; }
-  .ai-list li.grp .v { font-weight: 500; font-size: 13px; color: var(--q-muted); }
-  .ai-list li.grp .v.neg { color: var(--q-bad); }
-  .ai-list li.grp .v.warnt { color: var(--q-warn, #c77700); }
-  .ai-list li.feat { padding-left: 12px; }
-  .ai-list li.idle { color: var(--q-muted); font-size: 13px; border-bottom: 0; }
-  .warnt { color: var(--q-warn, #c77700); }
-  .door-set { margin-top: 10px; align-items: center; gap: 8px; flex-wrap: nowrap; }
-  .door-pri-head { margin: 14px 2px 6px; color: var(--q-muted); font-size: 13px; font-weight: 600; }
-  .door-set label { white-space: nowrap; }
-  .door-set input { width: 110px; }
-  .door-set button { margin-left: auto; }
   button.link { background: none; padding: 0; border: 0; font: inherit; font-weight: 600; color: var(--q-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .flow .bar i.warn { background: var(--q-warn, #c77700); }
   .flow .v.warn { color: var(--q-warn, #c77700); }
@@ -750,14 +715,6 @@
         <details class="note" id="cap-idle-wrap" hidden><summary id="cap-idle-sum"></summary><ul class="flow stack" id="cap-idle" style="margin-top:8px"></ul></details>
         <details class="note"><summary>說明</summary><p class="muted" id="cap-note" style="margin:8px 0 0"></p><p class="muted" id="cap-bill" style="margin:8px 0 0"></p></details>
       </div>
-      <div class="card" id="door" style="margin-top:12px">
-        <div class="row spread"><strong>現在在用</strong><button id="door-load" class="small">重新整理</button></div>
-        <p id="door-error" class="error"></p>
-        <div class="tiles" id="door-tiles" data-skel="tiles:3"></div>
-        <div class="row door-set"><label for="door-max">同時最多</label><input id="door-max" type="number" min="0" step="10" inputmode="numeric" placeholder="不限" /><span class="muted">人</span><button id="door-save" class="small primary">套用</button></div>
-        <div id="door-pri"></div>
-        <details class="note"><summary>說明</summary><p class="muted" style="margin:8px 0 0">在用＝15 分鐘內開過 App。到 80% 時，即時資料放慢一倍；額滿時再慢一點，新來的人排隊（App 顯示第幾位，每 20 秒再試），已經在用的人不受影響。帳單保護到「先顧基本」時也不再放新的人進來。優先通行的 Pass 不受限制、不占位置，到帳戶裡設定。0＝不限。</p></details>
-      </div>
       </div>
       <div class="sub" data-sub="cf" hidden>
       <div class="pane-head" id="bill-guard"><div><p class="muted">免費方案：每天的免費額度，台灣早上 8 點重算。真的用到 60%、75%、85% 而且照這速度會超過，才慢慢放慢；永遠不收費。</p></div></div>
@@ -1125,7 +1082,7 @@ const ROUTES = {
   errs: { pane: 'health', sub: 'errs', name: '錯誤', icon: 'flame', up: 'sys', group: '健康', cells: ['errors'] },
   runs: { pane: 'health', sub: 'runs', name: '部署', icon: 'send', up: 'sys', group: '健康', cells: ['deploys'] },
   data: { pane: 'health', sub: 'data', name: '資料與金鑰', icon: 'key', up: 'sys', group: '健康', cells: ['secrets'], note: 'R2、D1、金鑰、連結' },
-  cap: { pane: 'usage', sub: 'cap', name: '容量', icon: 'user', up: 'sys', group: '額度', note: '撐得住多少人、現在在用' },
+  cap: { pane: 'usage', sub: 'cap', name: '容量', icon: 'user', up: 'sys', group: '額度', note: '撐得住多少人' },
   cf: { pane: 'usage', sub: 'cf', name: 'Cloudflare', icon: 'chart', up: 'sys', group: '額度', cells: ['guard', 'pace'] },
   ai: { pane: 'usage', sub: 'ai', name: 'AI', icon: 'spark', up: 'sys', group: '額度', cells: ['ai'], note: '今天全站花費、預付餘額、各 App 的用量、個人點數' },
   tdx: { pane: 'usage', sub: 'tdx', name: 'TDX', icon: 'bus', up: 'sys', group: '額度', note: '每天的點數' },
@@ -1148,7 +1105,7 @@ const VIEWS = {
   sys: () => Object.keys(health.cells).length || healthSummary(),
   set: () => {},
   health: () => Promise.all([loadSystem(), loadSources(), loadErrors(), loadAppErrors()]),
-  usage: () => Promise.all([loadCapacity(), loadDoor(), loadSystem(), loadUsage(), loadAiMoney(), loadAllow()]),
+  usage: () => Promise.all([loadCapacity(), loadSystem(), loadUsage(), loadAiMoney(), loadAllow()]),
   dev: () => loadDev(),
   tools: () => Promise.all([loadMail(), loadPushes(), loadBackups()])
 };
@@ -1313,7 +1270,6 @@ const kpi = ({ icon, color, label, value, sub = '', up = false, trend = null, go
 // has its own Orbit AI quota (a money sheet passes its own `shown` figure).
 function acctItem(w, { sub, compact = false } = {}) {
   const tags = [
-    w.priority ? `<span class="tagt warn">優先</span>` : '',
     w.passkeys ? `<span class="tagt">通行密鑰</span>` : '',
     !w.last && !w.lastUsed ? `<span class="tagt">未使用</span>` : ''
   ].join('');
@@ -1491,8 +1447,7 @@ const FILTERS = {
   idle: ['30 天沒用', w => w.lastUsed && Date.now() - lastOf(w) > 30 * 86_400_000],
   ownAi: ['自訂 AI', w => w.ownAi],
   mail: ['有信箱', w => w.mail],
-  passkey: ['有通行密鑰', w => w.passkeys > 0],
-  priority: ['優先', w => w.priority]
+  passkey: ['有通行密鑰', w => w.passkeys > 0]
 };
 const SORTS = { lastUsed: lastOf, created: w => Date.parse(w.created || 0) || 0, apps: w => w.apps.length * 1e13 + lastOf(w) };
 // A Orbit Pass as typed (10 letters and digits, a dash or spaces anywhere).
@@ -1559,8 +1514,8 @@ $('sort').onclick = e => {
   drawWallets();
 };
 $('csv').onclick = () => {
-  const head = ['代號', '名字', '狀態', '自訂 AI', 'App', '建立', '最後使用', '信箱', '通行密鑰', '優先'];
-  const rows = wallets.map(w => [w.ref, w.name || '', w.lastUsed ? '使用中' : '未使用', w.ownAi ? '是' : '', w.apps.map(appName).join(' / '), w.created || '', w.lastUsed || '', w.mail ? '有' : '', w.passkeys || 0, w.priority ? '是' : '']);
+  const head = ['代號', '名字', '狀態', '自訂 AI', 'App', '建立', '最後使用', '信箱', '通行密鑰'];
+  const rows = wallets.map(w => [w.ref, w.name || '', w.lastUsed ? '使用中' : '未使用', w.ownAi ? '是' : '', w.apps.map(appName).join(' / '), w.created || '', w.lastUsed || '', w.mail ? '有' : '', w.passkeys || 0]);
   const text = '﻿' + [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `Orbit 帳戶 ${new Date().toISOString().slice(0, 10)}.csv` });
   a.click();
@@ -1572,7 +1527,6 @@ const PLACE_WORDS = { overview: '總覽 首頁 狀態 overview', accounts: '使�
 const PLACES = [
   ...Object.entries(ROUTES).filter(([, r]) => !r.hub).map(([k, r]) => [r.name, k, r.icon, PLACE_WORDS[k] || '']),
   ['證券的錢', 'money', 'coin', '金流 錢 經濟 對帳 稅 money economy'],
-  ['現在在用', 'cap', 'user', '入場 排隊 同時 優先 door', 'door'],
   ['AI 上限與開關', 'dev', 'spark', 'ai 每天 上限 limit 花費 開關 保險 點數', 'set-aiMoney'],
   ['信箱', 'mailbox', 'mail', '讀信 回信 寫信 inbox mail']
 ];
@@ -1835,7 +1789,7 @@ function drawAccount(a) {
   if (a.name) $('acct-title').textContent = `${a.name}（${a.ref}）`;
   const reload = () => openAccount(a.ref);
   // The Pass first (Jay 12-09: money is one app's, Securities', and stays in its own part below).
-  const tags = [a.ai?.own ? '自訂 AI 額度' : '', a.priority ? '優先通行' : '', a.mail ? '有信箱' : '', a.passkeys?.length ? `${a.passkeys.length} 個通行密鑰` : '', a.lastUsed ? '' : '未使用'].filter(Boolean);
+  const tags = [a.ai?.own ? '自訂 AI 額度' : '', a.mail ? '有信箱' : '', a.passkeys?.length ? `${a.passkeys.length} 個通行密鑰` : '', a.lastUsed ? '' : '未使用'].filter(Boolean);
   const hero = el('div', { class: 'acct-hero' });
   hero.innerHTML = heroCardHtml({ eyebrow: 'Orbit Pass', icon: ic('ticket'), big: a.apps.length ? `${a.apps.length} 個 App` : '還沒用過', sub: a.lastUsed ? `${ago(a.lastUsed)}用過` : '', color: refColor(a.ref) }, tags.length ? `<div class="hero-chips">${tags.map(t => `<button type="button" tabindex="-1">${escHtml(t)}</button>`).join('')}</div>` : '');
   const facts = el('div', { class: 'facts' });
@@ -1947,14 +1901,6 @@ function drawAccount(a) {
     return `已刪除帳戶 ${r.ref}${r.pushes ? `、${r.pushes} 個通知訂閱` : ''}${r.shares ? `、${r.shares} 個分享碼` : ''}`;
   });
   delBtn.onclick = () => del.run(delBtn);
-  // 優先: never held to a per-session limit, always let in (door.js), from its next session.
-  const priBtn = el('button', { class: a.priority ? '' : 'primary', text: a.priority ? '取消優先' : '設為優先' });
-  const priority = action(a.priority ? '優先通行' : '設為優先通行', '不受限制，額滿也能進。', [priBtn], async () => {
-    const r = await admin('priority', { wallet: a.ref, on: !a.priority });
-    setTimeout(reload, 700);
-    return r.priority ? '已設為優先' : '已取消優先';
-  });
-  priBtn.onclick = () => priority.run(priBtn);
   // AI 額度: this account's own (Jay 12-09: one kind of account, a quota of its own for certain
   // ones), or back to every account's, from its next ask.
   const ai = a.ai || {};
@@ -1971,7 +1917,6 @@ function drawAccount(a) {
   aiBack.onclick = () => aiAct.run(aiBack, null);
   const ACTS = [
     ['AI 額度', 'ai', '#0ea5e9', aiAct],
-    ['優先', 'star', '#ca8a04', priority],
     ['裝置代碼', 'key', '#0d9488', recover],
     ['登出裝置', 'lock', '#64748b', signout],
     ['測試通知', 'bell', '#ea580c', pushTest],
@@ -2913,46 +2858,6 @@ async function loadDev() {
     $('dev-error').textContent = e.message;
   }
 }
-// ---- 入場 (door.js) ----
-const DOOR_ZH = { open: ['開放', 'pos'], busy: ['忙碌', 'warn'], full: ['額滿', 'neg'] };
-async function loadDoor() {
-  $('door-error').textContent = '';
-  try {
-    const { door: d, priority = [] } = await admin('door');
-    if (!d) {
-      $('door-tiles').replaceChildren(tile('狀態', '—', '還沒部署'));
-      return;
-    }
-    const [state, tone] = DOOR_ZH[d.state] || DOOR_ZH.open;
-    const st = tile('狀態', state, d.closed ? '帳單保護：不放新的人' : d.seats ? `最多 ${n0(d.seats)} 人` : '不限人數');
-    st.querySelector('strong').className = tone;
-    $('door-tiles').replaceChildren(
-      tile('在用', `${n0(d.n)} 人`, d.pri ? `另有優先 ${d.pri} 人` : '15 分鐘內'),
-      st,
-      tile('排隊', `${n0(d.line)} 人`, d.turned ? `今天排過 ${n0(d.turned)} 人` : '今天沒人排'),
-      tile('今天最多', `${n0(d.peak?.n)} 人`, d.peak?.at ? fmtShort(d.peak.at) : '—')
-    );
-    if (document.activeElement !== $('door-max')) $('door-max').value = d.max || '';
-    // (Priority passes as the account list's own rows: an underlined bare reference looked like another page's.)
-    $('door-pri').innerHTML = priority.length
-      ? `<h3 class="door-pri-head">優先通行</h3><div class="q-rowcard">${priority.map(p => acctItem({ ref: p.ref, last: p.last }, { compact: true, value: '', sub: p.last ? `${ago(p.last)}用過` : '還沒用過' })).join('')}</div>`
-      : `<p class="muted door-pri-head">優先通行 · 還沒有：到帳戶裡設定</p>`;
-  } catch (e) {
-    $('door-error').textContent = e.message;
-  }
-}
-$('door-load').onclick = () => busy($('door-load'), loadDoor);
-$('door-save').onclick = () =>
-  busy($('door-save'), async () => {
-    $('door-error').textContent = '';
-    try {
-      await admin('door-set', { max: Math.max(0, Math.floor(Number($('door-max').value) || 0)) });
-      $('door-max').blur();
-      await loadDoor();
-    } catch (e) {
-      $('door-error').textContent = e.message;
-    }
-  });
 // ---- 容量 (capacity.js) ----
 const n0 = v => Math.round(v || 0).toLocaleString();
 const SKU_ZH = { maps: '地圖載入', autocomplete: '地點搜尋', details: '地點位置', detailsPro: '地點名稱', textSearch: '搜尋補充', routes: '路線規劃', matrix: '步行時間', drive: '公車車流' };

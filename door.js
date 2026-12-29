@@ -1,16 +1,11 @@
-// ---- door.js: who gets in when too many come at once ----
+// ---- door.js: who gets in when the month is nearly spent ----
 //
-// Two things, both the owner's (admin 設定 › 入場):
-//   - Priority passes (wallet `sec.priority`, set in the admin panel): a
-//     session carries it as `p: 1` (eco.js sessionToken). It is never held
-//     to a per-session limit (`limitOf`), always let in, and goes past the line.
-//   - The door (the Durable Object `Door`, binding DOOR): it counts the people
-//     using Orbit now (an account seen within SEEN_MS, its seat), lets new
-//     ones in while there's room, and puts the rest in a line, first come
-//     first in, with their place. Off unless the owner sets a most at once
-//     (`max`, 0 = no limit), or the bill's guard says no newcomers
-//     (pace.js `newcomers: false`, the guard's "basics first" level): then
-//     the people in now keep their seats and newcomers wait for one to free up.
+// The door (the Durable Object `Door`, binding DOOR) counts the people using
+// Orbit now (an account seen within SEEN_MS, its seat). It's open unless the
+// bill's guard says no newcomers (pace.js `newcomers: false`, the guard's
+// "basics first" level): then the people in now keep their seats and
+// newcomers wait in a line for one to free up, first come first in, with
+// their place.
 //
 // Asked only when a session is handed out (eco.js signIn and refresh) and,
 // at most every SEEN_PING_MS an account an isolate, when the heartbeat's read
@@ -19,13 +14,16 @@
 // on it; only when busy or full is the answer waited for. A door that fails
 // to answer lets everyone in (it never locks people out by breaking).
 //
-// The state the door is in (`open`, `busy` past BUSY_SHARE of the most,
+// The state the door is in (`open`, `busy` past BUSY_SHARE of its seats,
 // `full`) goes to KV (`door:state`) only when it changes; isolates read it
 // at most once a minute (`doorOf`). Busy and full make the live refreshes
 // slower for everyone (`doorSlow`, worker.js /config, with the guard's pace:
 // the larger of the two, never both), so everyone in keeps a steady
 // baseline; full also turns away reads on a session run out
 // (READ_GRACE_MS) from someone without a seat (`graceShut`).
+//
+// (Everyone is let in alike, Jay 12-29: a priority pass, 11-05, only skipped the
+// per-session limits, which an ordinary session ran into: those were what was wrong.)
 
 import { paceOf } from './pace.js';
 
@@ -42,23 +40,19 @@ export const ASK_AGAIN_S = 20;
 // ---- The book: who is in, who waits (pure, for the tests) -------------------------
 
 export function newBook() {
-  return { seats: {}, pri: {}, line: [], max: 0, cap: 0, peak: { n: 0, at: 0 }, turned: 0, day: '' };
+  return { seats: {}, line: [], cap: 0, peak: { n: 0, at: 0 }, turned: 0, day: '' };
 }
 
 // Seats and places in line no longer kept.
 export function prune(book, now) {
   for (const [id, at] of Object.entries(book.seats)) if (now - at > SEEN_MS) delete book.seats[id];
-  for (const [id, at] of Object.entries(book.pri)) if (now - at > SEEN_MS) delete book.pri[id];
   book.line = book.line.filter(w => now - w.asked <= LINE_MS);
   return book;
 }
 
-// How many seats there are now: the owner's most (0: no limit), or, while
-// the guard lets no newcomers in, the people in when it said so.
-export function seatsOf(book) {
-  const caps = [book.max, book.cap].filter(n => n > 0);
-  return caps.length ? Math.min(...caps) : Infinity;
-}
+// How many seats there are now: no limit, or, while the guard lets no
+// newcomers in, the people in when it said so.
+export const seatsOf = book => (book.cap > 0 ? book.cap : Infinity);
 
 export function stateOf(book) {
   const n = Object.keys(book.seats).length;
@@ -77,7 +71,7 @@ const twDay = now => new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
 // by something spent that can't be asked for again (a mailed code, a device
 // code). Turned away, the new pass was never shown and the code was gone.
 // `from`: the id the account had until now (a new pass): its seat goes with it.
-export function ask(book, { id, pri = false, closed = false, seat = false, from = '', now }) {
+export function ask(book, { id, closed = false, seat = false, from = '', now }) {
   prune(book, now);
   if (twDay(now) !== book.day) Object.assign(book, { day: twDay(now), peak: { n: 0, at: 0 }, turned: 0 });
   const seated = () => Object.keys(book.seats).length;
@@ -86,14 +80,7 @@ export function ask(book, { id, pri = false, closed = false, seat = false, from 
   if (!closed) book.cap = 0;
   if (from && from !== id) {
     delete book.seats[from];
-    delete book.pri[from];
     book.line = book.line.filter(w => w.id !== from);
-  }
-  if (pri) {
-    book.pri[id] = now;
-    delete book.seats[id];
-    book.line = book.line.filter(w => w.id !== id);
-    return { ok: true, pri: true };
   }
   if (book.seats[id]) {
     book.seats[id] = now;
@@ -127,9 +114,8 @@ export function ask(book, { id, pri = false, closed = false, seat = false, from 
 // The heartbeat saw an account still here: its seat kept. One without a
 // seat (it came in while the door's answer went behind) takes one if
 // there's room; never past the line.
-export function seen(book, { id, pri = false, now }) {
-  if (pri) book.pri[id] = now;
-  else if (book.seats[id]) book.seats[id] = now;
+export function seen(book, { id, now }) {
+  if (book.seats[id]) book.seats[id] = now;
   else if (!book.line.length && Object.keys(book.seats).length < seatsOf(book)) book.seats[id] = now;
 }
 
@@ -139,9 +125,7 @@ export function report(book, now) {
   return {
     state: stateOf(book),
     n: Object.keys(book.seats).length,
-    pri: Object.keys(book.pri).length,
     line: book.line.length,
-    max: book.max,
     seats: Number.isFinite(seats) ? seats : 0,
     closed: book.cap > 0,
     peak: book.peak,
@@ -153,8 +137,7 @@ export function report(book, now) {
 // ---- The Durable Object ------------------------------------------------------------
 //
 // One for the whole family (idFromName('door')). The book lives in memory and
-// is written to its storage at most every 30 s (and at once when the owner
-// sets the most); a DO woken again reads it back.
+// is written to its storage at most every 30 s; a DO woken again reads it back.
 
 export class Door {
   constructor(state, env) {
@@ -165,11 +148,15 @@ export class Door {
     this.told = null;
   }
   async load() {
-    if (!this.book) this.book = { ...newBook(), ...((await this.storage.get('book')) || {}) };
+    if (!this.book) {
+      // (`max` and `pri` were the owner's most at once and the priority passes, gone 12-29.)
+      const { max, pri, ...kept } = (await this.storage.get('book')) || {};
+      this.book = { ...newBook(), ...kept };
+    }
     return this.book;
   }
-  async save(now, force = false) {
-    if (!force && now - this.savedAt < 30_000) return;
+  async save(now) {
+    if (now - this.savedAt < 30_000) return;
     this.savedAt = now;
     await this.storage.put('book', this.book);
   }
@@ -188,14 +175,10 @@ export class Door {
     const url = new URL(request.url);
     const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     let out;
-    if (url.pathname === '/ask') out = ask(book, { id: String(body.id || ''), pri: Boolean(body.pri), closed: Boolean(body.closed), seat: Boolean(body.seat), from: String(body.from || ''), now });
+    if (url.pathname === '/ask') out = ask(book, { id: String(body.id || ''), closed: Boolean(body.closed), seat: Boolean(body.seat), from: String(body.from || ''), now });
     else if (url.pathname === '/seen') {
-      seen(book, { id: String(body.id || ''), pri: Boolean(body.pri), now });
+      seen(book, { id: String(body.id || ''), now });
       out = { ok: true };
-    } else if (url.pathname === '/set') {
-      book.max = Math.max(0, Math.min(100_000, Math.floor(Number(body.max) || 0)));
-      await this.save(now, true);
-      out = report(book, now);
     } else out = report(book, now);
     await this.save(now);
     await this.tell(now);
@@ -239,12 +222,12 @@ export async function doorShut(env) {
 // Someone is handed a session (eco.js): { ok: true } or { ok: false, place, of }.
 // `waitUntil`: the request's, for the ask behind the answer while the door is open.
 // `seat`, `from`: ask()'s (never turned away; the seat of the id it had before).
-export async function admit(env, { id, pri = false, waitUntil = null, seat = false, from = '' } = {}) {
+export async function admit(env, { id, waitUntil = null, seat = false, from = '' } = {}) {
   if (!env?.DOOR || !id) return { ok: true };
   const closed = !newcomersOk(await paceOf(env));
   const { state } = await doorOf(env);
-  const asking = post(env, '/ask', { id, pri, closed, ...(seat ? { seat: true } : {}), ...(from ? { from } : {}) });
-  if (pri || seat || (state === 'open' && !closed)) {
+  const asking = post(env, '/ask', { id, closed, ...(seat ? { seat: true } : {}), ...(from ? { from } : {}) });
+  if (seat || (state === 'open' && !closed)) {
     pinged.set(id, Date.now());
     const quiet = asking.catch(() => {});
     if (waitUntil) waitUntil(quiet);
@@ -262,28 +245,24 @@ export async function admit(env, { id, pri = false, waitUntil = null, seat = fal
 // The heartbeat renewed a session: the seat kept (at most every SEEN_PING_MS
 // an account in this isolate).
 const pinged = new Map();
-export function seenNow(env, { id, pri = false, waitUntil = null, now = Date.now() } = {}) {
+export function seenNow(env, { id, waitUntil = null, now = Date.now() } = {}) {
   if (!env?.DOOR || !id || now - (pinged.get(id) || 0) < SEEN_PING_MS) return;
   if (pinged.size > 20_000) pinged.clear();
   pinged.set(id, now);
-  const p = post(env, '/seen', { id, pri }).catch(() => {});
+  const p = post(env, '/seen', { id }).catch(() => {});
   if (waitUntil) waitUntil(p);
 }
 
-// The admin panel: the door now, and the most set.
+// The admin panel: the door now.
 export const doorReport = env => (env?.DOOR ? stub(env).fetch('https://door/now').then(r => r.json()) : Promise.resolve(null));
-export const doorSet = (env, max) => (env?.DOOR ? post(env, '/set', { max }) : Promise.resolve(null));
 
 // How many times slower the live refreshes are while busy or full.
 export const doorSlow = state => (state === 'full' ? 3 : state === 'busy' ? 2 : 1);
 
-// The limit a session is held to: none for a priority pass.
-export const limitOf = (session, limit) => (session?.p ? Infinity : limit);
-
 // A read on a session run out (READ_GRACE_MS), while the door is full, from
-// someone without a priority pass: turned away (a seat needs a fresh session).
+// someone: turned away (a seat needs a fresh session).
 export async function graceShut(env, session, now = Date.now()) {
-  if (!session || session.p || session.dev || !(session.e <= now)) return false;
+  if (!session || session.dev || !(session.e <= now)) return false;
   return (await doorOf(env, now)).state === 'full';
 }
 

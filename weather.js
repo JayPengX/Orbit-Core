@@ -53,6 +53,7 @@ import { twDay, placeEn } from './kit/format.mjs';
 import { rainNow, rainWord } from './kit/rain-now.mjs';
 import { COUNTIES, readTyphoon, readDgpa, readSeatRain, dayOffFor, closuresFor, tradeClosed, stampSeen } from './typhoon.js';
 import { lineAnswer } from './http.js';
+import { minuteLeft } from './orbit-token.js';
 
 export const GOOGLE = 'https://weather.googleapis.com/v1/';
 export const GOOGLE_AIR = 'https://airquality.googleapis.com/v1/';
@@ -1912,7 +1913,7 @@ async function withDayOff(env, resp, at, fetchFn, ctx, now = Date.now()) {
 }
 
 export async function handleWeather(request, env, headers, path, { session = null, limited = () => false, ctx = null, fetchFn = fetch, cf = request.cf, cache } = {}) {
-  const send = (data, status = 200) => new Response(typeof data === 'string' ? data : JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } });
+  const send = (data, status = 200, extra = {}) => new Response(typeof data === 'string' ? data : JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8', ...extra } });
   if (request.method !== 'GET') return send({ code: 'GET_ONLY' }, 405);
   const q = new URL(request.url).searchParams;
   if (path === '/weather/status') {
@@ -1959,7 +1960,7 @@ export async function handleWeather(request, env, headers, path, { session = nul
   }
   if (path === '/weather/where') {
     if (!session) return send({ code: 'ECO_TOKEN_INVALID' }, 401);
-    if (limited()) return send({ code: 'RATE_LIMITED' }, 429);
+    if (limited()) return send({ code: 'RATE_LIMITED' }, 429, { 'Retry-After': String(minuteLeft()) });
     const lat = Number(q.get('lat'));
     const lon = Number(q.get('lon'));
     if (!q.get('lat') || !q.get('lon') || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return send({ code: 'BAD_LOCATION' }, 400);
@@ -1967,7 +1968,7 @@ export async function handleWeather(request, env, headers, path, { session = nul
   }
   if (path === '/weather') {
     if (!session) return send({ code: 'ECO_TOKEN_INVALID' }, 401);
-    if (limited()) return send({ code: 'RATE_LIMITED' }, 429);
+    if (limited()) return send({ code: 'RATE_LIMITED' }, 429, { 'Retry-After': String(minuteLeft()) });
     let lat = Number(q.get('lat'));
     let lon = Number(q.get('lon'));
     let located = { by: 'device' };

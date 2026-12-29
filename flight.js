@@ -23,6 +23,7 @@
 // each on from its fix). A plane followed (?hex=) is the proxy's ask: when it
 // fails the phone flies it on from its last fix.
 import { json } from './http.js';
+import { minuteLeft } from './orbit-token.js';
 import { keptRead, keptPut } from './kept-store.js';
 import { distKm, etaMin, onRoute, choose } from './kit/flight.mjs';
 
@@ -300,7 +301,7 @@ export async function handleFlight(request, headers, { session, limited, fetchFn
     return json({ colo, ...out }, 200, headers);
   }
   if (!session) return json({ error: { code: 'NO_SESSION' } }, 401, headers);
-  if (limited()) return json({ error: { code: 'RATE_LIMITED' } }, 429, headers);
+  if (limited()) return json({ error: { code: 'RATE_LIMITED' } }, 429, { ...headers, 'Retry-After': String(minuteLeft()) });
   const q = new URL(request.url).searchParams;
   const hex = String(q.get('hex') || '').toLowerCase();
   if (hex) {

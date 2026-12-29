@@ -192,6 +192,23 @@ test('a Jolpica read the proxy is turned away from is read from the device at on
   assert.ok(asked.every(u => !u.startsWith('https://example.test/')));
 });
 
+// Turned away for too many asks, the proxy says when its minute turns: the kit waits that
+// long, not a flat minute (2026-12-29: a list stayed empty a minute for a limit 5 s from over).
+test('a read refused with a time to wait is asked again once it is over', async t => {
+  const url = 'https://example.test/busy.json';
+  let n = 0;
+  answer = () => (++n === 1 ? new Response('', { status: 429, headers: { 'Retry-After': '5' } }) : new Response('{"ok":1}'));
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now + shift);
+  let shift = 0;
+  await assert.rejects(kit.proxyJson(url, { alone: true, persist: false }));
+  shift = 4_000;
+  await assert.rejects(kit.proxyJson(url, { alone: true, persist: false }));
+  assert.equal(n, 1, 'not asked while it waits');
+  shift = 5_500;
+  assert.deepEqual(await kit.proxyJson(url, { alone: true, persist: false }), { ok: 1 });
+});
+
 // ESPN's site API and MLB's own answer any page (2026-11-06): read from the
 // device, no trip through the proxy; a trimmed read stays the proxy's (its
 // trim saves the phone's data); a read the device can't get is the proxy's

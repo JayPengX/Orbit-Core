@@ -1,6 +1,7 @@
 // The data proxy's batch route and its cache policies.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LIMITS } from '../session-limits.js';
 
 const store = new Map();
 globalThis.caches = { default: { match: async req => store.get(req.url)?.clone() || null, put: async (req, res) => void store.set(req.url, res) } };
@@ -151,7 +152,7 @@ test('an old copy is answered when its fresh read is slow, and a source turning 
   assert.equal(r[1].s, 502);
 });
 
-// The limiter counts by the clock's minute: a run of 601 asks that crossed
+// The limiter counts by the clock's minute: a run of asks past the limit that crossed
 // one started counting again and never reached the limit (a failed run on
 // CI, 2026-10-15). Begun 3 s or more before the next minute.
 const clearOfMinuteEdge = async () => {
@@ -166,7 +167,7 @@ test("each app's asks are counted apart: one app's busy minute never stops anoth
   const ask = app => worker.fetch(new Request(`https://proxy.test/sports-proxy?batch=1&u=${encodeURIComponent('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/standings')}&app=${app}&qt=${qt}`, { headers: { Origin: 'https://orbit.jaypengx.com' } }), env, ctx);
   let last;
   await clearOfMinuteEdge();
-  for (let i = 0; i < 601 && (last = await ask('odds')).status === 200; i++);
+  for (let i = 0; i <= LIMITS.data && (last = await ask('odds')).status === 200; i++);
   assert.equal(last.status, 429, 'Securities past its minute');
   assert.equal((await ask('match')).status, 200, 'Sports still reads');
 });
@@ -175,7 +176,7 @@ test("without a pass to check, each app at an address has a session's minute (ne
   const ask = app => worker.fetch(new Request(`https://proxy.test/sports-proxy?batch=1&u=${encodeURIComponent('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/standings')}&app=${app}`, { headers: { Origin: 'https://orbit.jaypengx.com', 'CF-Connecting-IP': '203.0.113.9' } }), {}, ctx);
   let last;
   await clearOfMinuteEdge();
-  for (let i = 0; i < 601 && (last = await ask('stock')).status === 200; i++);
+  for (let i = 0; i <= LIMITS.data && (last = await ask('stock')).status === 200; i++);
   assert.equal(last.status, 429, 'Securities past its minute');
   assert.equal((await ask('match')).status, 200, 'Sports still reads');
   assert.equal((await ask('made-up')).status, 200, 'any other name is one more app, once');

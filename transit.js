@@ -44,6 +44,7 @@
 // MAP.md, §4).
 
 import { SHOWCASE_ORIGINS } from './showcase.js';
+import { minuteLeft } from './orbit-token.js';
 import { cleanDev } from './kit/devconfig.mjs';
 import { twDay } from './kit/format.mjs';
 import { kvJson, kvPut, googleToday, GOOGLE_MONTH_CALLS } from './weather.js';
@@ -2224,7 +2225,7 @@ async function transitRoute(request, env, headers, path, { session = null, limit
     return send({ map: google ? { provider: 'google', key: env.GOOGLE_MAPS_BROWSER_KEY } : { provider: 'nlsc' } });
   }
   if (!session) return send({ code: 'ECO_TOKEN_INVALID' }, 401);
-  if (limited()) return send({ code: 'RATE_LIMITED' }, 429);
+  if (limited()) return send({ code: 'RATE_LIMITED' }, 429, { 'Retry-After': String(minuteLeft()) });
   if (session.showcase) {
     if (path === '/transit/status') return send({ code: 'ECO_TOKEN_INVALID' }, 401);
     if (!(await spend(env, 'showcaseAsks', 1, now, ctx))) return send({ code: 'CAP_REACHED' }, 429);

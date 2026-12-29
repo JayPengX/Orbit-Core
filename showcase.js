@@ -27,7 +27,7 @@ import { addOne, countOf } from './law.js';
 export const SHOWCASE_ORIGINS = new Set(['https://jaypengx.com']);
 export const SHOW_KIND = 'show';
 export const SHOW_MS = 30 * 60_000;
-// Asks a minute a pass may make, per app (the callers count them): an account's own (worker.js limitOf).
+// Asks a minute a pass may make, per app (the callers count them) (session-limits.js holds an account's).
 export const SHOW_PER_MIN = 90;
 // The apps' AI a showcase pass may ask on /ai: a tap's feature whose first
 // model is a quick one (Haiku, Luna); never a paper or a photo read (Flash,

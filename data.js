@@ -24,7 +24,7 @@
 // 10M reads a month) is watched by guard.js like the rest of the bill.
 
 import { json, bearerOk } from './http.js';
-import { sessionLimited } from './orbit-token.js';
+import { sessionLimited, minuteLeft } from './orbit-token.js';
 import { sha256, gunzip } from './builders/store.js';
 import { dataOffNow } from './data-fallback.js';
 
@@ -189,7 +189,7 @@ export async function handleData(request, env, ctx, headers, ip, path) {
     return json({ error: { message: 'Method not allowed' } }, 405, headers);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: { message: 'GET only' } }, 405, headers);
-  if (sessionLimited(`data:${ip}`, READS_PER_MIN)) return json({ error: { message: 'Too many requests' } }, 429, headers);
+  if (sessionLimited(`packs:${ip}`, READS_PER_MIN)) return json({ error: { message: 'Too many requests' } }, 429, { ...headers, 'Retry-After': String(minuteLeft()) });
   const file = cleanPath(rest);
   if (!file || file.startsWith('private/')) return json({ error: { message: 'Not found' } }, 404, headers);
   const res = await readFile(env, ctx, file, request);

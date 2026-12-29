@@ -575,6 +575,7 @@ async function call(method, query = '', body, { keepalive = false } = {}) {
     error.status = res.status;
     error.live = data?.live || null;
     if (data?.error?.index != null) error.index = data.error.index;
+    error.after = retryAfter(res);
     for (const k of ['why', 'max', 'until', 'need', 'place', 'of', 'again']) if (data?.error?.[k] != null) error[k] = data.error[k];
     throw error;
   }
@@ -987,7 +988,7 @@ async function fetchOne(url, trim, timeout, extra = '') {
     try {
       const wait = patient(timeout);
       const res = await signedFetch(`${proxyAddress(url, trim)}${extra}`, { signal: wait.signal }).catch(error => (wait.done(), Promise.reject(error)));
-      if (!res.ok) throw (wait.done(), Object.assign(new Error(`HTTP ${res.status}`), { status: res.status }));
+      if (!res.ok) throw (wait.done(), Object.assign(new Error(`HTTP ${res.status}`), { status: res.status, after: retryAfter(res) }));
       return await wait.text(res);
     } catch (error) {
       // Too many asks (429) is never asked again at once: that only keeps the limit hit.
@@ -1034,7 +1035,7 @@ async function flush() {
     // waited on its slowest item. (A proxy from before answers whole: { r }.)
     wait = patient(Math.max(...items.map(i => i.timeout)));
     const res = await signedFetch(`${PROXY_URL}?batch=1&lines=1${u}${appParam()}`, { signal: wait.signal });
-    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status, after: retryAfter(res) });
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let text = '';
@@ -1102,6 +1103,8 @@ export async function translate(text, to = 'zh-TW', from = 'auto') {
 // while too: as long as it would have been kept, a minute at most, so the
 // parts of a page that want it don't each ask a source that's down again.
 const FAILED_HOLD_MS = 60_000;
+// How long a refusal says to wait (Retry-After, in seconds): ms, at most FAILED_HOLD_MS; none said, 0.
+const retryAfter = res => (res?.status === 429 ? Math.min(FAILED_HOLD_MS, Math.max(0, Number(res.headers?.get?.('Retry-After')) || 0) * 1000) : 0);
 // A failed or stale read asked again after this.
 const RETRY_MS = 15_000;
 // A read over for good is answered from what the proxy keeps (sports.js),
@@ -1216,7 +1219,7 @@ export function packJson(path, { ttl = 3 * 3_600_000, timeout = 30_000, valid = 
     // (Cloudflare's Browser Cache TTL) where a pack says 2 minutes, so the
     // browser's own copy would answer for hours; a pack unchanged is a 304.)
     const res = await fetch(url, { signal: wait.signal, cache: 'no-cache' }).catch(error => (wait.done(), Promise.reject(error)));
-    if (!res.ok) throw (wait.done(), Object.assign(new Error(`HTTP ${res.status}`), { status: res.status }));
+    if (!res.ok) throw (wait.done(), Object.assign(new Error(`HTTP ${res.status}`), { status: res.status, after: retryAfter(res) }));
     return wait.text(res);
   });
 }
@@ -1303,9 +1306,9 @@ function keptJson(url, key, { ttl, keep, valid = null }, read) {
     error => {
       entry.pending = false;
       recFail(url, error);
-      // Too many asks or signed out: a minute. Anything else (a slow or
+      // Too many asks: as long as the proxy says, else a minute; signed out: a minute. Anything else (a slow or
       // failed source): asked again soon.
-      if (memory.get(key) === entry) Object.assign(entry, { at: Date.now(), failed: true, hold: error?.status === 429 || error?.status === 401 ? FAILED_HOLD_MS : RETRY_MS });
+      if (memory.get(key) === entry) Object.assign(entry, { at: Date.now(), failed: true, hold: error?.after || (error?.status === 429 || error?.status === 401 ? FAILED_HOLD_MS : RETRY_MS) });
     }
   );
   if (memory.size > 500) memory.delete(memory.keys().next().value);

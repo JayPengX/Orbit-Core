@@ -959,7 +959,7 @@ if (key === 'admin') {
     ];
     // (Taxes as Securities reports them, on every other account.)
     const snap = i % 2 ? {} : { stock: { gov: { trade: 450 + i * 37, withheld: i % 3 ? 0 : 1_350, nhi: i === 4 ? 422 : 0 } } };
-    const w = { v: 1, v2: made, created: made, entries, snap, settings: {}, apps, inbox: {}, sec: { ...(i === 2 || i === 7 ? { priority: true } : {}), ...(i === 3 ? { ai: { n: null, per: 'day', until: 0, at: made } } : {}), ...(NAMES[i] ? { name: NAMES[i] } : {}) } };
+    const w = { v: 1, v2: made, created: made, entries, snap, settings: {}, apps, inbox: {}, sec: { ...(i === 3 ? { ai: { n: null, per: 'day', until: 0, at: made } } : {}), ...(NAMES[i] ? { name: NAMES[i] } : {}) } };
     docs.set(`${WALLET_COLLECTION}/${createHash('sha256').update(`PREVIEW${i}`).digest('hex')}`, { payload: JSON.stringify(w), updateTime: new Date(made).toISOString() });
   }
   const kv = new Map();
@@ -988,15 +988,13 @@ if (key === 'admin') {
     const twToday = new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
     kv.set(`transit:use:${billingMonth(now)}`, JSON.stringify({ maps: 420, autocomplete: 380, details: 40, textSearch: 60, routes: 260, matrix: 700, 'dev:maps': 90, 'dev:routes': 110, 'dev:matrix': 380, [`tdx:b:${twToday}`]: 9000, [`tdx:a:${twToday}`]: 900, [`dev:tdx:a:${twToday}`]: 400 }));
   }
-  // (The door, door.js, made up: 184 people in of 200 (busy), 3 priority, a peak and some turned away today.)
+  // (The door, door.js, made up: 184 people in, a peak and some turned away today.)
   {
     const { Door } = await import('../door.js');
     const kept = new Map();
     const door = new Door({ storage: { get: async k => kept.get(k), put: async (k, v) => void kept.set(k, v) } }, env);
     const book = (await door.load());
-    book.max = 200;
     for (let i = 0; i < 184; i++) book.seats[`p${i}`] = now - (i % 14) * 60_000;
-    for (let i = 0; i < 3; i++) book.pri[`v${i}`] = now - i * 60_000;
     Object.assign(book, { day: new Date(now + 8 * 3_600_000).toISOString().slice(0, 10), peak: { n: 200, at: now - 2 * 3_600_000 }, turned: 37 });
     env.DOOR = { idFromName: () => 'door', get: () => ({ fetch: (url, init) => door.fetch(new Request(url, init)) }) };
   }

@@ -61,7 +61,8 @@
 import { retire } from './money.js';
 import { storeReady } from './doc-store.js';
 import { tokenSecret, signToken, readToken, seal, unseal, sessionLimited, SESSION_MS, REFRESH_MS, HANDOFF_MS } from './orbit-token.js';
-import { admit, seenNow, limitOf, fullBody, doorShut } from './door.js';
+import { admit, seenNow, fullBody, doorShut } from './door.js';
+import { overLimit } from './session-limits.js';
 import { handleAdmin, readDev } from './eco-admin.js';
 import { passkeyBegin, passkeyLogin, passkeyAddBegin, passkeyAdd, passkeyRemove, passkeyProve, passkeySummary, pointPasskeys, dropIndex, passkeyIds } from './passkey.js';
 import { mailBegin, mailConfirm, mailRemove, mailRecoverBegin, mailRecover, signupMailBegin, signupMailProve, mailSummary, mailOf, pointMail, dropMailIndex, mailReady, claimMail } from './pass-mail.js';
@@ -119,11 +120,10 @@ const MAX_AMOUNT = 1_000_000_000;
 const MAX_MERGE_SOURCES = 12;
 
 // Per IP an hour, for the calls that take a code (KV counters); calls with a
-// session are counted per session and app in memory (TOKEN_LIMIT a minute).
+// session are counted per session in memory (session-limits.js).
 // (admin: the owner's panel, whose token is 32+ random characters; its tools
 // call several times a view.)
 export const ECO_LIMITS = { create: 20, login: 30, merge: 20, share: 30, admin: 600, passkey: 120, mail: 10 };
-export const TOKEN_LIMIT = 90;
 
 export function emptyWallet(now = Date.now()) {
   return { v: 1, created: now, entries: [], snap: {}, settings: {}, apps: {}, inbox: {} };
@@ -467,7 +467,7 @@ async function ecoNow(ctx) {
   const now = deps.now();
   const c = await readToken(secret, body.qt, 'ses', now);
   if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`now:${c.a}:${c.s}`, limitOf(c, 30), 60_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  if (overLimit('now', c.s, { app: c.a, now })) return deps.errorJson('RATE_LIMITED', 429, headers, request);
   const set = ECO_APPS[c.a] ? cleanShelf(body.set) : null;
   const family = cleanShelf(body.family);
   if (!set && !family) return deps.errorJson('ECO_NOW_EMPTY', 400, headers, request);
@@ -578,7 +578,7 @@ export async function handleEcoRequest(request, env, headers, ip, deps, waitUnti
     // Everything else needs a session.
     const claims = await readToken(secret, (method !== request.method && str(body.qt, 4096)) || url.searchParams.get('qt'), 'ses', deps.now());
     if (!claims) return errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-    if (sessionLimited(`${app}:${claims.s}`, limitOf(claims, TOKEN_LIMIT), 60_000, deps.now())) return errorJson('RATE_LIMITED', 429, headers, request);
+    if (overLimit('eco', claims.s, { app, now: deps.now() })) return errorJson('RATE_LIMITED', 429, headers, request);
     const docId = claims.d;
 
     if (method === 'GET') {
@@ -592,8 +592,8 @@ export async function handleEcoRequest(request, env, headers, ip, deps, waitUnti
           const paid = await updateWallet(env, deps, docId, w => mergeWallet(w, { entries: paydayEntries(w, deps.now()) }));
           if (paid) ({ wallet, updateTime: walletTime } = paid);
         }
-        out.token = await sessionToken(secret, { ...claims, p: priorityPass(wallet) }, deps.now());
-        seenNow(env, { id: docId, pri: priorityPass(wallet), waitUntil });
+        out.token = await sessionToken(secret, claims, deps.now());
+        seenNow(env, { id: docId, waitUntil });
       }
       Object.assign(out, { wallet: publicWallet(wallet), walletTime, pool: poolBalance(wallet), updateTime: '', payload: '' });
       sameWallet(out, url.searchParams.get('w'));
@@ -652,8 +652,8 @@ export async function handleEcoRequest(request, env, headers, ip, deps, waitUnti
       );
       if (!result) return errorJson('ECO_SIGNED_OUT', 401, headers, request);
       if (refused) return json({ error: { code: refused, message: refused }, live: liveOf(result.wallet, claims.a) }, refused === 'ECO_SIGNED_OUT' ? 401 : 409, headers);
-      const out = { wallet: publicWallet(result.wallet), walletTime: result.updateTime, pool: poolBalance(result.wallet), token: await sessionToken(secret, { ...claims, p: priorityPass(result.wallet) }, now) };
-      seenNow(env, { id: docId, pri: priorityPass(result.wallet), waitUntil });
+      const out = { wallet: publicWallet(result.wallet), walletTime: result.updateTime, pool: poolBalance(result.wallet), token: await sessionToken(secret, claims, now) };
+      seenNow(env, { id: docId, waitUntil });
       // (A save that left the wallet as the device holds it: not sent back.)
       if (body.w && body.w === result.updateTime) {
         delete out.wallet;
@@ -732,10 +732,8 @@ async function readInbox(env, deps, wallet, app) {
 // (A session on a fresh pass is of its own kind, 'new': every route that
 // reads a session ('ses') turns it away by itself; only `rotate`, which
 // replaces the pass, takes it.)
-// (`p`: a priority pass, door.js: no per-session limits, never turned away.)
 // (`pt`: when this device last proved the account its own, PROOF_MS.)
-const sessionToken = (secret, c, now) => signToken(secret, { k: c.f ? 'new' : 'ses', d: c.d, a: c.a, s: c.s, g: c.g, e: now + SESSION_MS, ...(c.p ? { p: 1 } : {}), ...(c.pt ? { pt: c.pt } : {}) });
-export const priorityPass = w => Boolean(w?.sec?.priority);
+const sessionToken = (secret, c, now) => signToken(secret, { k: c.f ? 'new' : 'ses', d: c.d, a: c.a, s: c.s, g: c.g, e: now + SESSION_MS, ...(c.pt ? { pt: c.pt } : {}) });
 
 // ---- One kind of account (Jay 12-09: "remove account tier separation, no more full";
 // "all full account move to default"): what an account's Orbit AI may spend is ai-allow.js's,
@@ -745,7 +743,7 @@ export const priorityPass = w => Boolean(w?.sec?.priority);
 // or the 503 to send with the place in line.
 // (`seat`, `from`: door.js ask's: never turned away; the seat of the id the account had before.)
 async function doorFor(ctx, id, wallet, { seat = false, from = '' } = {}) {
-  const out = await admit(ctx.env, { id, pri: priorityPass(wallet), waitUntil: ctx.waitUntil, seat, from });
+  const out = await admit(ctx.env, { id, waitUntil: ctx.waitUntil, seat, from });
   return out.ok ? null : ctx.deps.json(fullBody(out), 503, ctx.headers);
 }
 
@@ -820,7 +818,7 @@ export async function signIn(ctx, docId, { passcode = null, fresh = false, seat 
   // on a pass never used marks it fresh before the app's use is noted.)
   const result = await updateWallet(env, deps, docId, w => goLive(touchApp(mergeWallet(passcode ? w : markFresh(w), { entries: paydayEntries(w, now) }), app, now), app, sid, now));
   if (!result) return null;
-  const c = { d: docId, s: sid, a: app, g: gen(result.wallet), f: fresh || freshPass(result.wallet), p: priorityPass(result.wallet), pt: proof || (passcode ? now : 0) };
+  const c = { d: docId, s: sid, a: app, g: gen(result.wallet), f: fresh || freshPass(result.wallet), pt: proof || (passcode ? now : 0) };
   const out = await sessionReply(env, deps, secret, result, c, now, { app: c.f ? '' : app, inbox: !c.f && body.inbox, shelves: {} });
   out.refresh = await refreshToken(secret, c, now);
   if (passcode) out.passcode = passcode;
@@ -945,8 +943,8 @@ async function ecoRefresh(ctx) {
   const doc = await deps.fsGet(env, WALLET_COLLECTION, c.d);
   const wallet = doc.exists ? parseWallet(doc.payload) : null;
   if (!wallet || gen(wallet) !== c.g) return errorJson('ECO_SIGNED_OUT', 401, headers, request);
-  if (sessionLimited(`r:${c.s}`, limitOf({ p: priorityPass(wallet) }, 30), 60_000, now)) return errorJson('RATE_LIMITED', 429, headers, request);
-  const claims = { d: c.d, s: c.s, a: app, g: c.g, f: freshPass(wallet), p: priorityPass(wallet), pt: c.pt };
+  if (overLimit('refresh', c.s, { app, now })) return errorJson('RATE_LIMITED', 429, headers, request);
+  const claims = { d: c.d, s: c.s, a: app, g: c.g, f: freshPass(wallet), pt: c.pt };
   const live = isActive(wallet, claims);
   const w = str(body.w, 100);
   if (!live && !body.claim) return json(sameWallet({ active: false, live: liveOf(wallet, app), wallet: publicWallet(wallet), walletTime: doc.updateTime, pool: poolBalance(wallet) }, w), 200, headers);
@@ -969,7 +967,7 @@ async function ecoRefresh(ctx) {
 
 // The device's refresh token, checked without renewing it (a call beside the kit's own refresh, which
 // renews it, never races it): the account, its wallet at this generation, or the reply refusing it.
-async function byRefresh(ctx, limitKey, limit) {
+async function byRefresh(ctx, limitName) {
   const { env, headers, deps, body, secret, request } = ctx;
   const now = deps.now();
   const c = await readToken(secret, body.refresh, 'ref', now);
@@ -977,7 +975,7 @@ async function byRefresh(ctx, limitKey, limit) {
   const doc = await deps.fsGet(env, WALLET_COLLECTION, c.d);
   const wallet = doc.exists ? parseWallet(doc.payload) : null;
   if (!wallet || gen(wallet) !== c.g) return { refused: deps.errorJson('ECO_SIGNED_OUT', 401, headers, request) };
-  if (sessionLimited(`${limitKey}:${c.s}`, limitOf({ p: priorityPass(wallet) }, limit), 60_000, now)) return { refused: deps.errorJson('RATE_LIMITED', 429, headers, request) };
+  if (overLimit(limitName, c.s, { now })) return { refused: deps.errorJson('RATE_LIMITED', 429, headers, request) };
   return { c, wallet, now };
 }
 // 開發版's switch (kit orbit-mine.mjs PASS_KEY), asked by Orbit's page in its first lines, before any
@@ -987,7 +985,7 @@ async function byRefresh(ctx, limitKey, limit) {
 export const BUILD_SETTING = 'devBuild';
 export const OPEN_SETTINGS = new Set([BUILD_SETTING]);
 async function ecoBuild(ctx) {
-  const got = await byRefresh(ctx, 'b', 20);
+  const got = await byRefresh(ctx, 'build');
   if (got.refused) return got.refused;
   const v = got.wallet.settings?.[BUILD_SETTING];
   const known = !v || 'value' in v;
@@ -1001,7 +999,7 @@ async function ecoBuild(ctx) {
 // the other apps saw it late (Jay 12-18: "動了通知的設定，切去另一個卻要等個幾分鐘").
 async function ecoSettings(ctx) {
   const { env, deps, headers, body, request } = ctx;
-  const got = await byRefresh(ctx, 'st', 30);
+  const got = await byRefresh(ctx, 'settings');
   if (got.refused) return got.refused;
   const { c, now } = got;
   // (A pass someone handed over saves nothing before it is replaced: eco.js freshPass.)
@@ -1042,7 +1040,7 @@ async function walletOp(ctx, limitKey, change) {
   const now = deps.now();
   const c = await readToken(secret, body.qt, 'ses', now);
   if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`${limitKey}:${c.s}`, limitOf(c, 10), 60_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  if (sessionLimited(`${limitKey}:${c.s}`, 10, 60_000, now)) return deps.errorJson('RATE_LIMITED', 429, headers, request);
   let refused = null;
   let extra = {};
   const result = await updateWallet(
@@ -1106,7 +1104,7 @@ async function pairCreate(ctx) {
   const { env, deps, headers, request } = ctx;
   const c = await liveSession(ctx);
   if (!c) return deps.errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`p:${c.s}`, 10, 60_000, deps.now())) return deps.errorJson('RATE_LIMITED', 429, headers, request);
+  if (sessionLimited(`pair:${c.s}`, 10, 60_000, deps.now())) return deps.errorJson('RATE_LIMITED', 429, headers, request);
   const code = deps.generateCode(8);
   const exp = deps.now() + PAIR_MS;
   await deps.fsWrite(env, PAIR_COLLECTION, code, JSON.stringify({ d: c.d, g: c.g, exp, ...(c.pt ? { pt: c.pt } : {}) }));
@@ -1249,7 +1247,7 @@ async function moveAccount(ctx, { from, to, wallet, mark, keepFresh = false }) {
       const next = `${to}-${app}-${String(id).slice(-8)}`;
       if (await copyOnce(env, deps, INBOX_COLLECTION, id, next)) (inbox[app] ||= []).push(next);
     }
-  // (Everything the owner set goes along: its level, priority and Orbit AI allowance. Only `fresh` (a new
+  // (Everything the owner set goes along: its level and Orbit AI allowance. Only `fresh` (a new
   // pass is no handed-over one), and the marks of this taking, stay behind.)
   // (`rot`: whose move made it: only that ask is answered with its pass again.)
   const { fresh, taken, by, rot, ...kept } = wallet.sec || {};

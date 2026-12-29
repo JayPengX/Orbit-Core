@@ -50,7 +50,7 @@ import zhTW from './locales/zh-TW.js';
 import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, sealSweep, rekeyAccount, restorePlain } from './eco.js';
 import { aiSpend, aiBack, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
-import { readToken, tokenSecret, signToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
+import { readToken, tokenSecret, signToken, sessionLimited, minuteLeft, READ_GRACE_MS } from './orbit-token.js';
 import { handleShowcasePass, showcaseOf, showAi, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, offWatched, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
 import { handleWeather, cellForecast, townships } from './weather.js';
@@ -96,7 +96,8 @@ import { STATE_KEY as GUARD_STATE } from './guard.js';
 export { F1Log } from './f1-live.js';
 // The door's Durable Object (door.js), bound as DOOR: who gets in when too many come at once.
 export { Door } from './door.js';
-import { doorOf, doorSlow, limitOf, graceShut, fullBody } from './door.js';
+import { doorOf, doorSlow, graceShut, fullBody } from './door.js';
+import { overLimit } from './session-limits.js';
 import { makeRunner, runsInRunner, toRunner, tickRunner, partOf, cronObject, countedEnv, CRON_PARTS, SHARDS, RELAYS } from './runner.js';
 import { handleOrbitManifest } from './orbit-manifest.js';
 
@@ -154,7 +155,8 @@ function pickLocale(request) {
 function errorJson(code, status, headers, request) {
   const msgs = ERROR_MESSAGES[code] || {};
   const message = msgs[pickLocale(request)] ?? msgs['zh-TW'] ?? code;
-  return json({ error: { code, message } }, status, headers);
+  // (A session's minute used up: how long till the next, which the kit waits, never a flat minute.)
+  return json({ error: { code, message } }, status, code === 'RATE_LIMITED' && status === 429 ? { ...headers, 'Retry-After': String(minuteLeft()) } : headers);
 }
 
 // A body with an object where text belongs that names its own toString or valueOf ({"toString":null}, which
@@ -939,7 +941,7 @@ async function handleGeminiRequest(request, env, headers, ip, ctx, session = nul
 
   // Signed in with a Orbit Pass (required): counted per session in memory.
   if (!session) return errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`g:${session.s}`, limitOf(session, GEMINI_RATE_LIMIT), 60_000)) return errorJson('RATE_LIMITED', 429, headers, request);
+  if (sessionLimited(`g:${session.s}`, GEMINI_RATE_LIMIT, 60_000)) return errorJson('RATE_LIMITED', 429, headers, request);
   if (await isDailyCapped(env, ctx, 'gemini')) return errorJson('DAILY_QUOTA_EXCEEDED', 429, headers, request);
 
   const body = await readJsonBody(request, MAX_TOTAL_BASE64_LENGTH + 1_000_000);
@@ -1239,7 +1241,7 @@ async function handleNlEditRequest(request, env, headers, ip, ctx, session = nul
   if (request.method !== 'POST') return errorJson('POST_ONLY', 405, headers, request);
 
   if (!session) return errorJson('ECO_TOKEN_INVALID', 401, headers, request);
-  if (sessionLimited(`n:${session.s}`, limitOf(session, NL_EDIT_RATE_LIMIT), 60_000)) return errorJson('RATE_LIMITED', 429, headers, request);
+  if (sessionLimited(`n:${session.s}`, NL_EDIT_RATE_LIMIT, 60_000)) return errorJson('RATE_LIMITED', 429, headers, request);
   if (await isDailyCapped(env, ctx, 'nl-edit')) return errorJson('DAILY_QUOTA_EXCEEDED', 429, headers, request);
 
   const body = await readJsonBody(request);
@@ -1965,13 +1967,13 @@ async function route(request, env, ctx, headers, origin) {
   // Orbit Securities' orders filled here (stock-fill.js): a Securities session.
   if (path === '/stock') {
     const session = await sessionOf(request, env);
-    if (session && sessionLimited(`st:${session.s}`, limitOf(session, 30))) return errorJson('RATE_LIMITED', 429, headers, request);
+    if (session && overLimit('stock', session.s)) return errorJson('RATE_LIMITED', 429, headers, request);
     return handleStock(request, env, headers, session, { json, errorJson, fsGet: DOCS.get, fsWrite: DOCS.write, now: () => Date.now(), read: url => stockReads(env)(url) });
   }
   // Web Push (push.js): here, where the Orbit Pass tokens can be read.
   if (path.startsWith('/push/')) {
     const session = await sessionOf(request, env);
-    if (session && sessionLimited(`p:${session.s}`, limitOf(session, 30))) return errorJson('RATE_LIMITED', 429, headers, request);
+    if (session && overLimit('push', session.s)) return errorJson('RATE_LIMITED', 429, headers, request);
     return handlePush(request, env, headers, session, path);
   }
   // Orbit Weather (weather.js): a Orbit Pass session for the forecast and
@@ -1988,7 +1990,7 @@ async function route(request, env, ctx, headers, origin) {
     const show = !signed && !dev && (await showcaseOf(request, env, { ip, origin }));
     const session = signed || (dev ? { s: 'dev', dev: true } : null) || show || null;
     if (await graceShut(env, signed)) return json(fullBody(), 503, headers);
-    return handleWeather(request, env, headers, path, { session, ctx, limited: () => sessionLimited(dev ? `w:dev:${ip}` : `w:${session?.s}`, show ? 10 : limitOf(session, 30)) });
+    return handleWeather(request, env, headers, path, { session, ctx, limited: () => overLimit('weather', dev ? `dev:${ip}` : session?.s, show ? { limit: 10 } : {}) });
   }
   // Orbit Transit (transit.js): a Orbit Pass session for everything but
   // the usage page. Or a local dev page (localhost, http or https: the
@@ -2007,7 +2009,7 @@ async function route(request, env, ctx, headers, origin) {
     const show = !signed && !dev && !build && (await showcaseOf(request, env, { ip, origin }));
     const session = signed || (build ? { s: 'build', build: true } : null) || (dev ? { s: 'dev', dev: true } : null) || show || null;
     if (await graceShut(env, signed)) return json(fullBody(), 503, headers);
-    return handleTransit(request, env, headers, path, { session, ctx, limited: () => sessionLimited(dev ? `t:dev:${ip}` : `t:${session?.s}`, dev || build ? 300 : show ? SHOW_PER_MIN : limitOf(session, 90)) });
+    return handleTransit(request, env, headers, path, { session, ctx, limited: () => overLimit('transit', dev ? `dev:${ip}` : session?.s, show ? { limit: SHOW_PER_MIN } : {}) });
   }
   // Orbit Class's 專注飛行 (flight.js): real planes landing in about N
   // minutes, then one followed. A Pass session, or the dev door as Transit's.
@@ -2015,7 +2017,7 @@ async function route(request, env, ctx, headers, origin) {
     const signed = await sessionOf(request, env, READ_GRACE_MS);
     const dev = !signed && LOCAL_ORIGIN.test(origin);
     const session = signed || (dev ? { s: 'dev', dev: true } : null);
-    return handleFlight(request, headers, { session, ctx, data: env.DATA, colo: request.cf?.colo || '', limited: () => sessionLimited(dev ? `f:dev:${ip}` : `f:${session?.s}`, limitOf(session, 30)) });
+    return handleFlight(request, headers, { session, ctx, data: env.DATA, colo: request.cf?.colo || '', limited: () => overLimit('flight', dev ? `dev:${ip}` : session?.s) });
   }
   return errorJson('NOT_FOUND', 404, headers, request);
 }

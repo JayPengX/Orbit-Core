@@ -79,7 +79,7 @@ The family page is at [orbit.jaypengx.com](https://orbit.jaypengx.com/); how it'
 - **Recommendations that learn** (`kit/feedback.mjs`): what a list of picks showed and what was opened from it, kept on the phone for 30 days, so picks you pass over sink.
 - **The site publisher** (`deploy/cf-site.mjs`): every repo's push puts its site on Cloudflare at its short orbit.jaypengx.com address (Jay's homepage at jaypengx.com), served as static files.
 - **A cost guard** that reads the use every five minutes and paces the proxy through a UTC day's Free-plan amounts, slowing down rather than stopping.
-- **Passes for a crowd:** priority passes and a fair door when too many come at once, and 公開領取, a page that hands a pass to whoever scans its QR code.
+- **A fair door:** when the month's free use runs low, the people in keep their place and newcomers wait in line; nobody is held to a limit an ordinary day reaches.
 - **Links out** of a Home Screen app one way for every app: iOS's quick view, or the Safari app if chosen on the Pass.
 - **Brand:** every app's icon, share card and manifest generated from one file.
 - **Tools:** a phone-sized preview of any app with real data, and the audits and list builders the apps rely on.

@@ -12,9 +12,10 @@
 // (from /eco), checked with ECO_TOKEN_SECRET and counted per session and app
 // in this isolate's memory, never in KV. A localhost page without one is let
 // in by the dev door (SPORTS_DEV).
-import { graceShut, limitOf, fullBody } from './door.js';
+import { graceShut, fullBody } from './door.js';
+import { LIMITS, overLimit } from './session-limits.js';
 import { paceOf } from './pace.js';
-import { readToken, sessionLimited, READ_GRACE_MS } from './orbit-token.js';
+import { readToken, minuteLeft, READ_GRACE_MS } from './orbit-token.js';
 import { BRANDS } from './kit/brand.mjs';
 import { ASIA_HOST, asiaBaseballResponse, asiaTarget, cpblBoxTarget, tpblBoxTarget, tpblPlayerTarget, tpblRosterTarget, tpblStatsTarget, useCpblRelay } from './asia-baseball.js';
 import { FUND_HOST, fundNavResponse } from './fund-nav.js';
@@ -110,10 +111,6 @@ const SPORTS_PROXY_ALLOWED_HOSTS = [
   TAIFEX_HOST
 ];
 const ELTA_PATH = '/production/json/program_list/sports_live_program_list.json';
-// Per signed-in session and app, a minute, in memory (cache hits included). Looking
-// through every league in Sports, with a few followed, asks about 350 a
-// minute (the preview tool's --live prints the busiest minute).
-const SESSION_RATE_LIMIT = 600;
 const SPORTS_PROXY_UPSTREAM_TIMEOUT_MS = 8_000;
 
 // ---- Shared cache lifetimes ------------------------------------------------
@@ -1447,7 +1444,7 @@ const browserMaxAge = policy => Math.min(policy.fresh, 600);
 // left running in the background never uses up another's minute. Only the
 // family's apps (any other name counts as one).
 const appOf = requestParams => (Object.hasOwn(BRANDS, requestParams.get('app') || '') ? requestParams.get('app') : '-');
-const tooMany = headers => json({ error: { message: 'Too many requests, please try again later.' } }, 429, headers);
+const tooMany = headers => json({ error: { message: 'Too many requests, please try again later.' } }, 429, { ...headers, 'Retry-After': String(minuteLeft()) });
 async function checkSession(env, requestParams, headers, weight = 1, request = null, ip = '') {
   const app = appOf(requestParams);
   // No pass to check (the gate off: no ECO_TOKEN_SECRET), or the dev door:
@@ -1456,22 +1453,22 @@ async function checkSession(env, requestParams, headers, weight = 1, request = n
   // up by one look through Sports, and each server saw its own count).
   const dev = !requestParams.get('qt') && env.SPORTS_DEV !== 'off' && LOCAL_ORIGIN.test(request?.headers.get('Origin') || '');
   if (!env.ECO_TOKEN_SECRET || dev) {
-    for (let i = 0; i < weight; i++) if (sessionLimited(`ip:${app}:${ip}`, SESSION_RATE_LIMIT)) return { error: tooMany(headers) };
+    for (let i = 0; i < weight; i++) if (overLimit('data', `ip:${ip}`, { app })) return { error: tooMany(headers) };
     return { session: { s: `ip:${ip}`, dev, open: !env.ECO_TOKEN_SECRET } };
   }
   // The showcase's live demo (showcase.js): a showcase pass reads too, its own asks a minute.
   const show = request && (await showcaseOf(request, env, { ip, origin: request.headers.get('Origin') || '' }));
   if (show) {
-    for (let i = 0; i < weight; i++) if (sessionLimited(`${app}:${show.s}`, SHOW_PER_MIN)) return { error: tooMany(headers) };
+    for (let i = 0; i < weight; i++) if (overLimit('data', show.s, { app, limit: SHOW_PER_MIN })) return { error: tooMany(headers) };
     return { session: show };
   }
   const session = await readToken(env.ECO_TOKEN_SECRET, requestParams.get('qt') || '', 'ses', Date.now() - READ_GRACE_MS);
   if (!session) return { error: json({ error: { code: 'ORBIT_PASS_REQUIRED', message: 'Sign in with a Orbit Pass.' } }, 401, headers) };
   // (A session run out, without a seat, while the door is full: door.js.)
   if (await graceShut(env, session)) return { error: json(fullBody(), 503, headers) };
-  // (Paced by the bill's guard: a share of the usual, pace.js; none for a priority pass.)
-  const limit = limitOf(session, Math.max(60, Math.round(SESSION_RATE_LIMIT * (await paceOf(env)).reads)));
-  for (let i = 0; i < weight; i++) if (sessionLimited(`${app}:${session.s}`, limit)) return { error: tooMany(headers) };
+  // (Paced by the bill's guard: a share of the usual, pace.js.)
+  const limit = Math.max(60, Math.round(LIMITS.data * (await paceOf(env)).reads));
+  for (let i = 0; i < weight; i++) if (overLimit('data', session.s, { app, limit })) return { error: tooMany(headers) };
   return { session };
 }
 

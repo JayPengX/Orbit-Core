@@ -201,13 +201,13 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/ops` | `ops.js`, `worker.js`, `ai-other.js` | Checks (Bearer `DATA_PUSH_SECRET`): `?check=` `gemini*`, `law-chat`, `ai-*`, `as-phone`, `system`, `capacity`, `cpu`, `sources`, `sources-state` |
 
 - **The gate:** every route needs a Pass session (`qt=`), counted per
-  session and app in memory (600 a minute on the data proxy). Public routes
+  session in memory, each app's own (`session-limits.js`: every limit, three
+  times the busiest minute measured; a refusal says how long, `Retry-After`,
+  and the kit waits that). Public routes
   (`/sports-today`, `/law-live`) answer our pages' origins only.
 - **The door** (`door.js`, DO `Door`): asked only as `/eco` hands out a
-  session. Past the most at once (admin 入場) or `pace.newcomers === false`:
-  503 `ORBIT_FULL`, a place in line (kit `waitInLine`); busy/full slow
-  `/config` 2×/3×. Priority passes (`sec.priority`, token `p: 1`) skip
-  every per-session limit (`limitOf`).
+  session. While `pace.newcomers === false`: 503 `ORBIT_FULL`, a place in
+  line (kit `waitInLine`); busy/full slow `/config` 2×/3×.
 - **Same origin:** a page calls `orbit.jaypengx.com/api/…` (`kit/domain.mjs`
   `API`; worker.js `viaSite` takes `/api` off), 開發版's `/__dev/api/…`; `api.` too.
 - **Dev doors:** a request with `Origin: http://localhost:<port>` and no

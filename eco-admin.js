@@ -14,7 +14,7 @@
 // The token is checked against the Worker's secret ECO_ADMIN_TOKEN (by its
 // SHA-256; the token itself is never in the repo). Without the secret, no one gets in.
 
-import { doorReport, doorSet } from './door.js';
+import { doorReport } from './door.js';
 import { keptPut, keptRead } from './kept-store.js';
 import { systemReport, alertAccount, tell, OPS_DOC, beats } from './ops.js';
 import { publicVault, passAccount, updateWallet, deleteAccount, ECO_APPS, NOW_COLLECTION, WALLET_COLLECTION, INBOX_COLLECTION, SHARE_COLLECTION, PAIR_COLLECTION, PAIR_MS, ECO_LIMITS, parseWallet, poolBalance, gen, emptyWallet } from './eco.js';
@@ -120,7 +120,7 @@ const PER_CALL = 1500;
 //   - no settings that nothing reads (RETIRED_SETTINGS, every app's activity
 //     counts `act:<app>` for the old missions, Hub's affinity `aff:vocab`),
 //     (looks stay: they're free for everyone since Plus ended);
-//   - no fields of older versions (`links`, an entry's `peer`).
+//   - no fields of older versions (`links`, an entry's `peer`, `sec.priority`).
 // Returns the wallet and what went: { wallet, gone: { entries, money, settings, looks } }.
 export const RETIRED_SETTINGS = ['oddsWeeklyLimit', 'orbitFollow', 'bests:vocab', 'hub:cleanup:v1', 'aff:vocab'];
 const MONEY_APPS = new Set(['eco', 'stock']);
@@ -150,7 +150,9 @@ export function tidyWallet(w, now) {
     if (ECO_APPS[k]) apps[k] = v;
     else gone.apps++;
   }
-  return { wallet: { ...rest, entries, settings, ...(rest.apps ? { apps } : {}) }, gone };
+  // (Priority passes, gone 12-29: door.js.)
+  const { priority, ...sec } = rest.sec || {};
+  return { wallet: { ...rest, entries, settings, ...(rest.apps ? { apps } : {}), ...(rest.sec ? { sec } : {}) }, gone };
 }
 
 // The panel's sign-in (2026-11-14): the key typed once is traded for a
@@ -340,7 +342,6 @@ async function walletList(env, deps) {
       gen: wallet ? gen(wallet) : null,
       passkeys: wallet?.passkeys?.keys?.length || 0,
       mail: Boolean(wallet?.mail),
-      priority: Boolean(wallet?.sec?.priority),
       // (Its own Orbit AI quota, ai-allow.js: Jay 12-09, set for certain accounts.)
       ownAi: Boolean(wallet?.sec?.ai),
       updateTime: w.updateTime
@@ -635,7 +636,6 @@ export const ADMIN_TOOLS = {
       mail: mailSummary(wallet),
       // (Its 聯絡 Orbit conversations, for the account's 紀錄: when, what about, where each stands; never their words.)
       cases: (await accountThreads(env, deps, id).catch(() => [])).map(t => ({ id: t.id, at: t.at, subject: t.subject, kind: t.kind, state: t.state })),
-      priority: Boolean(wallet.sec?.priority),
       gift: Boolean(wallet.gift),
       // (Orbit AI 額度, ai-allow.js: the rule in force and what's used of it; `own`, the account's own rule.)
       ai: { ...(await allowanceOf(env, deps, id, wallet, now).catch(() => null)), own: wallet.sec?.ai || null },
@@ -643,34 +643,8 @@ export const ADMIN_TOOLS = {
       gov: govOf(wallet)
     };
   },
-  // The door (door.js): the people in now, the line, the state and the most
-  // at once; the priority passes.
-  async door({ env, deps }) {
-    const [now, list] = await Promise.all([doorReport(env).catch(() => null), deps.fsList(env, WALLET_COLLECTION, 300)]);
-    const priority = list
-      .map(w => ({ id: w.id, w: parseWallet(w.payload) }))
-      .filter(x => x.w?.sec?.priority)
-      .map(x => ({ ref: x.id.slice(0, 8), last: lastUsed(x.w) || null }));
-    return { door: now, priority };
-  },
-  async 'door-set'({ env, body }) {
-    const out = await doorSet(env, body.max);
-    return out ? { door: out } : { error: 'ADMIN_NO_DOOR', status: 503 };
-  },
-  // A pass made priority, or not: never held to a per-session limit, always
-  // let in (from its next session, within 2 minutes).
-  async priority({ env, deps, body }) {
-    const hit = await findWallet(env, deps, body.wallet);
-    if (!hit) return notFound;
-    const on = Boolean(body.on);
-    const res = await updateWallet(env, deps, hit.id, w => {
-      const sec = { ...(w.sec || {}) };
-      if (on) sec.priority = true;
-      else delete sec.priority;
-      return { ...w, sec };
-    });
-    return { ok: true, priority: Boolean(res?.wallet?.sec?.priority) };
-  },
+  // The door (door.js): the people in now, the line and its state.
+  door: async ({ env }) => ({ door: await doorReport(env).catch(() => null) }),
   // Orbit AI 額度 (ai-allow.js, Jay 11-14): every account's rule as set (or none: the
   // built-in one), the built-in one, and how many accounts have their own; `today`: the
   // free AI a day by the money left (ai-allow.js publicDay).
@@ -1185,7 +1159,7 @@ const appOfColl = () => ({ [WALLET_COLLECTION]: 'wallet', ...Object.fromEntries(
 // (A wallet put back over one still there brings back its money, settings and apps only. How the account
 // is signed in to and what the owner set for it stay as they are now: its vault (the apps' data is locked
 // under today's key: an older wallet's vault, or none, left all of it unreadable), its passkeys and recovery
-// email (their finders point here as they are now), its level, priority and Orbit AI allowance.)
+// email (their finders point here as they are now), its level and Orbit AI allowance.)
 async function putBack(env, deps, id, coll, payload) {
   if (payload == null) return notFound;
   if (coll === WALLET_COLLECTION && !parseWallet(payload)) return { error: 'ECO_PAYLOAD_INVALID', status: 400 };

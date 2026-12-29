@@ -80,18 +80,15 @@ test('a pass made in an app has no tier: none said on sign-in, none kept; with n
   assert.equal(await t.may(made.data.token), false);
 });
 
-test('a pass the owner handed out (before 12-09) is like any other, through its first sign-in\'s replacement (priority kept)', async () => {
+test('a pass the owner handed out (before 12-09) is like any other, through its first sign-in\'s replacement', async () => {
   const t = setup();
   const code = await handedOut(t.env, (id, p) => t.deps.fsWrite(t.env, WALLET_COLLECTION, id, p), t.deps.now());
   const first = await t.call({ op: 'login', passcode: code, app: 'stock' });
   assert.equal(first.data.fresh, true);
-  const ref = (await t.admin('wallets')).data.wallets[0].ref;
-  await t.admin('priority', { wallet: ref, on: true });
   const mine = await t.call({ op: 'rotate', qt: first.data.token });
   assert.equal('level' in mine.data, false);
   assert.equal(await t.may(mine.data.token), false);
   const w = await t.walletOf(mine.data.token);
-  assert.equal(w.sec.priority, true);
   assert.equal(w.sec.fresh, undefined);
   assert.equal(w.sec.level, undefined);
 });
@@ -99,11 +96,10 @@ test('a pass the owner handed out (before 12-09) is like any other, through its 
 test('nothing a phone sends lifts it: a wallet patch carrying sec, a quota or a level', async () => {
   const t = setup();
   const made = (await newPass(t.call, t.deps, 'stock')).data;
-  const r = await handleEcoRequest({ method: 'PATCH', url: `https://w/eco?qt=${encodeURIComponent(made.token)}&app=stock`, body: { wallet: { sec: { level: 'full', priority: true, ai: { n: null, per: 'day' } }, level: 'full', created: 1 } } }, t.env, {}, '1.1.1.1', t.deps);
+  const r = await handleEcoRequest({ method: 'PATCH', url: `https://w/eco?qt=${encodeURIComponent(made.token)}&app=stock`, body: { wallet: { sec: { level: 'full', ai: { n: null, per: 'day' } }, level: 'full', created: 1 } } }, t.env, {}, '1.1.1.1', t.deps);
   assert.equal(r.status, 200);
   const w = await t.walletOf(made.token);
   assert.equal(w.sec.ai, undefined);
-  assert.equal(w.sec.priority, undefined);
   assert.equal(await t.may(made.token), false);
 });
 

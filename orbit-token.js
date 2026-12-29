@@ -131,6 +131,9 @@ export async function unseal(secret, text) {
 // memory only: the token already proves a real Orbit Pass is behind them, so
 // the per-IP KV counters (a KV write per busy minute per IP) aren't needed.
 const counts = new Map();
+// Seconds until a session's minute turns: what a 429 of these limits says (Retry-After),
+// so the kit waits that long, not a flat minute.
+export const minuteLeft = (now = Date.now(), windowMs = 60_000) => Math.max(1, Math.ceil((windowMs - (now % windowMs)) / 1000));
 export function sessionLimited(sid, limit, windowMs = 60_000, now = Date.now()) {
   const bucket = Math.floor(now / windowMs);
   const c = counts.get(sid);
