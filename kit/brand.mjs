@@ -402,9 +402,10 @@ export function heroColors(color) {
   const c = hexOf(color);
   if (!c) return null;
   const [L0, C, H] = oklchOf(c);
-  // (Amber and yellow lean to orange as they deepen, the way a dark gold does: straight down they go olive.)
-  const warm = H > 60 && H < 115 ? Math.min(25, (H - 55) * 0.6) : 0;
-  const hueAt = L => H - warm * Math.min(1, Math.max(0, (L0 - L) / 0.25));
+  // (Amber and yellow lean to burnt orange as they deepen, all the way: straight down they go olive, half
+  // way they are the brown a card of them was, 12-29.)
+  const warm = H > 42 && H < 115 ? H - 42 : 0;
+  const hueAt = L => H - warm * Math.min(1, Math.max(0, (L0 - L) / 0.12));
   let b = c;
   let h = H;
   for (let L = Math.min(L0, 0.75); !reads(b, '#ffffff') && L > 0.1; L -= 0.01) b = deepen(L, C, (h = hueAt(L)));

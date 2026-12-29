@@ -5,6 +5,7 @@
 # its deploy runs:
 #   - the repo's tests, against the kit as the deploy sees it (Orbit-Core's
 #     main: a clean Orbit-Core checkout beside it is fast-forwarded first);
+#   - a name used that nothing defines (tools/undef.mjs, 2 s: it went live twice, 12-29);
 #   - Orbit Class: its Vite build too;
 #   - the app's showcase tour and in-app guide, walked (below).
 # Nothing more (Jay 2026-11-15: "I want fast pushing that things go live as
@@ -47,6 +48,7 @@ fi
 
 cd "$repo" || exit 1
 npm test >"$log" 2>&1 || no "npm test failed"
+node "$core/tools/undef.mjs" "$repo" >"$log" 2>&1 || no "a name nothing defines"
 if [ "$name" = Orbit-Class ]; then npm run build >"$log" 2>&1 || no "the build failed"; fi
 
 # The app's showcase tour and its own guide (kit coach.mjs, 帶我走一遍) walked on the

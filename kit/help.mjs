@@ -507,7 +507,7 @@ export const HELP = {
         '地圖畫出整趟路線，畫面停在你走到的那一段：走路、騎車和等車時拉近看，坐上車看到下車的地方；你到了哪一段，就自動跳到哪一段（中途才開始也一樣）。下面列著每一步，點後面的一步可以先看。',
         '公車、火車那一步倒數到秒，寫著車還有幾站；坐上車後列出還有幾站和到每一站的時間，下一站要下車時會提醒你。點倒數可以改搭別班，沒趕上會自動換下一班；要準時到的行程趕不上時，會找同時間到的別條路。',
         'YouBike 站到了沒車或沒位，按一下改到附近的站。走路、騎車那一段可以交給 Google 地圖或 Apple 地圖看路線。上下兩張卡片點中間的短條（或往上、往下滑）可以收合，地圖就大一點。',
-        '⋯ 裡的「編輯行程」可以加一站、拿掉一站或改目的地；坐在車上改，會讓你繼續坐，只換下車站。坐過站會從下一站接著規劃；好像已經下車了，會問你要不要從這裡重新規劃。',
+        '「調整」裡的「編輯行程」可以加一站、拿掉一站、換順序或改目的地：先告訴你改了會幾點到，按「改成這樣」才改，改了還能復原；找不到走法，原本的行程不會動。坐過站會從下一站接著規劃；好像已經下車了，會問你要不要從這裡重新規劃。',
         '導航不會占住整個 App：分頁都還在，它縮成一條。把 App 滑掉再打開會接著導航，到了就自己結束。'
       ]],
       ['alerts', '到站提醒與通知', [
@@ -530,7 +530,7 @@ export const HELP = {
         'The map draws the whole trip and shows the step you’re at: close up on a walk, a bike or waiting at the stop, to where you get off once on board; it moves to the next step by itself (started half way too). Every step is listed below; tap one ahead to look at it.',
         'A bus or train step counts down to the second and says how many stops away it is; on board, the stops still to go and when you’ll reach each, with a nudge when yours is next. Tap the countdown to take another departure; miss one and it moves to the next; on a trip to be there by a time, if you won’t make it, it looks for another way in time.',
         'A YouBike station empty or full when you get there: one tap moves you to one nearby. A walk or ride can be handed to Google Maps or Apple Maps. Tap a card’s grip (or swipe it) to fold it for more map.',
-        '⋯ → Edit trip adds a stop, takes one off or changes where you’re going; on a bus or train you stay on it and only where you get off changes. Stayed on past your stop, it carries on from the next one; off the ride, it asks whether to plan again from where you are.',
+        'Adjust → Edit trip adds a stop, takes one off, reorders them or changes where you’re going: it shows when you’d arrive first, changes only when you accept, and can be undone; if no way is found, your trip stays as it was. Stayed on past your stop, it carries on from the next one; off the ride, it asks whether to plan again from where you are.',
         'It never takes the app over: the tabs stay, and it folds to a bar. Swipe the app away and it picks up where it was; it ends by itself when you arrive.'
       ]],
       ['alerts', 'Bus alerts and notices', [

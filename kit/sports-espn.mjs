@@ -452,6 +452,12 @@ export function usDayOf(start) {
 // ---- A scoreboard's events ------------------------------------------------------------
 // ESPN's own words: a side's name and logo as the feed has them, a race by its
 // sponsor's name. `lang` ('zh' | 'en') gives them as the app draws them (localEvent).
+// The NFL's week of a regular-season game, ESPN's own number (`e`: its event, on a scoreboard or in
+// a team's schedule), as { week }; nothing for any other game: every other league's rounds are counted.
+export const nflWeek = (e, league) => {
+  const n = league === 'nfl' && Number(e?.seasonType?.type ?? e?.season?.type) === 2 ? Number(e?.week?.number) : 0;
+  return n > 0 ? { week: n } : {};
+};
 export function parseScoreboard(data, league, { lang = null } = {}) {
   const kind = LEAGUES[league]?.kind || 'match';
   const out = [];
@@ -465,6 +471,7 @@ export function parseScoreboard(data, league, { lang = null } = {}) {
       enName: e.name || '',
       short: e.shortName || '',
       ...startOf(e.date, comp),
+      ...nflWeek(e, league),
       end: e.endDate || null,
       status: parseStatus(e.status || comp?.status),
       venue: comp?.venue?.fullName || e.venue?.fullName || e.circuit?.fullName || '',
