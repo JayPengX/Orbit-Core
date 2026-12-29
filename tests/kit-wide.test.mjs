@@ -208,5 +208,13 @@ test('in a page', async t => {
     });
     assert.ok(r.wide && r.under >= 0 && r.under < 40, JSON.stringify(r));
     assert.ok(r.seen > 0 && Math.abs(r.end) <= 50, JSON.stringify(r));
+    // Plain columns side by side: the longer one says where the rows stop.
+    const plain = await page.evaluate(async () => {
+      const [a, b] = [h('section', {}, [h('div', { style: { height: '400px' } })]), h('section', {}, Array.from({ length: 30 }, (_, i) => h('div', { class: i < 3 ? '' : 'q-extra', style: { height: '50px' } })))];
+      document.getElementById('home').replaceChildren(board({ phone: [a, b], cols3: [[a], [b]], cols2: [[a], [b]] }));
+      await new Promise(ok => setTimeout(ok, 250));
+      return b.getBoundingClientRect().height;
+    });
+    assert.equal(plain, 400);
   });
 });

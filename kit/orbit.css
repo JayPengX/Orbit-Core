@@ -7544,11 +7544,11 @@ html.q-kb.q-float dialog.q-sheet[open] {
   flex: 1 0 auto;
 }
 /* (Its columns read at their own heights, for a moment: wide.mjs fill.) */
-.q-board-measure.q-board-measure.q-board-measure,
-.q-board-measure.q-board-measure.q-board-measure .q-board-cols {
+.q-board-measure.q-board-measure.q-board-measure.q-board-measure.q-board-measure,
+.q-board-measure.q-board-measure.q-board-measure.q-board-measure.q-board-measure .q-board-cols {
   align-items: start;
 }
-.q-board-measure.q-board-measure.q-board-measure .q-board-col > * {
+.q-board-measure.q-board-measure.q-board-measure.q-board-measure.q-board-measure .q-board-col > * {
   flex: none;
 }
 .q-extra:not(.q-in),
