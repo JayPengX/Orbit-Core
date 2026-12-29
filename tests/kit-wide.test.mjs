@@ -184,6 +184,13 @@ test('in a page', async t => {
     assert.ok(today[0] > days[0] && today[1] === days[1] && tips[0] === now[0]);
     assert.ok(r.seen > 0 && r.seen < 20 && Math.abs(r.ends[0] - r.ends[1]) <= 50, `ends ${r.ends}, ${r.seen} rows shown`);
     // Upright: the phone's order, none of the extra rows.
+    // (A phone on its side: two columns dealt by height, as before the board.)
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(() => document.querySelector('.q-board').classList.contains('q-flow-laid'));
+    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('.q-board'); return [b.children.length, b.classList.contains('q-board-laid'), b.querySelectorAll('.q-board-col').length, [...b.querySelectorAll('#now, #hours, #days, #tips, #today')].length]; }), [2, false, 0, 5]);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForFunction(() => document.querySelector('.q-board').classList.contains('q-board-laid'));
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.q-flow-col, .q-flow').length), 0);
     await page.setViewportSize({ width: 600, height: 1180 });
     await page.waitForTimeout(300);
     assert.deepEqual(await page.evaluate(() => [[...document.querySelector('.q-board').children].map(n => n.id), [...document.querySelectorAll('.q-extra')].some(n => n.getClientRects().length)]), [['now', 'hours', 'days', 'tips', 'today'], false]);

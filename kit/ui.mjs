@@ -22,7 +22,7 @@ export { scrollBusy, freshScreen, preserveScrollPosition } from './hold-place.mj
 import { letGo, keepScroll } from './hold-place.mjs';
 // (A wide screen's board, and a detail docked beside the list.)
 export { board, boardCount, covered, closeBeside } from './wide.mjs';
-import { covered, sheetsOver, overPanel, dock } from './wide.mjs';
+import { covered, sheetsOver, overPanel, dock, dealWith } from './wide.mjs';
 import { heroColors, contrast, hexOf, INK_ON } from './brand.mjs';
 
 const dataProps = (data = null) => Object.fromEntries(Object.entries(data || {}).filter(([, v]) => v != null && v !== false).map(([k, v]) => [`data-${String(k).replace(/[^a-z0-9-]/gi, '')}`, v === true ? '' : String(v)]));
@@ -2036,6 +2036,9 @@ export function flowColumns(root = document) {
     settle();
   }
 }
+
+// (wide.mjs board on a phone on its side.)
+dealWith((f, parts) => flowPut(f, parts));
 
 export function rail(children, { small = false } = {}) {
   return h('div', { class: `q-rail${small ? ' small' : ''}` }, children);

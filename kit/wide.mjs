@@ -221,9 +221,27 @@ function widthOf(b) {
   // (Not on the page yet: the screen's room less the page's margins; put right as it's shown.)
   return Math.min(globalThis.orbitRoom?.() || 0, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--q-page-max')) || 1180) - 32;
 }
+// A phone on its side is too short for a board: its sections dealt by height
+// into two columns, as they always were (ui.mjs flowColumns, given at load).
+let deal = null;
+export const dealWith = f => (deal = f);
+const onSide = () => Boolean(deal) && innerHeight <= 520 && innerWidth >= 600;
+const countOf = b => (onSide() ? 0 : boardCount(widthOf(b)));
+
 function draw(b) {
   const spec = b.__qSpec;
-  const n = boardCount(widthOf(b));
+  const n = countOf(b);
+  if (!n) {
+    b.__qN = 0;
+    if (!b.classList.contains('q-flow')) {
+      b.classList.remove('q-board-laid');
+      b.classList.add('q-flow');
+      kidsAre(b, nodesOf(b, spec.phone));
+    }
+    deal(b, nodesOf(b, spec.phone));
+    return watch(b, []);
+  }
+  if (b.classList.contains('q-flow')) (b.classList.remove('q-flow', 'q-flow-laid'), (b.__qItems = null));
   const cols = n > 1 ? resolve(b, n === 3 ? spec.cols3 || spec.cols2 : spec.cols2 || foldCols(spec.cols3)) : null;
   b.__qN = n;
   const all = nodesOf(b, spec.phone);
@@ -278,7 +296,7 @@ let parts = null;
 function watch(b, all) {
   if (typeof ResizeObserver === 'undefined') return;
   widths ||= new ResizeObserver(rows => {
-    for (const { target: x } of rows) if (x.isConnected && x.getClientRects().length) boardCount(widthOf(x)) !== x.__qN ? draw(x) : x.classList.contains('q-board-laid') && fill(x);
+    for (const { target: x } of rows) if (x.isConnected && x.getClientRects().length) countOf(x) !== x.__qN ? draw(x) : x.classList.contains('q-board-laid') && fill(x);
   });
   if (!b.__qWatched) (b.__qWatched = true), widths.observe(b);
   // (A section read later, a list that grew: the ends made even again, never while something in it is typed in.)

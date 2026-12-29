@@ -291,6 +291,8 @@ an iPad, a computer, in a sheet and in one side of a split:
   columns of its own. Three columns only where each is a phone's width
   (325), else two; a phone's own order below that. Called again it moves only
   what changed.
+- **A phone on its side** keeps its two columns dealt by height (the board hands
+  its sections to `flowColumns`).
 - **Columns end together**: a section marked `.q-fill` (a calendar, a chart)
   takes the height left; rows marked `.q-extra`, real ones a phone doesn't
   show, come in while their column is the shorter. Never padding.

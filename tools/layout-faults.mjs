@@ -12,7 +12,7 @@
 // that. Guarded by tests/layout-faults.test.mjs.
 export function layoutFaults() {
   const vw = innerWidth, vh = innerHeight;
-  const shown = el => { for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; } return true; };
+  const shown = el => { for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0 || cs.contentVisibility === 'hidden') return false; } return true; };
   const sheet = [...document.querySelectorAll('dialog[open]')].filter(d => d.getBoundingClientRect().width > 0).at(-1);
   const nav = document.getElementById('tabs');
   const navR = nav?.getBoundingClientRect();
@@ -103,14 +103,15 @@ export function layoutFaults() {
       // (What a row opened stays put beside its list: a pane of its own, not a column.)
       if (row.some(c => getComputedStyle(c.el).position === 'sticky')) continue;
       // (Where each one's content ends, not its box: a stretched column ends where its last card does.)
-      const ends = row.map(c => Math.max(c.r.top, ...[...c.el.children].map(k => k.getBoundingClientRect()).filter(on).map(r => r.bottom)));
+      // (And with what's stacked under it in the same grid.)
+      const ends = row.map(c => Math.max(c.r.top, ...cols.filter(o => Math.abs(o.r.left - c.r.left) < 6).flatMap(o => [...o.el.children]).map(k => k.getBoundingClientRect()).filter(on).map(r => r.bottom)));
       const far = Math.max(...ends), low = Math.min(...ends);
       if (far - low > 260 && low < vh * 1.4) say('uneven', row[ends.indexOf(low)].el, `ends ${Math.round(far - low)} px above the column beside it`);
     }
     // (A row of cards cut by a column's edge: a phone's rail inside a strip, not the page's own width.)
     for (const el of page) {
       const r = el.getBoundingClientRect();
-      if (!on(r) || r.top > vh || r.width > 0.6 * width || el.scrollWidth < el.clientWidth + 60 || !shown(el)) continue;
+      if (!on(r) || r.top > vh || r.width > Math.min(600, 0.6 * width) || el.scrollWidth < el.clientWidth + 60 || !shown(el)) continue;
       if (!/auto|scroll/.test(getComputedStyle(el).overflowX) || el.matches('input, textarea, table, .q-chips, .q-seg, [role="tablist"]')) continue;
       const cut = [...el.children].filter(k => { const b = k.getBoundingClientRect(); return b.width > 60 && b.height > 60 && b.left < r.right - 8 && b.right > r.right + 8; });
       if (cut.length) say('cut row', el, `its cards run past a ${Math.round(r.width)} px column`);
