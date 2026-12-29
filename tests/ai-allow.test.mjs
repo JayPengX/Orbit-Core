@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { ruleOf, cleanRule, aiSpend, aiBack, aiMay, allowanceOf, forgetAllow, forgetMoney, publicDay, priceOf } from '../ai-allow.js';
+import { ruleOf, cleanRule, aiSpend, aiBack, aiMay, allowanceOf, forgetAllow, forgetMoney, publicDay } from '../ai-allow.js';
 import { costOf } from '../ai.js';
 import { handleEcoRequest, WALLET_COLLECTION } from '../eco.js';
 import { docStore, SCHEMA } from '../doc-store.js';
@@ -146,13 +146,13 @@ test('one account’s own, and every account there is now; taken off again', asy
 // Jay 12-08: "a dynamic quota for both showcase and self-created passes, and full account get more
 // quota or no limit". The free AI a day follows the money left: a fourteenth a day, US$0.50 at
 // most, all of it spendable (Jay 12-09: "allow AI credit to drain to 0"); in points by what an ask
-// costs; each account a share, all of them a pool.
+// costs; each account its 100, all of them a pool.
 test('the free AI a day follows the money left, counted by what each ask costs, and says which limit', async () => {
   assert.deepEqual([publicDay(0).free, publicDay(-1).show], [0, 0], 'nothing left: none');
   assert.ok(publicDay(1.99).free > 0 && Math.abs(publicDay(1.99).usd - 1.99 / 14) < 1e-12, 'the last dollars are spent too, a fourteenth a day');
   assert.ok(publicDay(3).free < publicDay(5).free && publicDay(7).free === publicDay(500).free, 'more money, more a day, up to US$0.50');
   assert.equal(publicDay(500).usd, 0.5);
-  assert.ok(publicDay(9).mine >= costOf('apply-ask') && publicDay(9).place >= costOf('law-chat'), 'a deep answer always fits once');
+  assert.ok(publicDay(9).points >= costOf('apply-ask') && publicDay(9).place >= costOf('law-chat'), 'a deep answer always fits once');
   assert.equal(costOf('words-check'), 1);
   assert.equal(costOf('law-chat'), costOf('apply-ask'), '問法律 counted as the Sonnet answer it is');
   const t = setup();
@@ -163,18 +163,17 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   const login = await t.call({ op: 'login', passcode: made.passcode, app: 'stock' });
   assert.deepEqual(login.data.ai, { n: 100, per: 'day', left: 100, until: 0, auto: true }, 'the phone hears its points: 100, whatever the money');
   const c = await t.ses(login.data.token);
-  // Deep answers while they fit, then quick ones, to the point: its own share used up.
-  const deep = Math.floor(day.mine / costOf('apply-ask'));
+  // Deep answers while they fit, then quick ones, to the point: its own 100 used up.
+  const deep = Math.floor(day.points / costOf('apply-ask'));
   for (let i = 0; i < deep; i++) assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
   assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), 'used', 'one more deep one doesn’t fit');
   let quick = 0;
-  assert.deepEqual(day.price, { quick: 1, photo: 3, deep: 25 }, 'money enough: the asks’ own costs');
   while ((await aiSpend(t.env, t.deps, c, 1)) === true) quick++;
-  assert.equal(quick, 100 - deep * day.price.deep);
+  assert.equal(quick, 100 - deep * 25);
   assert.equal(await aiMay(t.env, t.deps, c), 'used');
   // Every account together: once the pool is spent, the next is told it's everyone's ('site'),
   // and nothing of its own is taken.
-  let pooled = day.mine;
+  let pooled = day.points;
   let capped = null;
   while (!capped) {
     const other = await t.ses((await newPass(t.call, t.deps, 'stock')).data.token);
@@ -185,7 +184,7 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   assert.ok(pooled <= day.free && pooled + costOf('apply-ask') > day.free, 'the pool, never past it');
   assert.equal(capped.why, 'site');
   const left = await allowanceOf(t.env, t.deps, capped.other.d, JSON.parse((await t.deps.fsGet(t.env, WALLET_COLLECTION, capped.other.d)).payload));
-  assert.equal(left.left, 100, 'turned away by everyone’s: its own share untouched');
+  assert.equal(left.left, 100, 'turned away by everyone’s: its own points untouched');
   // A new Taiwan day: all of it again.
   t.advance(DAY);
   assert.equal(await aiSpend(t.env, t.deps, c, costOf('apply-ask')), true);
@@ -208,36 +207,34 @@ test('the free AI a day follows the money left, counted by what each ask costs, 
   assert.equal(await aiSpend(t.env, t.deps, cg, 1), 'used');
 });
 
-// Jay 12-30: "can we lock it in for 100 points? But the value of that point fluctuates".
-test('100 points a day whatever the money; an ask takes more of them as it runs low, and gives back what it took', async () => {
-  for (const usd of [0.5, 1, 2, 3.5, 5, 7, 50]) {
-    const d = publicDay(usd);
-    assert.equal(d.points, 100, `US$${usd}`);
-    // (What 100 points buy is never more than the account's share, give or take a point's rounding.)
-    assert.ok(Math.abs(priceOf(costOf('law-chat'), d.mine) * d.mine - costOf('law-chat') * 100) <= d.mine / 2 + 1e-9);
-    if (usd >= 1) assert.ok(d.price.deep <= 100, 'a deep answer fits once');
-  }
+// Jay 12-30: "make it make sense that some high user can use up more when other aren't using it",
+// "No over 100, 100 is still the fixed number": an ask took 56 points of 100 on a day with US$3 left.
+test('100 points a day at fixed prices, whatever the money: a heavy user reaches all of them while others ask nothing, never more', async () => {
+  for (const usd of [0.5, 2, 7, 50]) assert.equal(publicDay(usd).points, 100, `US$${usd}`);
   assert.equal(publicDay(0).points, 0);
-  assert.ok(publicDay(2).price.deep > publicDay(5).price.deep && publicDay(5).price.deep >= publicDay(9).price.deep, 'less money, dearer');
   const t = setup();
-  await t.admin('ai-set', { provider: 'anthropic', usd: 2 });
+  // (US$3: the pool is 183 points, a quarter of it 45.)
+  await t.admin('ai-set', { provider: 'anthropic', usd: 3 });
   forgetMoney();
-  const day = publicDay(2);
-  const c = await t.ses((await newPass(t.call, t.deps, 'stock')).data.token);
-  const left = async () => (await allowanceOf(t.env, t.deps, c.d, JSON.parse((await t.deps.fsGet(t.env, WALLET_COLLECTION, c.d)).payload))).left;
-  assert.equal(await left(), 100);
-  assert.equal(await aiSpend(t.env, t.deps, c, 25), true);
-  assert.equal(await left(), 100 - day.price.deep);
-  assert.ok(day.price.deep > 25);
-  await aiBack(t.env, t.deps, c, 25);
-  assert.equal(await left(), 100, 'it came to nothing: all of it back');
-  // Cents left: no one's points buy a deep answer, so it's everyone's limit, not theirs.
-  await t.admin('ai-set', { provider: 'anthropic', usd: 0.2 });
+  const pass = async () => t.ses((await newPass(t.call, t.deps, 'stock')).data.token);
+  const left = async c => (await allowanceOf(t.env, t.deps, c.d, JSON.parse((await t.deps.fsGet(t.env, WALLET_COLLECTION, c.d)).payload))).left;
+  const heavy = await pass();
+  for (let i = 1; i <= 4; i++) {
+    assert.equal(await aiSpend(t.env, t.deps, heavy, 25), true);
+    assert.equal(await left(heavy), 100 - 25 * i, 'a deep answer is always 25');
+  }
+  assert.ok(publicDay(3).free - 100 > 25, 'the pool has more');
+  assert.equal(await aiSpend(t.env, t.deps, heavy, 1), 'used', 'never past 100');
+  await aiBack(t.env, t.deps, heavy, 25);
+  assert.equal(await left(heavy), 25, 'it came to nothing: what it took is back');
+  // The next one meets what's left of everyone's, told as such, its own points untouched.
+  const next = await pass();
+  let n = 0;
+  while ((await aiSpend(t.env, t.deps, next, 25)) === true) n++;
+  assert.equal(n, Math.min(4, Math.floor((publicDay(3).free - 75) / 25)));
+  await t.admin('ai-set', { provider: 'anthropic', usd: 1 });
   forgetMoney();
-  assert.equal(await aiSpend(t.env, t.deps, c, 25), 'site');
-  assert.equal(await left(), 100);
-  // Its own quota: points at their own fixed cost, whatever the money.
-  const own = (await newPass(t.call, t.deps, 'stock')).data;
-  await t.own(own, { n: 25, per: 'day' });
-  assert.equal(await aiSpend(t.env, t.deps, await t.ses(own.token), 25), true);
+  const late = await pass();
+  assert.equal(await aiSpend(t.env, t.deps, late, 25), 'site');
+  assert.equal(await left(late), 100);
 });

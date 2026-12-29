@@ -89,7 +89,7 @@ export function aiSays(error) {
   // (The account's Orbit AI points used up, Orbit-Core ai-allow.js: said by its period, calmly.)
   if (error === 'used') {
     const { per, left } = aiAllowance() || {};
-    // (Some left, too few for this one: an ask's price is its own, and an account's 100 a day buy less as the money runs low.)
+    // (Some left, too few for this one: a deep answer takes 25.)
     if (left > 0) return per === 'day' ? W('剩下的 Orbit AI 點數不夠做這個，明天再來。', 'Not enough Orbit AI points left for this one. More tomorrow.') : W('剩下的 Orbit AI 點數不夠做這個。', 'Not enough Orbit AI points left for this one.');
     return per === 'month' ? W('你這個月的 Orbit AI 點數用完了。', 'That’s all of your Orbit AI points this month.') : per === 'total' ? W('這組 Orbit Pass 的 Orbit AI 點數用完了。', 'That’s all of this Orbit Pass’s Orbit AI points.') : W('你今天的 Orbit AI 點數用完了，明天再來。', 'That’s all of your Orbit AI points for today. More tomorrow.');
   }
