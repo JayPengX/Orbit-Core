@@ -63,7 +63,7 @@ import { readDev, CONFIG_COLLECTION, ADMIN_TOOLS, tidyNightly } from './eco-admi
 import { PASSKEY_COLLECTION } from './passkey.js';
 import { MAIL_COLLECTION, mailReady, mailPage } from './pass-mail.js';
 import { backupStore } from './store-backup.js';
-import { paceOf } from './pace.js';
+import { applyScale, paceOf } from './pace.js';
 import { beat, systemReport, countFolders, FOLDERS_KEY, startFreeWatch, startShowcaseLook } from './ops.js';
 import { keepWorkflows } from './github-keep.js';
 import { liveGeminiUrl, checkModels } from './ai-models.js';
