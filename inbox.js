@@ -354,14 +354,37 @@ export function personView(t) {
 }
 
 // ---- The mailbox (site/mail/, the admin ops `box…`: eco-admin.js) ----
+// The list's lines, kept while this Worker lives (Jay 12-28: Mail "laggy"): every minute's check and
+// every search used to read and parse every thread whole, its mails' HTML too. Now only the ids and
+// their stamps are read, and a thread again only when its stamp changed (doc-store's `updated`,
+// never the same twice); many changed at once (a new Worker), all in one read as before.
+const listKept = new Map();
+const LIST_ONE_BY_ONE = 24;
+const hayOf = t => [t.subject, t.who?.name, t.who?.addr, t.who?.ref, ...t.msgs.map(m => m.text)].map(s => String(s || '').toLowerCase()).join('\n');
+export async function listThreads(env, deps) {
+  const ids = (await deps.fsList(env, BOX_COLL, 300, { idsOnly: true })).filter(d => d.id.startsWith('t'));
+  // (A store that answers ids with their documents anyway, as the tests' do: those are read as they are.)
+  const whole = ids.some(d => d.payload);
+  const stale = whole ? ids : ids.filter(d => !d.updateTime || listKept.get(d.id)?.v !== d.updateTime);
+  let read = [];
+  if (whole) read = ids;
+  else if (stale.length > LIST_ONE_BY_ONE || stale.some(d => !d.updateTime)) read = (await deps.fsList(env, BOX_COLL, 300)).filter(d => d.id.startsWith('t'));
+  else if (stale.length) read = await Promise.all(stale.map(d => deps.fsGet(env, BOX_COLL, d.id).then(g => ({ id: d.id, payload: g?.exists ? g.payload : '' }))));
+  const stampOf = new Map(ids.map(d => [d.id, d.updateTime]));
+  for (const d of read) {
+    const t = listed(d);
+    if (t?.id && stampOf.has(d.id)) listKept.set(d.id, { v: stampOf.get(d.id) || '', sum: summaryOf(t), hay: hayOf(t) });
+    else listKept.delete(d.id);
+  }
+  for (const id of listKept.keys()) if (!stampOf.has(id)) listKept.delete(id);
+  return ids.map(d => listKept.get(d.id)).filter(Boolean);
+}
 export const boxOps = {
   // Every thread, newest first; `q`: words to find.
   async box({ env, deps, body }) {
     if (!deps.fsList) return { threads: [] };
     const q = str(body.q, 80).trim().toLowerCase();
-    const all = (await deps.fsList(env, BOX_COLL, 300)).filter(d => d.id.startsWith('t')).map(listed).filter(t => t?.id);
-    const hit = t => !q || [t.subject, t.who?.name, t.who?.addr, t.who?.ref, ...t.msgs.map(m => m.text)].some(s => String(s || '').toLowerCase().includes(q));
-    const threads = all.filter(hit).sort((a, b) => b.last - a.last).map(summaryOf);
+    const threads = (await listThreads(env, deps)).filter(x => !q || x.hay.includes(q)).map(x => x.sum).sort((a, b) => b.last - a.last);
     const set = await mailSettings(env, deps).catch(() => ({}));
     return { threads, unseen: threads.filter(t => !t.seen && !t.done).length, me: set.to || '', name: set.name || 'Orbit', reply: set.reply || replyLook(), boxes: set.boxes, domain: DOMAIN };
   },

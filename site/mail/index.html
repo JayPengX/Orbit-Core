@@ -16,7 +16,10 @@
   :root { --ink: #15171c; --on-ink: #fff; --rail: #15171c; --warn-t: #c2410c; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --ink: #f2f3f5; --on-ink: #111318; --rail: #111317; --warn-t: #fb923c; } }
   :root[data-theme='dark'] { --ink: #f2f3f5; --on-ink: #111318; --rail: #111317; --warn-t: #fb923c; }
-  body { margin: 0; background: var(--q-page); color: var(--q-text); font-family: var(--q-font); }
+  body { margin: 0; background: var(--q-page); color: var(--q-text); font-family: var(--q-font); -webkit-tap-highlight-color: transparent; }
+  /* The box is the whole screen, each part scrolling on its own (Jay 12-28: "weird … in mobile"): the page
+     itself never bounces or slides, and it is as tall as what's in view (a phone's keyboard up: above it). */
+  html:has(#box:not([hidden])), html:has(#box:not([hidden])) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   [hidden] { display: none !important; }
   button { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 0; background: var(--q-fill-2); color: var(--q-text); cursor: pointer; white-space: nowrap; }
   button:active:not(:disabled) { transform: scale(0.97); }
@@ -45,14 +48,14 @@
 
   /* The box (Jay 12-10: like Mail): the mailboxes, the list, the open mail, side by side on a computer;
      narrower, the mailboxes give way to the list (‹ 信箱 back); a phone, one at a time. */
-  .box { display: grid; grid-template-columns: 230px minmax(320px, 400px) minmax(0, 1fr); height: 100dvh; }
+  .box { display: grid; grid-template-columns: 230px minmax(320px, 400px) minmax(0, 1fr); height: var(--vvh, 100dvh); }
   .boxes { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; padding: calc(env(safe-area-inset-top) + 18px) 14px 24px; background: var(--rail); color: #fff; }
   .boxes-head { display: flex; align-items: center; gap: 10px; margin: 0 6px 12px; }
   .boxes-head h1 { flex: 1 1 0; margin: 0; font-size: 22px; font-weight: 800; }
   .box-group { display: grid; gap: 1px; }
   .box-head { margin: 20px 10px 6px; color: rgb(255 255 255 / 0.42); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; }
   .box-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 10px; background: none; color: rgb(255 255 255 / 0.78); font-weight: 600; text-align: left; }
-  .box-row:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+  @media (hover: hover) { .box-row:hover { background: rgb(255 255 255 / 0.08); color: #fff; } }
   .box-row[aria-current='true'] { background: var(--q-accent); color: #fff; }
   .box-ic { display: grid; place-items: center; color: inherit; }
   .box-ic svg { width: 19px; height: 19px; }
@@ -78,10 +81,12 @@
   .addr-row .icon-btn { width: 36px; height: 36px; color: var(--q-red); background: none; }
   .addr-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) 36px; gap: 6px; font-size: 12.5px; color: var(--q-muted); margin: 0 0 4px; }
   @media (max-width: 520px) { .addr-row, .addr-head { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px; } .addr-row .addr-name, .addr-head .addr-name, .addr-user span { display: none; } }
-  .list { flex: 1 1 0; overflow: auto; margin: 0; padding: 0 0 24px; list-style: none; }
+  .list { flex: 1 1 0; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0 0 calc(env(safe-area-inset-bottom) + 24px); list-style: none; }
   /* A mail in the list: who and when, the subject (聯絡 Orbit's tag), two lines of it; unread a dot. */
   .item { position: relative; display: grid; gap: 2px; padding: 11px 16px 12px 30px; cursor: pointer; box-shadow: inset 30px -0.5px 0 -30px var(--q-sep); }
-  .item:hover { background: var(--q-fill-4); }
+  /* (A finger leaves no hover behind: a tapped row lit only while pressed.) */
+  @media (hover: hover) { .item:hover { background: var(--q-fill-4); } }
+  .item:active { background: var(--q-fill-3); }
   .item[aria-current='true'] { background: var(--q-accent); color: #fff; box-shadow: none; }
   .item[aria-current='true'] :is(.item-at, .item-snip, .badge) { color: rgb(255 255 255 / 0.85); }
   .item.unseen::before { content: ''; position: absolute; left: 11px; top: 17px; width: 9px; height: 9px; border-radius: 50%; background: var(--q-accent); }
@@ -119,7 +124,7 @@
   .state.answered { color: var(--q-accent); }
   .state.closed { color: var(--q-green); }
   .back { display: none; }
-  .thread { flex: 1 1 0; overflow: auto; padding: 18px 24px 8px; }
+  .thread { flex: 1 1 0; overflow: auto; overscroll-behavior: contain; padding: 18px 24px 8px; }
   .who-card { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
   .who-card .face { width: 48px; height: 48px; border-radius: 14px; }
   .who-card b { display: block; }
@@ -139,10 +144,15 @@
   .quote-btn { margin-top: 6px; padding: 2px 10px; font-size: 13px; font-weight: 600; background: var(--q-fill-3); color: var(--q-muted); }
 
   /* A mail as it was written (its HTML): a white card the thread's width, as tall as the mail, never a box in a bubble. */
-  .msg.mail { max-width: 100%; }
+  .msg.mail { max-width: 100%; margin-inline: 0; }
+  /* An earlier mail with its own look, folded to a line (its card drawn when opened: a long thread's
+     HTML isn't laid out all at once, and nothing above the newest mail moves while it loads). */
+  .fold { display: grid; gap: 2px; width: 100%; padding: 12px 16px; border-radius: 16px; background: var(--q-surface); color: var(--q-text); text-align: left; font-weight: 500; white-space: normal; }
+  .fold b { font-size: 14px; }
+  .fold span { color: var(--q-muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mailcard { border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 0 0 0.5px var(--q-sep); }
   .mailcard iframe { display: block; width: 100%; height: 120px; border: 0; background: #fff; }
-  .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 8px; }
   .msg.me .files { justify-content: flex-end; }
   .thumb { display: block; height: 150px; min-width: 70px; max-width: 240px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--q-fill-3); box-shadow: 0 0 0 0.5px var(--q-sep); cursor: zoom-in; }
   .thumb img { display: block; height: 100%; width: auto; max-width: 240px; object-fit: cover; }
@@ -163,6 +173,7 @@
   .r-card { display: grid; gap: 6px; padding: 12px 12px 10px; border-radius: 18px; background: var(--q-surface); }
   .r-card:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--q-accent) 55%, transparent); }
   .r-card textarea { min-height: 52px; max-height: 40vh; resize: none; padding: 4px 4px; border-radius: 0; background: none; line-height: 1.45; }
+  .r-card { min-width: 0; }
   .r-card textarea:focus { outline: none; }
   .r-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .r-bar .quick { flex: 1 1 0; min-width: 0; }
@@ -209,10 +220,36 @@
     .box:not(.open) .main { display: none; }
     .back { display: grid; }
     .side, .boxes { border-right: 0; }
-    .thread { padding-inline: 16px; }
-    .reply { padding-inline: 12px; }
-    .main-head { padding-inline: 12px; }
+    .thread { padding-inline: 14px; }
+    .reply { padding-inline: 10px; padding-top: 6px; }
+    .main-head { padding-inline: 10px; gap: 6px; padding-bottom: 10px; }
+    /* The subject whole, up to two lines; the buttons beside it smaller. */
+    .main-head h2 { font-size: 17px; line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .main-head .icon-btn { width: 34px; height: 34px; }
+    #t-done { padding: 7px 11px; font-size: 13.5px; }
+    .msg { margin-right: 28px; }
+    .msg.me { margin-left: 28px; }
+    .msg.mail { margin-inline: -6px; }
+    .who-card { margin-bottom: 10px; }
+    .who-card small { overflow-wrap: anywhere; }
+    /* The answer folded to one line until it's touched (it took a quarter of the screen): the words and
+       送出; touched, or with words or files in it, the attach, AI and ready lines and the choices under it. */
+    .reply:not(.on) .r-card { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 6px 6px 6px 12px; border-radius: 22px; }
+    .reply:not(.on) .r-card textarea { min-height: 0; height: 36px !important; padding: 7px 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #r-from-wrap { font-size: 0; gap: 0; }
+    #r-from { max-width: 46vw; text-overflow: ellipsis; }
+    .reply:not(.on) :is(#r-attach, .quick, .r-opts) { display: none; }
+    .reply:not(.on) .r-bar .primary { padding: 8px 16px; }
+    .r-opts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .r-opts::-webkit-scrollbar { display: none; }
+    .r-opts > * { flex: none; }
+    /* Opening a mail slides it in from the side, as a phone's Mail does. */
+    .box.open .main { animation: slide-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
   }
+  @keyframes slide-in { from { transform: translateX(28%); opacity: 0.4; } }
+  @media (prefers-reduced-motion: reduce) { .box.open .main { animation: none; } }
+  /* A phone zooms the page into any field under 16px when it's tapped: every field 16px on a touch screen. */
+  @media (pointer: coarse) { input, select, textarea, .r-opts select, .addr-row input, .env-from input, .q-sheet .field input { font-size: 16px; } }
 
   /* 寫信: moved from the admin panel (Jay 12-07: the panel keeps only the settings); mail-look.mjs draws the preview as sent. */
   dialog.sheet { width: min(1120px, 100vw); max-width: 100vw; height: 94dvh; max-height: 94dvh; margin: auto auto 0; border: 0; padding: 0; border-radius: 22px 22px 0 0; background: var(--q-page); color: var(--q-text); box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.3); overflow: hidden; }
@@ -290,6 +327,7 @@
   .ag-chips button { flex: none; font-size: 13px; padding: 6px 11px; border-radius: 99px; background: var(--q-surface); color: var(--q-text); }
   .ag-row { display: flex; gap: 8px; align-items: flex-end; }
   .ag-row textarea { flex: 1; min-height: 42px; max-height: 160px; resize: none; border-radius: 14px; background: var(--q-surface); }
+  .ag-row textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ag-row .primary { flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
   .ag-row .primary svg { width: 19px; height: 19px; }
   .r-ai-tip { font-size: 13px; color: var(--q-muted); }
@@ -560,6 +598,13 @@ const catOf = t => (me.boxes || []).find(b => b.user === t.box)?.cat || (t.box =
 const cats = () => [...new Set(['orbit', 'personal', ...(me.boxes || []).map(b => b.cat)])].filter(c => c && ( c === 'orbit' || (me.boxes || []).some(b => b.cat === c) || all.some(t => catOf(t) === c)));
 const inCat = t => cat === 'all' || catOf(t) === cat;
 let openId = '';
+// What the list last held for no words (found again at once while words are typed: the server's
+// answer, which also reads inside every message, follows), and the words its `all` was found for.
+let base = null;
+let serverQ = '';
+let listSig = '';
+const qNow = () => $('q').value.trim().toLowerCase();
+const quickHit = (t, q) => [t.subject, t.who?.name, t.who?.addr, t.who?.ref, t.snippet].some(s => String(s || '').toLowerCase().includes(q));
 // The mailboxes: where a mail stands (its name, its picture, what it holds), then the groups of addresses.
 const FILTERS = [
   ['open', '收件匣', t => !t.done, 'mail'],
@@ -596,11 +641,13 @@ function drawFilters() {
 }
 function drawList() {
   const f = FILTERS.find(x => x[0] === filter)[2];
-  const shown = all.filter(t => inCat(t) && f(t));
+  const q = qNow();
+  const from = q === serverQ ? all : (base || all).filter(t => !q || quickHit(t, q));
+  const shown = from.filter(t => inCat(t) && f(t));
   $('list').replaceChildren(
     ...(shown.length
       ? shown.map(t =>
-          el('li', { class: `item${t.seen ? '' : ' unseen'}${t.done ? ' done' : ''}`, 'aria-current': String(t.id === openId), onclick: () => openThread(t.id) }, [
+          el('li', { class: `item${t.seen ? '' : ' unseen'}${t.done ? ' done' : ''}`, 'data-id': t.id, 'aria-current': String(t.id === openId), onclick: () => openThread(t.id), onpointerdown: () => kept.has(t.id) || peek(t.id).catch(() => {}) }, [
             el('div', { class: 'item-top' }, [
               t.ch === 'app' && APP_PIC[t.who.app] ? el('img', { class: 'item-app', src: APP_PIC[t.who.app], alt: '' }) : null,
               el('span', { class: 'item-who', text: whoName(t) }),
@@ -623,10 +670,23 @@ function drawList() {
   document.title = unseen ? `(${unseen}) Orbit 信箱` : 'Orbit 信箱';
   $('blank-sub').textContent = all.length ? `${all.filter(t => !t.done).length} 封待處理${unseen ? `，${unseen} 封未讀` : ''}` : '寄到你網域信箱的信，還有 App 裡「聯絡 Orbit」傳來的訊息，都會在這裡。';
 }
+// (Only the open mail's row marked: the list isn't drawn again for it.)
+const markCurrent = () => {
+  for (const li of $('list').children) if (li.dataset.id) li.setAttribute('aria-current', String(li.dataset.id === openId));
+};
 async function loadList() {
-  const r = await admin('box', { q: $('q').value.trim() });
-  all = r.threads;
+  const q = $('q').value.trim();
+  const r = await admin('box', { q });
+  // (Typed on since it was asked: the newer words' answer draws the list.)
+  if (q !== $('q').value.trim()) return;
+  serverQ = q.toLowerCase();
+  if (!q) base = r.threads;
   if (!me.reply) rs = replyLook(r.reply);
+  // The minute's check found nothing new: nothing drawn again (a redraw under a finger stops its scroll).
+  const sig = JSON.stringify([q, r.threads, r.boxes, r.name, r.me, r.reply]);
+  if (sig === listSig) return;
+  listSig = sig;
+  all = r.threads;
   me = { to: r.me, name: r.name, boxes: r.boxes || [], reply: r.reply };
   fillFrom();
   drawFilters();
@@ -635,6 +695,23 @@ async function loadList() {
 
 // ---- One thread ----
 let thread = null;
+// Threads read before, kept for this visit (the newest 30): one opened again shows at once. A row pressed
+// is read already while the finger is down (`peek`: not marked read until it's opened).
+const kept = new Map();
+const keepThread = t => {
+  kept.delete(t.id);
+  kept.set(t.id, t);
+  if (kept.size > 30) kept.delete(kept.keys().next().value);
+};
+const asked = new Map();
+const peek = id => {
+  if (!asked.has(id)) asked.set(id, admin('box-thread', { id, peek: true }).then(r => (keepThread(r.thread), r.thread)).finally(() => asked.delete(id)));
+  return asked.get(id);
+};
+const threadSig = t => JSON.stringify([t.msgs.length, t.last, t.msgs.at(-1)?.id, t.done, t.closed, t.account]);
+// A picture or file's preview read only when it's about to be seen.
+const lazy = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (lazy.unobserve(e.target), e.target.load?.())), { rootMargin: '600px 0px' }) : null;
+const whenSeen = (node, load) => (lazy ? ((node.load = load), lazy.observe(node)) : load());
 const fileCache = new Map();
 async function fileUrl(id, key) {
   if (!fileCache.has(key))
@@ -663,9 +740,11 @@ function filesOf(t, m) {
     if (isPic(f)) {
       const b = el('button', { type: 'button', class: 'thumb', 'aria-label': f.name || '圖片', onclick: () => picViewer(threadPics.map(p => ({ name: p.name, load: () => fileUrl(t.id, p.key).then(x => x.url) })), { start: threadPics.findIndex(p => p.key === f.key) }) });
       box.append(b);
-      fileUrl(t.id, f.key)
-        .then(x => b.append(el('img', { src: x.url, alt: f.name || '' })))
-        .catch(() => ((b.textContent = '讀不到'), b.classList.add('failed')));
+      whenSeen(b, () =>
+        fileUrl(t.id, f.key)
+          .then(x => b.append(el('img', { src: x.url, alt: f.name || '' })))
+          .catch(() => ((b.textContent = '讀不到'), b.classList.add('failed')))
+      );
     } else
       box.append(
         el('button', { type: 'button', class: 'file', title: f.name, onclick: async () => {
@@ -723,9 +802,18 @@ function mailCard(t, m) {
   const card = el('div', { class: 'mailcard' });
   const frame = el('iframe', { sandbox: 'allow-same-origin allow-popups allow-popups-to-escape-sandbox', title: '信件內容' });
   card.append(frame);
+  // As tall as the mail, and a mail laid out wider than the card (a newsletter's 600px table) shrunk to
+  // its width, as a phone's Mail does (Jay 12-28: it was cut off at the right, scrolling sideways inside).
   const fit = () => {
     try {
-      const h = frame.contentDocument.documentElement.scrollHeight;
+      const root = frame.contentDocument.documentElement;
+      const w = frame.clientWidth;
+      if (!w) return;
+      root.style.zoom = '';
+      const wide = root.scrollWidth;
+      const z = wide > w + 1 ? Math.max(0.3, w / wide) : 1;
+      if (z < 1) root.style.zoom = String(z);
+      const h = Math.ceil(root.getBoundingClientRect().height * (z < 1 && !zoomScales ? z : 1));
       if (h) frame.style.height = `${Math.min(6000, h)}px`;
     } catch {}
   };
@@ -737,6 +825,8 @@ function mailCard(t, m) {
       for (const img of doc.images) img.addEventListener('load', fit);
     } catch {}
   });
+  // (A phone turned: the card's new width fitted again.)
+  new ResizeObserver(() => frame.contentDocument?.readyState === 'complete' && fit()).observe(frame);
   (async () => {
     let html = m.html;
     for (const f of m.files || [])
@@ -749,6 +839,15 @@ function mailCard(t, m) {
   })();
   return card;
 }
+// (Does a zoomed root report its own height zoomed? Engines differ; asked once.)
+const zoomScales = (() => {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:absolute;visibility:hidden;height:100px;zoom:0.5';
+  document.documentElement.append(d);
+  const h = d.getBoundingClientRect().height;
+  d.remove();
+  return h < 75;
+})();
 const STATE = { open: ['等你回覆', 'open'], answered: ['已回覆，等對方', 'answered'], closed: ['已結案', 'closed'] };
 const caseOf = t => (t.closed ? 'closed' : t.msgs ? (t.msgs.filter(m => m.by === 'them' || m.via === 'app').at(-1)?.by === 'me' ? 'answered' : 'open') : t.by === 'me' ? 'answered' : 'open');
 function paintHead(t) {
@@ -783,6 +882,7 @@ function privacyCard(t) {
 }
 function drawThread(t) {
   thread = t;
+  keepThread(t);
   paintHead(t);
   threadPics = t.msgs.flatMap(m => {
     const inline = shownInline(m);
@@ -793,7 +893,7 @@ function drawThread(t) {
     face(t),
     el('div', {}, [el('b', { text: whoName(t) }), el('small', { class: 'muted', text: app ? `${KIND[t.kind] || '訊息'} · App 內 · ${t.who.lang === 'en' ? '英文介面' : '中文介面'}` : `${t.who.addr} → ${t.box}@${DOMAIN}` })])
   ]);
-  const msgs = t.msgs.map(m => {
+  const msgNode = m => {
     const fwd = m.fwd?.length;
     const mine = m.by === 'me';
     const who = mine ? (fwd ? `轉寄給 ${m.fwd.join('、')}` : `你${m.via === 'app' ? '（App 內）' : m.from ? `（${m.from}）` : ''}`) : app ? '對方' : t.who.name || t.who.addr;
@@ -813,9 +913,27 @@ function drawThread(t) {
     ]);
     const body = fwd && !m.text ? [] : asMail ? [mailCard(t, m), (() => { const b = wordsOf(m); b.hidden = true; return b; })()] : [wordsOf(m, m.files?.length ? '（只有附件）' : '')];
     return el('div', { class: `msg${mine ? ' me' : ''}${fwd ? ' fwd' : ''}${asMail ? ' mail' : ''}` }, [meta, ...body, filesOf(t, m), diagOf(t, m)]);
+  };
+  // An earlier mail with its own look waits folded to a line, the newest open.
+  const msgs = t.msgs.map((m, i) => {
+    if (i === t.msgs.length - 1 || m.by === 'me' || !m.html) return msgNode(m);
+    const fold = el('div', { class: 'msg mail' }, [
+      el('button', { type: 'button', class: 'fold', 'aria-expanded': 'false', onclick: () => fold.replaceWith(msgNode(m)) }, [
+        el('b', { text: `${app ? '對方' : t.who.name || t.who.addr} · ${full(m.at)}` }),
+        el('span', { text: splitQuote(m.text || '')[0].replace(/\s+/g, ' ').slice(0, 120) || '（打開看信）' })
+      ])
+    ]);
+    return fold;
   });
-  $('thread').replaceChildren(head, ...(t.box === 'privacy' && !app ? [privacyCard(t)] : []), ...msgs);
-  $('thread').scrollTop = $('thread').scrollHeight;
+  const box = $('thread');
+  box.replaceChildren(head, ...(t.box === 'privacy' && !app ? [privacyCard(t)] : []), ...msgs);
+  // Where it opens: a conversation at its end (the newest under your thumb); a mail at the top of the
+  // newest one (a long one used to open at its end), or from the start when that's near anyway.
+  const last = box.lastElementChild;
+  const top = last.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12;
+  const long = last.classList.contains('mail') || last.offsetHeight > box.clientHeight * 0.75;
+  box.scrollTop = app || !long ? box.scrollHeight : top < box.clientHeight * 0.45 ? 0 : top;
+  atEnd = app || !long;
   $('r-from-wrap').hidden = $('r-look').hidden = $('r-preview').hidden = app;
   $('r-from').replaceChildren(...fromOptions(t.box || 'hello'));
   $('r-from').value = t.box === 'privacy' || me.boxes.some(b => b.user === t.box) ? t.box : 'hello';
@@ -844,22 +962,38 @@ function drawThread(t) {
   $('r-error').textContent = '';
 }
 async function openThread(id, { push = true } = {}) {
-  if (openId !== id) (pending.reply.splice(0), paintPending('reply'), ($('r-text').value = ''), grow());
+  if (openId !== id) (pending.reply.splice(0), paintPending('reply'), ($('r-text').value = ''), grow(), replyOn(false));
   openId = id;
   $('blank').hidden = true;
   $('open').hidden = false;
   $('box').classList.add('open');
   if (push && location.hash !== `#t=${id}`) history.pushState(null, '', `#t=${id}`);
-  drawList();
-  $('thread').replaceChildren(el('p', { class: 'muted', text: '讀取中…' }));
+  markCurrent();
+  const row = all.find(t => t.id === id);
   try {
+    // Read before (or being read since the finger went down): shown at once, then checked.
+    let had = kept.get(id);
+    if (!had && asked.has(id)) {
+      $('thread').replaceChildren(el('p', { class: 'muted', text: '讀取中…' }));
+      had = await asked.get(id).catch(() => null);
+      if (openId !== id) return;
+    }
+    if (had) drawThread(had);
+    else $('thread').replaceChildren(el('p', { class: 'muted', text: '讀取中…' }));
+    // (Nothing new in it since, and read already: no need to ask again.)
+    if (had && row?.seen && had.msgs.length === row.n && had.last === row.last) return;
     const r = await admin('box-thread', { id });
     if (openId !== id) return;
-    drawThread(r.thread);
-    const row = all.find(t => t.id === id);
-    if (row && !row.seen) ((row.seen = true), drawFilters(), drawList());
+    if (!had || threadSig(had) !== threadSig(r.thread)) drawThread(r.thread);
+    else ((thread = r.thread), keepThread(r.thread), paintHead(r.thread));
+    if (row && !row.seen) {
+      row.seen = true;
+      drawFilters();
+      $('list').querySelector(`[data-id="${id}"]`)?.classList.remove('unseen');
+    }
   } catch (e) {
-    $('thread').replaceChildren(el('p', { class: 'error', text: e.message }));
+    if (openId === id && !kept.has(id)) $('thread').replaceChildren(el('p', { class: 'error', text: e.message }));
+    else toast(e.message);
   }
 }
 function closeThread() {
@@ -868,7 +1002,7 @@ function closeThread() {
   $('open').hidden = true;
   $('blank').hidden = false;
   $('box').classList.remove('open');
-  drawList();
+  markCurrent();
 }
 $('back').onclick = () => (history.length > 1 && location.hash ? history.back() : (history.replaceState(null, '', location.pathname), closeThread()));
 addEventListener('popstate', () => {
@@ -891,6 +1025,7 @@ const readFile = f =>
 function paintPending(which) {
   const box = $(which === 'reply' ? 'r-files' : 'cm-files');
   box.hidden = !pending[which].length;
+  if (which === 'reply') replyOn();
   box.replaceChildren(...pending[which].map((f, i) => el('span', {}, [el('b', { text: f.name }), el('small', { class: 'muted', text: kb(f.size) }), el('button', { type: 'button', text: '✕', 'aria-label': `移除 ${f.name}`, onclick: () => (pending[which].splice(i, 1), paintPending(which)) })])));
 }
 async function addFiles(which, list, err) {
@@ -902,6 +1037,28 @@ async function addFiles(which, list, err) {
   }
   paintPending(which);
 }
+// The conversation read to its end stays at its end when the space under it shrinks (the answer opened,
+// the keyboard up), as a chat does.
+let atEnd = true;
+let threadH = 0;
+$('thread').addEventListener('scroll', e => (atEnd = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 48), { passive: true });
+new ResizeObserver(() => {
+  const th = $('thread');
+  if (th.clientHeight && th.clientHeight < threadH && atEnd) th.scrollTop = th.scrollHeight;
+  threadH = th.clientHeight;
+}).observe($('thread'));
+// A phone's answer: one line until it's touched; open while it holds words or files, or until a tap
+// lands elsewhere (on a tap, not a blur: a phone's tapped button takes no focus, and the row it sits in
+// mustn't fold away under the finger).
+const replyOn = on => $('reply').classList.toggle('on', on || !!$('r-text').value.trim() || pending.reply.length > 0);
+$('reply').addEventListener('focusin', () => replyOn(true));
+$('reply').addEventListener('pointerdown', () => replyOn(true));
+document.addEventListener('pointerdown', e => {
+  if (!$('reply').classList.contains('on') || $('reply').contains(e.target) || e.target.closest?.('.q-sheet, dialog, .q-menu')) return;
+  if ($('r-text').value.trim() || pending.reply.length) return;
+  if ($('reply').contains(document.activeElement)) document.activeElement.blur();
+  replyOn(false);
+});
 $('r-attach').onclick = () => $('r-file').click();
 $('r-file').onchange = () => addFiles('reply', [...$('r-file').files], $('r-error')).finally(() => ($('r-file').value = ''));
 $('cm-attach').onclick = () => $('cm-file').click();
@@ -1041,13 +1198,14 @@ $('t-more').onclick = () => {
   if (!thread) return;
   const t = thread;
   menu($('t-more'), [
-    { label: '標成未讀', onClick: async () => (await admin('box-set', { id: t.id, seen: false }), await loadList(), closeThread()) },
+    { label: '標成未讀', onClick: async () => (await admin('box-set', { id: t.id, seen: false }), kept.delete(t.id), await loadList(), closeThread()) },
     {
       label: '刪除這封信',
       danger: true,
       onClick: async () => {
         if (!(await ask({ title: '刪除這封信？', body: `「${t.subject}」和它的附件都會刪掉，找不回來。${t.ch === 'app' ? '對方的 App 裡也會不見。' : ''}`, ok: '刪除', danger: true }))) return;
         await admin('box-delete', { id: t.id });
+        kept.delete(t.id);
         await loadList();
         closeThread();
         toast('已刪除');
@@ -1426,10 +1584,31 @@ $('r-attach').innerHTML = ic('plus');
 $('compose-close').innerHTML = ic('x');
 $('refresh').onclick = () => busy($('refresh'), loadList).catch(e => toast(e.message));
 let qTimer = 0;
-$('q').addEventListener('input', () => (clearTimeout(qTimer), (qTimer = setTimeout(() => loadList().catch(() => {}), 300))));
+// (A search: what the list already holds found at once, then the server's, which reads every message.)
+$('q').addEventListener('input', () => (drawList(), clearTimeout(qTimer), (qTimer = setTimeout(() => loadList().catch(() => {}), 300))));
+// The box as tall as what's in view on a touch screen: the keyboard up, the answer sits right above it
+// and the page under it never slides (not while pinched in: that's the page's own view).
+if (window.visualViewport && matchMedia('(pointer: coarse)').matches) {
+  const vv = visualViewport;
+  const fitView = () => (Math.abs(vv.scale - 1) < 0.01 ? document.documentElement.style.setProperty('--vvh', `${Math.round(vv.height)}px`) : document.documentElement.style.removeProperty('--vvh'));
+  vv.addEventListener('resize', fitView);
+  fitView();
+}
+// From the home screen (no browser's own swipe back): a swipe in from the left edge goes back to the list.
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  let from = null;
+  $('main').addEventListener('touchstart', e => (from = e.touches[0].clientX < 24 && matchMedia('(max-width: 799px)').matches ? [e.touches[0].clientX, e.touches[0].clientY] : null), { passive: true });
+  $('main').addEventListener('touchend', e => {
+    const p = e.changedTouches[0];
+    if (from && p.clientX - from[0] > 70 && Math.abs(p.clientY - from[1]) < 60) $('back').click();
+    from = null;
+  }, { passive: true });
+}
 async function start() {
   $('gate').hidden = true;
   $('box').hidden = false;
+  // (Its shape at once while the first list is read.)
+  if (!all.length) $('list').replaceChildren(...Array.from({ length: 6 }, () => el('li', { class: 'item', 'aria-hidden': 'true' }, [el('div', { class: 'q-skel-lines' }, [el('div', { class: 'q-skel' }), el('div', { class: 'q-skel' }), el('div', { class: 'q-skel' })])])));
   await loadList();
   const id = location.hash.match(/^#t=(\w+)/)?.[1];
   if (id) openThread(id, { push: false });
