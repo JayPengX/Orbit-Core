@@ -79,6 +79,10 @@ test('the record: chosen and on TV', () => {
   assert.deepEqual([...r.chosen], ['2']);
   assert.deepEqual([...r.tv], ['1', '2']);
   assert.equal(recordOf({}, '2026-12-20', 'epl'), null);
+  // A list's stamp (when Orbit Sports wrote it) is no game.
+  const s = recordOf({ '2026-12-30': { nba: ['@1798600000000', '*7', '8'] } }, '2026-12-30', 'nba');
+  assert.deepEqual([...s.chosen], ['7']);
+  assert.deepEqual([...s.tv], ['7', '8']);
 });
 
 test('standings: each group ranked, the sport’s numbers', () => {

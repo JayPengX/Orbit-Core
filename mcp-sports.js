@@ -135,11 +135,13 @@ export function followsOf(v) {
   const teamLeagues = new Set(follows.map(f => f.league));
   return { leagues, follows, games, watched: leagues.filter(k => !teamLeagues.has(k)), picks: v?.picks && typeof v.picks === 'object' ? v.picks : {} };
 }
-// A day's record of one league (pickRecord.get): { chosen: Set, tv: Set } or null.
+// A day's record of one league (pickRecord.get): { chosen: Set, tv: Set } or null. ('@<ms>',
+// when the list was written (Orbit Sports lib/pickrecord.mjs), is no game.)
 export function recordOf(picks, day, league) {
-  const ids = picks?.[day]?.[league];
-  if (!Array.isArray(ids)) return null;
-  return { chosen: new Set(ids.filter(x => typeof x === 'string' && x.startsWith('*')).map(x => x.slice(1))), tv: new Set(ids.filter(x => typeof x === 'string').map(x => x.replace(/^\*/, ''))) };
+  const list = picks?.[day]?.[league];
+  if (!Array.isArray(list)) return null;
+  const ids = list.filter(x => typeof x === 'string' && !x.startsWith('@'));
+  return { chosen: new Set(ids.filter(x => x.startsWith('*')).map(x => x.slice(1))), tv: new Set(ids.map(x => x.replace(/^\*/, ''))) };
 }
 
 // A day of games for the person: each league's games, every game marked as the app marks it
