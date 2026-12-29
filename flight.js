@@ -34,7 +34,11 @@ export const AREAS = {
 };
 
 // (A whole pick answers within budgetMs: a slow source or lookup is left out, never waited on.)
-export const LIMITS = { minMin: 10, maxMin: 180, lookups: 900, batch: 150, want: 6, areaMs: 4000, routeMs: 2500, budgetMs: 7000 };
+// (Class's 專注飛行 takes any length from a minute to 99 h 59 (2026-12-28; it
+// was 10–180), so the pool keeps every plane landing within 20 hours, the
+// long-haul ones too: a long focus flies one whole flight, and longer than
+// any, the phone hands over to the next plane each time one lands.)
+export const LIMITS = { minMin: 1, maxMin: 99 * 60 + 59, poolMin: 20 * 60, lookups: 900, batch: 150, want: 6, areaMs: 4000, routeMs: 2500, budgetMs: 7000 };
 const UA = 'Orbit-Class/1.0 (+https://github.com/JayPengX/Orbit-Class)';
 const AREA_TTL = 60;
 const ROUTE_TTL = 86_400;
@@ -153,7 +157,7 @@ export function flightOf(c, route, now) {
 }
 
 // Every airliner in the air now with a route that fits it, landing within
-// three hours, built in each Cloudflare city and kept there (poolNow). (Its
+// twenty hours (inPool), built in each Cloudflare city and kept there (poolNow). (Its
 // fixes a few minutes old: the phone flies each plane on from its fix, and
 // asks for a new one as soon as it follows one.) The phone
 // picks from it itself (kit/flight.mjs choose), whatever the minutes.
@@ -170,8 +174,10 @@ export async function buildPool({ fetchFn = fetch, now = Date.now(), routes = cs
     const got = await Promise.all(part.map(c => routes(c.cs)));
     part.forEach((c, j) => found.push(flightOf(c, got[j], now)));
   }
-  return found.filter(f => f && f.eta - now <= (LIMITS.maxMin + 30) * 60_000 && f.eta > now).map(slim);
+  return found.filter(f => inPool(f, now)).map(slim);
 }
+// A plane kept in the pool: still up, landing within LIMITS.poolMin.
+export const inPool = (f, now) => Boolean(f) && f.eta > now && f.eta - now <= LIMITS.poolMin * 60_000;
 // (What the phone reads of each, nothing more.)
 const placeSlim = p => ({ iata: p.iata, icao: p.icao, city: p.city, lat: p.lat, lon: p.lon });
 const slim = f => ({ hex: f.hex, cs: f.cs, no: f.no, airline: f.airline, from: placeSlim(f.from), to: placeSlim(f.to), type: f.type, fix: f.fix, eta: f.eta });

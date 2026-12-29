@@ -21,6 +21,8 @@ test('act: a focus started', () => {
   assert.equal(readAct('我要讀書一小時', { now }).minutes, 60);
   assert.equal(readAct('專心 25 分鐘', { now }).minutes, 25);
   assert.equal(readAct('focus for 45 minutes', { now }).minutes, 45);
+  assert.equal(readAct('專注 12 小時', { now }).minutes, 720, 'any length, not 10 hours at most (12-28)');
+  assert.equal(readAct('專注 3 分鐘', { now }).minutes, 3);
   // (Questions and other features are not a focus.)
   assert.equal(readAct('專注飛行怎麼用？', { now }), null);
   assert.equal(readAct('幫我排讀書計畫', { now }), null);

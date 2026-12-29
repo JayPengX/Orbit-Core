@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { distKm, bearing, along, gcLine, etaMin, onRoute, aheadOf, landedFix, turn } from '../kit/flight.mjs';
 import { choose } from '../kit/flight.mjs';
-import { candidates, flightOf, pickFlights, trackFlight, handleFlight, poolNow, AREAS } from '../flight.js';
+import { candidates, flightOf, pickFlights, trackFlight, handleFlight, poolNow, inPool, AREAS } from '../flight.js';
 
 const TPE = { lat: 25.0777, lon: 121.233 };
 const NRT = { lat: 35.7647, lon: 140.386 };
@@ -134,7 +134,9 @@ test('the route: a session, sane minutes and a real hex', async () => {
   const req = q => new Request(`https://api.example/flight?${q}`);
   const opts = { session: { s: 'x' }, limited: () => false, fetchFn: fakeFetch().fn };
   assert.equal((await handleFlight(req('min=25'), {}, { ...opts, session: null })).status, 401);
-  assert.equal((await handleFlight(req('min=5'), {}, opts)).status, 400);
+  assert.equal((await handleFlight(req('min=0'), {}, opts)).status, 400);
+  assert.equal((await handleFlight(req('min=6000'), {}, opts)).status, 400);
+  assert.equal((await handleFlight(req('min=5'), {}, opts)).status, 200);
   assert.equal((await handleFlight(req('hex=zzz'), {}, opts)).status, 400);
   assert.equal((await handleFlight(req('min=25'), {}, { ...opts, limited: () => true })).status, 429);
   const ok = await handleFlight(req('min=25'), {}, opts);
@@ -208,4 +210,13 @@ test('the pool kept fresh: flight.yml started when R2\'s pool is 10 minutes old,
   uploaded = now + 40 * 60_000;
   assert.deepEqual(await keepPool(env, now + 60 * 60_000, gh), { started: true, age: 20 });
   assert.deepEqual(await keepPool({}, now, gh), { off: 'no token' });
+});
+
+test('the pool keeps long-haul planes too (any focus length, 12-28)', () => {
+  const t = Date.now();
+  assert.equal(inPool({ eta: t + 12 * 3_600_000 }, t), true);
+  assert.equal(inPool({ eta: t + 19.5 * 3_600_000 }, t), true);
+  assert.equal(inPool({ eta: t + 21 * 3_600_000 }, t), false);
+  assert.equal(inPool({ eta: t - 1 }, t), false);
+  assert.equal(inPool(null, t), false);
 });

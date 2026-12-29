@@ -104,7 +104,7 @@ export function readAct(text, { now = new Date() } = {}) {
     const minutes = minutesIn(t);
     // (Study words alone are a focus only when said as one: a length, 開始, 我要…)
     if (!/專注|focus/i.test(t) && minutes == null && !/^(?:我)?(?:要|想|開始|來)/.test(t)) return null;
-    return { app: 'orbit', act: 'focus', minutes: minutes && minutes >= 1 && minutes <= 600 ? minutes : null };
+    return { app: 'orbit', act: 'focus', minutes: minutes && minutes >= 1 && minutes <= 99 * 60 + 59 ? minutes : null };
   }
   const f = FOLLOW.exec(t);
   if (f && f[1]) return { app: 'match', act: 'follow', name: f[1].trim() };
