@@ -1898,19 +1898,6 @@ dialog.q-sheet.q-full {
   min-height: 44px;
   border-radius: var(--q-r-cell, 12px);
 }
-/* An ask that reads as a field (Money's 問我的帳, Sports' 問比賽): a question to
-   start from at its start, quiet, a field's height, as the search field. */
-.q-ai-tap.field {
-  justify-content: flex-start;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 16px;
-  border-radius: 14px;
-  color: var(--q-label-2);
-  font: 400 16px/21px var(--q-font);
-  letter-spacing: 0;
-  text-align: left;
-}
 /* On a filled control the mark takes the control's own colour. */
 .q-ai-mono,
 .q-btn.primary,
@@ -2004,6 +1991,63 @@ dialog.q-sheet.q-full {
 .q-ai-bar.busy .q-ai-send {
   opacity: 0.35;
   pointer-events: none;
+}
+/* An ask that reads as a field (Money's 問我的帳): a question to
+   start from at its start, quiet, a field's height, as the search field. */
+.q-ai-tap.field {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  color: var(--q-label-2);
+  font: 400 16px/21px var(--q-font);
+  letter-spacing: 0;
+  text-align: left;
+}
+/* A chat (ui.mjs chatLog): the messages scroll in a box of their own, never
+   the page; what's drawn before the first question fills it, no more. The ↓
+   back to the end stands over the bar's middle. */
+.q-chat {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.q-chat::-webkit-scrollbar {
+  display: none;
+}
+/* (An app's chat as a whole screen, .q-chat-screen: fixed over the page, its title row beside the account, which stays on top.) */
+:root:not(.q-tabrail):has(.q-chat-screen:not([hidden])) .q-appbar .q-actions {
+  position: relative;
+  z-index: 2;
+}
+.q-chat-down {
+  position: absolute;
+  left: calc(50% - 18px);
+  bottom: calc(100% + 12px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--q-glass-strong);
+  -webkit-backdrop-filter: var(--q-glass-blur);
+  backdrop-filter: var(--q-glass-blur);
+  box-shadow: var(--q-glass-rim), var(--q-glass-drop);
+  color: var(--q-label);
+  cursor: pointer;
+}
+.q-chat-down[hidden] {
+  display: none;
+}
+.q-chat-down svg {
+  width: 18px;
+  height: 18px;
 }
 /* An AI answer, drawn (kit/ai.mjs aiAnswer / aiAnswerHtml): the line under
    Orbit AI's mark, a picture beside it; then rows, each its picture in
@@ -2313,8 +2357,13 @@ dialog.q-sheet.q-full {
   font: 600 15px/1.35 var(--q-font);
 }
 .q-ai-chips {
+  display: flex;
+  gap: 8px;
   flex-wrap: wrap;
   overflow: visible;
+}
+.q-ai-chips[hidden] {
+  display: none;
 }
 .q-ai-more {
   background: transparent;

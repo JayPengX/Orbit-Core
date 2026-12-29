@@ -69,10 +69,6 @@ const sheetTop = "js:document.querySelectorAll('dialog[open], dialog[open] *').f
 const press = re => `js:[...document.querySelectorAll('button,a,[role=button],.q-ritem,.q-cell')].filter(e=>e.offsetParent&&/^\\s*(${re})/.test(e.textContent.trim())).pop()?.click()`;
 // Law: a council's page (its code kept as the phone would), and one of its 代表會 opened.
 const council = code => ['--store', `orbit-law.council.v1=${code}`];
-// Beats: 用說的做節奏, typed in the radio's bar and sent.
-const say = text => click(wait(6000), "js:document.querySelector('.bt-stations, .bt-sec')?.scrollIntoView({block:'start'})", `js:(i=>{i.focus();i.value=${JSON.stringify(text)};i.dispatchEvent(new Event('input',{bubbles:true}));i.closest('form')?.requestSubmit?.()||i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))})(document.querySelector('.bt-stations textarea, .bt-stations input, .bt-sec textarea, .bt-sec input'))`, wait(6000));
-// Beats: the radio's bar with a wish typed (not sent), 電台 under the top bar.
-const ask = text => click(wait(6000), "js:(i=>{const s=i.closest('section')||i.parentElement;let p=s.parentElement;while(p&&!(p.scrollHeight>p.clientHeight+1&&/auto|scroll/.test(getComputedStyle(p).overflowY)))p=p.parentElement;const box=p||document.scrollingElement;box.scrollTop+=s.getBoundingClientRect().top-60})(document.querySelector('.bt-stations textarea, .bt-stations input, .bt-sec textarea, .bt-sec input'))", wait(800), `js:(i=>{i.value=${JSON.stringify(text)};i.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('.bt-stations textarea, .bt-stations input, .bt-sec textarea, .bt-sec input'))`, wait(1200));
 const town = name => click(wait(3500), `js:[...document.querySelectorAll('[data-town]')].find(e=>e.offsetParent&&/${name}/.test(e.textContent))?.click()`, wait(6000));
 export const STORE = {
   // Orbit itself (this repo's README): every app in one, signed in once, what's under way kept, an Orbit
@@ -182,7 +178,7 @@ export const STORE = {
     app: 'beats', brand: 'beats', show: 'beats', prefix: 'beats',
     shots: [
       { zh: '手機現做的音樂，首首不重複', en: 'Endless music, made on your phone', page: 'now-playing' },
-      { zh: '16 種曲風，說想聽什麼就換', en: '16 genres: say what you want to hear', device: 'computer', args: { zh: ask('讀書用的 lo-fi'), en: ask('lo-fi to study') } },
+      { zh: '16 種曲風，點了就換', en: '16 genres, a tap apart', device: 'computer' },
       { zh: '在樂器室，做你自己的節拍', en: 'Make your own beats in the studio', page: 'studio' },
       { zh: '16 個打擊墊，隨手即興', en: '16 pads to jam on', page: 'jam' },
       { zh: '喜歡就收藏，首首都有封面', en: 'Keep favorites, each with its own cover', device: 'tablet', page: 'library-kept', dark: false },

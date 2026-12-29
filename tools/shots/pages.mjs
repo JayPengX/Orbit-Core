@@ -70,11 +70,11 @@ export const PAGES = {
     'facup-bracket': { args: click('#tab-matches', '[data-league=facup]', wait(2500), tap('淘汰賽|Knockout'), wait(6000), "js:[...document.querySelectorAll('.bracket')].filter(b=>b.offsetParent).forEach(b=>{b.style.scrollSnapType='none';b.scrollLeft=0})", wait(800)) },
     'nba-bracket': { args: click('#tab-matches', '[data-league=nba]', wait(2500), tap('季後賽|Playoffs'), wait(5000)) },
     'f1-season': { args: click('#tab-matches', '[data-league=f1]', wait(4000)) },
-    // 轉播's 愛爾達節目表 (full height whatever the day), then swiped a finger left across it: the next day.
-    guide: { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link :is(.q-tcard, .q-ritem)').click()", wait(2500)) },
-    // 愛爾達節目表 swiped on the empty space at the sheet's foot (Jay 2026-11-18).
-    'guide-swipe-empty': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link :is(.q-tcard, .q-ritem)').click()", wait(2500), swipeAt(-160), wait(1200)) },
-    'guide-swipe': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link :is(.q-tcard, .q-ritem)').click()", wait(2500), swipe('dialog.q-sheet[open] .tv-guide', -160), wait(1200)) },
+    // 轉播's 節目表 (full height whatever the day), then swiped a finger left across it: the next day.
+    guide: { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link .ml-item').click()", wait(2500)) },
+    // 節目表 swiped on the empty space at the sheet's foot (Jay 2026-11-18).
+    'guide-swipe-empty': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link .ml-item').click()", wait(2500), swipeAt(-160), wait(1200)) },
+    'guide-swipe': { args: click('#tab-live', wait(6000), "js:document.querySelector('.guide-link .ml-item').click()", wait(2500), swipe('dialog.q-sheet[open] .tv-guide', -160), wait(1200)) },
     // 轉播 scrolled to 我的比賽 (their own games by day: no row lit grey, Jay 2026-11-05; with --account fan).
     'tv-mine': { args: click('#tab-live', wait(8000), "js:document.querySelector('.mine-list')?.scrollIntoView({block:'start'})", wait(1500)) },
     // 首頁 once its day has been read (the lead game on top).
@@ -330,8 +330,8 @@ export const PAGES = {
     lower: { args: click(wait(2000), 'js:scrollTo(0, innerHeight * 0.8)', wait(800)) },
     // (Class needs a timetable: --account demo, or -- --store classFocusData=….)
     class: { args: click('#cx-hero', wait(1200)) },
-    // The card's foot (接著 / 下一節) tapped: the class it names, not the card's.
-    next: { args: click("js:document.querySelector('.nv-foot, #cx-foot')?.click()", wait(1200)) },
+    // Today's finished classes opened out (上完 N 節 tapped).
+    done: { args: click("js:document.querySelector('.cx-cl.is-fold')?.click()", wait(600)) },
     editor: { args: click('js:window.openEditor()', wait(1200)) },
     // A class's icon and colour: from its sheet's pencil, and from 編輯課表's class list.
     look: { args: click('#cx-hero', wait(1200), '.cx-pick-lead', wait(1200)) },
@@ -440,6 +440,8 @@ export const PAGES = {
     default: ['tabs'],
     // (What tools/layout-check.mjs looks at beside every tab: the sheets that matter.)
     check: ['article', 'ruling', 'bill-diff', 'card'],
+    // 問法律 as it opens (its tab is the round button).
+    ask: { hash: 'tab=ask', args: click(wait(2500)) },
     // 法規's other side, 裁判 (Jay 12-22: a side of 法規, as 地方 is of 立法): the courts as tiles, what's new; a court's page.
     rulings: { hash: 'tab=laws&side=rulings', args: click(wait(4000)) },
     court: { hash: 'tab=laws&side=rulings&f=cons', args: click(wait(3000)) },

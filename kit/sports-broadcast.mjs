@@ -59,13 +59,14 @@ export const BROADCAST = {
 // Netflix's global NFL games include Taiwan. ESPN names the network once
 // assigned. For feeds without a network, these standalone kickoffs are
 // confirmed by https://www.netflix.com/tudum/features/nfl-on-netflix-schedule
-const netflixStarts = new Set([
+export const NETFLIX_NFL = [
   '2026-09-11T00:35Z', // 49ers at Rams
   '2026-11-26T01:15Z', // Packers at Rams
   '2026-12-25T18:00Z', // Packers at Bears
   '2026-12-25T21:30Z', // Bills at Broncos
   '2027-01-09T18:00Z' // Week 18, teams to be announced
-].map(Date.parse));
+].map(s => Date.parse(s));
+const netflixStarts = new Set(NETFLIX_NFL);
 
 export const broadcastsOf = league => BROADCAST[league] || [];
 // A round of a cup its service doesn't carry (the FA Cup's first two): known not on.

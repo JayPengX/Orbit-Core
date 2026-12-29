@@ -125,6 +125,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | A page on top | `sheet({ detent, foot, lead, trailing })`, `bindSheet`, `setSheetDetent`; `closeSheet` (orbit.mjs) slides it out; `sheetHero`, `sheetFoot` / `.q-sheet-foot`; a whole page (a game, a team, a law) in `.q-sheet-wide` with `.q-sheet-cols` / `.q-sheet-pair` |
 | Typing | Nothing to call (`watchKeyboard`, `landField`); a sheet to type in focuses its field in the opening tap, never later. In Orbit a phone's frames keep the whole screen (suite `fit`); `--q-inset-bottom` is 0 with keys up |
 | A question | `ask()` / `tell()` (orbit.mjs), `confirm()` (ui.mjs), never the browser's popups; one-tap delete: `toast` with 復原 |
+| An AI chat | `chatLog(box, { foot, typing })`, `.q-chat` (its box), `.q-chat-screen` |
 | Rows | `list` / `cell` (grouped), `rowCard`, `section` / `sectionHead` / `sectionHtml`, `.q-list-head` |
 | The hero | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), an app's own card `heroStyle`, `.q-focus` (a focal list); `stats`, `.q-fig` |
 | Colour on a card | `.q-band` (`--band`): a row on the colour of what it identifies (a team, a line, a category) |
@@ -180,21 +181,21 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/gemini`, `/nl-edit` | `worker.js` | Orbit Class's photo import and plain-language edits (fixed prompts) |
 | `/ai` | `ai.js`, `ai-features.js`, `law-ai.js`, `apply-ai.js`, `mail-ai.js`, `ai-util.js`, `ai-fixtures.js`, `showcase-know.js` | Every app's AI by name: fixed prompt, models in turn, lean input (`maxIn`), caps, asks back (`clarify`, `pick`), earlier turns (`chat`, `readHistory`), a prefix kept an hour (`cache`); builders' `aiOnce`; `ai-try` (`site/ai-try/`). A retired model: its line's newest (`ai-models.js`, daily) |
 | `/ai/build` | `ai.js` | A build's `build:` features (Law's key: 法案週報) |
-| `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; 40 Gemini calls a day a Pass, 300 in all with `/law-chat`'s (D1 `law_day`) |
-| `/law-chat` | `law-chat.js`, `ai-other.js`, `law-names.mjs` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); 16 turns back; 30 a day a Pass |
+| `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; points (`costOf`) |
+| `/law-chat` | `law-chat.js`, `ai-other.js`, `law-names.mjs` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); points settled as it ends (`turnWorth`) |
 | `/law-page` | `law-page.js`, `law-hosts.js` | A gov.tw/edu.tw page in Law, cleaned, edge-cached, via Taiwan (build key: any gov.tw, `file=1` raw, `/law-judicial` 司法院's API); 500 a day a Pass; `/law-audio` (`law-audio.js`): a 代表會's Drive recording, its true type, a Pass's |
 | `/law-live` | `law-live.js` | 立法院's IVOD streams now, 60 s at the edge (last good read 30 min); ours only |
 | `/news-tr`, `/tr` | `builders/news-tr.js`, `translate.js` | One language, Google (`TR_PAID`), on-screen titles only: `news/tr/<id>.json`, `tr/<id>.json`; kit `translateMarked`. New ones only for a 完整 pass; D1 `tr_day` caps a day |
 | `/news-edit` | `builders/news-edit.js` | News's editor as someone reads: the screen's stories (≤ 8), Orbit's home's top 8 |
 | `/class-news` | `class-news.js` | Class's 學校公告: a school's boards read via the relay, kept 45 days, new titles worded once; R2 |
-| `/money-read` | `money-read.js` | Money's 拍照記帳: a picture → `{ buys, left }`, read by Gemini, checked; on a tap; 30 a day a Pass, 300 in all |
+| `/money-read` | `money-read.js` | Money's 拍照記帳: a picture → `{ buys, left }`, read by Gemini, checked; points |
 | `/flight` | `flight.js`, `kit/flight.mjs` | Class's 專注飛行: real planes landing in about N minutes; pool: R2 `flight/` (§5.5) |
 | `/orbit-manifest` | `orbit-manifest.js` | An Orbit's manifest, from its tag |
 | `/showcase/pass` | `showcase.js` | The showcase's pass: demos' reads (no cap on visitors, Jay 12-14; an account's asks a minute), quick AI, 問法律, 問 Orbit within the AI's day (`showAi`) |
 | `/data/…` | `data.js` | R2, public reads (§5.5); `/data/build` (POST, Bearer `DATA_PUSH_SECRET`, `build.yml`) runs a builder now |
 | `/usage` | `usage.js` | Usage beacons, a day's counts; admin 使用 |
 | `/sources` | `sources.js` | Phones' beacons of their outside reads |
-| `/config` | `worker.js`, `kit/devconfig.mjs` | The live speeds (`DEV`), a minute in Cloudflare's cache |
+| `/config` | `worker.js`, `kit/devconfig.mjs` | The live speeds (`DEV`), a minute cached |
 | `/guard` | `worker.js` | The guard as it last read the bill (no key) |
 | `/store/check` | `worker.js`, `doc-store.js` | Each collection's count, localhost only |
 | `/ops` | `ops.js`, `worker.js`, `ai-other.js` | Checks (Bearer `DATA_PUSH_SECRET`): `?check=` `gemini*`, `law-chat`, `ai-*`, `as-phone`, `system`, `capacity`, `cpu`, `sources`, `sources-state` |

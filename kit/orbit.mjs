@@ -3970,7 +3970,7 @@ export const mailKit = () => (mailing ||= import('./pass-mail.mjs').catch(e => (
 let mailOpen = false;
 // Orbit AI left, one quiet line under the account (Jay 11-14: allowances, seen calmly);
 // nothing for a pass without Orbit AI (its taps are hidden too).
-// What's left, the row's value: 今天還有 12 次, 不限次數 (到 12/31); '' with none.
+// What's left, the row's value: 今天還有 12 點, 不限點數 (到 12/31); '' with none.
 // (`auto`, a 基本 pass's free AI a day by Orbit's AI money left, Orbit-Core ai-allow.js: in points,
 // a quick answer one, a deep one 25: 今天還有 30 點.)
 export function aiLeftText(ai, lang = 'zh') {
@@ -3980,8 +3980,8 @@ export function aiLeftText(ai, lang = 'zh') {
   const when = { day: en ? 'today' : '今天', month: en ? 'this month' : '這個月', total: '' }[ai.per] ?? '';
   const day = ai.until ? new Date(ai.until + 8 * 3_600_000).toISOString().slice(5, 10).replace('-', '/') : '';
   const until = day ? (en ? ` (until ${day})` : `（到 ${day}）`) : '';
-  if (ai.left == null) return `${en ? 'No limit' : '不限次數'}${until}`;
-  return en ? `${ai.left} left${when ? ` ${when}` : ''}${until}` : `${when}還有 ${ai.left} 次${until}`;
+  if (ai.left == null) return `${en ? 'No limit' : '不限點數'}${until}`;
+  return en ? `${ai.left} points left${when ? ` ${when}` : ''}${until}` : `${when}還有 ${ai.left} 點${until}`;
 }
 // The Pass's name (Jay 12-09: "the user names their pass, used as identity across apps and
 // searchable in admin"): given as it's made (pass-mail.mjs createPanel) or here; shown at the

@@ -13,8 +13,8 @@ const env = { ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', RELAY: { fetch: async
 const facts = '[cat0] 這個月的分類: 餐飲 1200; 交通 300\nBook starts 2026-09-01';
 const ask = input => handleAi(new Request('https://w/ai', { method: 'POST', headers: { Origin: 'https://orbit.jaypengx.com' }, body: JSON.stringify({ feature: 'money-ask', input }) }), env, {}, {}, { a: 'money', d: 'p-chat' }, { cap: 50, full: true });
 
-test('問我的帳, 問比賽 and 問我的課表 are chats', () => {
-  for (const f of ['money-ask', 'sports-ask', 'class-ask']) assert.equal(FEATURES[f].chat, true, f);
+test('問我的帳 is a chat', () => {
+  assert.equal(FEATURES['money-ask'].chat, true);
 });
 
 test('a follow-up is asked with the chat’s earlier turns first', async () => {

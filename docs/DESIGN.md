@@ -113,7 +113,7 @@ face.
   tint with ink words (`--o2-tint`, `--o2-ink`).
 - **AI is quiet**: the app's own bordered button with Orbit AI's mark
   (`aiTap`, `.q-ai-tap`; an ask on top of a tab as a field, `.field`:
-  問我的帳, 問比賽); never a gradient or a purple bubble.
+  問我的帳); never a gradient or a purple bubble.
 
 ## 4. Surfaces, space and rhythm
 

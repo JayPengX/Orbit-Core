@@ -274,16 +274,11 @@ export const DEV = {
   // - aiApps: each app's own AI taps (a person's points pay for them): on or off.
   aiClassPhoto: { def: true, group: 'aiApps', ai: ['gemini'], zh: '課表照片匯入（Class）', en: 'Class photo import' },
   aiClassEdit: { def: true, group: 'aiApps', ai: ['nl-edit'], zh: '課表 AI 修改（Class）', en: 'Class AI edit' },
-  aiClassAsk: { def: true, group: 'aiApps', ai: ['class-ask'], zh: '問課表（Class）', en: 'Ask your timetable' },
   aiLaw: { def: true, group: 'aiApps', ai: ['law-ask', 'law-chat'], zh: '法律 AI（Law）', en: 'Law AI', note: '白話解釋、問法律' },
   aiLawDoc: { def: true, group: 'aiApps', ai: ['law-doc-read'], zh: '附上文件（Law）', en: 'Law documents' },
   aiMoneyRead: { def: true, group: 'aiApps', ai: ['money-read'], zh: '拍照記帳（Money）', en: 'Money photo entries' },
   aiMoneyMore: { def: true, group: 'aiApps', ai: ['money-say', 'money-ask', 'money-sort'], zh: '記帳 AI（Money）', en: 'Money AI', note: '用說的記帳、問我的帳、幫我分' },
   aiWords: { def: true, group: 'aiApps', ai: ['words-check', 'words-photo', 'words-chat'], zh: '單字 AI（Words）', en: 'Words AI', note: '檢查句子、拍照、用新字聊天' },
-  aiSports: { def: true, group: 'aiApps', ai: ['sports-ask'], zh: '比賽 AI（Sports）', en: 'Sports AI', note: '問比賽' },
-  aiTransit: { def: true, group: 'aiApps', ai: ['transit-say'], zh: '交通 AI（Transit）', en: 'Transit AI', note: '用說的查路線' },
-  aiWeather: { def: true, group: 'aiApps', ai: ['weather-ask'], zh: '天氣 AI（Weather）', en: 'Weather AI', note: '問天氣（程式讀不懂時）' },
-  aiBeats: { def: true, group: 'aiApps', ai: ['beats-say'], zh: '節奏 AI（Beats）', en: 'Beats AI', note: '用說的做節奏（程式讀不懂時）' },
   aiApply: { def: true, group: 'aiApps', ai: ['apply-grade', 'apply-ask'], zh: '大學選系 AI', en: 'Apply AI', note: '非選擇題批改、升學顧問' },
   aiFamily: { def: true, group: 'aiApps', ai: ['showcase-ask'], zh: '全家 AI', en: 'Family AI', note: 'Showcase 問答' },
   aiMail: { def: true, group: 'aiApps', ai: ['mail-write'], zh: '信箱 AI', en: 'Mailbox AI', note: '信箱裡的 AI 寫信、回信（只有管理員）' }

@@ -38,21 +38,21 @@ test('a demo’s AI box: a showcase pass asks the quick features, within its add
   const qt = await passFor('198.18.4.20');
   // (An empty question: through the door, turned down as an ask, no model called.)
   const ask = (feature, path = '/ai', pass = qt, ip = undefined) => send(`${path}?qt=${pass}`, { feature, input: {} }, ip);
-  assert.equal((await ask('sports-ask')).data.error, 'input', 'a demo’s AI box: past the door');
+  assert.equal((await ask('words-check')).data.error, 'input', 'a demo’s AI box: past the door');
   assert.equal((await ask('law-doc-read')).data.error, 'signin', 'a paper read: a real Pass only');
-  assert.equal((await send('/ai', { feature: 'sports-ask', input: {} })).data.error, 'signin', 'no pass: nothing');
+  assert.equal((await send('/ai', { feature: 'words-check', input: {} })).data.error, 'signin', 'no pass: nothing');
   assert.equal((await ask('law-chat', '/law-chat')).data.error, 'q', '問法律: past the door, its ask read');
   // An address's points: past them, refused before anything is asked, as its own share used up.
-  let spent = costOf('sports-ask') + costOf('law-chat');
-  while (spent + costOf('weather-ask') <= today.place) (await ask('weather-ask'), (spent += costOf('weather-ask')));
-  const over = await ask('weather-ask');
+  let spent = costOf('words-check') + costOf('law-chat');
+  while (spent + costOf('words-check') <= today.place) (await ask('words-check'), (spent += costOf('words-check')));
+  const over = await ask('words-check');
   assert.equal(over.status, 429);
   assert.equal(over.data.error, 'used');
   // Everyone's day: a fresh address is refused once it's spent, as everyone's.
   const day = twDay();
   await w.env.STORE.prepare('UPDATE law_day SET n = ?1 WHERE k = ?2').bind(today.show, `${day}|show:ai`).run();
   const ip2 = '198.18.9.20';
-  const other = await ask('weather-ask', '/ai', await passFor(ip2), ip2);
+  const other = await ask('words-check', '/ai', await passFor(ip2), ip2);
   assert.equal(other.status, 429, 'everyone’s day spent');
   assert.equal(other.data.error, 'site');
 });
@@ -68,7 +68,7 @@ test('the showcase’s AI follows the money left: none once it is all spent', as
     ).then(async r => ({ status: r.status, data: await r.json().catch(() => ({})) }));
   const ip = '198.18.30.7';
   const qt = encodeURIComponent((await send('/showcase/pass', null, ip)).data.qt);
-  const r = await send(`/ai?qt=${qt}`, { feature: 'weather-ask', input: {} }, ip);
+  const r = await send(`/ai?qt=${qt}`, { feature: 'words-check', input: {} }, ip);
   assert.equal(r.status, 429);
   forgetMoney();
 });

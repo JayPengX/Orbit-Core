@@ -539,11 +539,27 @@ export function shownOf(extra, out) {
 
 // gemini(parts, schema) -> the upstream Response (worker.js's proxyGeminiRequest);
 // session: the request's Orbit Pass session (worker.js), or null.
-export async function handleLawChat(request, env, ctx, headers, session, gemini, dayCap = LAW_LIMITS.perDay) {
+// What a turn's answer is worth of the points taken for it as it came in (worker.js): all of them
+// once the answer's own model has written it; 1 for a plan alone (nothing found, said so); none
+// for a kept answer, or one that failed. (Jay 12-29, "a single law ask can burn 50~90 points":
+// a streamed turn that failed was never given back, and a kept one was charged as a new one.)
+export const turnWorth = (chat, status, points) => (status !== 200 ? 0 : chat.wrote ? points : chat.planned ? Math.min(1, points) : 0);
+
+// (`paid`: { points, back(n) }: what was taken for this turn, and the way to give some of it back.)
+export async function handleLawChat(request, env, ctx, headers, session, gemini, dayCap = LAW_LIMITS.perDay, paid = null) {
   const pass = passOf(session);
   const chat = await opening(request, env, headers, { maxBody: CHAT_LIMITS.maxBody, read: readChat, who: pass });
   if (chat instanceof Response) return chat;
-  if (!chat.stream) return answerChat(chat, pass, env, ctx, headers, gemini, undefined, dayCap);
+  const settle = status => {
+    const n = paid ? paid.points - turnWorth(chat, status, paid.points) : 0;
+    if (n > 0) paid.back(n);
+  };
+  if (!chat.stream) {
+    const res = await answerChat(chat, pass, env, ctx, headers, gemini, undefined, dayCap);
+    // (One not ok is given back whole by worker.js paidFor, as every route's.)
+    if (res.ok) settle(res.status);
+    return res;
+  }
   // Streamed (the app asks so): a line as each step starts, then the answer's
   // own line with its status, so the reader sees the work, not a stalled wait.
   const { readable, writable } = new TransformStream();
@@ -553,6 +569,7 @@ export async function handleLawChat(request, env, ctx, headers, session, gemini,
   const done = (async () => {
     line({ stage: 'find' });
     const res = await answerChat(chat, pass, env, ctx, headers, gemini, stage => line(stage), dayCap);
+    settle(res.status);
     line({ status: res.status, ...(await res.json().catch(() => ({ error: 'upstream' }))) });
     await w.close().catch(() => {});
   })();
@@ -613,6 +630,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
     if (!plan) {
       if (!env.GEMINI_API_KEY) return fail('setup', 503, headers);
       if (!(await turn())) return fail(dayCap > 0 ? 'site' : 'off', dayCap > 0 ? 429 : 503, headers);
+      chat.planned = true;
       plan = await planFor(gemini, planPrompt(chat, nameOf), tune.plan, { fallback: async () => codePlan(asked, await lawsP.catch(() => null)) });
       // (The code's own plan answers this once; the next asker's is a model's again.)
       if (first && !ms && !plan.code) keep(env, ctx, planKey, plan, CHAT_TTL_S);
@@ -709,6 +727,7 @@ export async function answerChat(chat, pass, env, ctx, headers, gemini, stage = 
       const raw = await ask(answerModel, tune.answer ?? (answerModel === ANSWER_MODEL ? ANSWER_EFFORT : null))
         .catch(e => (answerModel && answerModel !== ANSWER_BACKUP ? ask(ANSWER_BACKUP, null) : Promise.reject(e)))
         .catch(e => (answerModel && answerModel !== ANSWER_LAST ? ask(ANSWER_LAST, null) : Promise.reject(e)));
+      chat.wrote = true;
       out = checkChat(raw, articles, chat.lang, grounded, others, ly);
     }
     mark('answer');

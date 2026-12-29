@@ -1587,7 +1587,9 @@ async function route(request, env, ctx, headers, origin) {
       const why = await spend();
       if (why !== true) return refused(why);
     }
-    return paidFor(session, spend, path === '/law-ask' ? handleLawAsk(request, env, ctx, headers, session, lawGemini('law-ask'), await aiCap(env, ctx, 'law-ask'), spend) : handleLawChat(request, env, ctx, headers, session, lawGemini('law-chat'), await aiCap(env, ctx, 'law-chat')));
+    // (Its answer is streamed, 200 whatever comes: what it's worth is settled as it ends, law-chat.js turnWorth.)
+    const paid = spend.took ? { points: spend.cost, back: n => ctx.waitUntil(aiBack(env, ECO_DEPS, session, n).catch(() => {})) } : null;
+    return paidFor(session, spend, path === '/law-ask' ? handleLawAsk(request, env, ctx, headers, session, lawGemini('law-ask'), await aiCap(env, ctx, 'law-ask'), spend) : handleLawChat(request, env, ctx, headers, session, lawGemini('law-chat'), await aiCap(env, ctx, 'law-chat'), paid));
   }
   // …and government pages read inside the app (law-page.js): the same Pass, gov.tw only, nothing stored.
   if (path === '/law-page') return handleLawPage(request, env, ctx, headers, await sessionOf(request, env));

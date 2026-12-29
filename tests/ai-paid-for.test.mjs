@@ -6,11 +6,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wholeWorker } from './whole-worker.mjs';
+import { turnWorth } from '../law-chat.js';
 
 const file = { mime_type: 'image/png', data: 'iVBORw0KGgo=' };
-async function withAllowance(n = 5) {
+async function withAllowance(n = 5, app = 'orbit') {
   const t = wholeWorker({ GEMINI_API_KEY: '' });
-  const a = await t.account('orbit');
+  const a = await t.account(app);
   assert.equal((await t.admin('ai-grant', { wallet: a.id.slice(0, 8), rule: { n, per: 'month' } })).status, 200);
   const used = async () => {
     await t.settle();
@@ -52,4 +53,20 @@ test('an allowance used up still refuses, and a pass with none is still PASS_LEV
   assert.equal((await t.sql('SELECT n FROM ai_use WHERE k = ?', `${a.id}|month:${month}`).first()).n, 1, 'nothing given back that wasn\'t taken');
   assert.equal((await t.admin('ai-grant', { wallet: a.id.slice(0, 8), rule: { n: 0, per: 'month' } })).status, 200);
   assert.equal((await ask('/gemini', { model: 'gemini-3.7-flash', files: [file] })).data.error.code, 'PASS_LEVEL');
+});
+
+// Jay 12-29: "a single law ask can burn 50~90 points". Streamed, the turn's HTTP answer is 200
+// before anything is asked, so one that failed kept its 25, and the retry took 25 more.
+test('問法律 streamed: a turn that fails gives back all it took', async () => {
+  const { used, ask } = await withAllowance(50, 'law');
+  const r = await ask('/law-chat', { q: '房東不還押金怎麼辦', lang: 'zh', stream: true });
+  assert.equal(r.status, 200);
+  assert.equal(await used(), 0);
+});
+
+test("問法律: a kept answer is free, a plan that found nothing is 1, only a written answer is the ask's points", () => {
+  assert.equal(turnWorth({}, 200, 25), 0);
+  assert.equal(turnWorth({ planned: true }, 200, 25), 1);
+  assert.equal(turnWorth({ planned: true, wrote: true }, 200, 25), 25);
+  assert.equal(turnWorth({ planned: true, wrote: true }, 502, 25), 0);
 });

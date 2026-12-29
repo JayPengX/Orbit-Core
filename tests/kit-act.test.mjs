@@ -43,11 +43,3 @@ test('act: a countdown added', () => {
   assert.equal(datesIn('11/13', now).start, '2027-11-13');
   assert.equal(datesIn('2/30', now), null);
 });
-
-test('act: a team followed', () => {
-  assert.deepEqual(readAct('追蹤湖人', { now }), { app: 'match', act: 'follow', name: '湖人' });
-  assert.deepEqual(readAct('幫我追蹤 洋基 這隊', { now }), { app: 'match', act: 'follow', name: '洋基' });
-  assert.deepEqual(readAct('follow the Lakers', { now }), { app: 'match', act: 'follow', name: 'the Lakers' });
-  assert.equal(readAct('abandon 是什麼意思', { now }), null);
-  assert.equal(readAct('add a Competition countdown on 12/1', { now }).name, 'Competition');
-});

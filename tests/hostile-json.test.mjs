@@ -9,6 +9,7 @@ import { wholeWorker } from './whole-worker.mjs';
 test('an object where text belongs is a 400, and not counted as the Worker failing', async () => {
   const w = wholeWorker();
   const a = await w.account('weather');
+  const m = await w.account('money');
   await w.settle();
   // (The meter's table is made at its first count: none yet, no errors.)
   const errors = async () => {
@@ -26,7 +27,7 @@ test('an object where text belongs is a 400, and not counted as the Worker faili
       ['/eco', { op: 'pair-redeem', code: H, app: 'weather' }],
       [`/push/schedule?qt=${a.token}`, { items: [{ at: Date.now() + 1000, title: H, body: H, tag: H }] }],
       [`/ai?qt=${a.token}`, { feature: H, input: H }],
-      [`/ai?qt=${a.token}`, { feature: 'weather-ask', input: { question: H, place: H } }]
+      [`/ai?qt=${m.token}`, { feature: 'money-say', input: { text: H } }]
     ];
     for (const [path, body] of asks) {
       const r = await w.send(path, 'POST', body);

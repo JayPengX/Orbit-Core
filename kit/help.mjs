@@ -214,7 +214,7 @@ export const HELP = {
       ['game', '比賽頁', [
         '比分、系列賽戰況和逐局（節、半場）比分；進行中有即時面板（壘包和球數、進球和紅牌、得分最多的球員）和勝率走勢，按住走勢看每個時刻，關鍵時刻標在線上。',
         '概況、數據、球員（box score，可以排序）、過程（每一球、每一回合）、先發和場上球員、陣容、傷兵、排名和比賽資訊。點任何球員打開他在這場的數據。',
-        '結束的比賽有精華影片（YouTube 的官方影片）和重播：愛爾達的整場影片，或 48 小時內的頻道回看；MLS 開 Apple TV 那場比賽的頁面。'
+        '結束的比賽有精華影片（YouTube 的官方影片）和重播：愛爾達的整場影片，或 48 小時內的頻道回看；MLS、NBA League Pass 和 NFL Game Pass 開那個平台的重播。'
       ]],
       ['follow', '追蹤與通知', [
         '「我的設定」（追蹤分頁）：運動依優先順序排（第一個最優先）、各運動的聯賽、追蹤的對象和喜歡的轉播語言（英文原音、中文、雙語）。球隊和選手在他們的頁面或比賽頁按「+ 追蹤」，追蹤球隊也會追蹤它的聯賽；單一場比賽按「追蹤這場」、F1 按「追蹤這一站」，開始後兩天自動移除。',
@@ -227,7 +227,7 @@ export const HELP = {
       ]],
       ['watch', '台灣轉播', [
         'Orbit Sports 只列在台灣看得到的聯賽：愛爾達 ELTA.tv（MLB、中職部分場次、NBA 部分場次、英超、義甲、德甲、法甲、蘇超、足總盃、歐冠、歐霸、歐協聯、國家聯賽、F1 每一節）和 Apple TV（MLS 每一場）。',
-        '每場比賽標出頻道和語言（英文原音、中文、雙語），比賽進行中有「觀看」。轉播權會變動，以各平台公告為準。'
+        '每場比賽標出頻道和語言（英文原音、中文、雙語），比賽進行中有「觀看」。「轉播」分頁有你每個平台的節目表，平台在那裡新增或移除。轉播權會變動，以各平台公告為準。'
       ]],
       ['money', '錢怎麼算', [
         'Orbit Sports 不用錢：看比賽、追蹤都免費。'
@@ -240,7 +240,7 @@ export const HELP = {
       ['game', 'A game’s page', [
         'The score, the series and the line score; while it’s on, a live panel (bases and count, goals and red cards, the top scorers) and the win chance over time: hold it to read any moment, the key moments marked on its line.',
         'Summary, stats, players (box scores, sortable), plays (every pitch or possession), starters and who’s on now, line-ups, injuries, the table and the game’s details. Tap any player for his numbers in this game.',
-        'A game over has its highlights (the official video on YouTube) and its replay: ELTA’s whole game, or its channel’s catch-up within 48 hours; for MLS, Apple TV’s page of that game.'
+        'A game over has its highlights (the official video on YouTube) and its replay: ELTA’s whole game, or its channel’s catch-up within 48 hours; for MLS, NBA League Pass and NFL Game Pass, that service’s replay.'
       ]],
       ['follow', 'Following and notices', [
         'My settings (in Following): your sports in order (the first counts most), each sport’s leagues, who you follow and the commentary you like (English, Chinese, both). Follow a team or player with + Follow on their page or a game’s, which follows its league too; Follow this game, or Follow this race weekend for F1, is let go two days after it starts.',
@@ -253,7 +253,7 @@ export const HELP = {
       ]],
       ['watch', 'Watching in Taiwan', [
         'Orbit Sports lists only leagues you can watch in Taiwan: ELTA.tv (MLB, some CPBL and NBA games, the Premier League, Serie A, the Bundesliga, Ligue 1, the Scottish Premiership, the FA Cup, the Champions, Europa and Conference Leagues, the Nations League, every F1 session) and Apple TV (every MLS game).',
-        'Each game shows its channel and commentary (English, Chinese or both), and Watch while it’s on. Rights change; each service’s own listings decide.'
+        'Each game shows its channel and commentary (English, Chinese or both), and Watch while it’s on; the TV tab has a guide for each of your services. Rights change; each service’s own listings decide.'
       ]],
       ['money', 'Money', [
         'Orbit Sports uses no money: watching and following are free.'
@@ -549,7 +549,7 @@ export const HELP = {
       ]],
       ['ask', '問法律', [
         '用白話問，例如「房東不還押金怎麼辦」。AI 先從法規、裁判和函釋裡找出相關的條文，只用找到的回答：先給結論，每一點都附出處，點出處直接看原文。可以接著問。',
-        '你的城市（問法律裡選）會帶進地方自治法規。每人每天 30 次。'
+        '你的城市（問法律裡選）會帶進地方自治法規。每問一次用掉你的 Orbit AI 點數；沒答成、或這題已經有現成的回答，都不算。'
       ]],
       ['read', '讀法規', [
         '一條條讀，目錄跳到章節；條文裡的「第幾條」「前項」「某某法第幾條」都是連結。每條的「白話解釋」用平常的話說它在講什麼。⋯ 裡有沿革（每次修了什麼）、施行日期、英文版和相關的判決。',
@@ -574,7 +574,7 @@ export const HELP = {
       ]],
       ['ask', 'Ask the law', [
         'Ask in plain words, say “my landlord won’t return the deposit”. The AI finds the articles, rulings and agency letters that apply and answers from them only: the verdict first, every point cited, a tap on a citation shows the text. Ask on from there.',
-        'Your city (chosen in Ask) brings in its own local rules. 30 questions a day.'
+        'Your city (chosen in Ask) brings in its own local rules. Each question uses your Orbit AI points; one that fails, or that already has an answer, uses none.'
       ]],
       ['read', 'Reading a law', [
         'Read it article by article, contents to jump; “Article 5”, “the preceding paragraph” and another law’s article are all links. Explain says what an article means in everyday words. ⋯ has its history (what each amendment changed), when it took effect, the English version and the rulings on it.',
@@ -630,14 +630,14 @@ export const TOURS = {
     zh: [
       ['home', '首頁', ['今天看什麼：正在進行的比賽在最上面，接著是依你的喜好排好、時間不撞的推薦，和你的球隊。', '上方選一天，或只看我的比賽、某個運動。']],
       ['matches', '賽事', ['全部：當天最值得看的一場在最上面，接著是每個聯賽的比賽；也能依聯賽看賽程、排名、季後賽。', '最上面搜尋聯賽、球隊和球員；點任何一場看比賽頁。']],
-      ['live', '轉播', ['什麼時候、在哪一台：正在播或下一場在最上面，愛爾達節目表寫著現在幾台在播，下面是這天的轉播。', '正在轉播的點「觀看」直接打開。']],
-      ['following', '追蹤', ['你的下一場在最上面；聯賽一格一格，寫著今天幾場；再來是你的球隊和選手：排名、近況、上一場和下一場。', '最上面可以問比賽。']]
+      ['live', '轉播', ['什麼時候、在哪一台：正在播或下一場在最上面，接著是你每個平台的節目表，下面是這天的轉播。', '正在轉播的點「觀看」直接打開。']],
+      ['following', '追蹤', ['你的下一場在最上面；下面一排是你的聯賽和今天幾場；再來是你的球隊和選手：排名、近況、上一場和下一場。']]
     ],
     en: [
       ['home', 'Home', ['What to watch today: games on now first, then picks ordered by your taste that never clash, and your teams.', 'Pick a day on top, or just your games or one sport.']],
       ['matches', 'Matches', ['All: the day’s biggest game on top, then every league’s games; or pick a league for its schedule, table and playoffs.', 'Search leagues, teams and players at the top; tap any game for its page.']],
-      ['live', 'TV', ['When and on which channel: what’s on now or next on top, ELTA’s guide saying how many channels are on, then the day’s broadcasts.', 'Tap Watch on a game on air to open it.']],
-      ['following', 'Following', ['Your next game on top; your leagues as tiles, each with today’s count; then your teams and drivers: standing, form, the last game and the next.', 'Ask about them from the top.']]
+      ['live', 'TV', ['When and on which channel: what’s on now or next on top, then a TV guide for each of your services, then the day’s broadcasts.', 'Tap Watch on a game on air to open it.']],
+      ['following', 'Following', ['Your next game on top; your leagues in a row, each with today’s count; then your teams and drivers: standing, form, the last game and the next.']]
     ]
   },
   transit: {
@@ -668,13 +668,13 @@ export const TOURS = {
   },
   orbit: {
     zh: [
-      ['today', '今天', ['現在這一節（或下一節）和還剩多久，整張卡是那一科的顏色；今天的課排成一排，還有幾節、幾點放學、接著上什麼；下面選一天看那天的課，還有倒數活動。']],
+      ['today', '今天', ['上面是現在這一節（或下一節）和還剩多久；下面是整天的課，上完的收成一列，點一下打開；選一天看那天的課，還有倒數活動。']],
       ['class', '一節課', ['點一節課：老師、每週幾節、下次什麼時候、一週排在哪幾節，和調課；點圖示換一個。']],
       ['week', '課表', ['整週的課表：標題下寫著單週或雙週和日期，用「這週／下週」切換；點星期幾看那天，下面是之後的調課；標題旁就能編輯課表。']],
       ['tools', '工具', ['最上面是改課表的三種方式：編輯課表、AI 編輯（說一句話就改）和拍照匯入；下面是科目、節次、特殊時段和倒數活動各有幾個，再來是專注飛行、學校公告和分享金鑰。']]
     ],
     en: [
-      ['today', 'Today', ['The class on now (or next) and how long is left, the whole card in its subject’s colour; the day’s classes in a row, how many are left, when school’s out and what’s after; pick a day below for its classes, and your countdowns.']],
+      ['today', 'Today', ['At the top, the class on now (or next) and how long is left; below, the whole day’s classes, the finished ones folded into one row (tap to open); pick a day for its classes, and your countdowns.']],
       ['class', 'A class', ['Tap a class: its teacher, how many a week, when it’s next, where it sits in the week, and swapping it; tap its icon to change it.']],
       ['week', 'Week', ['The whole week: under the title, odd or even and its dates, This week or Next week to switch; tap a day to open it, swaps to come below; edit it from beside the title.']],
       ['tools', 'Tools', ['Three ways to change the timetable at the top: edit it, AI edit (one sentence) and import from a photo; then how many subjects, periods, breaks and countdowns it has, then focus flights, school news and share keys.']]

@@ -13,6 +13,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - One quiet 再看/收起 bar for a list's more — `kit/ui.mjs`, `kit/orbit.css`: `export function moreToggle`, `export function moreHtml`, `.q-more {`
 - A part read after the first drawing holds its place in the shape that's coming — `kit/ui.mjs`, `kit/orbit.css`, `tools/live-scroll.mjs`: `export function waiting`, `.q-wait .q-wait-bit {`, `const late = async`
 - One date selector — `kit/ui.mjs`: `export function dayBar`, `export function dayStrip`
+- An AI chat scrolls in its own box with the bar put, the question sent held at the top, ↓ to the latest, never empty room under a short answer — `kit/ui.mjs`: `export function chatLog`, `export const chatTop`; `kit/orbit.css`: `.q-chat`, `.q-chat-down`
 - The kit's own dialogs, never the browser's — `kit/orbit.mjs`: `export function ask`, `export const tell`
 - The keyboard never pushes content off screen — `kit/orbit.mjs`: `watchKeyboard`
 - Add to Home Screen gate — `kit/orbit.mjs`: `installGate`

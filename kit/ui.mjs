@@ -708,6 +708,69 @@ export function sheet({ title = '', body = [], onClose = () => {}, cls = '', lea
   return { el: d, close: shut, head, setDetent: x => setSheetDetent(d, x) };
 }
 
+// ---- Chat ----
+// An AI chat as an app draws one, never a web page that grows (Jay 12-29:
+// "too many weird empty scroll"): the messages scroll in a box of their own
+// (`.q-chat`, or the sheet they're in) and the bar to type in stays put.
+//   const log = chatLog(box, { foot, typing })
+// box: where the messages go; foot: what holds the bar (the ↓ back to the
+// end sits over it); typing: a chat of back and forth, the keys kept up.
+//   log.asked(node)   a question just sent: a sheet opened as small as its
+//                     words grows to full, the keys go, the question to the top
+//   log.answered()    more of its answer drawn: the question held there, unless
+//                     a finger has moved the chat since (pass the node if redrawn)
+//   log.to(node, smooth)
+// Nothing is ever added under a short answer to push the question up: a chat
+// that fits its box doesn't scroll.
+export const chatTop = ({ nodeTop = 0, boxTop = 0, scrollTop = 0, pad = 0, max = 0 } = {}) => Math.max(0, Math.min(Math.max(0, max), Math.round(scrollTop + nodeTop - boxTop - pad)));
+export function chatLog(box, { foot = null, typing = false } = {}) {
+  let held = null;
+  let wired = null;
+  const scroller = () => box.closest?.('dialog') || box;
+  const room = s => s.scrollHeight - s.clientHeight;
+  const down = h('button', { type: 'button', class: 'q-chat-down', hidden: true, 'aria-label': kitW('回到最新', 'To the latest'), html: DOWN, onclick: () => ((held = null), wired?.scrollTo({ top: room(wired), behavior: reduced() ? 'auto' : 'smooth' })) });
+  foot?.append(down);
+  const look = () => wired && (down.hidden = room(wired) - wired.scrollTop < 120);
+  const wire = () => {
+    const s = scroller();
+    if (s === wired) return s;
+    wired = s;
+    s.addEventListener('scroll', look, { passive: true });
+    for (const k of ['touchmove', 'wheel']) s.addEventListener(k, () => (held = null), { passive: true });
+    return s;
+  };
+  const to = (node, smooth = true) => {
+    const s = wire();
+    if (!node?.isConnected) return look();
+    const head = s === box ? null : s.querySelector(':scope > .q-sheet-head');
+    const pad = (head && getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0) + 8;
+    s.scrollTo({ top: chatTop({ nodeTop: node.getBoundingClientRect().top, boxTop: s.getBoundingClientRect().top, scrollTop: s.scrollTop, pad, max: room(s) }), behavior: smooth && !reduced() ? 'smooth' : 'auto' });
+    look();
+  };
+  // (From the height it had: a sheet sized by its words has no height to start a transition from.)
+  const grow = s => {
+    if (s === box || s.hasAttribute('data-detent')) return;
+    const was = s.offsetHeight;
+    setSheetDetent(s, 'large');
+    if (!reduced()) s.animate?.([{ height: `${was}px` }, { height: `${s.offsetHeight}px` }], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' });
+  };
+  return {
+    to,
+    asked(node) {
+      held = node;
+      const el = document.activeElement;
+      if (!typing && globalThis.matchMedia?.('(pointer: coarse)').matches && /^(TEXTAREA|INPUT)$/.test(el?.tagName)) el.blur();
+      grow(wire());
+      to(node);
+    },
+    answered(node = held) {
+      if (held) to((held = node));
+      else look();
+    }
+  };
+}
+const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+
 // ---- Menu ----
 // items: [{ label, icon?, lead?, danger?, onClick } | 'divider'] from `anchor`
 // (lead: a picture before the label, an account's logo):
@@ -2098,7 +2161,7 @@ export function tileGridHtml(items, { cls = '' } = {}) {
 
 // ---- Ways in (DESIGN §1, Jay 12-22) ----
 // heroWays([{ icon, name, line, onTap, ai, data }], { label, cls }): a tab's hero
-// as the ways to do its one thing (Money's 拍照記帳 / 用說的 / 問我的帳, Class's
+// as the ways to do its one thing (Money's 拍照記帳 / 用說的, Class's
 // 編輯課表 / AI 課表編輯 / 拍照匯入): big tiles on the hero's colour, each its
 // glyph (an icons key or an svg) on the words' colour, its name and a word or
 // two of what it takes (shown where it fits on one line). ai: an Orbit AI way,

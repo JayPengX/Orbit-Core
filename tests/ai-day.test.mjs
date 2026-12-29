@@ -52,13 +52,12 @@ test('settings: one money ceiling, shared work’s safety ceilings, each app’s
   for (const k of ['aiNewsEdit', 'aiClassNews', 'aiLawWeekly', 'aiSecurities']) assert.equal(DEV[k].group, 'aiShared', k);
   assert.deepEqual([DEV.aiNewsEdit.def, DEV.aiClassNews.def, DEV.aiLawWeekly.def, DEV.aiSecurities.def], [500, 200, 50, 300]);
   const taps = Object.entries(DEV).filter(([, d]) => d.group === 'aiApps');
-  assert.ok(taps.length >= 15 && taps.every(([, d]) => d.def === true), 'every app’s taps on by default');
+  assert.ok(taps.length >= 10 && taps.every(([, d]) => d.def === true), 'every app’s taps on by default');
   assert.equal(capOf(undefined, true), Infinity);
   assert.equal(capOf(false, true), 0);
   assert.equal(capOf(120, 500), 120);
   assert.equal(capOf(undefined, 500), 500);
-  // (class-news and class-ask, law-weekly and law-doc-read: no longer one count between a tap and shared work.)
+  // (law-weekly and law-doc-read: no longer one count between a tap and shared work.)
   const of = f => Object.keys(DEV).find(k => DEV[k].ai?.includes(f));
-  assert.notEqual(of('class-news'), of('class-ask'));
   assert.notEqual(of('law-weekly'), of('law-doc-read'));
 });
