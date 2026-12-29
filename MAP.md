@@ -128,7 +128,6 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | An AI chat | `chatLog(box, { foot, typing })`, `.q-chat` (its box), `.q-chat-screen` |
 | Rows | `list` / `cell` (grouped), `rowCard`, `section` / `sectionHead` / `sectionHtml`, `.q-list-head` |
 | The hero | `hero` / `heroCardHtml` (`color`: words by `heroColors`, brand.mjs), an app's own card `heroStyle`, `.q-focus` (a focal list); `stats`, `.q-fig` |
-| Colour on a card | `.q-band` (`--band`): a row on the colour of what it identifies (a team, a line, a category) |
 | Tools, places, ways in | `tileGrid`/`tileGridHtml` (`icon` or `logo`, a live line); `heroWays` |
 | Small pieces | `tile`/`tileHtml`, `tag`/`tagHtml` (one exception a row), `.q-chip` (taps only), `toggle` (`.q-switch`), `followButton` (`.q-follow`), `.q-add` (an add row), `search`, `menu`, `.q-badge`, `progressRing`, `monthCalendar`, `rail`, `leagueTile`, `matchCard`, `liveStrip`, `stockRow`, `movePill`, `placeTile`, `ballRow` |
 | Putting in order | `reorder(box, { onChange })`, a `grip()` / `gripHtml()` per row; `.q-row-open` for a row that also opens |

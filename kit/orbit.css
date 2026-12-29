@@ -7921,7 +7921,7 @@ html:not(.q-kb) dialog.q-sheet[open]:not([data-detent]):not(.q-leaving) {
    moving to, one app at a time; an app that has moved says so on its page,
    <html data-app> (data-look="native" until 12-28: a phone's older kit still reads it).
    Surfaces are graphite lit from above with a hairline edge, heroes too;
-   colour is information, inset on them (.q-band); big numbers are light and tabular; a
+   colour is information, inset on them; big numbers are light and tabular; a
    single-choice filter row is text tabs; icons are tinted glyphs; the day
    strip's chosen day sits on a quiet plate. ([data-app] twice where the kit's
    own rule is as specific.) -- */
@@ -7937,56 +7937,6 @@ html[data-app] .q-ritem-title {
 }
 html[data-app] :is(.q-focus-value, .q-hc-big) {
   font-variant-numeric: tabular-nums;
-}
-/* (An inset coloured row, .q-band with --band: a team, a bus line, a
-   category or a class on its own colour, white over it, a mark at its start;
-   the Sports hero's club rows, as Jay liked them.) */
-html[data-app] .q-band {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px 12px 8px 8px;
-  border-radius: 14px;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--band, var(--q-gray)) 92%, var(--nv-deep)) 0%, color-mix(in srgb, var(--band, var(--q-gray)) 62%, var(--nv-deep)) 100%);
-  color: #ffffff;
-}
-html[data-app] .q-band-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
-  font: 700 15px/1 var(--q-font);
-}
-html[data-app] .q-band-text {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-}
-html[data-app] .q-band-text b {
-  overflow: hidden;
-  font: 600 17px/22px var(--q-font);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-html[data-app] .q-band-text small {
-  overflow: hidden;
-  color: rgba(255, 255, 255, 0.74);
-  font: 500 13px/17px var(--q-font);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-html[data-app] .q-band-end {
-  flex: none;
-  font: 600 20px/1 var(--q-font);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 /* (A single-choice filter row, .q-chips.q-texttabs: text tabs, the chosen one
    underlined. A multiple choice, a pin's weekdays, stays chips.) */
@@ -9168,13 +9118,6 @@ html[data-app] :is(.q-rowcard, .q-rows, .q-list) { box-shadow: none; }
 :root[data-app][data-app][data-app][data-app][data-theme='dark'] {
   --nv-card: #16181c;
   --nv-card-up: #1f2126;
-}
-/* A coloured row (a team, a bus line, a category) is one flat colour, not a sweep. */
-html[data-app][data-app][data-app] .q-band {
-  background: color-mix(in srgb, var(--band, var(--q-gray)) 80%, var(--nv-deep, #000));
-}
-html[data-app][data-app][data-app][data-app] .hero-game .hc-side {
-  background: color-mix(in srgb, var(--tc, #3a3a3c) 80%, #000);
 }
 /* Floating layers (a toast, a menu, a banner) are opaque too: no blur behind. */
 html[data-app] :is(.q-ask, .q-banner, .q-toast, .q-net, .q-menu, .q-moved) {

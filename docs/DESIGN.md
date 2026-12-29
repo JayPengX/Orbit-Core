@@ -97,14 +97,21 @@ face.
   or kind keeps its colour on its tile, its hero, its chart slice and its
   sheet. A colour never decorates: two tiles side by side differ in colour
   because they are different kinds.
+- **An icon alone that does something** has a round quiet fill
+  (`--q-fill-3`), 32–40 px drawn in a 44 px target (Jay 12-29: with no shape
+  it looked ugly and not like a button). Bare: a grip, a row's ✕ or chevron,
+  a player's own controls.
 - **Words on colour** are picked, not hoped for: `heroColors(color)` in
   `kit/brand.mjs` gives the hero's colour, its deep foot and its words,
   always white (Jay 12-23: near-black words on a bright card were hard to
   read): the colour is deepened in its own hue (OKLCH, its chroma kept) just
   far enough that even the quiet line (the words at 88 %, `QUIET`, solid)
   reads 4.5:1 (`onColor`, `contrast` beside it; `tests/kit-colour.test.mjs`
-  runs it over 4,096 colours). Amber and yellow lean to orange as they go
-  deep, never olive or brown. A well on the card (a field, a pill, a block:
+  runs it over 4,096 colours). Amber and yellow lean to burnt orange as they go
+  deep, never olive or brown (so never a colour mixed with black or navy:
+  gold turns brown, 12-29). A block in a colour that isn't ours (a club, a
+  line) too light for white, under 2.25:1, keeps its colour and takes dark
+  words; Money's gold buttons too. A well on the card (a field, a pill, a block:
   `--q-hc-well`) is the foot a step toward white (its `lift`), the quiet line
   4.5:1 on it too.
   `hero({ color })`, `heroCardHtml({ color })` and `heroStyle(color)` use it;
