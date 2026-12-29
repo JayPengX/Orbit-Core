@@ -370,7 +370,8 @@ A season is kept until the next one's first game.
   **Orbit AI allowances** (`ai-allow.js` `ruleOf`): an account's own (自訂 AI) or
   every account's, a day, a month or in all, until a date; without its own, a
   verified email first. Points. Built in: accounts and the showcase share points a day by the AI money left
-  (`publicDay`: a 14th a day, to zero; low, Jay is mailed: `LOW_USD`; ask costs `AI_COST`). Taken in
+  (`publicDay`: a 14th a day, to zero; low, Jay is mailed: `LOW_USD`; ask costs `AI_COST`), an account's
+  always 100, an ask's price moving (`priceOf`). Taken in
   D1 `ai_use` as a model is asked (`aiSpend`); a kept answer is free. Its id:
   PBKDF2 of the pass, peppered by `ECO_TOKEN_SECRET` (`passKey`), which
   **must never change**. Sign-ins: 30 an hour an address.

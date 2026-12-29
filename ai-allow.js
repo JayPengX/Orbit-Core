@@ -23,7 +23,7 @@
 import { WALLET_COLLECTION, parseWallet, gen } from './eco.js';
 import { twDay } from './law.js';
 import { stamp } from './doc-store.js';
-import { moneyLeft, PROVIDERS } from './ai.js';
+import { moneyLeft, PROVIDERS, AI_COST } from './ai.js';
 import { callsSince } from './gemini-use.js';
 
 export const PERS = ['day', 'month', 'total'];
@@ -54,18 +54,27 @@ const running = (r, now) => Boolean(r) && !(r.until && r.until <= now);
 // dollars in all, 1% a day and US$2 kept back left almost nothing). mail-alerts.js mails him
 // as it runs low; a top-up opens it up again.
 // In points (ai.js AI_COST: one a quick answer, POINT_USD): 60% for every account
-// together, each a quarter of that, 30 to 80 (a judgment, 25, always fits once); the rest for
+// together, each a quarter of that, 30 to 100 (a judgment, 25, always fits once); the rest for
 // the showcase's visitors (showcase.js showAi), each address a quarter, 25 to 50 (one 問法律 fits).
+// An account always sees DAY_POINTS of them a day, and what a point buys follows the money (Jay
+// 12-30: "lock it in for 100 points? But the value of that point fluctuates"): an ask's price is
+// its cost's part of the account's share that day (priceOf: 1, 3 and 25 with US$7 or more left).
+// The pool and the showcase count the asks' own costs, as an account's own rule does.
+export const DAY_POINTS = 100;
 export const POINT_USD = 0.0007;
-export const PUBLIC = { share: 1 / 14, most: 0.5, free: 0.6, mine: [30, 80], place: [25, 50] };
+export const PUBLIC = { share: 1 / 14, most: 0.5, free: 0.6, mine: [30, 100], place: [25, 50] };
 export function publicDay(left) {
   const usd = Number.isFinite(left) && left > 0 ? Math.min(PUBLIC.most, left * PUBLIC.share) : 0;
   const all = Math.floor(usd / POINT_USD + 1e-9);
   const free = Math.floor(all * PUBLIC.free);
   const show = all - free;
   const each = (pool, [lo, hi]) => Math.min(pool, Math.max(lo, Math.min(hi, Math.floor(pool / 4))));
-  return { left: Number.isFinite(left) ? left : 0, usd, free, show, mine: each(free, PUBLIC.mine), place: each(show, PUBLIC.place) };
+  const mine = each(free, PUBLIC.mine);
+  const price = { quick: priceOf(AI_COST.lite, mine), photo: priceOf(AI_COST.flash, mine), deep: priceOf(AI_COST.sonnet, mine) };
+  return { left: Number.isFinite(left) ? left : 0, usd, free, show, mine, points: mine ? DAY_POINTS : 0, price, place: each(show, PUBLIC.place) };
 }
+// An ask's price today, in an account's DAY_POINTS (0: none to be had).
+export const priceOf = (cost, mine) => (mine > 0 ? Math.max(1, Math.round((cost * DAY_POINTS) / mine)) : 0);
 // Today's, from the balances and the calls since (read once every 10 minutes an isolate; a
 // read that fails is none for that ask only).
 let money = { at: 0, p: null };
@@ -185,13 +194,15 @@ async function walletOf(env, deps, c) {
   return wallet && gen(wallet) === (c.g || 0) ? wallet : null;
 }
 
-// The rule with today's count in it (`auto`: the account's share of the free AI a day, `pool` all of theirs).
+// The rule with today's count in it (`auto`: DAY_POINTS, `mine` the account's share of the free AI a
+// day behind them, `pool` all of theirs).
 async function ruleNow(env, deps, wallet, now) {
   const rule = ruleOf(wallet, await allRules(env, deps, now), now);
   if (!rule.auto) return rule;
   const day = await publicToday(env, deps, now);
-  return { ...rule, n: day.mine, pool: day.free };
+  return { ...rule, n: day.points, mine: day.mine, pool: day.free };
 }
+const pointsFor = (rule, cost) => (rule.auto ? priceOf(cost, rule.mine) : cost);
 
 // What an account has and has left: { n, per, until, from, used, left } (left: null, no limit).
 export async function allowanceOf(env, deps, id, wallet, now = deps.now()) {
@@ -226,10 +237,13 @@ export async function aiSpend(env, deps, c, cost = 1) {
     if (env.STORE?.prepare) await table(env, now);
     const { p, e } = periodOf(rule, now);
     const mine = `${c.d}|${p}`;
-    if (!(await takeSome(env, mine, rule.n, e, cost))) return 'used';
+    const points = pointsFor(rule, cost);
+    // (More than a whole day's: too little money left for one of these, whoever asks.)
+    if (rule.auto && points > rule.n) return 'site';
+    if (!(await takeSome(env, mine, rule.n, e, points))) return 'used';
     if (!rule.auto) return true;
     if (await takeSome(env, `free|${p}`, rule.pool, e, cost)) return true;
-    await giveSome(env, mine, cost);
+    await giveSome(env, mine, points);
     return 'site';
   } catch {
     // (The count can't be read: no call started.)
@@ -244,10 +258,10 @@ export async function aiBack(env, deps, c, cost = 1) {
   const wallet = await walletOf(env, deps, c);
   if (!wallet) return;
   const now = deps.now();
-  const rule = ruleOf(wallet, await allRules(env, deps, now), now);
+  const rule = await ruleNow(env, deps, wallet, now);
   if (rule.n === 0) return;
   const { p } = periodOf(rule, now);
-  await giveSome(env, `${c.d}|${p}`, cost);
+  await giveSome(env, `${c.d}|${p}`, pointsFor(rule, cost));
   if (rule.auto) await giveSome(env, `free|${p}`, cost);
 }
 

@@ -83,16 +83,16 @@ export async function tidySheet() {
 // ---- AI points: a rule { n (null: no limit), per, until } or `auto` (by the AI money left) ----
 const PER = { day: '每天', month: '每月', total: '總共' };
 const twDate = ms => new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
-export const ruleText = r => (!r ? '' : `${r.auto ? '隨 AI 餘額' : r.n == null ? '不限' : r.n === 0 ? '沒有' : `${PER[r.per] || '每天'} ${nf(r.n)} 點`}${r.until ? `，到 ${day(r.until)}` : ''}`);
+export const ruleText = r => (!r ? '' : `${r.auto ? '每天 100 點' : r.n == null ? '不限' : r.n === 0 ? '沒有' : `${PER[r.per] || '每天'} ${nf(r.n)} 點`}${r.until ? `，到 ${day(r.until)}` : ''}`);
 // The fields for one: how many, how often, until when. read() → the rule.
 export function ruleFields(r) {
   let per = r?.per || 'day';
-  const n = h('input', { class: 'q-field', type: 'number', min: '0', max: '100000', inputmode: 'numeric', placeholder: r?.auto ? '隨 AI 餘額' : '不限' });
+  const n = h('input', { class: 'q-field', type: 'number', min: '0', max: '100000', inputmode: 'numeric', placeholder: r?.auto ? '100' : '不限' });
   const until = h('input', { class: 'q-field', type: 'date' });
   n.value = r?.auto ? '' : (r?.n ?? '');
   until.value = r?.until ? twDate(r.until) : '';
   return {
-    nodes: [segmented(Object.entries(PER).map(([id, label]) => ({ id, label })), { value: per, label: '多久算一次', onChange: v => (per = v) }), field('點數', n, r?.auto ? '空白就照 AI 餘額自動算。' : '空白是不限，0 是不給。'), field('到哪一天', until, '空白就一直有效。')],
+    nodes: [segmented(Object.entries(PER).map(([id, label]) => ({ id, label })), { value: per, label: '多久算一次', onChange: v => (per = v) }), field('點數', n, r?.auto ? '空白就是每天 100 點。' : '空白是不限，0 是不給。'), field('到哪一天', until, '空白就一直有效。')],
     // (An `auto` rule stays auto unless a number is typed.)
     read: () => ({ ...(r?.auto && n.value === '' ? { auto: true } : {}), n: n.value === '' ? null : Number(n.value), per, until: until.value ? Date.parse(`${until.value}T23:59:59+08:00`) : 0 })
   };
@@ -105,10 +105,10 @@ function everyone(alw) {
   const s = form({
     title: '每個帳戶的點數',
     body: [
-      h('p', { class: 'a-lead', text: rule ? `現在：${ruleText(rule)}。` : `現在自動算：AI 餘額的十四分之一是一天的份，今天每人 ${t?.mine ?? '?'} 點。` }),
+      h('p', { class: 'a-lead', text: rule ? `現在：${ruleText(rule)}。` : t?.points ? '現在：每天 100 點。一點能做多少，看 AI 餘額。' : 'AI 餘額用完了，現在每個人都沒有點數。' }),
       ...f.nodes,
       alw.own ? h('label', { class: 'ow-row a-pick a-boxed' }, [h('span', { class: 'ow-row-t' }, [h('b', { text: `也換掉 ${alw.own} 個帳戶自己的點數` })]), also]) : null,
-      h('p', { class: 'a-note', text: '快的問答 1 點，看照片 3 點，問法律和升學顧問 25 點。要驗證過信箱才有。' })
+      h('p', { class: 'a-note', text: `${t?.points ? `今天：快的問答 ${t.price.quick} 點，看照片 ${t.price.photo} 點，問法律和升學顧問 ${t.price.deep} 點。` : ''}自己填點數的話，固定是 1、3、25 點。要驗證過信箱才有。` })
     ].filter(Boolean),
     run: async () => {
       const next = f.read();
@@ -117,7 +117,7 @@ function everyone(alw) {
       again('ai-allow', 'wallets', 'wallet');
       return '已儲存';
     },
-    extra: rule ? [h('button', { type: 'button', class: 'q-btn plain large block', text: '改回自動', onclick: async () => { try { await call('ai-allow-set', { rule: null }); s.close(); again('ai-allow'); } catch (e) { toast(e.message); } } })] : []
+    extra: rule ? [h('button', { type: 'button', class: 'q-btn plain large block', text: '改回每天 100 點', onclick: async () => { try { await call('ai-allow-set', { rule: null }); s.close(); again('ai-allow'); } catch (e) { toast(e.message); } } })] : []
   });
 }
 
@@ -162,7 +162,7 @@ export const ai = {
           const left = m.left == null ? '' : m.typed?.twd != null ? nt(m.left * rate) : `US$${m.left.toFixed(2)}`;
           return row({ tone: m.tone || (m.left == null ? 'off' : 'ok'), title: name, sub: m.left == null ? '還沒填' : !m.left ? '用完了' : m.days == null ? '這 7 天沒用' : `照這週的速度還能用 ${nf(m.days)} 天`, value: left, onTap: () => fillBalance(p) });
         }))),
-        sec('每個帳戶', card([row({ icon: 'ai', title: 'AI 點數', sub: alw.own ? `另外 ${alw.own} 個帳戶有自己的` : '', value: alw.all && !(alw.all.until && alw.all.until <= Date.now()) ? ruleText(alw.all) : `今天 ${alw.today?.mine ?? '—'} 點`, onTap: () => everyone(alw) })])),
+        sec('每個帳戶', card([row({ icon: 'ai', title: 'AI 點數', sub: alw.own ? `另外 ${alw.own} 個帳戶有自己的` : '', value: alw.all && !(alw.all.until && alw.all.until <= Date.now()) ? ruleText(alw.all) : `每天 ${alw.today?.points ?? '—'} 點`, onTap: () => everyone(alw) })])),
         sec('開關', card(keys('aiApps').map(k => switchRow(k, dev[k] !== false && dev[k] !== 0))), { note: '關掉的功能，App 會說 AI 暫停中。' }),
         sec('共用的', card(keys('aiShared').map(k => row({ title: plain(DEV[k].zh), sub: /（(.*)）/.exec(DEV[k].zh)?.[1] || '', value: dev[k] ? `${nf(dev[k])} 次` : '暫停', onTap: () => setNumber(k) }))), { note: '寫一次大家共用，不扣點數。這是一天的保險上限，平常碰不到；0 是暫停。' }),
         ...(spent.length || ours.n ? [sec(`這個月花了 ${nt(total * rate)}`, spentBox)] : [])

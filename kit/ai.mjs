@@ -88,7 +88,9 @@ export function aiSays(error) {
   if (error === 'level') return !cachedWallet()?.mail ? W('在 Orbit Pass 加上 Email，就能用 Orbit AI。', 'Add an email to your Orbit Pass to use Orbit AI.') : W('這組 Orbit Pass 沒有 Orbit AI。', 'This Orbit Pass doesn’t include Orbit AI.');
   // (The account's Orbit AI points used up, Orbit-Core ai-allow.js: said by its period, calmly.)
   if (error === 'used') {
-    const per = aiAllowance()?.per;
+    const { per, left } = aiAllowance() || {};
+    // (Some left, too few for this one: an ask's price is its own, and an account's 100 a day buy less as the money runs low.)
+    if (left > 0) return per === 'day' ? W('剩下的 Orbit AI 點數不夠做這個，明天再來。', 'Not enough Orbit AI points left for this one. More tomorrow.') : W('剩下的 Orbit AI 點數不夠做這個。', 'Not enough Orbit AI points left for this one.');
     return per === 'month' ? W('你這個月的 Orbit AI 點數用完了。', 'That’s all of your Orbit AI points this month.') : per === 'total' ? W('這組 Orbit Pass 的 Orbit AI 點數用完了。', 'That’s all of this Orbit Pass’s Orbit AI points.') : W('你今天的 Orbit AI 點數用完了，明天再來。', 'That’s all of your Orbit AI points for today. More tomorrow.');
   }
   if (error === 'busy') return W('有點太快了，等幾秒再試。', 'A little fast. Try again in a few seconds.');

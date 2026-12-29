@@ -96,7 +96,7 @@ function points(a) {
   const s = form({
     title: 'AI 點數',
     ok: '儲存',
-    body: [h('p', { class: 'a-lead', text: `${pointsNow(ai)}。${ai.own ? `他自己的：${ruleText(ai.own)}。` : `跟大家一樣${ai.auto ? '，每天的點數隨 AI 餘額調整' : ''}。`}` }), ...f.nodes],
+    body: [h('p', { class: 'a-lead', text: `${pointsNow(ai)}。${ai.own ? `他自己的：${ruleText(ai.own)}。` : `跟大家一樣${ai.auto ? '，每天 100 點' : ''}。`}` }), ...f.nodes],
     run: async () => {
       await call('ai-grant', { wallet: a.ref, rule: f.read() });
       reload();
