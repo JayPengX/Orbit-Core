@@ -195,4 +195,18 @@ test('in a page', async t => {
     await page.waitForTimeout(300);
     assert.deepEqual(await page.evaluate(() => [[...document.querySelector('.q-board').children].map(n => n.id), [...document.querySelectorAll('.q-extra')].some(n => n.getClientRects().length)]), [['now', 'hours', 'days', 'tips', 'today'], false]);
   });
+  await t.test('the board: a list under the inner columns, whose own ends are made even', async () => {
+    const page = await fresh(1180, 820, true);
+    const r = await page.evaluate(async () => {
+      document.getElementById('list').remove();
+      const part = (name, px, extra = 0) => h('section', { id: name }, [h('div', { style: { height: `${px}px` } }), ...Array.from({ length: extra }, () => h('div', { class: 'q-extra', style: { height: '50px' } }))]);
+      const [lead, mine, teams, over] = [part('lead', 200), part('mine', 420), part('teams', 100, 20), part('over', 150)];
+      document.getElementById('home').append(board({ phone: [lead, mine, teams, over], cols3: [{ span: 3, cols: [[lead], [mine], [teams]], foot: [over] }] }));
+      await new Promise(ok => setTimeout(ok, 250));
+      const box = n => n.getBoundingClientRect();
+      return { under: box(over).top - box(mine).bottom, wide: box(over).width > 3 * box(lead).width, seen: teams.querySelectorAll('.q-in').length, end: box(mine).bottom - box(teams).bottom };
+    });
+    assert.ok(r.wide && r.under >= 0 && r.under < 40, JSON.stringify(r));
+    assert.ok(r.seen > 0 && Math.abs(r.end) <= 50, JSON.stringify(r));
+  });
 });

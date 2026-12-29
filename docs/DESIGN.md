@@ -287,8 +287,8 @@ an iPad, a computer, in a sheet and in one side of a split:
 - **The app places its sections** (Jay 12-29, "differ quite from mobile and
   just lack quality": dealt by height, they changed places and left holes):
   `board({ phone, cols3, cols2 })` (`kit/wide.mjs`), the same section in the
-  same place every day, a wide one across two columns (`span: 2`) over
-  columns of its own. Three columns only where each is a phone's width
+  same place every day, a wide one across two or three columns
+  (`span`) over columns of its own, lists across the page under them (`foot`). Three columns only where each is a phone's width
   (325), else two; a phone's own order below that. Called again it moves only
   what changed.
 - **A phone on its side** keeps its two columns dealt by height (the board hands

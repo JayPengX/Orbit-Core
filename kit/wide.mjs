@@ -178,7 +178,7 @@ export function foldCols(cols3) {
   if (all.length < 3) return all;
   return [{ parts: [...all[0].parts, ...all.slice(2).flatMap(partsOf)] }, all[1]];
 }
-const partsOf = c => (Array.isArray(c) ? c : [...(c.parts || []), ...(c.cols || []).flatMap(partsOf)]);
+const partsOf = c => (Array.isArray(c) ? c : [...(c.parts || []), ...(c.cols || []).flatMap(partsOf), ...(c.foot || [])]);
 
 const box = (cls, kids = []) => Object.assign(document.createElement('div'), { className: cls, __qKids: kids });
 // A box's children made these, in this order, moving only what isn't in its place.
@@ -192,7 +192,7 @@ function kidsAre(host, kids) {
 function lay(host, cols, n, store, path = '') {
   host.style.setProperty('--q-board-n', String(n));
   return cols.map((c, i) => {
-    const { parts = [], cols: sub = null, span = 1 } = Array.isArray(c) ? { parts: c } : c;
+    const { parts = [], cols: sub = null, foot = [], span = 1 } = Array.isArray(c) ? { parts: c } : c;
     const at = `${path}${i}`;
     const col = (store[at] ||= box('q-board-col'));
     col.style.setProperty('--q-board-span', String(Math.min(span, n)));
@@ -202,6 +202,8 @@ function lay(host, cols, n, store, path = '') {
       kidsAre(inner, lay(inner, sub, sub.length, store, `${at}/`));
       kids.push(inner);
     }
+    kids.push(...foot.filter(Boolean));
+    col.classList.toggle('q-board-across', span > 1);
     kidsAre(col, kids);
     return col;
   });
@@ -209,9 +211,9 @@ function lay(host, cols, n, store, path = '') {
 const nodesOf = (b, list) => (list || []).map(x => (typeof x === 'string' ? b.__qParts.get(x) : x)).filter(Boolean);
 const resolve = (b, cols) =>
   cols
-    ?.map(c => (Array.isArray(c) ? { parts: nodesOf(b, c) } : { ...c, parts: nodesOf(b, c.parts), cols: resolve(b, c.cols) }))
+    ?.map(c => (Array.isArray(c) ? { parts: nodesOf(b, c) } : { ...c, parts: nodesOf(b, c.parts), cols: resolve(b, c.cols), foot: nodesOf(b, c.foot) }))
     // (A column with nothing in it today takes no room.)
-    .filter(c => c.parts.length || c.cols?.length);
+    .filter(c => c.parts.length || c.cols?.length || c.foot?.length);
 const spanOf = cols => cols.reduce((n, c) => n + (c.span || 1), 0);
 
 function widthOf(b) {
@@ -276,15 +278,19 @@ function fill(b) {
     });
     const sum = more.reduce((n, [, h]) => n + h, 0);
     if (!host) return { more, bare: own.height - sum };
+    // (What's over the inner columns, and under them: its own extra rows left out.)
     const inner = colsIn(host).map(look);
-    const above = host.getBoundingClientRect().top - own.top - sum;
-    return { more, inner, above, bare: above + Math.max(...inner.map(c => c.bare)) };
+    const at = host.getBoundingClientRect();
+    const footed = Boolean(host.nextElementSibling);
+    const above = at.top - own.top - (footed ? 0 : sum);
+    const tall = Math.max(...inner.map(c => c.bare));
+    return { more, inner, above, footed, tall, bare: above + tall + (footed ? own.bottom - at.bottom - sum : 0) };
   };
   const cols = colsIn(b).map(look);
   b.classList.remove('q-board-measure');
-  const give = ({ more, inner, above, bare }, goal) => {
-    if (inner) inner.forEach(c => give(c, goal - above));
-    let left = inner ? 0 : goal - bare + 12;
+  const give = ({ more, inner, above, footed, tall, bare }, goal) => {
+    if (inner) inner.forEach(c => give(c, footed ? tall : goal - above));
+    let left = inner && !footed ? 0 : goal - bare + 12;
     for (const [x, h] of more) x.classList.toggle('q-in', (left -= h) >= 0);
   };
   const goal = Math.max(...cols.map(c => c.bare));
@@ -313,8 +319,8 @@ function watch(b, all) {
 // board({ phone, cols3, cols2 }, el): el's sections laid out (or a new board's).
 //   phone: every section, in the phone's order.
 //   cols3 / cols2: the columns when three / two fit, left to right: a list of
-//     sections, or { span: 2, parts: […], cols: [[…], […]] }: a wide column,
-//     its own sections over columns of their own. No cols2: cols3's third
+//     sections, or { span: 2, parts: […], cols: [[…], […]], foot: […] }: a wide
+//     column (.q-board-across), its own sections over and under columns of their own. No cols2: cols3's third
 //     column goes under its first.
 // A section is a node, or the name of one already in el (data-part="now").
 // Called again with the new sections, only what changed is touched.
