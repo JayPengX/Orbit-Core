@@ -91,8 +91,18 @@ built() {
     echo "push: put it on the shared 開發版: Actions › Orbit Development only › Run workflow, branch $base." >&2
   fi
 }
+# 大學選系 (Apply) has no deploy of its own: put live at once by Orbit-Core's apply-site.yml, started
+# here (without `gh`, the proxy starts it within 10 minutes).
+applied() {
+  [ "$name" = Apply ] && [ "$base" = main ] || return
+  if command -v gh >/dev/null 2>&1 && gh api -X POST repos/JayPengX/Orbit-Core/actions/workflows/apply-site.yml/dispatches -f ref=main >/dev/null 2>&1; then
+    echo "push: going live at /apply/ now, about a minute (apply-site.yml)." >&2
+  else
+    echo "push: live at /apply/ within 10 minutes." >&2
+  fi
+}
 for try in 1 2 3; do
-  git push -q origin "HEAD:$base" 2>"$log" && { rm -f "$log"; onmain; echo "push: pushed to $base." >&2; built; exit 0; }
+  git push -q origin "HEAD:$base" 2>"$log" && { rm -f "$log"; onmain; echo "push: pushed to $base." >&2; built; applied; exit 0; }
   grep -qE 'rejected|fetch first|non-fast-forward' "$log" || { cat "$log" >&2; no "the push failed"; }
   echo "push: $base moved meanwhile; rebasing and testing again…" >&2
   fetchbase "$repo" || no "fetch failed"

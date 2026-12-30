@@ -134,7 +134,7 @@ export async function systemReport(env, deps) {
 // news-clips is (builders/news.js): GitHub's schedule runs late or not at all.
 // The showcase's demos kept on each app's newest (Jay 11-21: "make sure demo catch up the newest
 // version"): its deploy started with look=true every hour, which records the demos again only when an
-// app's main or the kit has moved on, and puts 大學選系's newer main live, at night too (Orbit-Showcase scripts/demo/stale.mjs).
+// app's main or the kit has moved on (Orbit-Showcase scripts/demo/stale.mjs).
 // (GitHub's own hourly timer for it ran 2 or 3 of its 14 a day, some at 04:00 in Taiwan, 11-21 to 11-23.)
 export async function startShowcaseLook(env, fetchImpl = fetch) {
   if (!env?.GH_ACTIONS_TOKEN) return { off: 'no token' };
@@ -145,6 +145,29 @@ export async function startShowcaseLook(env, fetchImpl = fetch) {
     signal: AbortSignal.timeout(10_000)
   });
   return go.ok ? { started: true } : { failed: `start: HTTP ${go.status}` };
+}
+
+// 大學選系 (JayPengX/Apply) put live when its main has moved on (apply-site.yml). Its push starts that
+// itself (tools/push.sh); this is for a change that came any other way, a merge on GitHub (Jay 12-30:
+// "why wait so long"). The main last started is kept, so an unchanged one costs one read of GitHub.
+export const APPLY_HEAD = 'ops:apply-head';
+export async function startApplySite(env, fetchImpl = fetch, { read = keptRead, put = keptPut } = {}) {
+  if (!env?.GH_ACTIONS_TOKEN) return { off: 'no token' };
+  const headers = { Authorization: `Bearer ${env.GH_ACTIONS_TOKEN}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'orbit-ops' };
+  const main = await fetchImpl('https://api.github.com/repos/JayPengX/Apply/commits/main', { headers: { ...headers, Accept: 'application/vnd.github.sha' }, signal: AbortSignal.timeout(10_000) });
+  if (!main.ok) return { failed: `its main: HTTP ${main.status}` };
+  const sha = (await main.text()).trim();
+  if (!/^[0-9a-f]{40}$/.test(sha)) return { failed: 'its main: not a commit' };
+  if ((await read(env, APPLY_HEAD)) === sha) return { same: true };
+  const go = await fetchImpl('https://api.github.com/repos/JayPengX/Orbit-Core/actions/workflows/apply-site.yml/dispatches', {
+    method: 'POST',
+    headers: { ...headers, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main' }),
+    signal: AbortSignal.timeout(10_000)
+  });
+  if (!go.ok) return { failed: `start: HTTP ${go.status}` };
+  await put(env, APPLY_HEAD, sha, 30 * 86_400);
+  return { started: sha.slice(0, 7) };
 }
 
 export async function startFreeWatch(env, fetchImpl = fetch) {
