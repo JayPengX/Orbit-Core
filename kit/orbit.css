@@ -7112,6 +7112,20 @@ html.q-tabrail .q-tab svg {
   width: 22px;
   height: 22px;
 }
+/* (The slim rail's names whole: "Timetable" and "Following" are wider than the phone bar's are here.) */
+html.q-tabrail:not(.q-float) .q-tab {
+  padding-inline: 0;
+  letter-spacing: -0.025em;
+}
+html.q-tabrail:not(.q-float) .q-tab-label {
+  max-width: none;
+  margin-inline: -4px;
+  overflow: visible;
+}
+/* (Half a phone's width: a section's long name takes a second line, never cut.) */
+html.q-side .q-section-head.q-shd h2 {
+  white-space: normal;
+}
 html.q-tabrail .q-tabbar.q-tabbar.q-tabbar-act {
   top: var(--q-tabrail-top);
   left: var(--q-tabrail-x);
