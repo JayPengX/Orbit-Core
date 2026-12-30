@@ -31,7 +31,9 @@ const tap = (feature, input) => new Request('https://w/ai', { method: 'POST', he
 const call = (env, session, feature = 'sec-filing', input = filing, cap = 100) => handleAi(tap(feature, input), env, {}, {}, session, { cap, full: true }).then(async r => ({ status: r.status, ...(await r.json()) }));
 const good = { line: '在除息交易日前持有股票才領得到股利，除息當天股價會扣掉股利。', show: [1, 2] };
 
-test('taps too quick: past the feature\'s per-minute count, busy', async () => {
+test('taps too quick: past the feature\'s per-minute count, busy', async t => {
+  // (The count is the clock's minute's: held still, or a run across the turn of one starts it again.)
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   forgetPace();
   forgetLawCounts();
   const seen = [];
