@@ -1,0 +1,69 @@
+# Publishes Bite (JayPengX/Bite, 今天吃什麼) to Cloudflare at <DOMAIN>/bite/ with this
+# repo's token: that repo has none of its own, as News's (news-site.yml). Not an Orbit
+# app: no kit, no Pass. By hand (Run workflow), and when this file changes; nothing
+# here runs on a timer. Bite's main once the app is on it, until then the branch it is
+# built on; the menus and places are the copies in that repo, the map Overture's.
+name: Bite to Cloudflare
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - '.github/workflows/bite-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  # One at a time, never cancelled (queue.yml).
+  queue:
+    uses: ./.github/workflows/queue.yml
+
+  build:
+    needs: queue
+    if: needs.queue.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Which of Bite's branches has the app
+        id: bite
+        run: |
+          ref=main
+          curl -fsS --max-time 20 -o /dev/null https://raw.githubusercontent.com/JayPengX/Bite/main/package.json || ref=claude/magical-albattani-1rm76v
+          echo "$ref"; echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: JayPengX/Bite
+          ref: ${{ steps.bite.outputs.ref }}
+          path: app
+      - name: This repo's deploy
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          path: core
+          sparse-checkout: |
+            kit
+            deploy
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Bite's tests
+        working-directory: app
+        run: npm ci --no-audit --no-fund && npm run check && npm test
+      - name: The map, the areas, the app
+        working-directory: app
+        run: |
+          python3 -m venv .venv && .venv/bin/pip install -q 'duckdb>=1.4' 'pyarrow>=22'
+          .venv/bin/python scrape/overture.py && .venv/bin/python scrape/places.py
+          node scrape/tiles.ts && npm run build
+      - name: Publish to Cloudflare
+        run: node core/deploy/cf-site.mjs Bite app/dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: It answers
+        run: |
+          url="https://$(node -e 'import("./core/kit/domain.mjs").then(m => console.log(m.DOMAIN))')/bite/"
+          for i in 1 2 3 4 5 6; do curl -fsS --max-time 15 "$url" | grep -q '<title>Bite' && curl -fsS --max-time 15 -o /dev/null "${url}data/spots.json" && echo "$url is up" && exit 0; sleep 10; done
+          echo "::error::$url doesn't answer as Bite"; exit 1

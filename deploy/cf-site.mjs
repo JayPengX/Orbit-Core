@@ -18,6 +18,7 @@
 //                                 <d>/Orbit-Core/ → orbit-core
 // Each page at one address, nothing forwarded (Jay 11-14: no legacy forwards).
 //   Orbit-Showcase                <d>/… (Jay's homepage at /, /showcase/) → orbit-home
+//   Bite                          <d>/bite/ → bite
 //
 // Paths work as they did on GitHub Pages: /law/ is /law/index.html, /law
 // moves to /law/, /law/index.html answers as it is (no redirect a service
@@ -78,6 +79,8 @@ export function siteFor(repo, domain = DOMAIN) {
     // (The homepage's folder, 大學選系 at /apply/ in it, only at the root: not a second copy under /showcase/.)
     return { name: 'orbit-home', put: [['', '/showcase'], ['home', '/']], skip: ['home'], routes: [`${d}/*`] };
   }
+  // (Bite, 今天吃什麼, not an Orbit app: on the bare domain beside the homepage, published by bite-site.yml.)
+  if (repo === 'Bite') return { name: 'bite', put: [['', '/bite']], routes: [`${d}/bite`, `${d}/bite/*`] };
   const slug = Object.keys(SHORT).find(s => SHORT[s] === repo);
   if (!slug) throw new Error(`${repo} has no short name (kit/brand.mjs)`);
   return { name: `orbit-${slug}`, put: [['', `/${slug}`]], routes: [`${orbit}/${slug}*`] };

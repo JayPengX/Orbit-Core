@@ -11,6 +11,7 @@ test('each repo gets its own Worker on its own paths', () => {
   assert.ok(core.routes.includes('orbit.example.tw/*'));
   assert.ok(core.routes.includes('example.tw/Orbit-Core*'));
   assert.deepEqual(siteFor('Orbit-Showcase', 'example.tw').routes, ['example.tw/*']);
+  assert.deepEqual(siteFor('Bite', 'example.tw'), { name: 'bite', put: [['', '/bite']], routes: ['example.tw/bite', 'example.tw/bite/*'] });
   assert.throws(() => siteFor('Orbit-Nothing', 'example.tw'));
   assert.throws(() => siteFor('Orbit-Law', ''));
 });

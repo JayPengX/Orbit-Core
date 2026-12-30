@@ -424,7 +424,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   - `deploy.yml`: the proxy, `orbit-relay`, `orbit-site`;
   - `deploy-guard.yml`: the guard;
   - `pages.yml`: the kit and `site/`, to Cloudflare ;
-  - `news-site.yml`: News's site (this repo's token), by `newsSite`;
+  - `news-site.yml` (by `newsSite`), `bite-site.yml`: this repo's token;
   - `news-clips.yml`: articles' clips, by `newsClips`;
   - every app's `deploy.yml`: calls `app-deploy.yml` (tests, build, its site to Cloudflare); Law, Showcase: their own.
 - Every 3 hours: `free-watch.yml` (`startFreeWatch`): pages, routes, free amounts; findings to the alert mail.
