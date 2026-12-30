@@ -461,7 +461,9 @@ function place() {
 // and name, and under the app's tabs this Orbit's apps, the one shown lit, a
 // click away; one with something under way says so on its own row (a green
 // dot, the minutes left). Each app is there once: no row of open ones at the
-// foot as well (Jay 12-29); the ⌄ sheet still is.
+// foot as well (Jay 12-29); the ⌄ sheet still is. The same in Orbit's window and
+// in a browser's tab on an app's own address, where a computer mostly is since
+// 11-15: drawn in the window alone, the bar there stood empty (Jay 12-26).
 // deskApps({ ids, now, live: [{ app, detail }], onPick(id, live) }): that list,
 // Orbit's home beside it too (site/app). Its sig says when it must be drawn anew.
 const deskSig = ({ ids, now, live }) => `${ids.join()}|${now || ''}|${live.map(x => `${x.app}:${x.detail?.compact || ''}`).join()}`;
@@ -486,17 +488,17 @@ let deskList = null;
 let familyIcon = '';
 function deskOrbit() {
   const H = hostOf();
-  const desk = Boolean(H) && document.documentElement.classList.contains('q-desk');
+  const desk = document.documentElement.classList.contains('q-desk');
   const nav = document.querySelector('.q-tabbar');
   if (!desk || !nav) return void (deskList?.remove(), (deskList = null));
   if (!familyIcon) import('./brand.mjs').then(b => ((familyIcon = `url("data:image/svg+xml,${encodeURIComponent(b.familyMark())}")`), deskOrbit()));
   nav.style.setProperty('--q-desk-name', JSON.stringify('Orbit'));
   if (familyIcon) nav.style.setProperty('--q-desk-mark', familyIcon);
-  const live = (H.tabs?.() || []).filter(x => x.live);
+  const live = (H?.tabs?.() || []).filter(x => x.live);
   const mine = appsOf().length ? appsOf() : APP_ORDER;
   // (And one under way that this Orbit doesn't hold: the way back to it.)
   const ids = [...mine, ...live.map(x => x.app).filter(id => !mine.includes(id) && BRANDS[id])];
-  const want = { ids, now: app, live, onPick: (id, on) => (remember(), on && H.full ? H.full(id) : H.go(id)) };
+  const want = { ids, now: app, live, onPick: (id, on) => (on && H?.full ? (remember(), H.full(id)) : go(id)) };
   if (!deskList || deskList.dataset.sig !== deskSig(want)) {
     const at = deskList?.scrollTop || 0;
     deskList?.remove();
