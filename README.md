@@ -70,6 +70,7 @@ The family page is at [orbit.jaypengx.com](https://orbit.jaypengx.com/); how it'
 - **The proxy** (`api.jaypengx.com`): one Cloudflare Worker for every live read the apps make (sports, transit, weather, markets, law, Class's planes in the air, 立法院's live sittings), answering at each app's own address (`orbit.jaypengx.com/api`, so no cross-site calls), with the apps' AI features behind it, so no key ever reaches a phone.
 - **Orbit AI, one door for every app** (`/ai`): each feature named, its prompt fixed on the server, its input lean, its answer's shape checked, a cap a day; when something is missing it asks back with options. Code first: what code can read or add up, it does, and the AI gets a small digest and writes a line; answers are drawn (logos, faces, tiles, bars) under Orbit AI's mark, never a paragraph. Each model is backed by one of its class from another maker (Claude, GPT, Gemini), and AI runs only when someone asks: nothing is spent on what nobody opens.
 - **The Orbit Pass:** one sign-in and one wallet for every app, with each app's saved data, kept in Cloudflare D1.
+- **A door for AI apps** (`/mcp`): Claude, or any app that takes a remote MCP server, reads and changes your own Orbit data once you sign in and allow it.
 - **Notices** that reach a phone while the app is closed: game starts, class reminders, bus arrivals, rain, price alerts.
 - **Data builds** on the proxy's cron into Cloudflare R2: seasons, game days, bus routes and shapes, photos, highlights, the news stories and CWA's rain radar.
 - **Runs for NT$0:** the domain is the only thing paid for. The proxy lives inside Cloudflare's Workers Free plan (its heavy routes and the crons' work in the Runner, a Durable Object), and Transit reads the operators' own sites first (台鐵, 高鐵, each city's buses, the metros, YouBike), most of them straight from the phone, with TDX's free tier only as a backup.
@@ -111,6 +112,8 @@ orbit-workers-proxy (one Worker)
    /sports-proxy  live data reads for the apps, by host, trimmed and cached
    /ai            every app's AI by feature name (Claude, GPT, Gemini via orbit-relay)
    /gemini, /nl-edit, /law-ask, /law-chat   Class's import, Law's questions
+   /mcp           a person's own Orbit data for the AI apps they connect (OAuth)
+   /bite/photo    a shop's photo, for Bite
    /data          the family's data in R2, built by builders/ on the cron (News's stories too)
    /showcase/pass a short read-only pass for the showcase's live demos
 orbit-guard   reads the use every 5 minutes; paces the proxy through the Free plan's day
@@ -149,7 +152,8 @@ brand/               icons, share cards and manifests for every app
 locales/             shared text
 tools/               preview.mjs and the other tools (tools/README.md)
 tests/               node --test
-docs/                RULEBOOK.md (how to work, every rule), DESIGN.md (how screens look)
+docs/                RULEBOOK.md (every rule), WORKFLOW.md (a task's steps), DESIGN.md (how screens look),
+                     ORBIT.md (the all-in-one app), PRIVACY.md (a person's data)
 wrangler*.toml       one per Worker
 ```
 
@@ -189,6 +193,7 @@ Push to `main`. GitHub Actions runs the tests and deploys:
 | `deploy-guard.yml` | The cost guard, when its files change |
 | `pages.yml` | The kit and `site/` to Cloudflare |
 | `news-site.yml` | Orbit News's site to Cloudflare (started by the proxy's news build) |
+| `apply-site.yml` | [大學選系](https://github.com/JayPengX/Apply) to Cloudflare, started by its push |
 | `bite-site.yml` | [Bite](https://github.com/JayPengX/Bite) to Cloudflare, every Tuesday after its weekly look at the shops, or by hand |
 | `buses.yml` | The weekly bus packs from TDX's GTFS |
 | `build.yml`, `tail.yml`, `audit.yml` | By hand: run a builder, watch the logs, check secret names |
