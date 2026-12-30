@@ -189,7 +189,7 @@ Push to `main`. GitHub Actions runs the tests and deploys:
 | `deploy-guard.yml` | The cost guard, when its files change |
 | `pages.yml` | The kit and `site/` to Cloudflare |
 | `news-site.yml` | Orbit News's site to Cloudflare (started by the proxy's news build) |
-| `bite-site.yml` | [Bite](https://github.com/JayPengX/Bite) to Cloudflare, every Tuesday after its weekly prices, or by hand |
+| `bite-site.yml` | [Bite](https://github.com/JayPengX/Bite) to Cloudflare, every Tuesday after its weekly look at the shops, or by hand |
 | `buses.yml` | The weekly bus packs from TDX's GTFS |
 | `build.yml`, `tail.yml`, `audit.yml` | By hand: run a builder, watch the logs, check secret names |
 
