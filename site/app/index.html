@@ -232,6 +232,24 @@ try {
   html.q-w3 .door-head { padding-bottom: 28px; }
   html.q-w3 .door-tile-icon img.door-icon { width: 80px; height: 80px; border-radius: 19px; }
   html.q-w3 .door-tile-name { font-size: 14px; line-height: 18px; }
+  /* (A phone on its side: the same two halves, every app on the first screen.) */
+  html.q-side .door { max-width: none; min-height: 100dvh; display: grid; align-content: center; padding: 8px calc(env(safe-area-inset-right) + 16px) 16px calc(env(safe-area-inset-left) + 16px); }
+  html.q-side .door[hidden] { display: none; }
+  html.q-side .door.over > * { max-width: none; }
+  html.q-side .door-main { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 0 28px; align-items: stretch; }
+  html.q-side .door-main > :first-child { display: flex; flex-direction: column; gap: 10px; }
+  html.q-side .door-hero.q-hero-card { flex: 1; min-height: 0; margin: 0; padding: 14px 16px; }
+  html.q-side .door-hero img.door-icon { width: 48px; height: 48px; border-radius: 12px; }
+  html.q-side .door-hero-name { font: 700 20px/26px var(--q-font); }
+  html.q-side .door-head { gap: 10px; padding: 0 0 12px; }
+  html.q-side .door-head img { width: 34px; height: 34px; border-radius: 9px; }
+  html.q-side .door-head > div { display: flex; align-items: baseline; gap: 10px; }
+  html.q-side .door-head h1 { font: 700 22px/28px var(--q-font); }
+  html.q-side .door-head p { margin: 0; font-size: 13px; }
+  html.q-side .door-apps { margin: 0; }
+  html.q-side .door-apps h2 { display: none; }
+  html.q-side .door-grid { gap: 12px 2px; }
+  html.q-side .door .door-edit { min-height: 40px; margin-top: 14px; padding: 6px 16px; }
   html.q-desk .door { margin-left: var(--q-desk-w); max-width: none; padding-inline: max(32px, calc((100vw - var(--q-desk-w) - 1120px) / 2 + 32px)); }
   html.q-desk .door.over { margin-left: 0; padding-left: calc(var(--q-desk-w) + max(32px, (100vw - var(--q-desk-w) - 1120px) / 2 + 32px)); }
   html.q-desk .door > .door-side { position: fixed; inset: 0 auto 0 0; display: block; width: var(--q-desk-w); background: var(--q-desk-bg); box-shadow: inset -1px 0 0 var(--q-desk-edge); }
@@ -361,7 +379,7 @@ try {
         ui = u;
         // (The window made wider or narrower, an iPad turned: the home laid out for it.)
         let laid = '';
-        const shape = f => `${f.w3}|${f.desk}`;
+        const shape = f => `${f.w3}|${f.desk}|${f.side}`;
         laid = shape(o.screenFit());
         o.onScreen(f => shape(f) !== laid && ((laid = shape(f)), !door.hidden && door.querySelector('.door-head') && signedIn() && showList()));
         // (The address may say the app in use from here on: addressOf below.)
@@ -503,8 +521,9 @@ try {
         ui.h('span', { class: 'door-go', 'aria-hidden': 'true' }),
       ]);
     // (A wide screen has room for what's under way and the apps used last, three in all.)
-    const wide = document.documentElement.classList.contains('q-w3');
-    const heroes = wide ? [...new Set([...lives, ...used.filter(id => apps.includes(id))])].slice(0, 3) : [first].filter(Boolean);
+    const onSide = document.documentElement.classList.contains('q-side');
+    const wide = onSide || document.documentElement.classList.contains('q-w3');
+    const heroes = wide ? [...new Set([...lives, ...used.filter(id => apps.includes(id))])].slice(0, onSide ? 2 : 3) : [first].filter(Boolean);
     const hero = heroes.length
       ? heroes.map(heroOf)
       : [ui.h('div', { class: 'q-hero-card door-hero door-welcome', style: tintOf(ORBIT_ACCENT || '#5e5ce6') }, [

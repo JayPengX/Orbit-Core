@@ -13,7 +13,9 @@ import { extname, join } from 'node:path';
 import { boardCount, besideWidth, foldCols } from '../kit/wide.mjs';
 
 test('columns: three only where each is as wide as a phone', () => {
-  assert.deepEqual([358, 640, 666, 990, 1007, 1036, 1500].map(boardCount), [1, 1, 2, 2, 3, 3, 3]);
+  assert.deepEqual([358, 640, 666, 990, 1007, 1036, 1500].map(w => boardCount(w)), [1, 1, 2, 2, 3, 3, 3]);
+  // (A phone on its side: two on every iPhone from the SE's 577 up; never three.)
+  assert.deepEqual([478, 577, 620, 644, 760].map(w => boardCount(w, true)), [1, 2, 2, 2, 2]);
   assert.deepEqual(foldCols([['a'], ['b'], ['c', 'd']]), [{ parts: ['a', 'c', 'd'] }, { parts: ['b'] }]);
   assert.deepEqual(foldCols([['a'], { span: 2, parts: ['b'], cols: [['c'], ['d']] }]).length, 2);
 });
@@ -130,6 +132,28 @@ test('in a page', async t => {
     assert.deepEqual(await panes(page), []);
   });
 
+  await t.test('a phone turned on its side and back: what is open stays open, what was typed and where the page was kept', async () => {
+    const page = await fresh(393, 852, true);
+    await page.evaluate(() => scrollTo(0, 700));
+    await page.waitForTimeout(300);
+    // (A row in the middle of the screen, opened.)
+    const name = await page.evaluate(() => [...document.querySelectorAll('.row')].find(n => n.getBoundingClientRect().top >= 300)?.textContent);
+    const inView = () => page.evaluate(x => { const r = [...document.querySelectorAll('.row')].find(n => n.textContent === x).getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }, name);
+    await page.locator('.row', { hasText: name }).first().tap();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => (document.querySelector('dialog input').value = '打到一半'));
+    const look = () => page.evaluate(() => { const d = document.querySelector('dialog'); return [d?.open, d?.querySelector('input').value, document.documentElement.classList.contains('q-side'), log.length]; });
+    for (const [width, height, side] of [[852, 393, true], [393, 852, false], [667, 375, true], [393, 852, false]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      assert.deepEqual(await look(), [true, '打到一半', side, 0], `${width} by ${height}`);
+    }
+    await page.locator('dialog .q-close').tap();
+    await page.waitForTimeout(500);
+    assert.deepEqual(await panes(page), []);
+    assert.equal(await inView(), true, `${name} still on the screen`);
+  });
+
   await t.test('turned upright it goes on as a sheet, and back beside, nothing lost and nothing closed', async () => {
     const page = await fresh(1180, 820, true);
     await page.locator('.row').first().tap();
@@ -185,12 +209,14 @@ test('in a page', async t => {
     assert.ok(today[0] > days[0] && today[1] === days[1] && tips[0] === now[0]);
     assert.ok(r.seen > 0 && r.seen < 20 && Math.abs(r.ends[0] - r.ends[1]) <= 50, `ends ${r.ends}, ${r.seen} rows shown`);
     // Upright: the phone's order, none of the extra rows.
-    // (A phone on its side: two columns dealt by height, as before the board.)
-    await page.setViewportSize({ width: 844, height: 390 });
-    await page.waitForFunction(() => document.querySelector('.q-board').classList.contains('q-flow-laid'));
-    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('.q-board'); return [b.children.length, b.classList.contains('q-board-laid'), b.querySelectorAll('.q-board-col').length, [...b.querySelectorAll('#now, #hours, #days, #tips, #today')].length]; }), [2, false, 0, 5]);
+    // (A phone on its side, an iPhone's and an SE's: the same two columns, each section in its set place.)
+    for (const [width, height] of [[852, 393], [667, 375]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(w => innerWidth === w && document.querySelector('.q-board > .q-board-col:nth-child(2):last-child'), width);
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.q-board > .q-board-col')].map(c => [...c.querySelectorAll('section')].map(n => n.id))), [['now', 'tips'], ['hours', 'days', 'today']], `${width}`);
+    }
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.waitForFunction(() => document.querySelector('.q-board').classList.contains('q-board-laid'));
+    await page.waitForFunction(() => document.querySelector('.q-board').classList.contains('q-board-laid') && document.querySelectorAll('.q-board > .q-board-col').length === 2 && innerWidth === 1180);
     assert.equal(await page.evaluate(() => document.querySelectorAll('.q-flow-col, .q-flow').length), 0);
     await page.setViewportSize({ width: 600, height: 1180 });
     await page.waitForTimeout(300);

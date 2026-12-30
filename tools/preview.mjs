@@ -660,6 +660,13 @@ if (engine === 'webkit' && !serve && !existsSync(playwright.webkit.executablePat
     process.exit(1);
   }
 }
+// A phone on its side as an iPhone gives it: the notch's room each side and the home bar's under it (Chromium
+// alone can play them; an iPhone SE, under 800 wide, has neither).
+async function notch(page) {
+  if (engine !== 'chromium' || device !== 'iphone' || width < height || height > 520 || width < 800) return;
+  const side = width >= 852 ? 59 : width === 812 ? 50 : 47;
+  await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { left: side, right: side, bottom: 21, top: 0 } });
+}
 const browser = serve || persistent ? null : await playwright[engine].launch();
 const stub = { grantPermissions: async () => {}, setGeolocation: async () => {}, addInitScript: async (fn, arg) => void inits.push(`(${fn})(${JSON.stringify(arg)})`), route: async (p, h) => void extRoutes.push([p, h]) };
 const contextOptions = {
@@ -1410,6 +1417,7 @@ for (const hash of (hashes.length ? hashes : ['']).flatMap(h => Array(per).fill(
   const page = await context.newPage();
   if (clockAt) await page.clock.install({ time: clockTime(clockAt) });
   if (cpu > 1 && engine !== 'webkit') await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: cpu });
+  await notch(page);
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', e => errors.push(String(e.stack || e)));
   page.on('requestfailed', r => DEBUG && console.log('request failed', r.failure()?.errorText, r.url().slice(0, 140)));

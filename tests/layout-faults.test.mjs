@@ -51,6 +51,19 @@ test('the layout check fails a narrow band and an empty half, passes full column
       const got = (await page.evaluate(layoutFaults)).map(f => f.split(':')[0]);
       assert.deepEqual(got, want, name);
     }
+    // A phone on its side: what's read starts high, nothing over anything.
+    await page.setViewportSize({ width: 852, height: 393 });
+    const side = body => `<!doctype html><html class="q-tabrail"><body style="margin:0;font:16px/24px sans-serif"><nav id="tabs" style="position:fixed;left:0;top:0;width:80px"><button>今天</button></nav><main style="margin-left:90px">${body}</main></body></html>`;
+    for (const [name, [html, want]] of Object.entries({
+      sideGood: [side(`<h1 style="margin:0">立法</h1><p>第一行</p>${lines(20)}`), []],
+      late: [side(`<h1 style="margin:0;height:60px">立法</h1><div class="q-seg" style="height:70px">立法院 地方</div>${lines(20)}`), ['late start']],
+      over: [side(`<div style="position:relative;height:60px"><b style="font:700 60px/60px sans-serif">19°</b><small style="position:absolute;left:20px;top:20px">最高 23°</small></div>${lines(20)}`), ['words over words']],
+      tall: [side(`<div class="q-hero-card" style="height:420px">今天的字</div>`), ['taller than the screen']],
+      covered: [side(`${lines(4)}<button style="display:block">看全文</button><div style="position:fixed;left:90px;top:160px;width:300px;height:80px">上一則</div>`), ['covered']]
+    })) {
+      await page.setContent(html);
+      assert.deepEqual((await page.evaluate(layoutFaults)).map(f => f.split(':')[0]), want, name);
+    }
     // A phone: never.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.setContent(frame(`<div style="max-width:120px">${lines(30)}</div>`));

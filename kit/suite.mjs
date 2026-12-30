@@ -1082,6 +1082,8 @@ export function host(box, { first = null, list = null, onShow = null, mine = nul
   const inset = f => {
     try {
       tellInsets(f.el.contentDocument, ins);
+      // (The app's room is read again with them: turned on its side, the notch.)
+      f.el.contentWindow.orbitMeasure?.();
     } catch {}
   };
   globalThis.addEventListener('resize', () => {

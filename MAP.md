@@ -83,7 +83,7 @@ first screen's modules for modulepreload.
 | `wide.mjs` | Wide screens: `board()`, a detail docked beside the list (DESIGN §10, §12) |
 | `steady-pics.mjs` | A picture drawn again is eager and decoded at once |
 | `usage.mjs` | Usage counts, no id (`usageStep`, `usageCount`, `usageHas`), to `/usage`; Pass › 使用統計; `site/privacy/` |
-| `sources.mjs`, `source-watch.mjs` | Outside sources (`SOURCES`, `sourceOf`, `stateOf`: admin 外部來源); a phone's own outside reads, beaconed to `/sources` |
+| `sources.mjs`, `source-watch.mjs` | Outside sources (`SOURCES`, `sourceOf`, `stateOf`: admin 外部來源); a phone's own reads, beaconed to `/sources` |
 | `boot.js` | The loading screen (`#loading`) and the first update check (a classic script, first) |
 | `loader.html` | The apps' snippets (`kit:head`, `kit:boot`) |
 | `brand.mjs` | Families, names, colours, marks, repos, slugs, `APP_ORDER`, `DEV` (speeds, §9) |
@@ -139,7 +139,7 @@ the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
 | Icons | `ICONS` (orbit.mjs) / `icons` (ui.mjs): one drawing per idea; new ones read as `kitUI.icons?.x` |
 | Live data | `everyDev(key, fn)` beats at the owner's speeds (not while a finger is down); `data-q-live` + `liveChanged` pop a changed number; patch in place, never rebuild; `hold-place.mjs` keeps the reader's place; `steady-pics.mjs` the pictures |
 | Fitting | `fitNames` (`.q-fit`, `.q-fit-wrap`, `.q-fit-same`), `fitNumbers`/`watchFit`, `balanceRows` (`.q-balance`), `fullRows` (`.q-rows-full`/`-keep`/`-snug`/`-even`), `.q-even`/`3` |
-| Every screen | `screenFit()` / `onScreen(fn)` mark `html.q-tabrail`, `q-float`, `q-desk`, `q-wide`, `q-w3`; `--q-page-max`, `--q-vw`. A tab's sections: `board({ phone, cols3, cols2 })` (`.q-fill`, `.q-extra`). By their own width, anywhere: `.q-cols`, a sheet's cards in `.q-flow` + `flowColumns(root)` (even; `-refit`; redrawn: `flowPut`), `.q-grid`, `.q-split` (list|detail) (DESIGN §10) |
+| Every screen | `screenFit()` / `onScreen(fn)` mark `html.q-tabrail`, `q-side`, `q-float`, `q-desk`, `q-wide`, `q-w3`; `--q-page-max`, `--q-vw`. Tabs: `board({ phone, cols3, cols2, side })` (`.q-fill`, `.q-extra`). Sideways: `.q-slim`, `.q-slim-rest`. By their own width: `.q-cols`, a sheet's cards in `.q-flow` + `flowColumns(root)` (redrawn: `flowPut`), `.q-grid`, `.q-split` (DESIGN §10) |
 | Pull to refresh, taps, links | `pullToRefresh`; `haptic()` / `tick()`; `PRESS_DELAY`, `pressSelector`; `openLink` (Pass 連結) |
 | Offline | `onlineOnly` (live apps: Securities, Transit, Sports), `keepOffline` (the rest open on what they kept), `netState` / `netVerdict` |
 | Picks for you | `rank` + `feedback.mjs` (`lifter`, `shown`, `picked`, `did`, `keep`); measured: `tools/picks-backtest.mjs` |

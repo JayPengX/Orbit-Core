@@ -25,7 +25,7 @@ export { usageCount, usageHas } from './usage.mjs';
 import { letGo, keepScroll } from './hold-place.mjs';
 // (A wide screen's board, and a detail docked beside the list.)
 export { board, boardCount, covered, closeBeside, tappedBeside } from './wide.mjs';
-import { covered, sheetsOver, overPanel, dock, dealWith } from './wide.mjs';
+import { covered, sheetsOver, overPanel, dock } from './wide.mjs';
 import { heroColors, contrast, hexOf, INK_ON } from './brand.mjs';
 
 const dataProps = (data = null) => Object.fromEntries(Object.entries(data || {}).filter(([, v]) => v != null && v !== false).map(([k, v]) => [`data-${String(k).replace(/[^a-z0-9-]/gi, '')}`, v === true ? '' : String(v)]));
@@ -1902,6 +1902,8 @@ export function followButton(isOn, toggle, { label = kitW('追蹤', 'Follow'), o
 export function flowCount(w, two = false) {
   return w >= 960 && !two ? 3 : w >= 600 ? 2 : 1;
 }
+// (A phone on its side, an SE's 577 too: two.)
+const countOf = f => Math.max(flowCount(f.clientWidth, f.classList.contains('q-flow-2')), f.clientWidth >= 540 && document.documentElement.classList.contains('q-side') ? 2 : 1);
 let flowSeen = null;
 let partSeen = null;
 // Each part's column, as flowColumns deals them: to the shortest column so
@@ -1942,7 +1944,7 @@ function watchFlow(f) {
   flowSeen ||= new ResizeObserver(rows => {
     for (const { target: f } of rows) {
       if (!f.isConnected || !f.getClientRects().length) continue;
-      if (flowCount(f.clientWidth, f.classList.contains('q-flow-2')) !== (f.__qFlowFull || f.__qFlowN || 1)) flowColumns(f);
+      if (countOf(f) !== (f.__qFlowFull || f.__qFlowN || 1)) flowColumns(f);
     }
   });
   if (!f.__qFlowWatched) {
@@ -2014,7 +2016,7 @@ export function flowColumns(root = document) {
     }
     // (Not shown, it has no size: dealt when it's drawn again shown.)
     if (!f.getClientRects().length) continue;
-    const n = flowCount(f.clientWidth, f.classList.contains('q-flow-2'));
+    const n = countOf(f);
     f.__qFlowN = n;
     f.__qFlowFull = n;
     const items = flowItemsNow(f);
@@ -2065,9 +2067,6 @@ export function flowColumns(root = document) {
     settle();
   }
 }
-
-// (wide.mjs board on a phone on its side.)
-dealWith((f, parts) => flowPut(f, parts));
 
 export function rail(children, { small = false } = {}) {
   return h('div', { class: `q-rail${small ? ' small' : ''}` }, children);

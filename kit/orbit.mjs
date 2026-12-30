@@ -1923,8 +1923,9 @@ function statusStrip() {
 // kit and the apps lay out by it (orbit.css "Every screen"):
 //   q-tabrail the tabs down the left side instead of along the foot: a phone on
 //            its side (too short for a bar at the foot) and a wide screen
+//   q-side   a phone on its side: short, so its title and first controls share a row (.q-top)
 //   q-float  sheets as cards in the middle, not up from the foot (a tablet, a computer)
-//   q-wide   the content has room for two columns side by side (640 px and up)
+//   q-wide   the content has room for two columns side by side (640 px and up; a phone on its side 540)
 //   q-w3     room for three (1000 px and up)
 // --q-sbw is a computer's scroll bar, which 100vw counts and the page hasn't.
 // screenFit() is what it is now; onScreen(fn) calls fn with it on each change.
@@ -1932,7 +1933,7 @@ const screenFns = new Set();
 let screenNow = null;
 export function screenFit() {
   if (screenNow) return screenNow;
-  if (typeof document === 'undefined' || !document.documentElement) return { rail: false, float: false, desk: false, wide: false, w3: false, width: 390 };
+  if (typeof document === 'undefined' || !document.documentElement) return { rail: false, side: false, float: false, desk: false, wide: false, w3: false, width: 390 };
   return measureScreen();
 }
 export function onScreen(fn) {
@@ -1963,7 +1964,7 @@ function measureScreen() {
   if (!insetProbe && document.body) {
     insetProbe = document.createElement('div');
     insetProbe.setAttribute('aria-hidden', 'true');
-    insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px)';
+    insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding-left:var(--q-inset-l,0px);padding-right:var(--q-inset-r,0px);padding-top:env(safe-area-inset-top,0px)';
     document.body.append(insetProbe);
   }
   const cs = insetProbe && typeof getComputedStyle === 'function' ? getComputedStyle(insetProbe) : null;
@@ -1975,20 +1976,22 @@ function measureScreen() {
   // account floated as two pills beside a narrow page). An iPad, even with a
   // trackpad, is touch first and keeps its rail.
   const desk = w >= 1000 && Boolean(globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
-  const rail = desk || (w > h && h <= 520) || w >= 1100;
+  // (A phone on its side: too short for a bar at the foot or a title of its own row.)
+  const side = w > h && h <= 520;
+  const rail = desk || side || w >= 1100;
   const float = w >= 600 && h > 520;
   // (The rail's room: the slim one on a phone on its side, a tablet's wider,
   // a computer's side bar; orbit.css --q-tabrail-w + 12.)
   // (And less what a detail docked beside the page takes: wide.mjs.)
-  const room = Math.round(w - insets - (desk ? DESK_W + 28 : rail ? (w >= 600 && h > 520 ? 112 : 92) : 0));
+  const room = Math.round(w - insets - (desk ? DESK_W + 28 : side ? 90 : rail ? (w >= 600 ? 112 : 92) : 0));
   const width = room - fitBeside({ room, w, h });
-  const now = { rail, float, desk, wide: width >= 640, w3: width >= 1000, width };
+  const now = { rail, side, float, desk, wide: width >= (side ? 540 : 640), w3: width >= 1000, width };
   const sbw = Math.max(0, Math.round((globalThis.innerWidth || w) - w));
   if (root.style.getPropertyValue('--q-sbw') !== `${sbw}px`) root.style.setProperty('--q-sbw', `${sbw}px`);
-  for (const [k, cls] of [['rail', 'q-tabrail'], ['float', 'q-float'], ['desk', 'q-desk'], ['wide', 'q-wide'], ['w3', 'q-w3']]) if (root.classList.contains(cls) !== now[k]) root.classList.toggle(cls, now[k]);
+  for (const [k, cls] of [['rail', 'q-tabrail'], ['side', 'q-side'], ['float', 'q-float'], ['desk', 'q-desk'], ['wide', 'q-wide'], ['w3', 'q-w3']]) if (root.classList.contains(cls) !== now[k]) root.classList.toggle(cls, now[k]);
   const was = screenNow;
   screenNow = now;
-  if (was && (was.rail !== now.rail || was.float !== now.float || was.desk !== now.desk || was.wide !== now.wide || was.w3 !== now.w3 || was.width !== now.width)) for (const fn of screenFns) {
+  if (was && (was.rail !== now.rail || was.side !== now.side || was.float !== now.float || was.desk !== now.desk || was.wide !== now.wide || was.w3 !== now.w3 || was.width !== now.width)) for (const fn of screenFns) {
     try {
       fn(now);
     } catch (e) {

@@ -264,9 +264,10 @@ screen (`orbit.mjs` `screenFit()`, `onScreen(fn)`) and marks `<html>`:
 | Mark | When | What the kit does |
 | --- | --- | --- |
 | `q-tabrail` | a phone on its side (520 px tall or less), or 1100 px wide and up | the tab bar stands down the left side as a slim rail (60 wide: 22 px icons, the pick a capsule hugging its tab; `--q-tabrail-bw`); the app's round action under it; nothing floats along the foot but an accessory |
+| `q-side` | a phone on its side: wider than tall, 520 px tall or less | the slim row, closer margins (12) and gaps (14), lower heads, day strips and buttons |
 | `q-float` | 600 px wide and up, taller than 520 | sheets are cards in the middle of the screen, every corner round |
 | `q-desk` | a computer: a mouse or a trackpad, 1000 px wide and up | the rail is a side bar down the whole left edge (200 wide, `--q-desk-w`): the app's mark and name at its top, the tabs as rows, the app's action a row under them, the account and round buttons along its foot; the page beside it. A tablet keeps the rail |
-| `q-wide` | the page has 640 px or more | the app lays the page out as a board |
+| `q-wide` | the page has 640 px or more (540 on its side: every iPhone) | the app lays the page out as a board |
 | `q-w3` | the page has 1000 px or more | three columns where there's content for them |
 
 The page sits between the safe edges (the notch on a phone on its side)
@@ -291,8 +292,15 @@ an iPad, a computer, in a sheet and in one side of a split:
   (`span`) over columns of its own, lists across the page under them (`foot`). Three columns only where each is a phone's width
   (325), else two; a phone's own order below that. Called again it moves only
   what changed.
-- **A phone on its side** keeps its two columns dealt by height (the board hands
-  its sections to `flowColumns`).
+- **A phone on its side** (Jay 12-30, "improve phone's landscape view") is two
+  columns on every iPhone, each section in its place: `cols2`, or `side` where
+  its own order reads better. Reading starts by 145 px and a hero is whole on
+  the screen (`tools/layout-faults.mjs`).
+- **The slim row**: on its side a tab's title, its facts line, its picker and
+  its search or chips share one row 38 tall. The app marks what stands in it,
+  in order: `.q-slim` (the title, a picker: its own width), `.q-slim-rest` (the
+  search, the chips: what's left; a button in a plain box). Elsewhere they mean
+  nothing.
 - **Columns end together**: a section marked `.q-fill` (a calendar, a chart)
   takes the height left; rows marked `.q-extra`, real ones a phone doesn't
   show, come in while their column is the shorter. Never padding.
@@ -314,10 +322,11 @@ an iPad, a computer, in a sheet and in one side of a split:
   tablet straight under the tabs, one column (Jay 12-18); a phone on its
   side keeps them at the foot. Its first line sits 20 below the edge.
 - **A phone on its side is short** (330–390 px): heads, day strips and rows a
-  size tighter, the hero compact (half the screen at most), nothing extra
-  pinned to the top or foot, sheets up from the foot, 600 wide at most. A
-  page in a sheet keeps its head to one row, and once it has scrolled away
-  the sheet's title says what it is (a game's score), as iOS's.
+  size tighter, the hero compact, nothing extra pinned to the top or foot,
+  sheets up from the foot, 600 wide at most; a page in a sheet over the whole
+  screen, its foot's buttons 44, a pager in its head beside ✕. It keeps its
+  head to one row, and once it has scrolled away the sheet's title says what
+  it is (a game's score), as iOS's.
 - **A sheet** stays a phone's width (600 at most), except one that holds a
   whole page (a game, a team, a player, a race, a law): `.q-sheet-wide`, up
   to 1080 on a tablet or a computer, a size container whose insides lay out

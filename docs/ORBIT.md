@@ -11,8 +11,9 @@ Words used below:
 
 - **Home**: Orbit's own screen. It shows the app to go on with as one card,
   then this Orbit's apps as a home screen's icons in even rows (ten: five by
-  two), then a button to choose which apps the Orbit holds. On an iPad on its
-  side and a computer: what's under way and the apps used last (three cards
+  two), then a button to choose which apps the Orbit holds. On a phone on its side:
+  what's under way and the app to go on with on the left, every app on the
+  right, on the first screen. On an iPad on its side and a computer: what's under way and the apps used last (three cards
   at most) on the left, the apps on the right; a computer also has the side
   bar it has inside every app (Jay 12-29).
 - **Tab**: an app open in Orbit. Tabs sit beside the ⌄ switcher at the top

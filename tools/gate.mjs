@@ -41,7 +41,7 @@
 //   node tools/gate.mjs [app…] [--jobs 4] [--out dir] [--no-taps] [--quick]
 //
 // --quick: 390 light only (--lang en: in English). --wide: the other screens only (every app
-// on a phone on its side 844×390, a tablet 820×1180 and a computer 1440×900, with taps); a full run has them too. Writes <out>/report.md (each fault with its
+// on a phone on its side 852×393, a tablet 820×1180 and a computer 1440×900, with taps); a full run has them too. Writes <out>/report.md (each fault with its
 // screenshot) and report.json; exits 1 when anything failed.
 import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -82,7 +82,7 @@ if (!wide) for (const app of apps)
 if (!quick && !wide) for (const app of apps) runs.push({ app, width: 320, dark: false, lang: 'en' });
 // Every app on the other screens (Jay 2026-10-31: every screen, either way up):
 // a phone on its side, a tablet, a computer.
-const OTHER = [{ width: 844, height: 390, device: 'iphone' }, { width: 820, height: 1180, device: 'ipad' }, { width: 1440, height: 900, device: 'pc' }];
+const OTHER = [{ width: 852, height: 393, device: 'iphone' }, { width: 820, height: 1180, device: 'ipad' }, { width: 1440, height: 900, device: 'pc' }];
 if (!quick || wide) for (const app of apps) for (const sc of OTHER) runs.push({ app, ...sc, dark: false, taps: wide });
 // The sign-in screen on a phone on its side and a tablet, its fields typed in. One app: the screen is the kit's.
 if (!quick || wide) for (const sc of OTHER.slice(0, 2)) runs.push({ app: apps[0], ...sc, dark: false, taps: true, signedOut: true });

@@ -8,6 +8,7 @@
 // one ending far above its neighbours, a row of cards cut by its column, words
 // over an icon, a card across the page with one short line in it, the page's
 // first line against the top edge.
+// A phone on its side has checks of its own (sideFaults).
 // preview.mjs prints them as `layout:`; shots.mjs and layout-check.mjs read
 // that. Guarded by tests/layout-faults.test.mjs.
 export function layoutFaults() {
@@ -19,6 +20,7 @@ export function layoutFaults() {
   const railed = document.documentElement.classList.contains("q-tabrail") && navR && navR.width && navR.left < vw / 2;
   const area = sheet ? sheet.getBoundingClientRect() : { left: railed ? navR.right : 0, right: vw, top: 0, bottom: vh };
   const width = area.right - area.left;
+  if (vw > vh && vh <= 520 && vw >= 560) return sideFaults();
   if (width < 900 || (sheet && !sheet.classList.contains('q-sheet-wide'))) return [];
   // (What's drawn: text, pictures and controls, never the frame: the
   // tabs, the top bar, the loading cover.)
@@ -83,6 +85,51 @@ export function layoutFaults() {
   if (!out.length && full > 0.45 * tall && empty < 0.2 * full) out.push(`half empty: the ${l < r ? 'left' : 'right'} half ${Math.round(empty)} px drawn beside ${Math.round(full)} px${sheet ? ' (in the sheet)' : ''}`);
   if (!sheet) out.push(...boardFaults());
   return out;
+
+  // ---- A phone on its side (Jay 2026-12-30: "improve phone's landscape view") ----
+  // Short: what's read starts by 145 (a title's row, one row of days or pickers), a card fits the screen, nothing lies over other words or a button.
+  function sideFaults() {
+    const bad = [];
+    const HEAD = '#tabs, .q-appbar, .q-tab-action, .q-accessory, #loading, .q-toast, script, style, [aria-hidden="true"], .leaflet-container, .maplibregl-map';
+    const CONTROLS = 'h1, input, .q-slim, .q-slim-rest, .q-nav-row, .q-page-head, .q-search, .q-seg, .q-chips, .q-day-bar, .q-day-strip, [role="tablist"], .q-section-head, .q-sheet-head';
+    const scope = sheet || document.body;
+    const words = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const lines = [];
+    const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    for (let t; (t = walk.nextNode()); ) {
+      const el = t.parentElement;
+      if (!t.textContent.trim() || !el || el.closest(HEAD) || (!sheet && el.closest('dialog')) || !shown(el)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      for (const r of rg.getClientRects()) {
+        // (Cut to what its scrollers show.)
+        let [x0, y0, x1, y1] = [r.left, r.top, r.right, r.bottom];
+        for (let p = el; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const c = p.getBoundingClientRect(); x0 = Math.max(x0, c.left); y0 = Math.max(y0, c.top); x1 = Math.min(x1, c.right); y1 = Math.min(y1, c.bottom); }
+        if (x1 - x0 > 2 && y1 - y0 > 4 && y0 < vh && y1 > 0) lines.push({ el, x0, y0, x1, y1 });
+      }
+    }
+    if (!sheet && scrollY < 2 && !document.querySelector('.leaflet-container, .maplibregl-map')?.getClientRects().length) {
+      const first = lines.filter(l => !l.el.closest(CONTROLS)).sort((a, b) => a.y0 - b.y0)[0];
+      if (first && first.y0 > 145) bad.push(`late start: the first thing to read, "${words(first.el).slice(0, 16)}", is ${Math.round(first.y0)} px down a ${vh} px screen`);
+      for (const el of document.querySelectorAll('.q-hero-card')) { const r = el.getBoundingClientRect(); if (r.height > vh && r.top < vh && shown(el)) bad.push(`taller than the screen: ${String(el.className).split(' ').slice(0, 2).join('.')} ${Math.round(r.height)} px`); }
+    }
+    // (Drawn in the same place: a big figure over the line beside it. A line's box is taller than its letters.)
+    const pinned = el => { for (let p = el; p && p !== scope; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return p; return null; };
+    for (const [i, a] of lines.entries()) {
+      const b = lines.slice(i + 1).find(o => o.el !== a.el && !o.el.contains(a.el) && !a.el.contains(o.el) && pinned(a.el) === pinned(o.el) && Math.min(a.x1, o.x1) - Math.max(a.x0, o.x0) > 6 && Math.min(a.y1, o.y1) - Math.max(a.y0, o.y0) > 0.55 * Math.min(a.y1 - a.y0, o.y1 - o.y0));
+      if (b) { bad.push(`words over words: "${words(a.el).slice(0, 12)}" and "${words(b.el).slice(0, 12)}"`); break; }
+    }
+    // (A bar floating over a button at rest.)
+    for (const el of scope.querySelectorAll('button, a[href]')) {
+      const r = el.getBoundingClientRect();
+      // (A chip slid past its row's edge isn't under what's beside the row.)
+      const row = el.closest('.q-chips, .q-day-strip, .q-rail');
+      if (row && r.right > row.getBoundingClientRect().right + 1) continue;
+      if (r.width < 8 || r.bottom > vh || r.top < 0 || el.closest(HEAD) || (!sheet && el.closest('dialog')) || !shown(el) || pinned(el)) continue;
+      const over = [r.left + 6, r.right - 6].map(x => document.elementFromPoint(x, (r.top + r.bottom) / 2)).map(n => n && !el.contains(n) && !n.contains(el) && !n.closest('#tabs, .q-tab-action, .q-appbar') && pinned(n)).find(Boolean);
+      if (over && over.getBoundingClientRect().width < 0.9 * width) { bad.push(`covered: "${words(el).slice(0, 14)}" by ${String(over.className).split(' ')[0]}`); break; }
+    }
+    return bad;
+  }
 
   // ---- A page of columns ----
   function boardFaults() {

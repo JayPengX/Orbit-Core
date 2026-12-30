@@ -176,7 +176,8 @@ if (isDom && !globalThis.__orbitBeside && globalThis.addEventListener) {
 // Each column a phone's or wider: three from 3 × 325, two from 2 × 325, else one.
 export const BOARD_MIN = 325;
 export const BOARD_GAP = 16;
-export const boardCount = w => (w >= 3 * BOARD_MIN + 2 * BOARD_GAP ? 3 : w >= 2 * BOARD_MIN + BOARD_GAP ? 2 : 1);
+// (A phone on its side: two wherever each has 263, every iPhone but the first SE.)
+export const boardCount = (w, side = false) => (side ? (w >= 540 ? 2 : 1) : w >= 3 * BOARD_MIN + 2 * BOARD_GAP ? 3 : w >= 2 * BOARD_MIN + BOARD_GAP ? 2 : 1);
 // No two-column layout given: the third column's sections under the first's.
 export function foldCols(cols3) {
   if (!cols3) return null;
@@ -229,28 +230,13 @@ function widthOf(b) {
   // (Not on the page yet: the screen's room less the page's margins; put right as it's shown.)
   return Math.min(globalThis.orbitRoom?.() || 0, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--q-page-max')) || 1180) - 32;
 }
-// A phone on its side is too short for a board: its sections dealt by height
-// into two columns, as they always were (ui.mjs flowColumns, given at load).
-let deal = null;
-export const dealWith = f => (deal = f);
-const onSide = () => Boolean(deal) && innerHeight <= 520 && innerWidth >= 600;
-const countOf = b => (onSide() ? 0 : boardCount(widthOf(b)));
+const onSide = () => document.documentElement.classList.contains('q-side');
+const countOf = b => boardCount(widthOf(b), onSide());
 
 function draw(b) {
   const spec = b.__qSpec;
   const n = countOf(b);
-  if (!n) {
-    b.__qN = 0;
-    if (!b.classList.contains('q-flow')) {
-      b.classList.remove('q-board-laid');
-      b.classList.add('q-flow');
-      kidsAre(b, nodesOf(b, spec.phone));
-    }
-    deal(b, nodesOf(b, spec.phone));
-    return watch(b, []);
-  }
-  if (b.classList.contains('q-flow')) (b.classList.remove('q-flow', 'q-flow-laid'), (b.__qItems = null));
-  const cols = n > 1 ? resolve(b, n === 3 ? spec.cols3 || spec.cols2 : spec.cols2 || foldCols(spec.cols3)) : null;
+  const cols = n > 1 ? resolve(b, n === 3 ? spec.cols3 || spec.cols2 : (onSide() && spec.side) || spec.cols2 || foldCols(spec.cols3)) : null;
   b.__qN = n;
   const all = nodesOf(b, spec.phone);
   if (!cols?.length) {
@@ -324,6 +310,7 @@ function watch(b, all) {
 
 // board({ phone, cols3, cols2 }, el): el's sections laid out (or a new board's).
 //   phone: every section, in the phone's order.
+//   side: its two columns on a phone on its side, where cols2 isn't right there
 //   cols3 / cols2: the columns when three / two fit, left to right: a list of
 //     sections, or { span: 2, parts: […], cols: [[…], […]], foot: […] }: a wide
 //     column (.q-board-across), its own sections over and under columns of their own. No cols2: cols3's third

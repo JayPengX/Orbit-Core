@@ -8,7 +8,7 @@ drawn in Noto Sans CJK TC (`apt-get install fonts-noto-cjk`), never the JP fallb
 ## `node tools/shots.mjs <app> [page…]`: every screenshot a change needs
 
 The one way to take screenshots. Each page on every screen (320 and 390
-upright, `land` a phone on its side 844×390, `tablet` 820×1180, `desktop`
+upright, `land` a phone on its side 852×393 with its notch and home bar, `land-s` an iPhone SE's 667×375 with neither, `tablet` 820×1180, `desktop`
 1440×900), light and dark, in Chromium and WebKit (when installed: a Mac; the cloud has only
 Chromium), with real live data, signed in. One contact sheet, the faults of
 every shot, and what changed.
