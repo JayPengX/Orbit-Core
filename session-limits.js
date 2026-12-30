@@ -27,7 +27,8 @@ export const LIMITS = {
   stock: 60,
   weather: 120,
   transit: 400,
-  flight: 60
+  flight: 60,
+  bite: 12 // Bite's 看照片, an address's (no Pass there)
 };
 
 // The busiest minute measured of each that ordinary use brings near a limit (tools/preview.mjs --suite

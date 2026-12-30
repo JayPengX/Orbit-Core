@@ -49,7 +49,7 @@ test('mail to the domain bounces with "No mailbox here"', async () => {
 
 test('the Runner takes heavy routes; light ones (data, config, sources, guard, TDX lists, push, law-live, showcase) stay', () => {
   const r = p => runsInRunner(new Request(`https://w${p}`), new URL(`https://w${p}`).pathname);
-  for (const p of ['/data/sports/index.json', '/config', '/sources', '/guard', '/transit/config', '/transit/status', '/transit/gtfs', '/push/key', '/law-live', '/showcase/pass', '/store/check']) assert.equal(r(p), false, p);
+  for (const p of ['/data/sports/index.json', '/config', '/sources', '/guard', '/transit/config', '/transit/status', '/transit/gtfs', '/push/key', '/law-live', '/bite/photo', '/showcase/pass', '/store/check']) assert.equal(r(p), false, p);
   for (const p of ['/data/build', '/sports-proxy', '/weather', '/eco', '/ai', '/law-ask', '/flight']) assert.equal(r(p), true, p);
 });
 

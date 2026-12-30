@@ -75,6 +75,7 @@ export const CAPS = {
   textSearch: 4_500, // Text Search Pro (a search's places with their names and positions), 5,000
   routes: 9_000, // Compute Routes Essentials (transit, and a walk with its line), 10,000
   matrix: 9_000, // Compute Route Matrix Essentials (walks, an element each), 10,000
+  bitePhotos: 900, // Place Details Photos (Bite's 看照片, bite-photo.js), Enterprise 1,000
   showcaseMaps: 600, // the showcase's Transit demo (no sign-in): its own share, each also counted as a map load above
   // The showcase's live demo (a showcase pass, showcase.js): every ask, and
   // the paid ones (search, a place, a route, a walk) out of their own share;
@@ -196,6 +197,12 @@ export async function spend(env, sku, n = 1, now = Date.now(), ctx = null, { cou
   if (CAPS[sku] != null && used[sku] + n > CAPS[sku] * (by === 'dev' ? DEV_SHARE : 1)) return false;
   await meterAdd(env, { [sku]: n, ...(by ? { [`${by}:${sku}`]: n } : {}) }, now, ctx, countOnly);
   return true;
+}
+// The same, written to D1 before the ask with everyone's counted in: the cap is
+// exact, however many ask at once. No D1, or D1 failing: no.
+export async function spendNow(env, sku, now = Date.now()) {
+  if (!env?.STORE || !(await spend(env, sku, 1, now))) return false;
+  return !meter.pending[sku] && (meter.stored?.[sku] || 0) <= CAPS[sku];
 }
 // Counted only (errors, for the panel): no cap.
 export const tally = (env, key, n = 1, now = Date.now(), ctx = null) => spend(env, key, n, now, ctx, { countOnly: true });
@@ -1259,7 +1266,7 @@ export async function tdxGet(env, raw, { fetchFn = fetch, cache = globalThis.cac
 
 // ---- Google: places -------------------------------------------------------------------
 
-const googleKey = env => env.GOOGLE_MAPS_KEY || env.GOOGLE_WEATHER_KEY || '';
+export const googleKey = env => env.GOOGLE_MAPS_KEY || env.GOOGLE_WEATHER_KEY || '';
 const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const inTaiwan = (lat, lon) => lat >= 21.7 && lat <= 26.5 && lon >= 118 && lon <= 122.2;
 

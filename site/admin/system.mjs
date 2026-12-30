@@ -148,7 +148,7 @@ export const errors = {
 
 // ---- 用量 ----
 const CF = { requests: 'Workers 請求', cpuMs: 'Workers CPU', kvRead: 'KV 讀取', kvWrite: 'KV 寫入', kvDelete: 'KV 刪除', kvList: 'KV 列出', kvBytes: 'KV 儲存', doRequests: 'Durable Objects 請求', doDuration: 'Durable Objects 時間', doBytes: 'Durable Objects 儲存', r2ClassA: 'R2 寫入', r2ClassB: 'R2 讀取', r2Bytes: 'R2 儲存', d1RowsRead: 'D1 讀取', d1RowsWritten: 'D1 寫入', d1Bytes: 'D1 儲存' };
-const SKU = { maps: '地圖載入', autocomplete: '地點搜尋', details: '地點位置', detailsPro: '地點名稱', textSearch: '搜尋補充', routes: '路線規劃', matrix: '步行時間', drive: '公車車流' };
+const SKU = { maps: '地圖載入', autocomplete: '地點搜尋', details: '地點位置', detailsPro: '地點名稱', textSearch: '搜尋補充', routes: '路線規劃', matrix: '步行時間', bitePhotos: 'Bite 店家照片', drive: '公車車流' };
 const pts = n => (n < 10 ? n.toFixed(2) : n.toFixed(1));
 // Every amount that runs out: { of, name, share, said, more }.
 function quotas(u, sys, mail) {

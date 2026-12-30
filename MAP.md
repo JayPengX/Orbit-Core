@@ -179,6 +179,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/law-ask` | `law.js`, `law-ruling.js`, `law-town.js`, `law-ground.js` | Law's questions on 1–8 articles, each point cited, checked, kept in KV (or `data/ai/`); modes `bill`, `diff`, `ruling`, `town`, `paper`; points by its tokens (`pointsOf`) |
 | `/law-chat` | `law-chat.js`, `ai-other.js`, `law-names.mjs` | 問法律: a plan (Flash-Lite), up to 14 articles (and delegated ones) from Law's index, answered by Sonnet (failing: Sol), cites checked; grounded by `law-ground.js`, `law-more.js`, `law-local.js` (councils); points settled by its tokens as it ends |
 | `/law-page` | `law-page.js`, `law-hosts.js` | A gov.tw/edu.tw page in Law, cleaned, edge-cached, via Taiwan (build key: any gov.tw, `file=1` raw, `/law-judicial` 司法院's API); 500 a day a Pass; `/law-audio` (`law-audio.js`): a 代表會's Drive recording, its true type, a Pass's |
+| `/bite/photo` | `bite-photo.js` | Bite's 看照片: a shop's photo, 900 a month |
 | `/law-live` | `law-live.js` | 立法院's IVOD streams now, 60 s at the edge (last good read 30 min); ours only |
 | `/news-tr`, `/tr` | `builders/news-tr.js`, `translate.js` | One language, Google (`TR_PAID`), on-screen titles only: `news/tr/<id>.json`, `tr/<id>.json`; kit `translateMarked`. New ones only for a 完整 pass; D1 `tr_day` caps a day |
 | `/news-edit` | `builders/news-edit.js` | News's editor as someone reads: the screen's stories (≤ 8), Orbit's home's top 8 |
@@ -196,10 +197,9 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | `/ops` | `ops.js`, `worker.js`, `ai-other.js` | Checks (Bearer `DATA_PUSH_SECRET`): `?check=` `gemini*`, `law-chat`, `ai-*`, `as-phone`, `system`, `cpu`, `sources`, `sources-state` |
 
 - **The gate:** every route needs a Pass session (`qt=`), counted per
-  session in memory, each app's own (`session-limits.js`: every limit, three
-  times the busiest minute measured; a refusal says how long, `Retry-After`,
-  and the kit waits that). Public routes
-  (`/sports-today`, `/law-live`) answer our pages' origins only.
+  session in memory, each app's own (`session-limits.js`; the kit waits
+  a refusal's `Retry-After`). Public ones
+  (`/sports-today`, `/law-live`, `/bite/photo`): our pages only.
 - **The door** (`door.js`, DO `Door`): asked only as `/eco` hands out a
   session. While `pace.newcomers === false`: 503 `ORBIT_FULL`, a place in
   line (kit `waitInLine`); busy/full slow `/config` 2×/3×.

@@ -13,6 +13,7 @@
 //   GET   /law-page              A government page (gov.tw) read inside Orbit Law (law-page.js)
 //   POST  /law-judicial          司法院's open data for Law's rulings build, from Taiwan (its key only; law-page.js)
 //   GET   /law-audio             A 代表會's recording on Google Drive, its right type, for Safari (law-audio.js)
+//   POST  /bite/photo            A shop's own photo, for Bite's 看照片 (bite-photo.js)
 //   GET   /law-live              What 立法院's IVOD streams now, for Orbit Law's 議程 (law-live.js)
 //   GET   /class-news            Orbit Class's 學校公告: a school's own list, worded once an hour (class-news.js)
 //   POST  /news-edit             Orbit News' editor, as someone reads: the screen's stories (builders/news-edit.js)
@@ -74,6 +75,7 @@ import { sweepKept, keptText } from './kept-store.js';
 import { withDataFallback, sweepDataFiles } from './data-fallback.js';
 import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings, readThrough } from './sports.js';
 import { handleToday } from './sports-today.js';
+import { handleBitePhoto } from './bite-photo.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
 import { handleMcp, isMcpPath } from './mcp.js';
 import { handleData } from './data.js';
@@ -1612,6 +1614,11 @@ async function route(request, env, ctx, headers, origin) {
   // …and a 代表會's recording on Drive, played in the app (law-audio.js): streamed, its type by its name.
   // (A Pass's session, a day's grace: a long recording plays on, law-audio.js AUDIO_GRACE_MS.)
   if (path === '/law-audio') return handleLawAudio(request, headers, fetch, { session: await sessionOf(request, env, AUDIO_GRACE_MS) });
+  // Bite's 看照片 (bite-photo.js): public, our pages only, so many a minute an address, 900 a month in all.
+  if (path === '/bite/photo') {
+    if (request.method !== 'POST' || !isAllowedOrigin(origin) || LOCAL_ORIGIN.test(origin)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
+    return handleBitePhoto(request, env, headers, { limited: () => overLimit('bite', ipBucket(ip)) });
+  }
   // …and what IVOD streams now (law-live.js): public, our pages only, 60 s at the edge.
   if (path === '/law-live') {
     if (request.method !== 'GET' || !isAllowedOrigin(origin)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
