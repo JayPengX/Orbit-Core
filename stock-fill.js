@@ -30,6 +30,8 @@
 //   POST /stock { op: 'fill', orders: [order…], plans: [plan…] }  (a Securities session)
 //     → { fills: { orderId: { quote, t, twd } } }
 //
+// With the app closed the Worker asks for itself, every few minutes (stock-auto.js).
+//
 // deps: { fsGet, fsWrite, read(url) -> JSON (the data proxy's route), now }.
 
 import { fetchQuotes, fetchBars, fxSymbol, useQuotesReader } from './kit/stock-quotes.mjs';
@@ -47,7 +49,8 @@ const MAX_ORDERS = 40;
 const KEEP = 400;
 const KEEP_MS = 60 * 86_400_000;
 const OPEN_MS = 35 * 86_400_000;
-const ID = /^[A-Za-z0-9:_-]{4,64}$/;
+// (An order the broker places is named for its symbol: 0056.TW, TXF….TF, ^GSPC.)
+const ID = /^[A-Za-z0-9:_.^=&-]{4,64}$/;
 const SYMBOL = /^[A-Za-z0-9.^=\-&]{1,24}$/;
 const CURRENCY = /^[A-Z]{3}$/;
 
@@ -221,7 +224,7 @@ const LOOK_SAVE = 6 * 3_600_000;
 // nothing). Only when no bar reached it does the quote now count, and then a
 // limit fills at its limit. Seen for the first time, it fills at the quote
 // now when that meets it (a limit already met when placed: the price now).
-export async function decideFills(orders, { read, now = Date.now() }) {
+export async function decideFills(orders, { read, now = Date.now(), missed = null }) {
   useQuotesReader(url => read(url));
   const currencies = [...new Set(orders.map(o => o.currency).filter(c => c && c !== 'TWD'))];
   // (With a US order, the S&P 500 too: a market-wide halt fills nothing.)
@@ -246,6 +249,7 @@ export async function decideFills(orders, { read, now = Date.now() }) {
     const twd = twdOf(o.currency);
     const rate = twd > 0 ? { twd } : {};
     const bars = barsOf.get(o.symbol);
+    if (bars === null) missed?.add(o.id);
     if (bars) {
       const hit = backfillPrice({ ...o, t: fromOf(o) }, bars, now);
       if (hit && hit.price > 0) {
@@ -367,8 +371,15 @@ export async function handleStock(request, env, headers, session, deps) {
   const orders = (Array.isArray(body.orders) ? body.orders : []).slice(0, MAX_ORDERS).map(cleanOrder).filter(Boolean);
   const plans = (Array.isArray(body.plans) ? body.plans : []).slice(0, 20).map(cleanPlan).filter(Boolean);
   if (!orders.length && !plans.length) return json({ fills: {} }, 200, headers);
-  const now = deps.now();
-  const book = readBook(await deps.fsGet(env, FILLS_COLLECTION, session.d));
+  return json({ fills: await fillBook(env, deps, session.d, { orders, plans, now: deps.now() }) }, 200, headers);
+}
+
+// An account's orders and plans looked at now, what's met filled and kept:
+// { orderId: { quote, t, twd } } for all of them filled, now or before. The
+// app's ask (above) and the Worker's own round (stock-auto.js) are this one.
+// `missed`: a set given, the orders whose prices couldn't be read put in it.
+export async function fillBook(env, deps, account, { orders = [], plans = [], now, missed = null }) {
+  const book = readBook(await deps.fsGet(env, FILLS_COLLECTION, account));
   let changed = false;
   // A plan first seen, or its terms changed: this version from now.
   for (const p of plans) {
@@ -392,7 +403,7 @@ export async function handleStock(request, env, headers, session, deps) {
       changed = true;
     }
   const waiting = orders.filter(o => !book.fills[o.id] && book.open[o.id]).map(o => ({ id: o.id, ...book.open[o.id] }));
-  const { fills: fresh, looked } = waiting.length ? await decideFills(waiting, { read: deps.read, now }).catch(() => ({ fills: {}, looked: {} })) : { fills: {}, looked: {} };
+  const { fills: fresh, looked } = waiting.length ? await decideFills(waiting, { read: deps.read, now, missed }).catch(() => (waiting.forEach(o => missed?.add(o.id)), { fills: {}, looked: {} })) : { fills: {}, looked: {} };
   // (A look kept when it's an order's first, or has moved a while.)
   for (const [id, at] of Object.entries(looked)) {
     const o = book.open[id];
@@ -408,10 +419,10 @@ export async function handleStock(request, env, headers, session, deps) {
     changed = true;
   }
   // (Answered from the book as written: a fill another request issued first is the one.)
-  const kept = changed ? await writeBook(env, deps, session.d, book, now) : book;
+  const kept = changed ? await writeBook(env, deps, account, book, now) : book;
   const answer = Object.fromEntries(orders.filter(o => kept.fills[o.id]).map(o => [o.id, answerOf(kept.fills[o.id])]));
   // The plans' months filled (asked for or not).
   const asked = new Set(plans.map(p => p.id));
   for (const [id, f] of Object.entries(kept.fills)) if (f.plan && asked.has(f.plan)) answer[id] = answerOf(f);
-  return json({ fills: answer }, 200, headers);
+  return answer;
 }

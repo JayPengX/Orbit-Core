@@ -1380,7 +1380,7 @@ export function makeAppTools(h) {
     {
       name: 'securities_order',
       title: 'Orbit Securities: place a simulated order',
-      description: `Place an order in Orbit Securities. ${SIM} A cash buy, or a sale of shares already held: market or limit, quantity in shares (台股 a 張 is 1000 shares; fewer is 零股, limit only), a limit price on the exchange’s tick. It holds its cash or shares and fills by the app’s own rules (market hours, its price) when Orbit Securities next opens. Confirm the symbol, side, quantity and price with the person first.`,
+      description: `Place an order in Orbit Securities. ${SIM} A cash buy, or a sale of shares already held: market or limit, quantity in shares (台股 a 張 is 1000 shares; fewer is 零股, limit only), a limit price on the exchange’s tick. It holds its cash or shares and fills by itself by the app’s own rules (market hours, its price), the app open or not; a notice says when it does. Confirm the symbol, side, quantity and price with the person first.`,
       inputSchema: schema({ symbol: S('Ticker, e.g. 2330, 0050, AAPL'), side: S('buy | sell', { enum: ['buy', 'sell'] }), qty: N('Shares'), type: S('market | limit', { enum: ['market', 'limit'] }), limit: N('Limit price (for limit)'), gtc: B('Good till cancelled (30 days) instead of today only') }, ['symbol', 'side', 'qty']),
       annotations: RW,
       run: async (a, ctx) => {
@@ -1389,7 +1389,7 @@ export function makeAppTools(h) {
           const req = { side: a.side, type: a.type === 'limit' ? 'limit' : 'market', qty: Number(a.qty), fresh: true, ...(a.type === 'limit' ? { limit: Number(a.limit) } : {}), ...(a.gtc ? { tif: 'gtc' } : {}) };
           const out = placeOrder(acct, req, { quote: q, rates, valuation: null, now });
           if (out.error) fail(`Order refused: ${ORDER_ERRORS[out.error] || out.error}${out.need != null ? ` (need ${Math.round(out.need)}, have ${Math.round(out.have)})` : ''}${out.tick ? ` (tick ${out.tick})` : ''}.`);
-          return { value: out.account, result: { simulated: true, placed: shownOrder(out.order), price: q.price, currency: q.currency, note: 'It fills when Orbit Securities next opens (its own rules decide the price).' } };
+          return { value: out.account, result: { simulated: true, placed: shownOrder(out.order), price: q.price, currency: q.currency, note: 'It fills by itself once its market is open and its price is met, the app open or not.' } };
         });
       }
     },

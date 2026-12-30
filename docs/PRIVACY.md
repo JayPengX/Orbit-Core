@@ -94,7 +94,7 @@ holds no key that opens it.
   `exportOf` opens each locked part with the account's vault (`eco.js`
   `openText`), and says so in the file. The admin page's download stays locked.
 - **Open on purpose, the minimum the Worker works with:** Securities' data
-  (`PLAIN_APPS`: `stock-check.js` fills its orders) and its figures money's
+  (`PLAIN_APPS`: `stock-fill.js` and `stock-auto.js` trade it, the app closed) and its figures money's
   books count (`SNAP_OPEN`: cash, cost, result and taxes by market), the
   play money's entries (pay, overdraft, levels), the apps' first and last
   use and live sessions (sign-in), the recovery email (the mail sent to it),

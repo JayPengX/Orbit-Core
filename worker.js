@@ -50,6 +50,7 @@ import zhTW from './locales/zh-TW.js';
 import { handleEcoRequest, LOCK_SINCE, ECO_APPS, WALLET_COLLECTION, INBOX_COLLECTION, sealSweep, rekeyAccount, restorePlain } from './eco.js';
 import { aiHold, aiSettle, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
+import { stockRound, stockIncome, INCOME_HOURS, incomeSlot } from './stock-auto.js';
 import { readToken, tokenSecret, signToken, sessionLimited, minuteLeft, READ_GRACE_MS } from './orbit-token.js';
 import { handleShowcasePass, showcaseOf, showAi, showSettle, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, offWatched, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
@@ -2178,6 +2179,11 @@ async function cronTick(event, env, ctx, part) {
     // (at :10 it shared the news build's tick, and the two passed the tick's 30 s of CPU, 11-18).
     if (!pace && min === 14) run('weather-skill', () => weatherCron(env));
     if (!storeReady(env)) return;
+    // Orbit Securities traded with the app closed (stock-auto.js): orders and monthly plans each run,
+    // dividends, interest and the rest twice a day.
+    const stockDeps = { ...ECO_DEPS, read: url => stockReads(env)(url) };
+    run('stock-auto', () => stockRound(env, stockDeps, tick.getTime()), r => (r.traded || r.errors ? r : null));
+    if (INCOME_HOURS.includes(tick.getUTCHours()) && incomeSlot(min) != null) run('stock-income', () => stockIncome(env, stockDeps, tick.getTime()), r => (r.wrote || r.errors ? r : null));
     // The month's counts (Google's calls, TDX's points: transit.js), added in
     // D1, copied to KV for every isolate's reads, each MIRROR_EVERY (the copy
     // was written no oftener; read every 2 minutes it was 866,000 of D1's

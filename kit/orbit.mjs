@@ -4505,7 +4505,8 @@ export async function enablePush(s, force = false) {
 // The app's coming notices, for the Worker to send while the app is closed:
 // [{ at, title, body, tag, hash, kind, check, until }] (check: see push.js). The
 // whole list each time (it replaces the last); sent only when it changed.
-export async function schedulePush(s, items) {
+// `more`: the Worker has things of its own to tell here (Securities' orders and plans).
+export async function schedulePush(s, items, { more = false } = {}) {
   if (!s?.app) return;
   // (The 測試工具's clock moved: a notice at a made-up time never goes to the Worker.)
   if (globalThis.ORBIT_TEST?.active?.includes('clock')) return void rec('push-held', { app: s.app, items: items.length });
@@ -4513,7 +4514,7 @@ export async function schedulePush(s, items) {
   // Turned off: the Worker's list emptied too (once).
   if (!notifyOn()) {
     // (Something of the person's own to send, and the pass wants notices: this phone asked, once.)
-    if (items.some(x => x && kindOn(s.app, x.kind))) offerNotices(s);
+    if (more || items.some(x => x && kindOn(s.app, x.kind))) offerNotices(s);
     if (readStore(storeKey) && readStore(storeKey) !== '[]' && (await pushPost(s, 'schedule', { items: [] }))) writeStore(storeKey, '[]');
     return;
   }

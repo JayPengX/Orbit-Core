@@ -78,6 +78,7 @@
 
 import { isOpen, sessionEnd } from './kit/stock-markets.mjs';
 import { quoteFromMeta } from './kit/stock-quotes.mjs';
+import { price as fmtPrice, pct } from './kit/format.mjs';
 import { weatherCheck } from './weather.js';
 import { etaRows, tdxGet, tdxRequest } from './transit.js';
 import { bodyText } from './http.js';
@@ -796,12 +797,14 @@ export async function runCheck(check, lang, env, { now = Date.now(), newsCap = a
     const above = check.op === 'above';
     const crossed = value => Number.isFinite(value) && (above ? value >= check.price : value <= check.price);
     const ttl = Math.max(0, Math.min(120, Math.floor(((sessionEnd(quote) ?? now + 120000) - now) / 1000)));
-    if (crossed(price) && quote.marketTime >= since) return { price, ttl };
+    // (The app's words around it: '現價 {result}'.)
+    const result = `${fmtPrice(price, quote.currency)}${quote.prev > 0 ? `${lang === 'en' ? ', ' : '，'}${lang === 'en' ? 'today ' : '今天 '}${pct(price / quote.prev - 1)}` : ''}`;
+    if (crossed(price) && quote.marketTime >= since) return { price, ttl, result };
     // A brief crossing may be gone at the next poll. Only use candles
     // starting after activation. Orders retain their live quote semantics.
     if (check.since) {
       const bars = chart?.indicators?.quote?.[0]?.[above ? 'high' : 'low'];
-      if (chart?.timestamp?.some((t, i) => t * 1000 >= since && t * 1000 <= now && crossed(bars?.[i]))) return { price: check.price, ttl };
+      if (chart?.timestamp?.some((t, i) => t * 1000 >= since && t * 1000 <= now && crossed(bars?.[i]))) return { price: check.price, ttl, result };
     }
     return null;
   }
@@ -951,5 +954,8 @@ export async function notifyNow(env, account, app, kind, make, group = app) {
   if (answers.includes('gone')) {
     await leave(kv, key, record, subs.filter((_, i) => answers[i] !== 'gone'));
   }
+  // (One told of its own accord is kept on: a monthly plan runs for years with the app never opened, and the
+  // list was dropped 60 days after its last opening.)
+  else if (answers.includes('sent')) await putRecord(kv, key, record);
   return answers.includes('sent') ? 'sent' : answers.find(a => a !== 'gone') || 'gone';
 }

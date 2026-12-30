@@ -115,7 +115,7 @@ export function misQuote(symbol, m, now = Date.now()) {
 const MIS_WAIT = 2_500;
 const MIS_REST = 10 * 60_000;
 let misRestUntil = 0;
-async function fetchMisQuotes(symbols) {
+export async function fetchMisQuotes(symbols) {
   const out = new Map();
   if (Date.now() < misRestUntil) return out;
   const batches = [];
