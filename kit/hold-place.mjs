@@ -80,7 +80,7 @@ const theirs = () => Date.now() - lastGesture < GESTURE_MS;
 // What an element says, without what a live redraw changes (scores, clocks,
 // counts: every digit), for finding the same row in a list drawn anew.
 export function signature(tag, cls, text) {
-  return `${String(tag || '').toLowerCase()}|${String(cls || '').trim().split(/\s+/).filter(c => c && !/^(fade|is-|q-flash|live|on|now)/.test(c)).sort().join('.')}|${String(text || '').replace(/[\d\s:'’.,+\-–%]/g, '').slice(0, 60)}`;
+  return `${String(tag || '').toLowerCase()}|${String(cls || '').trim().split(/\s+/).filter(c => c && !/^(fade|is-|has-|q-flash|live|on|now)/.test(c)).sort().join('.')}|${String(text || '').replace(/[\d\s:'’.,+\-–%]/g, '').slice(0, 60)}`;
 }
 const sigOf = n => signature(n.tagName, n.getAttribute?.('class'), `${n.getAttribute?.('aria-label') || ''}${n.textContent}`);
 

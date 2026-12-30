@@ -12,6 +12,8 @@ const kit = f => readFileSync(new URL(`../kit/${f}`, import.meta.url), 'utf8');
 
 test('a row redrawn with a new score or clock is the same row', () => {
   assert.equal(signature('DIV', 'event-row live', '21:30 利物浦 2 - 1 兵工廠 78\''), signature('div', 'event-row', '21:30 利物浦 3 - 1 兵工廠 81\''));
+  // (Read since, its picture come: the same row.)
+  assert.equal(signature('button', 'nw-row', '元旦連假 低溫'), signature('button', 'nw-row is-read has-pic', '元旦連假 低溫'));
   assert.notEqual(signature('div', 'event-row', '利物浦 兵工廠'), signature('div', 'event-row', '切爾西 熱刺'));
 });
 

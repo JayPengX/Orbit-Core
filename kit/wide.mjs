@@ -67,8 +67,9 @@ export function fitBeside({ room, w, h }) {
   if (on) root.style.setProperty('--q-beside', `${pane}px`);
   if (root.classList.contains('q-beside') !== on) root.classList.toggle('q-beside', on);
   if (!on) light(null);
-  // (Turned upright and back: the row it was opened from lit again.)
-  else if (!lit && docked()[0].__qRow) light(sameRow(docked()[0].__qRow));
+  // (Turned upright and back: the row it was opened from lit again.
+  // Its list may be drawn for the new width a moment later: the observer below finds it then.)
+  else if (!lit && (lit = docked()[0].__qRow || null) && rowNow()) light(rowNow());
   return on ? pane + 2 * GAP : 0;
 }
 
