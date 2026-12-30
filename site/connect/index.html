@@ -146,7 +146,9 @@
       open() {
         tool.show?.(true);
         panel.hidden = false;
-        if (kit.storedAccount() && started) return paint();
+        // (Signed in: said at once, 同步中 till the data is in; the sign-in's own screen else.)
+        if (kit.storedAccount()) paint();
+        if (started) return;
         begin().then(() => (panel.hidden ? null : paint()));
       },
       now: () => sync && run(),
@@ -160,7 +162,11 @@
         return r?.error ? { ...r, why: aiSays(r.error, r.left) } : r;
       }
     };
-    if (kit.storedAccount()) begin();
+    // On the tool's page already as it loads: a first sign-in here opens this page again to read the data it just
+    // unlocked (orbit.mjs unlocked, keyWait). Back to where it was, never an empty frame over the tool (Jay 12-30:
+    // "I go on the site log in to my orbit pass then the page just get stuck").
+    if (frameElement && !frameElement.hidden) window.orbitBridge.open();
+    else if (kit.storedAccount()) begin();
     else say();
     tool.ready?.();
   }

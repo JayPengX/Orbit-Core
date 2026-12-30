@@ -470,6 +470,16 @@ test('errorText blames the connection only when Orbit gave no answer', () => {
   for (const status of [429, 500, 503]) assert.equal(orbit.errorText({ code: `HTTP_${status}`, status }, 'zh'), 'Orbit 現在比較忙，請稍後再試。');
 });
 
+// Jay 12-30: "I log in to my orbit pass then the page just get stuck". A first sign-in on a device opens the page again to
+// read the data it unlocked; a side tool's page is a frame over the tool, so it must come back as it was, not empty.
+test('a side tool’s Pass page, opened again while on screen, shows itself again', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../site/connect/index.html', import.meta.url), 'utf8');
+  const start = page.slice(page.indexOf('window.orbitBridge = {'));
+  assert.match(start, /if \(frameElement && !frameElement\.hidden\) window\.orbitBridge\.open\(\);\s*else if \(kit\.storedAccount\(\)\) begin\(\);/);
+  assert.match(start, /if \(kit\.storedAccount\(\)\) paint\(\);/);
+});
+
 // Jay 12-08: 大學選系 saves on the Pass from jaypengx.com (site/connect/); signing out there must leave
 // the tool's own record (and the site's) where it was: only Orbit's keys go.
 test('signed out on a side tool’s page: only Orbit’s own keys go', () => {
