@@ -333,7 +333,9 @@ export const FEATURES = {
   // Chinese reader; the 11-29 rule of no translation stays for the outlets' own words).
   'news-edit': {
     models: ['haiku', 'luna', 'lite'],
-    effort: { luna: 'low' },
+    // (Haiku at 'low', 12-31: 5.5 s a story for 8.2, its words as good on 14 of the front's stories;
+    // not thinking at all, 2.9 s, added a fact and ran two stories together.)
+    effort: { haiku: 'low', luna: 'low' },
     timeoutMs: 60_000,
     maxIn: 24_000,
     parts: ({ lang, stories }) =>

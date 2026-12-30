@@ -28,6 +28,8 @@ const swipeAt = dx => `js:(async()=>{const x=innerWidth*0.6,y=innerHeight-30;con
 // 做歌 with a 24 s drum take that has no silence in it (made here: kick, snare, hats over a
 // low hum, 100 BPM, a two-bar riff and then a busier one), cut on its beat (lib/rhythm.mjs): its status and pieces.
 const BEAT_TAKE = "js:(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));await z(2500);const sr=44100,n=sr*24,x=new Float32Array(n),b=60/100;for(let i=0;i<n;i++)x[i]=0.02*Math.sin(i/sr*2*Math.PI*110);const hit=(t,f,d,a,nz)=>{const o=Math.round(t*sr);for(let i=0;i<d*sr&&o+i<n;i++){const e=Math.exp(-i/sr/(d/5));x[o+i]+=a*e*(nz?Math.random()*2-1:Math.sin(2*Math.PI*f*i/sr*(1+2*e)))}};for(let k=0;k<40;k++){const t=k*b;if(k%4==0||(k%8==6))hit(t,55,0.3,0.8);if(k%4==1||k%4==3)hit(t,0,0.15,0.5,1);if(k>=20&&k%2==0)hit(t+b/4,0,0.1,0.3,1);hit(t,0,0.04,0.15,1);hit(t+b/2,0,0.04,0.12,1)}const v=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,1);w(8,'WAVEfmt ');v.setUint32(16,16,1);v.setUint16(20,1,1);v.setUint16(22,1,1);v.setUint32(24,sr,1);v.setUint32(28,sr*2,1);v.setUint16(32,2,1);v.setUint16(34,16,1);w(36,'data');v.setUint32(40,n*2,1);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32767,1);const d=new DataTransfer();d.items.add(new File([v.buffer],'drum take.wav',{type:'audio/wav'}));const f=document.getElementById('file');f.files=d.files;f.dispatchEvent(new Event('change'));for(let i=0;i<60;i++){await z(500);if(document.querySelector('#status:not([hidden])')&&!/busy/.test(document.getElementById('status').className))break}await z(1500)})()";
+// (News with no story edited yet, the editor asked and not back: `then`, with `m` its module.)
+const newsWriting = then => `js:Promise.all([import('./lib/editor.mjs'),import('./shell.mjs')]).then(async([m,{state,hooks}])=>{for(const x of [...state.page.tw,...state.page.intl])delete x.ai;m.io.send=()=>new Promise(()=>{});hooks.render();m.again('');${then}})`;
 const KEEP_SIX = "js:(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));location.hash='make';await z(1500);document.getElementById('go').click();for(let i=0;i<150;i++){await z(1000);if(document.querySelectorAll('#out .act.heart').length>=6&&!document.getElementById('go').disabled)break}await z(1000);for(const b of document.querySelectorAll('#out .act.heart:not(.kept)')){b.click();await z(400)}await z(2500)})()";
 export const PAGES = {
   sports: {
@@ -530,6 +532,10 @@ export const PAGES = {
     video: { hash: 'tw', args: click(wait(2500), tap('影音|Video'), wait(1500)) },
     'video-intl': { hash: 'intl', args: click(wait(2500), tap('影音|Video'), wait(1500)) },
     'video-play': { hash: 'tw', args: click(wait(2500), tap('影音|Video'), wait(1500), "js:document.querySelectorAll('.nw-v-clip')[1]?.click()", wait(1200)) },
+    // The editor at work (lib/editor.mjs): on 台灣's rows, in a story's sheet, and one that failed.
+    writing: { hash: 'tw', args: click(wait(2500), newsWriting('m.next()'), wait(1500)) },
+    'writing-story': { hash: 'tw', args: click(wait(2500), newsWriting("document.querySelectorAll('#panel-tw [data-story]')[4].click()"), wait(1500)) },
+    'writing-failed': { hash: 'tw', args: click(wait(2500), newsWriting("(m.io.send=async()=>null,document.querySelectorAll('#panel-tw [data-story]')[4].click())"), wait(1500)) },
     // 運動, Taiwan's and the world's: the lead, then a section a league.
     sport: { hash: 'tw', args: click(wait(2500), tap('運動|Sport'), wait(1500)) },
     'sport-intl': { hash: 'intl', args: click(wait(2500), tap('運動|Sport'), wait(1500)) }
