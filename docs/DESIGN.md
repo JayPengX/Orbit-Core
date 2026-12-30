@@ -217,8 +217,8 @@ The map's question is "where am I and what can I use near me". So:
   trip as the hero, places as tiles, trips and pinned stops as cards, the
   planning choices in a 偏好 sheet.
 - **Weather 地點, before:** grey rows with a small temperature. **After:**
-  the place you're in as the hero in its sky's colour, the others as small
-  cards in theirs.
+  the place you're in as the hero in its sky's colour, the others one list,
+  each its colour's tile, its sky and when rain comes, now over the range.
 - **Putting a list in order:** one quiet grip (three lines) at each row's
   end; held, the row lifts and follows the finger, the others slide aside,
   and it settles where it's let go (kit `reorder`); the row's own tap still
@@ -343,7 +343,7 @@ they left behind is a bug.
 
 | App | Tabs | The hero of each tab |
 | --- | --- | --- |
-| Weather | 天氣 · 地點 | now, in the sky's colour · the place you're in, the others as small cards in theirs |
+| Weather | 天氣 · 地點 | now, in the sky's colour · the place you're in, the others one list |
 | Transit | 地圖 · 交通 · 查時刻 | the map · the next trip (time, from → to, 再 N 分) · the from/to card |
 | Sports | 首頁 · 賽事 · 轉播 · 追蹤 | the lead game (team heads) · the day's biggest game, when one stands out · what's on now or next · your next game |
 | Money | 月曆 · 帳戶 · 統計 · 工具 | 還能花 · 總資產 · the month's 支出 with its chart · the three ways to log |
