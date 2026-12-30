@@ -87,7 +87,7 @@ import { logCall, meterOn, callsSince, reliability, spendOf, lastFailed } from '
 import { useAiDay, aiDayNow, aiDayOut } from './ai-day.js';
 import { handleAi, handleAiBuild, aiTry, MODELS, PRICES, AI_BODY_MAX, BUILD_BODY_MAX, buildKeyIn, holdOf, pointsOf } from './ai.js';
 import { storyTr, batchTr } from './builders/news-tr.js';
-import { editOnOpen } from './builders/news-edit.js';
+import { editOnOpen, editTryExamples } from './builders/news-edit.js';
 import { handleTr } from './translate.js';
 import { r2Store } from './builders/store.js';
 import { handleClassNews, classNewsTry, classNewsPeek, classNewsRead } from './class-news.js';
@@ -1691,14 +1691,14 @@ async function route(request, env, ctx, headers, origin) {
     const live = await sessionOf(request, env);
     return handleNewsTr(request, env, headers, Boolean(live));
   }
-  // Orbit News' editor as someone reads (builders/news-edit.js editOnOpen, Jay 12-28): the screen's
-  // stories with no note, or none (Orbit's home warming the front up). Kept notes to anyone; a new
+  // Orbit News' editor as someone reads (builders/news-edit.js editOnOpen, Jay 12-28, 12-31): the
+  // story in front of the reader, one an ask (so many a minute). Kept notes to anyone; a new
   // one, which the AI bills, only for a live Pass session, within the admin's 新聞 AI 編輯 and
   // never while the proxy is paced.
   if (path === '/news-edit' && request.method === 'POST') {
     if (!env.DATA) return json({ error: 'off' }, 503, headers);
     const live = await sessionOf(request, env);
-    if (live && sessionLimited(`news-edit:${live.s || ip}`, 30)) return json({ error: 'busy' }, 429, headers);
+    if (live && sessionLimited(`news-edit:${live.s || ip}`, 60)) return json({ error: 'busy' }, 429, headers);
     const read = await readJsonBody(request, 20_000);
     const body = read && read !== INVALID_BODY && typeof read === 'object' ? read : {};
     const cap = live && (await paceOf(env)).pace < 1 ? await aiCap(env, ctx, 'news-edit') : 0;
@@ -1813,7 +1813,11 @@ async function route(request, env, ctx, headers, origin) {
       if (q.get('feature') === 'class-news' && q.get('read')) return json(await classNewsRead(env, q.get('read')), 200, headers);
       if (q.get('feature') === 'class-news' && q.get('peek')) return json(await classNewsPeek(env, q.get('peek'), { from: q.get('from'), n: q.get('n'), method: q.get('method') || 'GET', body: q.get('body') || '', grep: q.get('grep') || '' }), 200, headers);
       if (q.get('feature') === 'class-news' && q.get('site')) return json(await classNewsTry(env, q.get('site'), await aiCap(env, ctx, 'class-news'), { force: q.get('force') === '1' }), 200, headers);
-      return json(await aiTry(env, ctx, q.get('feature') || '', { models: (q.get('models') || '').split(',').filter(Boolean), from: Number(q.get('from')) || 0, n: Number(q.get('n')) || 3, gemini: lawGemini('ai-try') }), 200, headers);
+      // (news-edit: on the front's own stories, now. &efforts=low,none: each tried in turn.)
+      const [from, n] = [Number(q.get('from')) || 0, Number(q.get('n')) || 3];
+      const examples = q.get('feature') === 'news-edit' && env.DATA ? await editTryExamples(r2Store(env.DATA), from, Math.min(10, n)) : null;
+      const split = k => (q.get(k) || '').split(',').filter(Boolean);
+      return json(await aiTry(env, ctx, q.get('feature') || '', { models: split('models'), efforts: split('efforts'), from, n, examples, gemini: lawGemini('ai-try') }), 200, headers);
     }
     // Each AI provider's money left (the balances typed, less the calls since) and today's calls against
     // its cap (the free-watch warns before one runs low). ?set=anthropic:5,openai:3,google:70 types balances (US$; Gemini's NT$).

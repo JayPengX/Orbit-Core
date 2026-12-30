@@ -240,14 +240,3 @@ test('app grid keys follow a custom Orbit and only 0 reaches its tenth app', () 
   assert.equal(S.appShortcut('0', 10), 9);
   assert.equal(S.appShortcut('Enter', 10), -1);
 });
-
-// Orbit News' editor warmed up as Orbit opens (builders/news-edit.js editOnOpen, Jay 12-28):
-// only an Orbit that holds News, once in half an hour.
-test('Orbit warms News’ editor up only when it holds News, once a half hour', async () => {
-  const { warmNewsDue, NEWS_WARM_MS } = await import('../kit/suite.mjs');
-  assert.equal(warmNewsDue(['news', 'sports'], 0, 10 * NEWS_WARM_MS), true);
-  assert.equal(warmNewsDue(['sports', 'transit'], 0, 10 * NEWS_WARM_MS), false, 'an Orbit without News asks nothing');
-  assert.equal(warmNewsDue([], null, 10 * NEWS_WARM_MS), true, 'every app (none picked) holds News');
-  assert.equal(warmNewsDue(['news'], 1_000, 1_000 + NEWS_WARM_MS - 1), false);
-  assert.equal(warmNewsDue(['news'], 1_000, 1_000 + NEWS_WARM_MS), true);
-});

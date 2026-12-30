@@ -492,10 +492,10 @@ async function withFiles(input) {
 // The ops check `ai-try` (build.yml): a feature's examples through each
 // model named (or its own chain), with answers given for any question back
 // (an example's `answers`), timed. Counts as calls in the log ('ai-try').
-export async function aiTry(env, ctx, name, { models = [], from = 0, n = 3, gemini = null } = {}) {
+export async function aiTry(env, ctx, name, { models = [], efforts = [], from = 0, n = 3, examples: given = null, gemini = null } = {}) {
   const f = FEATURES[name];
   if (!f) return { error: 'feature', features: Object.keys(FEATURES) };
-  const examples = (EXAMPLES[name] || []).slice(from, from + Math.min(10, Math.max(1, n)));
+  const examples = given || (EXAMPLES[name] || []).slice(from, from + Math.min(10, Math.max(1, n)));
   const out = [];
   for (const ex of examples) {
     let given = await withFiles(ex.input);
@@ -514,15 +514,15 @@ export async function aiTry(env, ctx, name, { models = [], from = 0, n = 3, gemi
       out.push({ example: ex.name, error: 'input refused' });
       continue;
     }
-    for (const m of models.length ? models : [null]) {
+    for (const [m, effort] of (models.length ? models : [null]).flatMap(m => (efforts.length ? efforts : [null]).map(e => [m, e]))) {
       const t0 = Date.now();
       try {
-        const g = m ? { ...f, models: [m] } : f;
+        const g = { ...f, ...(m ? { models: [m] } : {}), ...(effort ? { effort } : {}) };
         FEATURES[`${name}~try`] = g;
         const r = await runFeature(env, ctx, `${name}~try`, input, { gemini, answers: ex.answers || [] });
-        out.push({ example: ex.name, model: r.model, ms: Date.now() - t0, out: r.out, ask: r.ask || null });
+        out.push({ example: ex.name, model: r.model, ...(effort ? { effort } : {}), ms: Date.now() - t0, out: r.out, ask: r.ask || null });
       } catch (e) {
-        out.push({ example: ex.name, model: m, ms: Date.now() - t0, error: String(e?.message || e).slice(0, 200) });
+        out.push({ example: ex.name, model: m, ...(effort ? { effort } : {}), ms: Date.now() - t0, error: String(e?.message || e).slice(0, 200) });
       } finally {
         delete FEATURES[`${name}~try`];
       }

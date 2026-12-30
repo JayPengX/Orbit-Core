@@ -2,8 +2,8 @@
 // content … for News you can drop the AI-only-behind-a-tap rule, just keep it cost
 // efficient"). Since 12-28 only when someone reads (Jay: "一個月125有點貴 … 我其實不常上去",
 // it ran every half hour whether or not anyone looked): News, opened, asks the proxy's
-// POST /news-edit for the stories on its screen that have no note yet (editOnOpen, below),
-// and Orbit's home asks once on opening, so they're mostly written before News is. Each
+// POST /news-edit for the story being read, then those on its screen, one an ask (editOnOpen,
+// below; Jay 12-31: "drawing too much unrelated ones": Orbit's home no longer asks ahead). Each
 // story asked that is new, has grown by half since it was last edited, or turned to other
 // headlines is sent to the cheap model (ai-features.js 'news-edit'), a few a call, the calls
 // at once, within its safety ceiling a day (DEV aiNewsEdit, shared work: never a person's points). What it wrote is kept in NEWS_EDIT by story
@@ -95,29 +95,22 @@ export async function runNewsEdit({ store, env, ctx = { waitUntil() {} }, now = 
 
 // ---- On opening (12-28) ------------------------------------------------------------------
 
-// The stories one ask edits: the screen's first (the phone sends those it shows, the top
-// first), two a call and the calls at once, so the answer is back in a few seconds (12-28,
-// measured on the live proxy: four Chinese stories a call took about 10 s, the model writing
-// them one after another; the 15-a-call run's took half a minute).
+// The most stories one ask names (the phone names one, the story in front of the reader; the AI
+// apps' news_headlines eight), each its own call, the calls at once: a story is back as soon as
+// it's written, never held by a slower one beside it (Jay 12-31).
 export const OPEN_MOST = 8;
-export const OPEN_EACH = 2;
-// (A world story's answer is twice as long, its English and its Chinese, 12-28: about 20 s for two
-// a call on the live proxy. One a call.)
-export const OPEN_EACH_EN = 1;
-// Orbit's home (no stories named): those of the front's own top (WARM_TOP: what 頭條, 台灣 and
-// 國際 open on) that need a note, once in WARM_GAP at most. Never deeper: the rest wait for a reader.
-export const WARM_GAP = 30 * 60_000;
-export const WARM_TOP = { tw: 8, intl: 4 };
 // (The stories being edited in this isolate: a second ask for one waits for the first.)
 const busy = new Map();
+let saving = Promise.resolve();
 
-// `ids`: the stories the reader's screen shows that have no note (an ask names at most
-// OPEN_MOST; the rest are dropped); none: Orbit's warm-up. `cap` 0: no new note, only those
-// kept (a phone that isn't signed in, the day's cap reached, the proxy paced).
+// `ids`: the stories asked (OPEN_MOST at most; none, nothing done). `cap` 0: no new note, only
+// those kept (a phone that isn't signed in, the day's cap reached, the proxy paced).
 // → { edits: { id: { t, p } | { x: 1 } } for every story asked that has a note of its own,
-//     asked, edited, junk, (capped), (cooled) }
+//     missing: those no longer on the front, off: one was left unwritten as `cap` is 0,
+//     asked, edited, junk, (capped) }
 export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = Date.now(), cap = 0, ids = null, ask = aiOnce } = {}) {
-  const named = Array.isArray(ids) ? [...new Set(ids.map(String).filter(id => /^[\w.-]{1,80}$/.test(id)))].slice(0, OPEN_MOST) : null;
+  const named = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(id => /^[\w.-]{1,80}$/.test(id)))].slice(0, OPEN_MOST);
+  if (!named.length) return { edits: {}, missing: [], asked: 0 };
   const index = await store.json(NEWS_PATH).catch(() => null);
   if (!index?.tw?.length && !index?.intl?.length) return { edits: {}, off: 'no front yet' };
   const saved = (await store.json(NEWS_EDIT).catch(() => null)) || {};
@@ -133,61 +126,63 @@ export async function editOnOpen({ store, env, ctx = { waitUntil() {} }, now = D
     }
     return out;
   };
-  // Which to write: those asked (in the screen's order) that need it; Orbit's warm-up, the
-  // front's few most important that do, once a half hour.
   const need = new Set(toEdit(index, kept).map(x => x.s.id));
-  let pick;
-  if (named) pick = named.filter(id => need.has(id) && byId.has(id));
-  else {
-    if (saved.warmAt != null && now - saved.warmAt < WARM_GAP) return { edits: {}, cooled: true };
-    pick = toEdit(index, kept, { top: WARM_TOP }).slice(0, OPEN_MOST).map(x => x.s.id);
-  }
+  let pick = named.filter(id => need.has(id));
   const wait = pick.filter(id => busy.has(id));
   pick = pick.filter(id => !busy.has(id));
-  if (!(cap > 0)) pick = [];
+  const reply = { missing: named.filter(id => !byId.has(id)), asked: 0, edited: 0, junk: 0 };
+  if (!(cap > 0)) {
+    if (pick.length) reply.off = true;
+    pick = [];
+  }
+  reply.asked = pick.length;
   const t0 = Date.now();
-  const reply = { asked: pick.length, edited: 0, junk: 0 };
   if (pick.length) {
-    const calls = [];
-    for (const lang of ['zh', 'en']) {
-      const mine = pick.filter(id => (byId.get(id).region === 'tw') === (lang === 'zh'));
-      const each = lang === 'en' ? OPEN_EACH_EN : OPEN_EACH;
-      for (let i = 0; i < mine.length; i += each) calls.push({ lang, list: mine.slice(i, i + each).map(id => byId.get(id).s) });
-    }
     const run = (async () => {
-      const briefs = calls.map(c => c.list.map(briefOf));
-      const answers = await Promise.all(calls.map((c, i) => ask(env, ctx, 'news-edit', { lang: c.lang, stories: briefs[i].map(({ u, ...x }) => x) }, cap).catch(e => ({ error: String(e?.message || e) }))));
+      const calls = pick.map(id => ({ s: byId.get(id).s, lang: byId.get(id).region === 'tw' ? 'zh' : 'en', brief: briefOf(byId.get(id).s) }));
+      const answers = await Promise.all(calls.map(({ lang, brief: { u, ...x } }) => ask(env, ctx, 'news-edit', { lang, stories: [x] }, cap).catch(e => ({ error: String(e?.message || e) }))));
       const fresh = {};
       answers.forEach((r, i) => {
         if (r === null) return void (reply.capped = true);
-        if (!r?.out) return;
-        for (const [j, s] of calls[i].list.entries()) {
-          const e = r.out[s.id];
-          if (!e) continue;
-          fresh[s.id] = { k: s.items.length, at: now, h: briefs[i][j].u, ...noteOf(e, calls[i].lang), m: r.model };
-          e.x ? reply.junk++ : reply.edited++;
-        }
+        const { s, lang, brief } = calls[i];
+        const e = r?.out?.[s.id];
+        if (!e) return;
+        fresh[s.id] = { k: s.items.length, at: now, h: brief.u, ...noteOf(e, lang), m: r.model };
+        e.x ? reply.junk++ : reply.edited++;
       });
-      // (Read again just before it's written: another ask's notes since are kept.)
-      const latest = (await store.json(NEWS_EDIT).catch(() => null)) || saved;
-      const all = { ...(latest.edits || {}), ...fresh };
-      const on = new Set(byId.keys());
-      for (const [id, e] of Object.entries(all)) if (!on.has(id) && now - e.at > EDIT_KEEP) delete all[id];
-      await store.put(NEWS_EDIT, { ...latest, at: now, edits: all, ...(named ? {} : { warmAt: now }) });
       Object.assign(kept, fresh);
+      if (!Object.keys(fresh).length) return;
+      // (One save at a time here, each read again just before it's written: another ask's notes since are kept.)
+      const save = saving.then(async () => {
+        const latest = (await store.json(NEWS_EDIT).catch(() => null)) || saved;
+        const all = { ...(latest.edits || {}), ...fresh };
+        for (const [id, e] of Object.entries(all)) if (!byId.has(id) && now - e.at > EDIT_KEEP) delete all[id];
+        await store.put(NEWS_EDIT, { ...latest, at: now, edits: all });
+      });
+      saving = save.catch(() => {});
+      await save;
     })();
     // (Finished and kept even if the phone has gone meanwhile: what was paid for isn't lost.)
     const done = run.catch(() => {}).finally(() => pick.forEach(id => busy.delete(id)));
     pick.forEach(id => busy.set(id, done));
     ctx.waitUntil?.(done);
     await done;
-  } else if (!named && cap > 0) {
-    // (Nothing to write: the warm-up still waits its half hour.)
-    await store.put(NEWS_EDIT, { ...saved, warmAt: now }).catch(() => {});
   }
   // (One another ask was already writing: its answer too.)
-  if (wait.length) await Promise.all(wait.map(id => busy.get(id))).catch(() => {});
-  if (wait.length) Object.assign(kept, (await store.json(NEWS_EDIT).catch(() => null))?.edits || {});
+  if (wait.length) {
+    await Promise.all(wait.map(id => busy.get(id))).catch(() => {});
+    Object.assign(kept, (await store.json(NEWS_EDIT).catch(() => null))?.edits || {});
+  }
   // (`ms`: how long the answer took, the calls at once: for the speed checks, ops as-phone.)
-  return { edits: answer(named || pick), ...reply, ms: Date.now() - t0 };
+  return { edits: answer(named), ...reply, ms: Date.now() - t0 };
+}
+
+// The front's own stories as the model is given them, for ops ai-try (its speed and words tried live).
+export async function editTryExamples(store, from = 0, n = 3) {
+  const index = await store.json(NEWS_PATH).catch(() => null);
+  const list = toEdit(index || {}).slice(0, 60);
+  return list.map(({ s, region }) => {
+    const { u, ...x } = briefOf(s);
+    return { name: `${region} ${s.id}`, input: { lang: region === 'tw' ? 'zh' : 'en', stories: [x] } };
+  }).slice(from, from + n);
 }

@@ -3,7 +3,7 @@
 // (never a figure the headlines don't give), and what the desk puts on the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toEdit, briefOf, runNewsEdit, editOnOpen, EDIT_EACH, EDIT_CALLS, OPEN_MOST, OPEN_EACH, WARM_GAP, WARM_TOP } from '../builders/news-edit.js';
+import { toEdit, briefOf, runNewsEdit, editOnOpen, EDIT_EACH, EDIT_CALLS, OPEN_MOST, editTryExamples } from '../builders/news-edit.js';
 import { runBuilders, SLOTS } from '../builders/run.js';
 import { withEdits, NEWS_PATH, NEWS_EDIT } from '../builders/news.js';
 import { FEATURES } from '../ai-features.js';
@@ -94,7 +94,7 @@ const fakeAsk = (asked, { junk = [] } = {}) => async (env, ctx, name, input, cap
   return { model: 'm', out: Object.fromEntries(input.stories.map(s => [s.id, junk.includes(s.id) ? { x: 1 } : { t: `好標題${s.id}`, p: ['一點'] }])) };
 };
 
-test('on opening: the screen’s stories with no note, a few a call at once, answered at once and kept', async () => {
+test('on opening: the stories asked with no note, each its own call, answered at once and kept', async () => {
   const index = { tw: Array.from({ length: 12 }, (_, i) => story(`t${i}`, 6, 100 - i)), intl: [story('w0', 6, 500), story('w1', 6, 400)] };
   const store = memStore({ [NEWS_PATH]: index, [NEWS_EDIT]: { at: 0, edits: { t1: { k: 6, at: 0, t: '已寫好', p: ['舊'], h: readOf(index.tw[1]) } } } });
   const asked = [];
@@ -103,10 +103,9 @@ test('on opening: the screen’s stories with no note, a few a call at once, ans
   // (At most OPEN_MOST named a time: t6 on is the next ask's.)
   const sent = asked.flatMap(a => a.ids);
   assert.deepEqual(sent.sort(), ['t0', 't2', 't3', 't4', 't5', 'w0'], 't1 already has its note; an unknown id is no story');
-  assert.ok(asked.every(a => a.ids.length <= OPEN_EACH && a.cap === 9 && a.name === 'news-edit'));
+  assert.ok(asked.every(a => a.ids.length === 1 && a.cap === 9 && a.name === 'news-edit'));
   assert.deepEqual([...new Set(asked.map(a => a.lang))], ['zh', 'en'], 'Taiwan’s in Chinese, the world’s in English');
-  assert.equal(asked.length, Math.ceil(5 / OPEN_EACH) + 1, 'the calls at once, a few stories each (a world story alone)');
-  assert.ok(asked.filter(a => a.lang === 'en').every(a => a.ids.length === 1));
+  assert.deepEqual(r.missing, ['junk-id'], 'one no longer on the front said so: the phone never asks again');
   assert.deepEqual(r.edits.t0, { t: '好標題t0', p: ['一點'] });
   assert.deepEqual(r.edits.t1, { t: '已寫好', p: ['舊'] }, 'the kept one answered too, nothing paid for it');
   assert.deepEqual(r.edits.t3, { x: 1 });
@@ -127,30 +126,38 @@ test('on opening: no Pass or no cap writes nothing, the kept notes still answere
   const r = await editOnOpen({ store, env: {}, cap: 0, ids: ['a', 'b'], ask: fakeAsk(asked) });
   assert.equal(asked.length, 0);
   assert.deepEqual(Object.keys(r.edits), ['a']);
+  assert.equal(r.off, true, 'the phone shows nothing being written');
   const capped = await editOnOpen({ store, env: {}, cap: 5, ids: ['b'], ask: async () => null });
   assert.equal(capped.capped, true);
   assert.deepEqual(capped.edits, {});
 });
 
-test('on opening: Orbit’s home warms the front’s most important up, once a half hour', async () => {
-  const index = { tw: Array.from({ length: 20 }, (_, i) => story(`t${i}`, 6, 100 - i)), intl: [{ ...story('l', 6, 1), live: 3 }] };
-  const store = memStore({ [NEWS_PATH]: index });
-  const asked = [];
-  await editOnOpen({ store, env: {}, now: 1_000, cap: 9, ask: fakeAsk(asked) });
-  const sent = asked.flatMap(a => a.ids);
-  assert.equal(sent.length, OPEN_MOST);
-  assert.ok(sent.includes('l') && sent.includes('t0') && !sent.includes('t9'), '快訊 and the heaviest first');
-  assert.equal(store.data[NEWS_EDIT].warmAt, 1_000);
-  const soon = [];
-  assert.equal((await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP - 1, cap: 9, ask: fakeAsk(soon) })).cooled, true);
-  assert.equal(soon.length, 0);
-  await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP, cap: 9, ask: fakeAsk(soon) });
-  assert.deepEqual(soon.flatMap(a => a.ids), ['t7'], 'half an hour on: only the front’s own top still without a note, never deeper');
-  assert.equal(WARM_TOP.tw + WARM_TOP.intl >= OPEN_MOST, true);
-  // (A screen's ask is never held by the warm-up's half hour.)
-  const screen = [];
-  await editOnOpen({ store, env: {}, now: 1_000 + WARM_GAP + 5, cap: 9, ids: ['t19'], ask: fakeAsk(screen) });
-  assert.deepEqual(screen.flatMap(a => a.ids), ['t19']);
+// Jay 12-31: "it's drawing too much unrelated ones": nothing written that no one is looking at.
+test('on opening: no story named, nothing written (Orbit’s home no longer asks ahead)', async () => {
+  const store = memStore({ [NEWS_PATH]: { tw: [story('a', 6, 9)] } });
+  for (const ids of [null, [], undefined]) assert.deepEqual((await editOnOpen({ store, env: {}, cap: 9, ids, ask: () => assert.fail('asked') })).edits, {});
+  assert.equal(store.data[NEWS_EDIT], undefined);
+});
+
+test('on opening: two stories written side by side are both kept, and each is back without the other', async () => {
+  const store = memStore({ [NEWS_PATH]: { tw: [story('a', 6, 9), story('b', 6, 8)] } });
+  // (R2 takes a moment each way.)
+  for (const k of ['json', 'put']) { const f = store[k]; store[k] = async function (...x) { await new Promise(r => setTimeout(r, 2)); return f.apply(this, x); }; }
+  let slow;
+  const gate = new Promise(r => (slow = r));
+  const ask = async (env, ctx, name, input) => (input.stories[0].id === 'b' && (await gate), { model: 'm', out: { [input.stories[0].id]: { t: `T${input.stories[0].id}`, p: ['p'] } } });
+  const b = editOnOpen({ store, env: {}, cap: 9, ids: ['b'], ask });
+  assert.equal((await editOnOpen({ store, env: {}, cap: 9, ids: ['a'], ask })).edits.a.t, 'Ta', 'not held by b');
+  slow();
+  await b;
+  const more = ['a', 'b'].map(id => editOnOpen({ store, env: {}, cap: 9, ids: [id], ask: () => assert.fail('kept already') }));
+  assert.deepEqual((await Promise.all(more)).map(r => Object.keys(r.edits)[0]), ['a', 'b']);
+});
+
+test('ops ai-try reads the front’s own stories, as the model is given them', async () => {
+  const ex = await editTryExamples(memStore({ [NEWS_PATH]: { tw: [story('a', 6, 9)], intl: [story('w', 6, 90)] } }), 0, 5);
+  assert.deepEqual(ex.map(x => [x.input.lang, x.input.stories.length, x.input.stories[0].id]), [['en', 1, 'w'], ['zh', 1, 'a']]);
+  assert.equal(ex[0].input.stories[0].u, undefined);
 });
 
 test('on opening: two phones asking for the same stories at once pay for them once', async () => {
@@ -169,7 +176,7 @@ test('on opening: two phones asking for the same stories at once pay for them on
   await new Promise(r => setTimeout(r, 5));
   release();
   const [r1, r2] = await Promise.all([one, two]);
-  assert.equal(calls, 1);
+  assert.equal(calls, 2, 'one call a story, never two');
   assert.equal(r1.edits.a.t, 'Ta');
   assert.equal(r2.edits.b.t, 'Tb', 'the second waits for the first and answers its notes');
 });
