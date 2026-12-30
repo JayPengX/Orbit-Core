@@ -241,20 +241,12 @@ test('removed or replaced: the old address is told, and no longer recovers the a
   await t.post({ op: 'mail-recover-begin', addr: 'old@example.com' });
   await t.settle();
   assert.equal(t.sent.length, 0);
-  const off = await t.post({ op: 'mail-remove', qt: a.token });
-  assert.equal(off.status, 200);
-  assert.equal(off.data.wallet.mail, undefined);
-  await t.settle();
-  assert.equal(t.sent.at(-1).to, 'new@example.com');
-  assert.equal([...t.store.keys()].filter(k => k.startsWith(`${MAIL_COLLECTION}/`)).length, 0);
 });
 
 test('a merge brings a source pass’s email when the target has none; a delete drops its finder', async () => {
   const t = setup();
   const a = await account(t);
   const b = await account(t);
-  // (A pass with no email: one the owner issued, or one whose email was taken off.)
-  await t.post({ op: 'mail-remove', qt: a.token });
   await link(t, b.token, 'b@example.com');
   const merged = await t.post({ op: 'merge', qt: a.token, sources: [{ passcode: b.passcode }] });
   assert.equal(merged.status, 200);
@@ -295,15 +287,13 @@ test('a mail that fails to go: said so, not counted, no wait to try again', asyn
   assert.equal((await t.post({ op: 'mail-begin', qt: a.token, addr: 'me@example.com' })).status, 200);
 });
 
-test('an account found by its verified recovery email, any spelling; none once removed', async () => {
+test('an account found by its verified recovery email, any spelling', async () => {
   const t = setup();
   const a = await account(t);
   await link(t, a.token, 'me@example.com');
   const id = await accountOfMail(t.env, t.deps, '  ME@Example.com ');
   assert.ok(id && t.store.has(`${WALLET_COLLECTION}/${id}`));
   assert.equal(await accountOfMail(t.env, t.deps, 'other@example.com'), '');
-  await t.post({ op: 'mail-remove', qt: a.token });
-  assert.equal(await accountOfMail(t.env, t.deps, 'me@example.com'), '');
 });
 
 test('a new pass with an address: a code to it, spent once; an address on a Pass refused only after its code', async () => {
@@ -393,23 +383,23 @@ test('the day’s count read through law.js’s counts (as worker.js wires it): 
 test('a new pass needs a verified email: one account to an address, 基本, found again by that email', async () => {
   const t = setup();
   t.sent.length = 0;
-  assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: '123456' })).data.error.code, 'ECO_MAIL_CODE_WRONG', 'no code asked for');
+  assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: '123456', name: '小明' })).data.error.code, 'ECO_MAIL_CODE_WRONG', 'no code asked for');
   const start = await t.post({ op: 'create-start', app: 'match', addr: ' Me@Example.com ' });
   assert.equal(start.status, 200);
   assert.equal(start.data.shown, 'm•••@example.com');
   assert.match(t.sent.at(-1).text, /建立你的 Orbit Pass/);
   const code = t.codeIn(t.sent.at(-1));
-  assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: code === '000000' ? '111111' : '000000' })).status, 401);
-  const made = await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code });
+  assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: code === '000000' ? '111111' : '000000', name: '小明' })).status, 401);
+  const made = await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code, name: '小明' });
   assert.equal(made.status, 200);
   assert.equal('level' in made.data, false, 'one kind of account');
   assert.equal(made.data.wallet.mail.shown, 'm•••@example.com');
   assert.ok(await accountOfMail(t.env, t.deps, 'me@example.com'), 'the address finds it');
-  assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code })).status, 401, 'a code works once');
+  assert.equal((await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code, name: '小明' })).status, 401, 'a code works once');
   // The same address again: told it's on a pass (after its code), never a second account.
   t.advance(MAIL_WAIT_MS);
   await t.post({ op: 'create-start', app: 'match', addr: 'me@example.com' });
-  const again = await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: t.codeIn(t.sent.at(-1)) });
+  const again = await t.post({ op: 'create', app: 'match', addr: 'me@example.com', code: t.codeIn(t.sent.at(-1)), name: '小明' });
   assert.equal(again.status, 409);
   assert.equal(again.data.error.code, 'ECO_MAIL_TAKEN');
   // And the address finds the pass it's on.

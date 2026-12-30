@@ -371,13 +371,13 @@ test('a new pass, a passkey and the recovery email need the owner: a recent sign
   const b = await authenticator();
   const add = await t.post({ op: 'passkey-add', qt: later.token, challenge: begin.data.challenge, credential: b.create(begin.data.challenge), device: 'Mac' });
   assert.equal(add.data.error?.code, 'ECO_PROOF_NEEDED');
-  for (const ask of [{ op: 'rotate' }, { op: 'mail-remove' }, { op: 'passkey-remove', id: 'whatever' }]) {
+  for (const ask of [{ op: 'rotate' }, { op: 'passkey-remove', id: 'whatever' }]) {
     const r = await t.post({ ...ask, qt: later.token });
     assert.equal(r.data.error?.code, 'ECO_PROOF_NEEDED', ask.op);
   }
   // A wrong pass proves nothing; the account's own does, for that ask.
-  assert.equal((await t.post({ op: 'mail-remove', qt: later.token, passcode: 'ZZZZZZZZZZ' })).data.error?.code, 'ECO_PROOF_NEEDED');
-  assert.equal((await t.post({ op: 'mail-remove', qt: later.token, passcode: acct.passcode })).status, 200);
+  assert.equal((await t.post({ op: 'passkey-remove', id: 'whatever', qt: later.token, passcode: 'ZZZZZZZZZZ' })).data.error?.code, 'ECO_PROOF_NEEDED');
+  assert.notEqual((await t.post({ op: 'passkey-remove', id: 'whatever', qt: later.token, passcode: acct.passcode })).data.error?.code, 'ECO_PROOF_NEEDED');
   // A passkey of the account: the session given back proven, for every ask in the next 15 minutes.
   const ch = await t.post({ op: 'passkey-begin' });
   const prove = await t.post({ op: 'passkey-prove', qt: later.token, challenge: ch.data.challenge, credential: await a.get(ch.data.challenge) });

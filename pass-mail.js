@@ -7,8 +7,7 @@
 //
 //   POST /eco { op: 'mail-begin', qt, addr, lang, passcode? }  a code to link addr (10 min)
 //   POST /eco { op: 'mail-confirm', qt, code }          linked: the wallet
-//   POST /eco { op: 'mail-remove', qt, passcode? }      unlinked: the wallet
-// Setting, changing or removing it is the owner's alone (eco.js proven: a sign-in within PROOF_MS,
+// (Never taken off, only changed: every pass has one, Jay 12-30.) Setting or changing it is the owner's alone (eco.js proven: a sign-in within PROOF_MS,
 // the pass typed with the ask, or a passkey used for it): the address it sets can take the account back.
 //   POST /eco { op: 'mail-recover-begin', addr, lang }  { sent: true }, always
 //   POST /eco { op: 'mail-recover', addr, code, app }   signed in, fresh
@@ -118,16 +117,9 @@ function codeMail(kind, code, l) {
   const first = en ? `Your code to ${what} is ${code}.` : `${what}的驗證碼是 ${code}。`;
   return { subject, text: [first, ...lines, aside].join('\n\n'), head, lines, aside, code, lang: l, title: en ? 'Your Orbit Pass code' : 'Orbit Pass 驗證碼' };
 }
-function noticeMail(kind, l) {
+function replacedMail(l) {
   const en = l === 'en';
-  const lines =
-    kind === 'replaced'
-      ? en
-        ? ['This address is no longer your Orbit Pass’s recovery email: another one was added in its place.']
-        : ['這個信箱已不再是你 Orbit Pass 的救援信箱：已換成另一個信箱。']
-      : en
-        ? ['This address is no longer your Orbit Pass’s recovery email: it was removed.']
-        : ['這個信箱已從你的 Orbit Pass 移除，不再是救援信箱。'];
+  const lines = [en ? 'This address is no longer your Orbit Pass’s recovery email: another one was added in its place.' : '這個信箱已不再是你 Orbit Pass 的救援信箱：已換成另一個信箱。'];
   const aside = en ? 'Not you? Sign in and check Orbit Pass › Security.' : '不是你改的？請登入後到 Orbit Pass › 帳戶安全查看。';
   const subject = en ? 'Orbit Pass: recovery email changed' : 'Orbit Pass：救援信箱已變更';
   return { subject, text: [...lines, aside].join('\n\n'), head: en ? 'Recovery email changed' : '救援信箱已變更', lines, aside, lang: l, title: subject };
@@ -320,27 +312,7 @@ export async function mailConfirm(ctx) {
   }
   if (before && before !== addr) {
     await dropMailIndex(env, deps, secret, s.c.d, before);
-    if (ready(ctx)) notice(ctx, before, noticeMail('replaced', lang(body.lang)));
-  }
-  return walletReply(ctx, result);
-}
-
-export async function mailRemove(ctx) {
-  const { env, deps, body, secret } = ctx;
-  const s = await session(ctx);
-  if (!s) return bad(ctx, 'ECO_TOKEN_INVALID', 401);
-  if (!(await proven(ctx, s.c))) return proofNeeded(ctx);
-  let before = '';
-  const result = await updateWallet(env, deps, s.c.d, w => {
-    before = mailOf(w);
-    if (!w.mail) return w;
-    const { mail, ...rest } = w;
-    return rest;
-  });
-  if (!result) return bad(ctx, 'ECO_SIGNED_OUT', 401);
-  if (before) {
-    await dropMailIndex(env, deps, secret, s.c.d, before);
-    if (ready(ctx)) notice(ctx, before, noticeMail('removed', lang(body.lang)));
+    if (ready(ctx)) notice(ctx, before, replacedMail(lang(body.lang)));
   }
   return walletReply(ctx, result);
 }

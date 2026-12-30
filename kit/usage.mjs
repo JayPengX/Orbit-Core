@@ -7,6 +7,12 @@
 // keep (notes, money, searches, schedules), where you are, what a page's
 // address carries after its tab name (#qh= sign-ins, a stock, a law).
 //
+//   - What is used, by name (Jay 12-30: "collect more data aggressively… it gotta be no personal
+//     stamp"): the buttons tapped and sheets opened (their names in the code, by themselves), and what
+//     an app says with usageCount('league', 'nba'), usageHas('league', [...]): public things only (a
+//     league, a news topic, a kind of transport), never a place, a stock, a search or a name typed.
+//   - Whose it is, only as mine or not mine: the owner's own passes (marked in the admin panel) say so,
+//     so his use can be left out. Everyone else's say nothing.
 //   - Counts only. The phone keeps, for itself, the day it first opened each
 //     app and the last day, week and month it did (localStorage
 //     `orbit.usage.days.v1`); a beacon then says "first open today" as a flag,
@@ -28,9 +34,11 @@ import { API, onDomain } from './domain.mjs';
 const WAIT_KEY = 'orbit.usage.wait.v1:'; // + the app: what waits to be sent
 const DAYS_KEY = 'orbit.usage.days.v1'; // each app's first, last day, week and month here
 const OFF_KEY = 'orbit.usage.off.v1';
-const NOTICE_KEY = 'orbit.usage.notice.v1';
+// (v2: said once more on 12-30, as what is used is counted by name too.)
+const NOTICE_KEY = 'orbit.usage.notice.v2';
 const EVERY_MS = 30_000;
 const DAY_MS = 86_400_000;
+const ERRS = 15; // different errors a beacon
 
 // ---- The shapes (both sides) ----
 // An app's id: the kit's (BRANDS), Orbit itself ('suite'), the Pass's page,
@@ -38,6 +46,10 @@ const DAY_MS = 86_400_000;
 export const USAGE_APPS = [...Object.keys(BRANDS), 'suite', 'pass', 'key', 'legal'];
 const NAME = /^[a-z][a-z0-9-]{0,23}$/;
 const STEP = /^[a-z][a-z0-9-]{0,23}:[a-z][a-z0-9-]{0,31}$/;
+// What's used: 'area:what', both from the code or a public list (never typed words).
+const USE = /^[a-z][a-z0-9-]{0,15}:[a-z0-9][a-z0-9.-]{0,39}$/;
+// Slow moments (perfWatch): a tap that took 200 ms or more to answer, one of half a second, an opening with no connection.
+const PERF = ['tap', 'slow', 'stuck', 'offline'];
 // Load times, in buckets (ms: the upper edge).
 export const LOAD_EDGES = [500, 1000, 1500, 2000, 3000, 5000, 8000, 15000];
 export const loadBucket = ms => String(LOAD_EDGES.find(e => ms < e) || 'more');
@@ -63,8 +75,9 @@ export function weekOf(day) {
 export const NOT_AN_ERROR = /^ResizeObserver loop|^The (operation|user) (was )?abort|^AbortError|signal is aborted/i;
 // An error said without anything a person typed or kept: addresses,
 // numbers, quoted text and long words go; at most 100 characters, with the
-// file's name (never its path or query) and line.
-export function errSig(message, file = '', line = 0) {
+// file's name (never its path or query) and where in it: the function's name in the code, else the
+// line (a deployed file is one line, so the line alone said nothing).
+export function errSig(message, file = '', at = 0) {
   let m = String(message || 'error')
     .replace(/https?:\/\/\S+/g, '<url>')
     .replace(/\S+@\S+/g, '<at>')
@@ -81,8 +94,18 @@ export function errSig(message, file = '', line = 0) {
     .pop()
     .replace(/[^\w.-]/g, '')
     .slice(0, 40);
-  return f ? `${m} @${f}:${Math.max(0, line | 0)}` : m;
+  return f ? `${m} @${f}:${/^[A-Za-z_$][\w$]{0,39}$/.test(at) ? at : Math.max(0, at | 0)}` : m;
 }
+// Where an error came from, by its stack's first line in a file of ours: { file, at }.
+export function errAt(stack) {
+  for (const l of String(stack || '').split('\n')) {
+    const m = l.match(/([\w.-]+\.m?js)(?:\?[^:]*)?:(\d+)(?::\d+)?/);
+    if (m) return { file: m[1], at: (l.match(/^\s*(?:at\s+)?(?:async\s+)?(?:[\w$]+\.)*([A-Za-z_$][\w$]*)\s*(?:@|\()/) || [])[1] || Number(m[2]) || 0 };
+  }
+  return { file: '', at: 0 };
+}
+// Where it happened, as { os, tab, kit }: the system and its version (ios27), the tab, the kit's hash.
+const WHERE = { os: /^[a-z]{2,8}\d{0,3}$/, tab: NAME, kit: /^[0-9a-f]{6}$/ };
 
 // A beacon, as the proxy takes it (anything else dropped): null when it's
 // no beacon at all.
@@ -102,9 +125,14 @@ export function cleanBeacon(b) {
   for (const [k, vals] of Object.entries(DIMS)) if (vals.includes(b.dims?.[k])) dims[k] = b.dims[k];
   const coh = typeof b.coh === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.coh) ? b.coh : '';
   const errs = {};
-  for (const [k, v] of Object.entries(b.err && typeof b.err === 'object' ? b.err : {}).filter(([k]) => !NOT_AN_ERROR.test(k)).slice(0, 5)) {
-    const s = errSig(k.replace(/ @[\w.-]+:\d+$/, ''), (k.match(/ @([\w.-]+):\d+$/) || [])[1] || '', Number((k.match(/:(\d+)$/) || [])[1]) || 0);
-    if (s) errs[s] = (errs[s] || 0) + n(v, 50);
+  const at = {};
+  for (const [k, v] of Object.entries(b.err && typeof b.err === 'object' ? b.err : {}).filter(([k]) => !NOT_AN_ERROR.test(k)).slice(0, ERRS)) {
+    const [, file = '', where = 0] = k.match(/ @([\w.-]+):([\w$]+)$/) || [];
+    const s = errSig(k.replace(/ @[\w.-]+:[\w$]+$/, ''), file, where);
+    if (!s) continue;
+    errs[s] = (errs[s] || 0) + n(v, 50);
+    const w = Object.entries(b.at?.[k] || {}).filter(([x, y]) => typeof y === 'string' && WHERE[x]?.test(y));
+    if (w.length) at[s] = Object.fromEntries(w);
   }
   return {
     app: b.app,
@@ -119,6 +147,11 @@ export function cleanBeacon(b) {
     step: counts(b.step, STEP, 50, 20),
     load: b.load == null ? null : n(b.load, 600_000),
     sec: n(b.sec, 6 * 3_600),
+    use: counts(b.use, USE, 200, 80),
+    has: counts(b.has, USE, 1, 80),
+    perf: counts(b.perf, { test: k => PERF.includes(k) }, 500, 8),
+    mine: b.mine === true,
+    at,
     err: errs
   };
 }
@@ -174,12 +207,13 @@ export const usageNoticeSeen = () => Boolean(store.get(NOTICE_KEY)) || usageAske
 export const markUsageNotice = () => store.set(NOTICE_KEY, Date.now());
 
 // What the kit tells us about this page (orbit.mjs fills them in).
-export const usageProbe = { signed: () => false, inSuite: () => false };
+export const usageProbe = { signed: () => false, inSuite: () => false, mine: () => false, kit: () => '' };
 
 let pending = null;
 let started = false;
 let lastSent = 0;
 let shownAt = 0;
+let tabNow = '';
 
 function appId() {
   const d = g.document?.documentElement?.dataset?.app;
@@ -213,7 +247,7 @@ function dims() {
     signed: usageProbe.signed() ? 'yes' : 'no'
   };
 }
-const fresh = () => ({ open: 0, day: [0, 0], week: [0, 0], month: [0, 0], fresh: [0, 0], tabs: {}, step: {}, load: null, sec: 0, err: {} });
+const fresh = () => ({ open: 0, day: [0, 0], week: [0, 0], month: [0, 0], fresh: [0, 0], tabs: {}, step: {}, use: {}, has: {}, perf: {}, load: null, sec: 0, err: {}, at: {} });
 function bag() {
   if (!pending) pending = { ...fresh(), ...store.get(WAIT_KEY + appId()) };
   return pending;
@@ -244,24 +278,74 @@ function opened(now = Date.now()) {
   mark(app, 0);
   mark('*', 1);
   b.coh = weekOf(seen['*'].first);
-  if (b.day[0]) b.dims = dims();
+  b.dims = dims();
+  if (g.navigator?.onLine === false) add(b.perf, 'offline');
   store.set(DAYS_KEY, seen);
 }
 
 export function usageTab(id) {
   if (!started || !NAME.test(String(id))) return;
-  add(bag().tabs, String(id));
+  tabNow = String(id);
+  add(bag().tabs, tabNow);
+}
+// Something used, by its name in the code or a public list: usageCount('league', 'nba').
+export function usageCount(area, what = 'on', by = 1) {
+  const k = `${area}:${String(what ?? '').toLowerCase()}`;
+  if (!started || !USE.test(k)) return;
+  const { use } = bag();
+  if (use[k] || Object.keys(use).length < 80) add(use, k, by);
+}
+// What's followed or switched on here, once a device a week: usageHas('league', ['nba', 'cpbl']); none: 'none'.
+export function usageHas(area, list) {
+  if (!started) return;
+  const seen = store.get(DAYS_KEY) || {};
+  const week = weekOf(twDayOf());
+  const k = `has:${appId()}:${area}`;
+  if (seen[k] === week) return;
+  const { has } = bag();
+  for (const x of list.length ? new Set(list.map(v => String(v).toLowerCase())) : ['none']) if (USE.test(`${area}:${x}`)) has[`${area}:${x}`] = 1;
+  store.set(DAYS_KEY, { ...seen, [k]: week });
 }
 // A step in a flow (sign-in, sign-up, Orbit's setup): 'area:step'.
 export function usageStep(name) {
   if (!started || !STEP.test(String(name))) return;
   add(bag().step, String(name));
 }
-export function noteError(message, file, line) {
+export function noteError(message, file, line, stack = '') {
   if (NOT_AN_ERROR.test(String(message || ''))) return;
   const b = bag();
-  const k = errSig(message, file, line);
-  if (b.err[k] || Object.keys(b.err).length < 5) add(b.err, k);
+  const from = errAt(stack);
+  const k = errSig(message, from.file || file, from.file ? from.at : line);
+  if (!b.err[k] && Object.keys(b.err).length >= ERRS) return;
+  add(b.err, k);
+  const v = (String(g.navigator?.userAgent || '').match(/Version\/(\d+)|Chrome\/(\d+)/) || []).slice(1).find(Boolean) || '';
+  b.at[k] = { os: `${dims().os}${v}`, ...(tabNow ? { tab: tabNow } : {}), kit: String(usageProbe.kit() || '').slice(0, 6) };
+}
+// The buttons tapped, by their name in the code (data-action, data-act, data-tool, a fixed id): what each app's
+// features are used for, with nothing for the app to say. A name with a digit in it is a thing's, not a
+// button's: not counted.
+const TAP = /^[a-z][a-z-]{2,31}$/;
+function tapWatch() {
+  g.document.addEventListener(
+    'click',
+    e => {
+      const el = e.target?.closest?.('[data-action], [data-act], [data-tool], button[id], a[id]');
+      const name = String(el?.dataset?.action || el?.dataset?.act || el?.dataset?.tool || el?.id || '').replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+      if (TAP.test(name)) usageCount('tap', name);
+    },
+    { capture: true, passive: true }
+  );
+  // How long a tap took to be answered (Event Timing, where the browser has it).
+  try {
+    let last = 0;
+    new g.PerformanceObserver(list => {
+      for (const x of list.getEntries()) {
+        if (!x.interactionId || x.interactionId === last) continue;
+        last = x.interactionId;
+        add(bag().perf, x.duration >= 500 ? 'stuck' : x.duration >= 200 ? 'slow' : 'tap');
+      }
+    }).observe({ type: 'event', durationThreshold: 40 });
+  } catch {}
 }
 
 // What waits, sent if it's been 30 s since the last (else kept on the
@@ -277,17 +361,18 @@ export function sendUsage(now = Date.now()) {
     shownAt = g.document?.visibilityState === 'visible' ? now : 0;
   }
   const p = pending;
-  if (!p.open && !Object.keys(p.tabs).length && !Object.keys(p.step).length && !Object.keys(p.err).length && p.load == null && p.sec < 5) return false;
+  if (!p.open && ![p.tabs, p.step, p.use, p.has, p.err].some(o => Object.keys(o).length) && p.load == null && p.sec < 5) return false;
   const app = appId();
   let sent = false;
   if (now - lastSent >= EVERY_MS) {
     try {
-      sent = typeof g.navigator?.sendBeacon === 'function' && g.navigator.sendBeacon(`${API}/usage`, new Blob([JSON.stringify({ v: 1, app, ...p })], { type: 'text/plain' }));
+      sent = typeof g.navigator?.sendBeacon === 'function' && g.navigator.sendBeacon(`${API}/usage`, new Blob([JSON.stringify({ v: 1, app, ...p, ...(usageProbe.mine() ? { mine: true } : {}) })], { type: 'text/plain' }));
     } catch {}
   }
   if (sent) {
     lastSent = now;
-    pending = fresh();
+    // (What it's opened with goes along with each: the counts can be read for phones or for iPads alone.)
+    pending = { ...fresh(), dims: p.dims };
     store.set(WAIT_KEY + app, null);
   } else store.set(WAIT_KEY + app, p);
   return sent;
@@ -309,8 +394,9 @@ export function watchUsage() {
     mo.observe(cover, { attributes: true, attributeFilter: ['hidden'] });
     if (g.document.body) mo.observe(g.document.body, { childList: true });
   }
-  g.addEventListener('error', e => e?.message && noteError(e.message, e.filename, e.lineno));
-  g.addEventListener('unhandledrejection', e => e?.reason?.name !== 'AbortError' && noteError(e?.reason?.message || String(e?.reason || 'rejected'), '', 0));
+  g.addEventListener('error', e => e?.message && noteError(e.message, e.filename, e.lineno, e.error?.stack));
+  g.addEventListener('unhandledrejection', e => e?.reason?.name !== 'AbortError' && noteError(e?.reason?.message || String(e?.reason || 'rejected'), '', 0, e?.reason?.stack));
+  tapWatch();
   g.document.addEventListener('visibilitychange', () => {
     if (g.document.visibilityState === 'hidden') sendUsage();
     else shownAt = Date.now();

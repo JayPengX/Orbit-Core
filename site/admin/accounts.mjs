@@ -164,6 +164,7 @@ function drawAccount(a) {
     menu(e.currentTarget, [
       ...(a.pushes.length ? [{ label: '寄測試通知', onClick: testPush(a) }] : []),
       { label: '登出所有裝置', onClick: signOut(a) },
+      { label: a.mine ? '這不是我的帳戶' : '這是我的帳戶', onClick: tried(async () => { await call('mine', { wallet: a.ref, on: !a.mine }); toast(a.mine ? '使用統計會把它算進大家' : '使用統計會把它分開算'); forget('use'); reload(); }) },
       { label: '找回舊資料', onClick: () => go('backup', a.ref) },
       'divider',
       ...(a.apps.length ? [{ label: '清除資料…', danger: true, onClick: () => clearSheet(a) }] : []),
@@ -177,6 +178,7 @@ function drawAccount(a) {
     card([
       row({ title: '最後使用', value: a.lastUsed ? ago(a.lastUsed) : '還沒用過' }),
       row({ title: '建立', value: day(a.created) }),
+      ...(a.mine ? [row({ title: '我的帳戶', value: '使用統計分開算' })] : []),
       row({ title: '信箱', value: a.mail?.shown || '沒有' }),
       row({ title: 'AI', value: pointsNow(a.ai || {}) }),
       row({ title: '通知', value: a.pushes.length ? a.pushes.map(appName).join('、') : '沒開' })

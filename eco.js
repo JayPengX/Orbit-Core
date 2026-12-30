@@ -40,7 +40,7 @@
 //   PATCH  /eco?qt=T[&app=A]  { payload?, wallet? }   only while live
 //   DELETE /eco?qt=T[&app=A][&inbox=ID]   the account (or one app's data)
 //   POST   /eco { op: 'create-start', addr, app, lang? }  a code to that address
-//   POST   /eco { op: 'create', addr, code, app }     a new pass with it, signed in
+//   POST   /eco { op: 'create', addr, code, name, app }   a new pass with it, signed in
 //   POST   /eco { op: 'login', passcode, app }        sign in on this device
 //   POST   /eco { op: 'refresh', refresh, app, claim?, data?, inbox?, w?, since? }
 //   POST   /eco { op: 'pair-create', qt }             a device code (10 min)
@@ -64,7 +64,9 @@ import { admit, seenNow, fullBody, doorShut } from './door.js';
 import { overLimit } from './session-limits.js';
 import { handleAdmin, readDev } from './eco-admin.js';
 import { passkeyBegin, passkeyLogin, passkeyAddBegin, passkeyAdd, passkeyRemove, passkeyProve, passkeySummary, pointPasskeys, dropIndex, passkeyIds } from './passkey.js';
-import { mailBegin, mailConfirm, mailRemove, mailRecoverBegin, mailRecover, signupMailBegin, signupMailProve, mailSummary, mailOf, pointMail, dropMailIndex, mailReady, claimMail } from './pass-mail.js';
+import { countPass } from './usage.js';
+import { twDayOf } from './kit/usage.mjs';
+import { mailBegin, mailConfirm, mailRecoverBegin, mailRecover, signupMailBegin, signupMailProve, mailSummary, mailOf, pointMail, dropMailIndex, mailReady, claimMail } from './pass-mail.js';
 import { privacyDo } from './privacy-mail.js';
 import { contactOp } from './inbox.js';
 import { errorsOp } from './app-errors.js';
@@ -352,6 +354,9 @@ export function parseWallet(text) {
 
 // How often a save of an app's data alone notes the app's last use in the wallet.
 const TOUCH_EVERY_MS = 10 * 60_000;
+// The app opened with this wallet, counted (usage.js countPass: how many Passes a day, never which): not
+// one whose 使用統計 is off (the phone's `nu`).
+const countOpen = (w, app, now, body) => w && ECO_APPS[app] && !body?.nu && countPass({ app, apps: w.apps, mine: Boolean(w.sec?.mine), now });
 function touchApp(wallet, app, now) {
   if (!ECO_APPS[app]) return wallet;
   const had = wallet.apps?.[app];
@@ -365,7 +370,8 @@ export function publicWallet(w) {
   if (!w) return w;
   const { sec, passkeys, mail, vault, ...rest } = w;
   // (`contact`: Jay's answers not read yet, inbox.js: the Pass sheet's row and the account's dot.)
-  return { ...rest, ...(sec?.name ? { name: sec.name } : {}), ...(sec?.contact?.unread ? { contact: { unread: sec.contact.unread, at: sec.contact.at || 0 } } : {}), ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
+  // (`mine`: the owner's own pass, marked in the admin panel: its use counted apart, kit usage.mjs.)
+  return { ...rest, ...(sec?.name ? { name: sec.name } : {}), ...(sec?.mine ? { mine: true } : {}), ...(sec?.contact?.unread ? { contact: { unread: sec.contact.unread, at: sec.contact.at || 0 } } : {}), ...(passkeys ? { passkeys: passkeySummary(w) } : {}), ...(mail ? { mail: mailSummary(w) } : {}), ...(vault ? { vault: publicVault(vault) } : {}) };
 }
 
 // The live session of each app (an app opened somewhere else takes only its
@@ -538,7 +544,6 @@ const OPS = {
   'passkey-prove': passkeyProve,
   'mail-begin': mailBegin,
   'mail-confirm': mailConfirm,
-  'mail-remove': mailRemove,
   'mail-recover-begin': mailRecoverBegin,
   'mail-recover': mailRecover,
   vault: ecoVault,
@@ -817,8 +822,10 @@ export async function signIn(ctx, docId, { passcode = null, fresh = false, seat 
   if (turned) return turned;
   // (A pass shown here to its maker is theirs alone; any other first sign-in
   // on a pass never used marks it fresh before the app's use is noted.)
-  const result = await updateWallet(env, deps, docId, w => goLive(touchApp(mergeWallet(passcode ? w : markFresh(w), { entries: paydayEntries(w, now) }), app, now), app, sid, now));
+  let was = null;
+  const result = await updateWallet(env, deps, docId, w => ((was = w), goLive(touchApp(mergeWallet(passcode ? w : markFresh(w), { entries: paydayEntries(w, now) }), app, now), app, sid, now)));
   if (!result) return null;
+  countOpen(was, app, now, body);
   const c = { d: docId, s: sid, a: app, g: gen(result.wallet), f: fresh || freshPass(result.wallet), pt: proof || (passcode ? now : 0) };
   const out = await sessionReply(env, deps, secret, result, c, now, { app: c.f ? '' : app, inbox: !c.f && body.inbox, shelves: {} });
   out.refresh = await refreshToken(secret, c, now);
@@ -895,9 +902,9 @@ async function ecoCreate(ctx) {
   const { env, deps, headers, request, secret, body } = ctx;
   const hit = await limited(ctx, 'create');
   if (hit) return hit;
-  // (Its name, chosen as it's made: passName. A kit from before 12-09 sends none; asked in the Pass sheet.)
-  const name = body.name == null ? '' : passName(body.name);
-  if (body.name != null && !name) return deps.errorJson('ECO_NAME_INVALID', 400, headers, request);
+  // (Its name, chosen as it's made: every pass has one.)
+  const name = passName(body.name);
+  if (!name) return deps.errorJson('ECO_NAME_INVALID', 400, headers, request);
   const open = await createOpen(ctx);
   if (!open.most) return open;
   const proved = await signupMailProve(ctx);
@@ -908,7 +915,7 @@ async function ecoCreate(ctx) {
   // (The address claimed before the wallet is written: two sign-ups with one address, one gets it.)
   if (!(await claimMail(env, deps, secret, proved.addr, docId))) return deps.errorJson('ECO_MAIL_TAKEN', 409, headers, request);
   try {
-    await updateWallet(env, deps, docId, w => ({ ...w, v2: now, sec: name ? { name } : {}, mail: proved.mail }), { create: true });
+    await updateWallet(env, deps, docId, w => ({ ...w, v2: now, sec: { name }, mail: proved.mail }), { create: true });
   } catch (e) {
     await dropMailIndex(env, deps, secret, docId, proved.addr).catch(() => {});
     throw e;
@@ -952,10 +959,13 @@ async function ecoRefresh(ctx) {
   const turned = await doorFor(ctx, c.d, wallet);
   if (turned) return turned;
   let result = { wallet, updateTime: doc.updateTime };
-  if (!live || paydayEntries(wallet, now).length) {
-    result = await updateWallet(env, deps, c.d, w => goLive(touchApp(mergeWallet(w, { entries: paydayEntries(w, now) }), app, now), app, c.s, now));
+  // (The day's first opening noted too, live here since yesterday or not: its last use stood at the day it was last saved to.)
+  if (!live || paydayEntries(wallet, now).length || twDayOf(wallet.apps?.[app]?.last || 0) !== twDayOf(now)) {
+    let was = null;
+    result = await updateWallet(env, deps, c.d, w => ((was = w), goLive(touchApp(mergeWallet(w, { entries: paydayEntries(w, now) }), app, now), app, c.s, now)));
     // (Gone between the read and the write, a new pass or a delete on another device: signed out, never a 502.)
     if (!result) return errorJson('ECO_SIGNED_OUT', 401, headers, request);
+    countOpen(was, app, now, body);
   }
   const out = sameWallet(await sessionReply(env, deps, secret, result, claims, now, { app: body.data && !claims.f ? app : '', inbox: !claims.f && body.inbox, since: str(body.since, 100), shelves: { ns: str(body.ns, 100), fs: str(body.fs, 100) } }), w);
   out.refresh = await refreshToken(secret, claims, now);

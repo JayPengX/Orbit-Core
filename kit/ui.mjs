@@ -19,6 +19,9 @@
 import { DASH, pct, price as fmtPrice, twDay, addDays as dayAdd } from './format.mjs';
 // (A live redraw never moves the page: the kit holds every scroller's place, hold-place.mjs.)
 export { scrollBusy, freshScreen, preserveScrollPosition } from './hold-place.mjs';
+import { usageCount } from './usage.mjs';
+// (What an app counts, by a public name: a league, a topic, a way to travel. Never whose.)
+export { usageCount, usageHas } from './usage.mjs';
 import { letGo, keepScroll } from './hold-place.mjs';
 // (A wide screen's board, and a detail docked beside the list.)
 export { board, boardCount, covered, closeBeside, tappedBeside } from './wide.mjs';
@@ -700,6 +703,8 @@ export function bindSheet(d, { onClose = () => {} } = {}) {
   return shut;
 }
 export function sheet({ title = '', body = [], onClose = () => {}, cls = '', lead = null, trailing = null, detent = '', foot = null, closeLabel = kitW('關閉', 'Close'), label = '', subtitle = '', beside = false } = {}) {
+  // (Which sheets are opened, by the name in the code: usage.mjs.)
+  usageCount('sheet', cls.split(' ').find(c => /^[a-z]+-[a-z-]+$/.test(c) && !c.startsWith('q-')) || '');
   const d = h('dialog', { class: `q-sheet ${cls}`.trim(), 'aria-label': label || (typeof title === 'string' ? title : '') || null });
   if (foot) d.classList.add('q-has-foot');
   if (DETENTS.includes(detent)) {
@@ -1367,6 +1372,7 @@ const navActInner = act => `${act.icon ? tileIcon(act.icon) : ''}<span>${E(act.l
 const PTR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 11.5a7.5 7.5 0 1 0-2.2 5.4"/><path d="M19.5 4.5v7h-7"/></svg>';
 // How far the spinner is drawn for a finger pulled `dy`: 1:1 at first, never past `max`.
 export const rubber = (dy, max = 90) => (dy > 0 ? max * (1 - Math.exp(-dy / max)) : 0);
+const PTR_MOST_MS = 12_000;
 export function pullToRefresh(onRefresh, { threshold = 70, disabled = () => false, root = typeof document === 'undefined' ? null : document } = {}) {
   if (!root || typeof onRefresh !== 'function') return () => {};
   const top = () => (root.scrollingElement || root.documentElement || {}).scrollTop || 0;
@@ -1396,12 +1402,24 @@ export function pullToRefresh(onRefresh, { threshold = 70, disabled = () => fals
     }
     return false;
   };
+  // (The finger's own element is listened to, not the page: a page drawn again under the finger takes
+  // that element away, and its touchend, sent to it all the same, never reached the page. The
+  // spinner stayed on the screen for good: Jay 12-30, the admin's 系統.)
+  let held = null;
+  const heard = [['touchmove', e => move(e), { passive: true }], ['touchend', () => end()], ['touchcancel', () => end()]];
+  const letGo = () => {
+    for (const [type, fn] of heard) held?.removeEventListener(type, fn);
+    held = null;
+  };
   const begin = e => {
     live = false;
+    if (held || (dot && !busy)) end();
     if (busy || e.touches.length !== 1 || e.target.closest?.(skip) || disabled() || top() > 0) return;
     // (Any screen over the page: a <dialog>, or one of an app's own marked modal, Beats' rhythm game, Jay 11-29.)
     if (e.target.closest?.('dialog') || covered(root) || root.querySelector('[aria-modal="true"]:not([hidden]):not(dialog), #loading:not([hidden])') || scrolledBox(e.target)) return;
     [x0, y0, live, pulling, armed] = [e.touches[0].clientX, e.touches[0].clientY, true, false, false];
+    held = e.target;
+    for (const [type, fn, how] of heard) held.addEventListener(type, fn, how);
   };
   const move = e => {
     if (!live) return;
@@ -1435,6 +1453,7 @@ export function pullToRefresh(onRefresh, { threshold = 70, disabled = () => fals
     setTimeout(() => d.remove(), 260);
   };
   const end = () => {
+    letGo();
     const d = dot;
     const go = live && pulling && armed && d;
     live = false;
@@ -1445,22 +1464,32 @@ export function pullToRefresh(onRefresh, { threshold = 70, disabled = () => fals
     place(48);
     d.style.opacity = '1';
     const t0 = Date.now();
-    const done = () => setTimeout(() => ((busy = false), retract()), Math.max(0, 600 - (Date.now() - t0)));
+    let over = false;
+    const done = () => {
+      if (over) return;
+      over = true;
+      setTimeout(() => ((busy = false), retract()), Math.max(0, 600 - (Date.now() - t0)));
+    };
+    // (A read that never comes back: the spinner goes all the same.)
+    setTimeout(done, PTR_MOST_MS);
     try {
       Promise.resolve(onRefresh()).then(done, done);
     } catch {
       done();
     }
   };
+  // (Put away with a finger down, a swipe home: iOS may never say it was lifted.)
+  const away = () => {
+    if (root.visibilityState !== 'hidden' || busy) return;
+    live = false;
+    end();
+  };
   root.addEventListener('touchstart', begin, { passive: true });
-  root.addEventListener('touchmove', move, { passive: true });
-  root.addEventListener('touchend', end);
-  root.addEventListener('touchcancel', end);
+  root.addEventListener('visibilitychange', away);
   return () => {
     root.removeEventListener('touchstart', begin);
-    root.removeEventListener('touchmove', move);
-    root.removeEventListener('touchend', end);
-    root.removeEventListener('touchcancel', end);
+    root.removeEventListener('visibilitychange', away);
+    letGo();
     dot?.remove();
     dot = null;
   };

@@ -1,11 +1,11 @@
 // The Orbit Pass's recovery email in the browser (the Worker's pass-mail.js):
-// the Pass sheet's 救援信箱 (added, changed, removed, each by a code mailed
+// the Pass sheet's 救援信箱 (added or changed by a code mailed
 // to it), the sign-in screen's 用信箱找回 (a code mailed to a linked address
 // signs in; a new pass comes next, orbit.mjs freshGate), 建立新的 Orbit Pass
-// (a code to the address that goes on it, createPanel), and the quiet tip
-// that suggests one. Loaded when first needed (orbit.mjs mailKit).
-import { errorText, ask, settingPatch, nameOk, cleanName, NAME_MAX } from './orbit.mjs';
-import { icons, toast, h as node } from './ui.mjs';
+// (a code to the address that goes on it, createPanel), and the step that asks
+// a pass without one for it (mailStep). Loaded when first needed (orbit.mjs mailKit).
+import { errorText, nameOk, cleanName, NAME_MAX } from './orbit.mjs';
+import { icons, h as node } from './ui.mjs';
 
 const tr = lang => (zh, en) => (lang === 'en' ? en : zh);
 const WAIT_S = 60;
@@ -101,10 +101,9 @@ function twoStep({ lang, gate = false, begin, finish, sent, go, addr: start = ''
 
 // ---- The Pass sheet: 救援信箱 -----------------------------------------------------------
 
-// The address (masked) with 更換 and 移除, or 加入救援信箱, in the Pass tab's
-// head, box and sub (orbit.mjs mailSlot). `open`: the form shown at once
-// (the tip's 加入).
-export function mailRows(s, note, { head, box, sub, open = false }) {
+// The address (masked) with 更換, or 加入救援信箱, in the Pass tab's
+// head, box and sub (orbit.mjs mailSlot).
+export function mailRows(s, note, { head, box, sub }) {
   const lang = s.lang;
   const T = tr(lang);
   head.hidden = box.hidden = false;
@@ -136,24 +135,7 @@ export function mailRows(s, note, { head, box, sub, open = false }) {
           ...(form
             ? []
             : [
-                node('button', { class: 'q-cell-act', type: 'button', text: T('更換', 'Change'), onclick: openForm }),
-                node('button', {
-                  class: 'q-cell-act danger',
-                  type: 'button',
-                  text: T('移除', 'Remove'),
-                  onclick: async event => {
-                    const b = event.currentTarget;
-                    if (!(await ask({ lang, icon: '✉️', title: T('移除救援信箱？', 'Remove the recovery email?'), body: T('忘記通行碼時，就不能用信箱找回帳戶。', 'You won’t be able to get back in by email if you forget your pass.'), ok: T('移除', 'Remove'), danger: true }))) return;
-                    b.disabled = true;
-                    try {
-                      await s.mailRemove();
-                      note.textContent = T('已移除救援信箱。', 'Recovery email removed.');
-                    } catch (e) {
-                      b.disabled = false;
-                      note.textContent = errorText(e, lang);
-                    }
-                  }
-                })
+                node('button', { class: 'q-cell-act', type: 'button', text: T('更換', 'Change'), onclick: openForm })
               ])
         ])
       : null;
@@ -171,10 +153,6 @@ export function mailRows(s, note, { head, box, sub, open = false }) {
   };
   paint();
   s.on('wallet', () => box.isConnected && !form && paint());
-  if (open) {
-    openForm();
-    setTimeout(() => (head.isConnected ? head : box).scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 300);
-  }
 }
 
 // ---- The sign-in screen: 用信箱找回 -------------------------------------------------------
@@ -249,41 +227,28 @@ export function createPanel(s, { done, back, recover, had = false }) {
   return { el, focus: () => name.focus() };
 }
 
-// ---- The tip: 加入救援信箱 -----------------------------------------------------------------
+// ---- The email a pass is missing (orbit.mjs aboutGate) -------------------------------------
 //
-// Signed in with no recovery email: now and then (every 3 days at most on a
-// device, never the open the passkey tip showed), a brief quiet tip from the
-// top (orbit.mjs quietTip, the family's one nudge). 加入 opens the Pass
-// sheet on 救援信箱; 不再顯示 stops it on every device (setting `mailAsk`).
-export const MAIL_TIP_KEY = 'orbit.mailtip.at';
-export const MAIL_TIP_EVERY = 3 * 86_400_000;
-export function mailTipDue(s, { last = 0, now = Date.now() } = {}) {
-  return Boolean(s.wallet) && !mailOf(s) && s.wallet.settings?.mailAsk?.value !== 'never' && !(now - last < MAIL_TIP_EVERY);
-}
-export function mailTip(s, { quietTip, accent, openSheet, readStore, writeStore }) {
+// Every pass has one: an older one without is asked before the app opens. Where the code can't go
+// today, or the owner can't be proven here, 下次再加 shows and goes on (done()).
+const CANT_NOW = new Set(['ECO_MAIL_OFF', 'ECO_MAIL_BUSY', 'ECO_MAIL_TOO_MANY', 'ECO_PROOF_NEEDED']);
+export function mailStep(s, done) {
   const T = tr(s.lang);
-  let last = 0;
-  try {
-    last = Number(readStore(MAIL_TIP_KEY)) || 0;
-  } catch {}
-  if (!quietTip || !mailTipDue(s, { last })) return false;
-  const shown = quietTip({
-    accent,
-    mark: node('span', { class: 'q-tip-mark', html: icons.mail || '' }),
-    label: T('救援信箱', 'Recovery email'),
-    title: T('加入救援信箱', 'Add a recovery email'),
-    line: T('忘記通行碼時，用信箱就能找回帳戶。', 'Forget your pass? Get back in by email.'),
-    go: T('加入', 'Add'),
-    never: T('不再顯示', 'Don’t show again'),
-    onGo: () => openSheet(),
-    onNever: () => {
-      s.write({ wallet: settingPatch('mailAsk', 'never') }).catch(() => {});
-      toast(T('不會再提醒；可在 Orbit Pass › 救援信箱加入。', 'No more tips: add one any time in Orbit Pass › Recovery email.'));
-    }
+  const later = node('button', { class: 'q-mail-link', type: 'button', hidden: true, text: T('下次再加', 'Add it next time'), onclick: () => (form.stop(), done()) });
+  const form = twoStep({
+    lang: s.lang,
+    gate: true,
+    begin: addr =>
+      s.mailBegin(addr).catch(e => {
+        if (CANT_NOW.has(e?.code) || !e?.code) later.hidden = false;
+        throw e;
+      }),
+    finish: async (addr, code) => {
+      await s.mailConfirm(code);
+      form.stop();
+    },
+    sent: addr => T(`驗證碼已寄到 ${addr}，10 分鐘內有效。`, `A code is on its way to ${addr} (valid 10 minutes).`),
+    go: T('完成', 'Done')
   });
-  if (!shown) return false;
-  try {
-    writeStore(MAIL_TIP_KEY, String(Date.now()));
-  } catch {}
-  return true;
+  return { title: T('加上你的 Email', 'Add your email'), lede: T('忘記通行碼時，用它就能找回帳戶。', 'Forget your pass and it gets you back in.'), body: [form.el, later] };
 }

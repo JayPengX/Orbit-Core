@@ -197,38 +197,58 @@ test('pull to refresh: past the threshold it ticks once and refreshes on release
   const stop = ui.pullToRefresh(() => (calls++, new Promise(r => (release = r))));
   // Short of the threshold.
   root.dispatch('touchstart', touch('touchstart', 100, 100));
-  let e = root.dispatch('touchmove', touch('touchmove', 100, 150));
+  let e = body.dispatch('touchmove', touch('touchmove', 100, 150));
   assert.equal(e.defaultPrevented, false, "the page's own bounce, never held");
   assert.ok(ptr(), 'a spinner follows the finger');
-  root.dispatch('touchend');
+  body.dispatch('touchend');
   assert.equal(calls, 0);
   assert.equal(ticks, 0);
   // Past it.
   root.dispatch('touchstart', touch('touchstart', 100, 100));
-  root.dispatch('touchmove', touch('touchmove', 100, 140));
-  root.dispatch('touchmove', touch('touchmove', 100, 200));
-  root.dispatch('touchmove', touch('touchmove', 100, 230));
+  body.dispatch('touchmove', touch('touchmove', 100, 140));
+  body.dispatch('touchmove', touch('touchmove', 100, 200));
+  body.dispatch('touchmove', touch('touchmove', 100, 230));
   assert.equal(ticks, 1, 'one tick as it passes the threshold');
   assert.ok(ptr().classList.contains('armed'));
-  root.dispatch('touchend');
+  body.dispatch('touchend');
   assert.equal(calls, 1);
   assert.ok(ptr().classList.contains('hold'), 'it turns while the refresh runs');
   // A second pull while one runs is ignored.
   root.dispatch('touchstart', touch('touchstart', 100, 100));
-  root.dispatch('touchmove', touch('touchmove', 100, 300));
-  root.dispatch('touchend');
+  body.dispatch('touchmove', touch('touchmove', 100, 300));
+  body.dispatch('touchend');
   assert.equal(calls, 1);
   release();
   await new Promise(r => setTimeout(r, 750));
   assert.equal(ptr()?.classList.contains('hold') ?? false, false, 'let go of when it settles');
   // Again, now that it is done.
   root.dispatch('touchstart', touch('touchstart', 100, 100));
-  root.dispatch('touchmove', touch('touchmove', 100, 190));
-  root.dispatch('touchend');
+  body.dispatch('touchmove', touch('touchmove', 100, 190));
+  body.dispatch('touchend');
   assert.equal(calls, 2);
   stop();
   assert.equal((root.listeners.touchstart || []).length, 0, 'stop() unhooks');
   delete globalThis.orbitHaptic;
+});
+
+// Jay 12-30: the spinner stuck at the top of the admin's 系統. The page drew itself again under the
+// finger, and a touchend goes to the element the touch began on, in the page or not: heard there.
+test('pull to refresh: the page drawn again under the finger, the spinner still goes', async () => {
+  withTouchRoot();
+  let calls = 0;
+  const stop = ui.pullToRefresh(() => calls++);
+  const card = new FakeEl('div');
+  body.append(card);
+  doc.dispatch('touchstart', touch('touchstart', 100, 100, card));
+  card.dispatch('touchmove', touch('touchmove', 100, 140, card));
+  assert.ok(ptr());
+  body.children = body.children.filter(x => x !== card); // (its touches reach the page no more)
+  card.dispatch('touchend');
+  await new Promise(r => setTimeout(r, 320));
+  assert.equal(ptr(), undefined, 'no spinner left behind');
+  assert.equal(calls, 0);
+  assert.equal((card.listeners.touchend || []).length, 0, 'nothing still listening');
+  stop();
 });
 
 test('pull to refresh: not from a scrolled page, a sheet, a sideways list, sideways, up, or while disabled', () => {
@@ -237,9 +257,9 @@ test('pull to refresh: not from a scrolled page, a sheet, a sideways list, sidew
   const stop = ui.pullToRefresh(() => calls++, { disabled: () => off });
   const pull = (target = body, dx = 0) => {
     doc.dispatch('touchstart', touch('touchstart', 100, 100, target));
-    doc.dispatch('touchmove', touch('touchmove', 100 + dx, 120, target));
-    doc.dispatch('touchmove', touch('touchmove', 100 + dx, 260, target));
-    doc.dispatch('touchend');
+    target.dispatch('touchmove', touch('touchmove', 100 + dx, 120, target));
+    target.dispatch('touchmove', touch('touchmove', 100 + dx, 260, target));
+    target.dispatch('touchend');
   };
   reset();
   doc.scrollingElement.scrollTop = 40;
@@ -263,14 +283,14 @@ test('pull to refresh: not from a scrolled page, a sheet, a sideways list, sidew
   assert.equal(calls, 0, 'a load is running');
   off = false;
   doc.dispatch('touchstart', touch('touchstart', 100, 100));
-  doc.dispatch('touchmove', touch('touchmove', 200, 110));
-  doc.dispatch('touchmove', touch('touchmove', 300, 250));
-  doc.dispatch('touchend');
+  body.dispatch('touchmove', touch('touchmove', 200, 110));
+  body.dispatch('touchmove', touch('touchmove', 300, 250));
+  body.dispatch('touchend');
   assert.equal(calls, 0, 'sideways');
   doc.dispatch('touchstart', touch('touchstart', 100, 100));
-  doc.dispatch('touchmove', touch('touchmove', 100, 80));
-  doc.dispatch('touchmove', touch('touchmove', 100, 300));
-  doc.dispatch('touchend');
+  body.dispatch('touchmove', touch('touchmove', 100, 80));
+  body.dispatch('touchmove', touch('touchmove', 100, 300));
+  body.dispatch('touchend');
   assert.equal(calls, 0, 'up first');
   stop();
 });
@@ -290,16 +310,16 @@ test('topActions on a phone: no help button, no refresh button, pull to refresh 
   assert.equal(r.refresh.hidden, true, 'a real button, kept hidden (apps look up #refresh)');
   r.refresh.disabled = true; // an app that sets it while loading holds the pull off
   doc.dispatch('touchstart', touch('touchstart', 100, 100));
-  doc.dispatch('touchmove', touch('touchmove', 100, 130));
-  doc.dispatch('touchmove', touch('touchmove', 100, 260));
-  doc.dispatch('touchend');
+  body.dispatch('touchmove', touch('touchmove', 100, 130));
+  body.dispatch('touchmove', touch('touchmove', 100, 260));
+  body.dispatch('touchend');
   assert.equal(calls, 0);
   // The page is pulled: the app's refresh runs.
   r.refresh.disabled = false;
   doc.dispatch('touchstart', touch('touchstart', 100, 100));
-  doc.dispatch('touchmove', touch('touchmove', 100, 130));
-  doc.dispatch('touchmove', touch('touchmove', 100, 260));
-  doc.dispatch('touchend');
+  body.dispatch('touchmove', touch('touchmove', 100, 130));
+  body.dispatch('touchmove', touch('touchmove', 100, 260));
+  body.dispatch('touchend');
   assert.equal(calls, 1);
   // Called again (the app redraws its bar): one listener, not two.
   orbit.topActions(session(), { refresh: () => calls++, into: bar() });

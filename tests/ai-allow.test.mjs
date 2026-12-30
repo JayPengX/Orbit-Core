@@ -109,9 +109,6 @@ test('an account with a verified email gets what the panel opens to every accoun
   assert.equal(await aiSpend(t.env, t.deps, c), true);
   const again = await t.call({ op: 'login', passcode: made.passcode, app: 'stock' });
   assert.deepEqual(again.data.ai, { n: 3, per: 'day', left: 2, until: T0 + 7 * DAY });
-  // Its email taken off: none again (one account a person, never twice).
-  await t.call({ op: 'mail-remove', qt: again.data.token });
-  assert.equal(await aiSpend(t.env, t.deps, await t.ses(again.data.token)), 'level');
   // The week over: back to the free AI a day (none, no money typed).
   t.advance(8 * DAY);
   forgetAllow();

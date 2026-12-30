@@ -217,10 +217,9 @@ test('a Pass is named as it is made: kept by the Worker alone, shown to its phon
   const row = (await t.admin('wallets')).data.wallets[0];
   assert.equal(row.name, '小明');
   assert.equal((await t.admin('wallet', { wallet: row.ref })).data.name, '小明');
-  // (A kit from before 12-09 sends none: made all the same, named later.)
-  const old = await newPass(t.call, t.deps, 'stock', 'old@example.com');
-  assert.equal(old.status, 200);
-  assert.equal(old.data.wallet.name, undefined);
+  // (12-30: a name is a must.)
+  const none = await newPass(t.call, t.deps, 'stock', 'none@example.com', { name: '' });
+  assert.equal(none.data.error.code, 'ECO_NAME_INVALID');
 });
 
 test('a Pass renamed by its own signed-in device only; nothing else a phone sends changes it', async () => {

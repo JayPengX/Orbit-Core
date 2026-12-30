@@ -526,6 +526,7 @@ export const ADMIN_TOOLS = {
     return {
       ref: id.slice(0, 8),
       name: wallet.sec?.name || '',
+      mine: Boolean(wallet.sec?.mine),
       created: wallet.created || null,
       lastUsed: lastUsed(wallet) || null,
       gen: gen(wallet),
@@ -588,6 +589,16 @@ export const ADMIN_TOOLS = {
     // (…and sent none of its notices until it signs in again: a lost phone showed them on, push.js keepDevices.)
     await deps.keepDevices?.(env, hit.id, []).catch(() => {});
     return { ok: true, gen: gen(res.wallet) };
+  },
+  // This is the owner's own pass (or not): its use is counted apart (usage.js), so 使用統計 can leave it out.
+  async mine({ env, deps, body }) {
+    const hit = await findWallet(env, deps, body.wallet);
+    if (!hit) return notFound;
+    const res = await updateWallet(env, deps, hit.id, w => {
+      const { mine, ...sec } = w.sec || {};
+      return { ...w, sec: body.on ? { ...sec, mine: true } : sec };
+    });
+    return { ok: true, mine: Boolean(res?.wallet.sec?.mine) };
   },
   // One passkey taken off (a lost phone): the pass and its other keys still sign in.
   async 'passkey-remove'({ env, deps, body }) {
@@ -857,9 +868,10 @@ export const ADMIN_TOOLS = {
     return { issues: await gather(env, deps, ['fast', 'mid', 'slow']) };
   },
   // (寫信 is the mailbox's now: inbox.js `box-new`, site/mail/.)
-  // 使用: how the apps are used, the last 35 days' counts (usage.js; no id in them).
+  // 使用: how the apps are used, the last days' counts (usage.js; no id in them), everyone's or without
+  // the owner's own (`who`), on every device or one kind (`seg`).
   async use({ env, deps, body }) {
-    return readUsage(env, { days: Number(body.days) || 35, now: deps.now() });
+    return readUsage(env, { days: Number(body.days) || 35, who: ['me', 'us'].includes(body.who) ? body.who : '', seg: /^[a-z]+:[a-z]+$/.test(body.seg) ? body.seg : '', now: deps.now() });
   },
   // 外部來源: each outside source's last 7 days as the proxy and phones
   // counted them (sources.js), with the ages of what's built from them: the

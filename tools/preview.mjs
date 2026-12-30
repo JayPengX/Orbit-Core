@@ -13,6 +13,7 @@
 //                          [--safari]  (opened in Safari, not from the home screen: the install screen)
 //                          [--signed-out]  (the sign-in screen, as a new device sees it)
 //                          [--fresh]  (signed in on a pass someone handed over: the screen that replaces it)
+//                          [--no-name] [--no-mail]  (a pass without one: the screen that asks for it)
 //                          [--entry '{json}']  (a wallet entry to add: an economy scenario)
 //                          [--clock 2026-10-06T10:05]  (the page's clock, Taipei time)
 //                          [--radar 3 [--radar-in 20] [--radar-for 30]]  (Weather: a shower that hard, mm an hour, coming on the radar)
@@ -196,7 +197,7 @@ for (let c; (c = opt('entry', null)); ) extraEntries.push({ t: Date.now(), ...JS
 // --setting 'key={json}': a wallet setting the account starts with (repeatable),
 // e.g. 'ms.beats={"n":12}' or 'avatar={"id":"ms-beats"}'; --apps law,beats: apps it has opened.
 // (The made-up account was asked about Face ID already: the offer never covers a screenshot.)
-const extraSettings = { passkeyAsk: { value: true, t: Date.now() }, mailAsk: { value: 'never', t: Date.now() } };
+const extraSettings = { passkeyAsk: { value: true, t: Date.now() } };
 for (let c; (c = opt('setting', null)); ) extraSettings[c.slice(0, c.indexOf('='))] = { value: JSON.parse(c.slice(c.indexOf('=') + 1)), t: Date.now() };
 const openedApps = Object.fromEntries(opt('apps', '').split(',').filter(Boolean).map(a => [a, { first: Date.now(), last: Date.now() }]));
 // --eval 'js': an expression run on the page after the clicks; its result is printed.
@@ -339,6 +340,8 @@ const signedOut = flag('signed-out');
 let freshPass = flag('fresh');
 const dark = flag('dark');
 const noGeo = flag('no-geo');
+// (--no-name, --no-mail: a pass from before every pass had them, asked before the app opens: orbit.mjs aboutGate.)
+const [noName, noMail] = [flag('no-name'), flag('no-mail')];
 // --geo lat,lon: where the phone is (Transit's default: 新竹車站).
 const geoAt = opt('geo')?.split(',').map(Number);
 // --geo-path 'lat,lon;lat,lon;…' [--geo-every ms]: the phone moves along those points during --wait
@@ -622,6 +625,8 @@ const now = Date.now();
 const wallet = {
   v: 1,
   created: now - 120 * 86_400_000,
+  ...(noName ? {} : { name: '小明' }),
+  ...(noMail ? {} : { mail: { shown: 'de•••@example.com', t: now } }),
   entries: [
     { id: 'eco:start', t: now - 120 * 86_400_000, app: 'eco', kind: 'start', amount: 110000 },
     { id: 'eco:pay:1', t: now - 20 * 86_400_000, app: 'eco', kind: 'pay', amount: 7000 },
@@ -929,7 +934,7 @@ await context.route(/^https:\/\/api\.jaypengx\.com\/(?!weather|push|transit|spor
   // The recovery email (pass-mail.js): any code 6 digits long is right here.
   if (body.op === 'mail-begin' || body.op === 'mail-recover-begin') Object.assign(reply, { sent: true, exp: Date.now() + 600_000 });
   if (body.op === 'mail-confirm') wallet.mail = { shown: 'de•••@example.com', t: Date.now() };
-  if (body.op === 'mail-remove') delete wallet.mail;
+  if (body.op === 'name') wallet.name = body.name;
   if (body.op === 'mail-recover') Object.assign(reply, { fresh: true, recovered: true, payload: '' });
   if (body.op === 'rotate') (freshPass = false), Object.assign(reply, { passcode: 'K7Q2M9XR4T', payload: payload ?? '', inbox: [] });
   if (freshPass && (body.op === 'refresh' || body.op === 'login' || body.op === 'redeem')) Object.assign(reply, { fresh: true, payload: '' });
@@ -990,10 +995,13 @@ if (owner) {
   for (let i = 0; i < 60; i++) await logCall(env, { feature: ['law-ask', 'law-chat', 'money-read', 'nl-edit'][i % 4], model: i % 4 === 1 ? 'gemini-3.7-flash' : 'gemini-3.5-flash-lite', status: i === 7 ? 429 : 200, usage, at: Date.now() - i * 2.7 * 3_600_000 });
   // (使用, made up: 35 days of usage beacons, usage.js over the same D1.)
   {
-    const { takeUsage, flushUsage } = await import('../usage.js');
+    const { takeUsage, countPass, flushUsage } = await import('../usage.js');
     const { weekOf } = await import('../kit/usage.mjs');
     const apps = ['money', 'transit', 'match', 'orbit', 'weather', 'news', 'suite'];
     const tabs = { money: ['today', 'month', 'add'], transit: ['map', 'plan', 'near'], match: ['today', 'follow'], orbit: ['now', 'week', 'todo'], weather: ['now', 'week'], news: ['top', 'side'], suite: ['home'] };
+    const boom = "Cannot read properties of undefined (reading '…') @app.js:drawDay";
+    const LIKES = { match: ['league:nba', 'league:nba', 'league:cpbl', 'league:mlb', 'league:epl', 'watch:elta', 'follow:nba'], transit: ['ride:trip', 'ride:bus', 'ride:metro', 'ride:bike', 'plan:now', 'plan:arrive'], weather: ['metric:rain', 'metric:day', 'metric:uv', 'metric:air'], news: ['topic:pol', 'topic:cs', 'topic:world', 'outlet:cna', 'from:brief', 'region:tw'], money: ['entry:typed', 'entry:photo', 'entry:say'], orbit: ['tap:add', 'tap:week'], suite: ['tap:menu'] };
+    const used = (app, i, d) => Object.fromEntries([0, 1, 2].map(k => [LIKES[app][(i * (k + 1) + d) % LIKES[app].length], 1 + ((i + k) % 3)]));
     const dims = i => ({ where: ['orbit', 'home', 'web'][i % 3], dev: ['phone', 'phone', 'tablet', 'computer'][i % 4], os: ['ios', 'ios', 'android', 'mac'][i % 4], lang: i % 5 ? 'zh' : 'en', theme: i % 3 ? 'dark' : 'light', signed: i % 4 ? 'yes' : 'no' });
     for (let d = 34; d >= 0; d--) {
       const t = now - d * DAY;
@@ -1001,7 +1009,8 @@ if (owner) {
       for (let i = 0; i < people; i++) {
         const app = apps[(i + d) % apps.length];
         const firstWeek = weekOf(new Date(t - (i % 5) * 7 * DAY + 8 * 3_600_000).toISOString().slice(0, 10));
-        takeUsage({ v: 1, app, open: 1 + (i % 3), day: [1, 1], week: [i % 3 === 0 ? 1 : 0, i % 3 === 0 ? 1 : 0], month: [i % 9 === 0 ? 1 : 0, i % 9 === 0 ? 1 : 0], fresh: [i === 0 ? 1 : 0, i === 0 ? 1 : 0], dims: dims(i + d), coh: firstWeek, tabs: Object.fromEntries(tabs[app].map((k, j) => [k, 1 + ((i + j) % 4)])), step: i % 6 === 0 ? { 'pass:signin-shown': 1, ...(i % 12 === 0 ? { 'pass:signin-ok': 1 } : {}) } : {}, load: 400 + ((i * 397 + d * 131) % 4200), sec: 60 + ((i * 53) % 900), err: i % 9 === 0 ? { "Cannot read properties of undefined (reading '…') @app.js:#": 1 } : {} }, t);
+        takeUsage({ v: 1, app, open: 1 + (i % 3), day: [1, 1], week: [i % 3 === 0 ? 1 : 0, i % 3 === 0 ? 1 : 0], month: [i % 9 === 0 ? 1 : 0, i % 9 === 0 ? 1 : 0], fresh: [i === 0 ? 1 : 0, i === 0 ? 1 : 0], dims: dims(i + d), coh: firstWeek, tabs: Object.fromEntries(tabs[app].map((k, j) => [k, 1 + ((i + j) % 4)])), step: i % 6 === 0 ? { 'pass:signin-shown': 1, ...(i % 12 === 0 ? { 'pass:signin-ok': 1 } : {}) } : {}, load: 400 + ((i * 397 + d * 131) % 4200), sec: 60 + ((i * 53) % 900), use: used(app, i, d), has: app === 'match' ? { 'league:nba': 1, ...(i % 2 ? { 'league:cpbl': 1 } : { 'league:epl': 1 }), 'service:elta': 1 } : {}, perf: { tap: 40, slow: i % 4, stuck: i % 11 === 0 ? 1 : 0 }, mine: i % 5 === 4, err: i % 9 === 0 ? { [boom]: 1 } : {}, at: i % 9 === 0 ? { [boom]: { os: i % 2 ? 'ios27' : 'android154', tab: tabs[app][0], kit: '5a0739' } } : {} }, t + ((i * 7) % 15) * 3_600_000 - 8 * 3_600_000);
+        if (i % 2) countPass({ app, apps: i === 1 ? {} : { [app]: { last: t - (1 + (i % 9)) * DAY } }, mine: i % 5 === 4, now: t });
       }
     }
     await flushUsage(env, null, { force: true });

@@ -10,7 +10,7 @@ export async function newPass(post, deps, app, addr = `p${++n}@example.com`, ext
   try {
     const start = await post({ op: 'create-start', app, addr });
     if (start.status !== 200) return start;
-    return await post({ op: 'create', app, addr, code: box.at(-1)?.code, ...extra });
+    return await post({ op: 'create', app, addr, code: box.at(-1)?.code, name: '小明', ...extra });
   } finally {
     Object.assign(deps, { sendMail, mailReady });
   }

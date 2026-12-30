@@ -1541,7 +1541,12 @@ async function route(request, env, ctx, headers, origin) {
   }
   // One Orbit's manifest, read from its tag (orbit-manifest.js): its name and icon at Add to Home Screen.
   if (path === '/orbit-manifest') return handleOrbitManifest(request, headers);
-  if (path === '/eco') return handleEcoRequest(request, env, headers, ip, ECO_DEPS, p => ctx.waitUntil(p));
+  if (path === '/eco') {
+    const res = await handleEcoRequest(request, env, headers, ip, ECO_DEPS, p => ctx.waitUntil(p));
+    // (A Pass that opened an app, counted: usage.js countPass.)
+    flushUsage(env, ctx, { soon: true });
+    return res;
+  }
   // The door to a person's Orbit Pass for the AI apps they use (mcp.js): the MCP server at mcp.<domain> (and api.<domain>/mcp) and its
   // OAuth sign-in (`/mcp/…`, `/.well-known/oauth-…`), the Pass's page site/mcp/ approving it.
   if (isMcpPath(path, new URL(request.url).hostname)) return handleMcp(request, env, headers, ip, ECO_DEPS);
@@ -1630,7 +1635,7 @@ async function route(request, env, ctx, headers, origin) {
   if (path === '/usage') {
     if (request.method !== 'POST' || !isAllowedOrigin(origin) || LOCAL_ORIGIN.test(origin)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
     if (sessionLimited(`use:${ipBucket(ip)}`, 12)) return new Response(null, { status: 204, headers });
-    const text = await bodyText(request, 8_192).catch(() => '');
+    const text = await bodyText(request, 16_384).catch(() => '');
     let body = null;
     try {
       body = JSON.parse(text);

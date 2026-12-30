@@ -437,6 +437,8 @@ export function storedAccount() {
 // (What usage.mjs counts a device by: signed in or not, in Orbit or not; never who.)
 usageProbe.signed = () => Boolean(storedAccount());
 usageProbe.inSuite = () => inSuite();
+usageProbe.kit = () => String(globalThis.ORBIT_KIT?.version || '').replace(/^k/, '');
+usageProbe.mine = () => Boolean(dataSession?.wallet?.mine);
 function accountOf(refresh) {
   try {
     const body = String(refresh).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
@@ -2534,7 +2536,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   globalThis.addEventListener?.('orbit-family', event => event?.detail && putLater({ family: event.detail }, 4000));
 
   // Every way of signing in ends here: a refresh token for this device.
-  const signIn = body => claimed(call('POST', '', { ...body, app, inbox: true }).then(res => absorb({ ...res, active: true })));
+  const signIn = body => claimed(call('POST', '', { ...body, app, inbox: true, ...(usageOn() ? {} : { nu: true }) }).then(res => absorb({ ...res, active: true })));
   // (The pass as typed opens the account's vault on this device, or makes it: kit vault.mjs.)
   const login = code =>
     DEVICE_CODE_PATTERN.test(cleanCode(code))
@@ -2590,7 +2592,7 @@ function makeSession(app, { lang, heartbeat, side = false }) {
       // (Its token taken in before its data is opened: a device without the key
       // asks the Worker for it with that token. Opened first, the ask waited on
       // this very sign-in, forever: Jay 11-15, Weather stuck loading on a computer.)
-      const res = await openReply(absorb(await ecoCall('POST', '', { op: 'refresh', refresh: ref, app, claim, data, inbox: data, w: wallet ? walletAt : '', since: data ? since : '', ...(nowTime != null ? { ns: nowTime } : {}), ...(famTime != null ? { fs: famTime } : {}) })));
+      const res = await openReply(absorb(await ecoCall('POST', '', { op: 'refresh', refresh: ref, app, claim, data, inbox: data, ...(usageOn() ? {} : { nu: true }), w: wallet ? walletAt : '', since: data ? since : '', ...(nowTime != null ? { ns: nowTime } : {}), ...(famTime != null ? { fs: famTime } : {}) })));
       if (data) sawData(res);
       if (res.same) res.wallet = wallet;
       return res;
@@ -2723,7 +2725,6 @@ function makeSession(app, { lang, heartbeat, side = false }) {
   // (a fresh session: a new pass next, freshGate).
   s.mailBegin = addr => proved((qt, x) => call('POST', '', { op: 'mail-begin', qt, addr, lang: s.lang, ...x }));
   s.mailConfirm = code => withToken(qt => call('POST', '', { op: 'mail-confirm', qt, code, lang: s.lang })).then(absorb);
-  s.mailRemove = () => proved((qt, x) => call('POST', '', { op: 'mail-remove', qt, lang: s.lang, ...x })).then(absorb);
   s.mailRecoverBegin = addr => call('POST', '', { op: 'mail-recover-begin', addr, lang: s.lang });
   // (Signed in by the recovery email: the data's key handed back to this
   // device, once, so the new pass made next locks it again and nothing is
@@ -2888,15 +2889,16 @@ function makeSession(app, { lang, heartbeat, side = false }) {
     // A pass someone handed over: replaced before the app opens (the
     // Worker opens nothing else with it; eco.js freshPass).
     if (first?.fresh) first = await freshGate(s, first);
+    // Every pass has a name and an email: one without is asked for them before the app opens.
+    if (!side && !first?.offline) await aboutGate(s);
     s.first = first;
     // A moment after opening: the one-time note on usage counts (usageNotice);
-    // a while after, signed in: the passkey offer (then, on an open it didn't
-    // show, the recovery email's).
+    // a while after, signed in: the passkey offer.
     // (None of these for a side tool: its page, not the kit's, speaks to the person.)
     if (!side) setTimeout(() => usageNotice(s), 4_000);
     // The first open of an app with a guide on this account: the guide runs by itself (coach.mjs).
     if (!side && !first?.offline) setTimeout(() => import('./coach.mjs').then(m => m.guideOffer(s)).catch(() => {}), 6_000);
-    if (!side && !first?.offline) setTimeout(() => passkeyOffer(s).then(shown => shown || mailOffer(s)).catch(() => {}), 12_000);
+    if (!side && !first?.offline) setTimeout(() => passkeyOffer(s).catch(() => {}), 12_000);
     // Jay's answer in 聯絡 Orbit not read yet: said once a page (contact.mjs).
     if (!side && !first?.offline) setTimeout(() => contactOffer(s), 5_000);
     // (The data locked and this device without its key yet: taken quietly, nothing asked.)
@@ -3438,7 +3440,67 @@ function signInGate(s, look = null) {
 export async function signInScreen(s, look = null) {
   let res = await signInGate(s, look);
   if (res?.fresh) res = await freshGate(s, res);
+  await aboutGate(s);
   return res;
+}
+
+// Every Orbit Pass has a name and an email (Jay 12-30: "a mandatory step for all existing and new
+// orbit pass to have a name"; the email, asked of every new one since 11-14, of the older ones too):
+// what a pass is missing, asked before the app opens, one screen a thing. The email only where mail
+// can be sent; where the code can't go today, or the owner can't be proven here, on to the app and
+// asked again at the next opening (never locked out of one's own data).
+export const passLacks = (w, mail = dev('passMail')) => (w ? [...(w.name ? [] : ['name']), ...(w.mail || !mail ? [] : ['mail'])] : []);
+async function aboutGate(s) {
+  if (typeof document === 'undefined' || globalThis.__DEMO || !passLacks(s.wallet).length) return;
+  document.getElementById('loading')?.setAttribute('hidden', '');
+  document.documentElement.classList.add('q-signing-in');
+  try {
+    if (passLacks(s.wallet).includes('name')) await aboutStep(s, 'name', () => nameStep(s));
+    if (passLacks(s.wallet).includes('mail')) await aboutStep(s, 'mail', async done => (await mailKit()).mailStep(s, done));
+  } catch {
+    // (The kit's mail half not to be had now: at the next opening.)
+  } finally {
+    document.documentElement.classList.remove('q-signing-in');
+  }
+}
+// One of them on screen till the pass has it: given here, or in another app or tab of this device
+// (read again as this one comes to the front), or `done()`.
+async function aboutStep(s, what, make) {
+  let leave;
+  const left = new Promise(ok => (leave = ok));
+  const { title, lede, body, focus } = await make(() => leave());
+  const gate = passScreen(s, { title, lede, body });
+  const look = () => !passLacks(s.wallet).includes(what) && leave();
+  const back = () => document.visibilityState === 'visible' && s.read().then(look, () => {});
+  s.on('wallet', look);
+  document.addEventListener('visibilitychange', back);
+  usageStep(`pass:${what}-asked`);
+  focus?.();
+  await left;
+  document.removeEventListener('visibilitychange', back);
+  if (!passLacks(s.wallet).includes(what)) usageStep(`pass:${what}-ok`);
+  dropFromTop(gate);
+}
+function nameStep(s) {
+  const T = (zh, e) => (s.lang === 'en' ? e : zh);
+  const input = node('input', { class: 'q-pass-input q-name-input', type: 'text', name: 'nickname', autocomplete: 'nickname', maxlength: String(NAME_MAX * 2), placeholder: T('例如：小明', 'e.g. Sam'), 'aria-label': T('名字', 'Name') });
+  const error = node('p', { class: 'q-gate-error', role: 'alert' });
+  const go = node('button', { class: 'q-btn primary block', type: 'submit', text: T('繼續', 'Continue') });
+  const form = node('form', { class: 'q-mail-step', method: 'post', action: '#' }, [input, error, go]);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    error.textContent = nameOk(input.value) ? '' : errorText({ code: 'ECO_NAME_INVALID' }, s.lang);
+    if (error.textContent) return;
+    go.disabled = true;
+    try {
+      // (The wallet that comes back has it: the screen goes.)
+      await s.rename(cleanName(input.value));
+    } catch (e) {
+      error.textContent = errorText(e, s.lang);
+      go.disabled = false;
+    }
+  });
+  return { title: T('幫你的 Orbit Pass 取個名字', 'Name your Orbit Pass'), lede: T('每個 App 都用這個名字認你，之後可以改。', 'Every app knows you by it. You can change it later.'), body: [form] };
 }
 
 // A pass someone handed over (the owner issued it): the first sign-in
@@ -3980,11 +4042,9 @@ function aiRows(s) {
 
 let mailing = null;
 export const mailKit = () => (mailing ||= import('./pass-mail.mjs').catch(e => ((mailing = null), Promise.reject(e))));
-// The Pass tab's 救援信箱, drawn once its module is in (`mailOpen`: the
-// tip's 加入, the form shown at once). Only where mail can be sent
-// (dev passMail, the Worker's), or to remove one linked before. One block of
+// The Pass tab's 救援信箱, drawn once its module is in. Only where mail can be sent
+// (dev passMail, the Worker's), or there is one. One block of
 // rows in 登入與安全 (pass-mail.mjs's head and sub: never shown here).
-let mailOpen = false;
 // Orbit AI left, one quiet line under the account (Jay 11-14: allowances, seen calmly);
 // nothing for a pass without Orbit AI (its taps are hidden too).
 // What's left, the row's value: 今天還有 12 點, 不限點數 (到 12/31); '' with none.
@@ -4056,17 +4116,11 @@ export function askName(s, now = '') {
 
 function mailSlot(s, note) {
   const box = node('div', { class: 'q-mail', id: 'q-mail', hidden: true });
-  const open = mailOpen;
-  mailOpen = false;
   if (dev('passMail') || s.wallet?.mail)
     mailKit()
-      .then(m => m.mailRows(s, note, { head: node('span'), box, sub: node('span'), open }))
+      .then(m => m.mailRows(s, note, { head: node('span'), box, sub: node('span') }))
       .catch(() => {});
   return box;
-}
-export function openMail(s) {
-  mailOpen = true;
-  return accountSheet(s, { tab: 'pass' });
 }
 
 // ---- Passkeys: the Pass sheet's list and the one-time offer -----------------------------
@@ -4301,8 +4355,7 @@ export async function passkeyOffer(s) {
   // (Nothing else of Orbit's on screen first: no sheet, no sign-in, no dialog, no other banner.)
   if (covered() || document.visibilityState === 'hidden' || passkeysOf(s).length || bannerEl?.isConnected) return;
   writeStore(KEY_TIP_AT, String(Date.now()));
-  // (Answers whether it showed: the recovery email's tip waits for another open.)
-  return Boolean(quietTip({
+  quietTip({
     accent: '#0a84ff',
     mark: node('span', { class: 'q-tip-mark', html: icons.key || '' }),
     label: T('通行密鑰', 'Passkey'),
@@ -4318,18 +4371,7 @@ export async function passkeyOffer(s) {
       }
     },
     onNever: () => s.write({ wallet: settingPatch('passkeyAsk', 'never') }).catch(() => {})
-  }));
-}
-
-// Signed in with no recovery email, where mail can be sent: the same quiet
-// tip (pass-mail.mjs mailTip: every 3 days at most on a device, 不再顯示 for
-// the account), never on an open the passkey's showed.
-export async function mailOffer(s) {
-  if (typeof document === 'undefined' || !dev('passMail') || !s.wallet || s.wallet.mail || s.wallet.settings?.mailAsk?.value === 'never') return false;
-  if (globalThis.navigator?.webdriver || installCovered) return false;
-  if (covered() || document.visibilityState === 'hidden' || bannerEl?.isConnected) return false;
-  const m = await mailKit();
-  return m.mailTip(s, { quietTip, accent: '#30b0c7', openSheet: () => openMail(s), readStore, writeStore });
+  });
 }
 
 export function showNewPass(s, passcode) {
@@ -5093,20 +5135,20 @@ function usageRows(s) {
 // kept in its settings, so another device or a home-screen app with its own
 // storage doesn't show it again.
 export function usageNotice(s) {
-  if (typeof document === 'undefined' || usageNoticeSeen() || s?.wallet?.settings?.usageSeen?.value || !usageOn() || globalThis.navigator?.webdriver || installCovered) return;
+  if (typeof document === 'undefined' || usageNoticeSeen() || s?.wallet?.settings?.usageSeen12?.value || !usageOn() || globalThis.navigator?.webdriver || installCovered) return;
   if (covered() || document.visibilityState === 'hidden' || bannerEl?.isConnected) return;
   const T = (zh, e) => (s?.lang === 'en' ? e : zh);
   const shown = quietTip({
     mark: node('span', { class: 'q-tip-mark', html: icons.chart || icons.ai || '' }),
     label: T('使用統計', 'Usage stats'),
     title: T('匿名使用統計', 'Anonymous usage stats'),
-    line: T('Orbit 只記哪些功能被打開、快不快、有沒有出錯，不知道你是誰。', 'Orbit counts which features open, how fast and what breaks, never who you are.'),
+    line: T('Orbit 只記哪些功能、聯盟和主題被打開，快不快，有沒有出錯，不知道你是誰。', 'Orbit counts which features, leagues and topics open, how fast and what breaks, never who you are.'),
     go: T('隱私權政策', 'Privacy policy'),
     onGo: () => openPolicy(s)
   });
   if (!shown) return;
   markUsageNotice();
-  if (s?.wallet) s.write?.({ wallet: settingPatch('usageSeen', 'yes') }).catch(() => {});
+  if (s?.wallet) s.write?.({ wallet: settingPatch('usageSeen12', 'yes') }).catch(() => {});
 }
 
 // Where a notice's tap points (its #hash), in the open page: a new hash as

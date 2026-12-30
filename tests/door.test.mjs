@@ -228,7 +228,7 @@ test('/eco: a pass made a moment before the door filled is still handed over', a
   assert.equal((await t.call({ op: 'create-start', app: 'stock', addr: 'intime@example.com' })).status, 200);
   // Full between the code and the pass, the isolate not yet told (its copy of the door's state up to a minute old).
   t.shut(1, { told: false });
-  const made = await t.call({ op: 'create', app: 'stock', addr: 'intime@example.com', code: mails.at(-1).code });
+  const made = await t.call({ op: 'create', app: 'stock', addr: 'intime@example.com', code: mails.at(-1).code, name: '小明' });
   assert.equal(made.status, 200);
   assert.match(made.data.passcode, /^[2-9A-HJ-NP-Z]{10}$/);
 });
