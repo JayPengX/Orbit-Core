@@ -1,8 +1,10 @@
 # Publishes Bite (JayPengX/Bite, 今天吃什麼) to Cloudflare at <DOMAIN>/bite/ with this
 # repo's token: that repo has none of its own, as News's (news-site.yml). Not an Orbit
-# app: no kit, no Pass. By hand (Run workflow), and when this file changes; nothing
-# here runs on a timer. Bite's main once the app is on it, until then the branch it is
-# built on; the menus and places are the copies in that repo, the map Overture's.
+# app: no kit, no Pass. Every Tuesday, after that repo's weekly round of prices
+# (menus.yml), by hand (Run workflow), and when this file changes. Bite's main once the
+# app is on it, until then the branch it is built on; the menus and places are its
+# `menus` release, the round's result, or before the first round the copies in the repo;
+# the map is Overture's.
 name: Bite to Cloudflare
 
 on:
@@ -10,6 +12,9 @@ on:
     branches: ['main']
     paths:
       - '.github/workflows/bite-site.yml'
+  schedule:
+    # The round starts Monday 17:37 UTC and takes up to 6.5 hours.
+    - cron: '23 3 * * 2'
   workflow_dispatch:
 
 permissions:
@@ -52,6 +57,14 @@ jobs:
       - name: Bite's tests
         working-directory: app
         run: npm ci --no-audit --no-fund && npm run check && npm test
+      - name: The newest prices, all four files or none
+        working-directory: app
+        run: |
+          from=https://github.com/JayPengX/Bite/releases/download/menus
+          code=$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' "$from/chains.json")
+          if [ "$code" = 404 ]; then echo "no round yet: the copies in the repo"; exit 0; fi
+          mkdir new && for f in menus.ndjson.gz chains.json places.ndjson.gz snacks.ndjson.gz; do curl -fsSL --retry 3 -o "new/$f" "$from/$f"; done
+          gzip -t new/*.gz && mv new/* data/ && rmdir new
       - name: The map, the areas, the app
         working-directory: app
         run: |
