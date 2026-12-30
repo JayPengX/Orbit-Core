@@ -67,6 +67,8 @@ export function fitBeside({ room, w, h }) {
   if (on) root.style.setProperty('--q-beside', `${pane}px`);
   if (root.classList.contains('q-beside') !== on) root.classList.toggle('q-beside', on);
   if (!on) light(null);
+  // (Turned upright and back: the row it was opened from lit again.)
+  else if (!lit && docked()[0].__qRow) light(sameRow(docked()[0].__qRow));
   return on ? pane + 2 * GAP : 0;
 }
 
@@ -107,6 +109,7 @@ const midRow = () => {
 // the page: in its place, the old one's onClose called first.
 export function dock(d) {
   d.__qBeside = true;
+  d.__qRow = tapped;
   if (!isDom || !globalThis.orbitMeasure || !besideWidth(last.room, last.w, last.h) || over().some(x => !x.classList.contains('q-leaving'))) return false;
   const was = docked();
   const inside = Boolean(from && was.includes(from));

@@ -142,6 +142,7 @@ test('in a page', async t => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.waitForTimeout(400);
     assert.deepEqual(await look(), [true, true, false, 640, '打到一半', false, 0]);
+    assert.deepEqual(await page.locator('.is-beside').allTextContents(), ['列一'], 'its row lit again');
   });
 
   await t.test('an iPad upright and a phone: the sheet as ever', async () => {
