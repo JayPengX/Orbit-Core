@@ -1331,7 +1331,7 @@ const ECO_DEPS = {
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
   // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
   stockRead: (env, url) => stockReads(env)(url),
-  // (The AI apps' Sports, Weather and Law tools read public data as the apps do: the data proxy's own cache, mcp-sports.js.)
+  // (The AI apps' Sports, Weather and Law tools read public data as the apps do: the data proxy's own cache, mcp/sports-read.js.)
   sportsRead: (env, url) => readThrough(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, url),
   weatherAt: (env, lat, lon) => cellForecast(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, lat, lon),
   weatherTowns: () => townships(),

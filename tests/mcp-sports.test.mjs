@@ -1,9 +1,9 @@
-// Orbit Sports' games for the AI apps (Jay 12-20: a day's 推薦 came back as bare ESPN ids, mcp-sports.js):
+// Orbit Sports' games for the AI apps (Jay 12-20: a day's 推薦 came back as bare ESPN ids, mcp/sports-read.js):
 // each pick resolved to its teams in Chinese, the Taiwan time and the score, marked as the app marks it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sportsDay, leagueDay, parseStandings, recordOf } from '../mcp-sports.js';
+import { sportsDay, leagueDay, parseStandings, recordOf } from '../mcp/sports-read.js';
 import { LEAGUES } from '../kit/sports-espn.mjs';
 
 const boards = JSON.parse(readFileSync(new URL('./fixtures/sports-today/boards.json', import.meta.url)));

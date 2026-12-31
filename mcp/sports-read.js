@@ -13,7 +13,7 @@
 // Reads: ESPN's scoreboards and standings, and the TPBL's and CPBL's months
 // (asia-baseball.orbit), each through `read(url)` (the data proxy's own, sports.js readThrough;
 // the development server reads them straight). Pure but for `read`.
-import { LEAGUES, espnDaysOf, scoreboardUrl, eventsOfPages, localEvent, SITE } from './kit/sports-espn.mjs';
+import { LEAGUES, espnDaysOf, scoreboardUrl, eventsOfPages, localEvent, SITE } from '../kit/sports-espn.mjs';
 
 const TPE = 8 * 3_600_000;
 const WEEKDAY = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];

@@ -67,6 +67,11 @@ jobs:
       - name: Before the build
         if: inputs.prepare != ''
         run: sh -c "$PREPARE"
+      # Its own answers for the AI apps' door (ask.mjs), a private Worker beside the site, from the
+      # files as they are in git: before the build minifies them.
+      - name: Its answers for the AI apps
+        run: |
+          if [ -f ask.mjs ] && [ -n "$CLOUDFLARE_API_TOKEN" ]; then node .shared/deploy/cf-ask.mjs "$SITE"; fi
       # Built into dist/ (Class's Vite), or public/ minified and stamped: browsers fetch a
       # changed file at once, never mix it with cached older ones, and keep every file the
       # deploy didn't change.

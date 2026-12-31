@@ -174,6 +174,13 @@ take it back, so the page and the row say to connect only an app the person trus
 the account's generation: 登出所有裝置 or a new pass cut every connected app off (access an hour,
 refresh 60 days). Nothing of the data is kept by the door. `MCP=off` (a Worker var) closes it.
 
+What an app shows of the world (a game's channels, a trip, a law) the door asks of that app's own
+code: its `ask.mjs`, run as a private Worker, `orbit-ask-<slug>` (`deploy/ask-worker.mjs`), with no
+address, reached only by the door. It is sent the question alone (a team's name, two points, a
+day) and a short token no account can be read from, never the account, its id or its data; it
+keeps public answers only, and one person's question never mixes with another's
+(`tests/ask-worker.test.mjs`). The door joins the answer to the person's own data itself.
+
 開發版's door (Jay: "如果開發版需要一個worker就給他") is its own Worker, `orbit-mcp-dev`
 (`dev-mcp-worker.js`, deployed with the shared 開發版 by `mcp-dev.yml`). It answers
 `mcp.<DOMAIN>`, the one address people add, which moves to the live server when the door goes

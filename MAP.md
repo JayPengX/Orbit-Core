@@ -166,7 +166,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 | Route | File | What |
 | --- | --- | --- |
 | `/eco` | `eco.js`, `eco-admin.js`, `owner-keys.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
-| `/mcp` | `mcp.js` | AI apps' door, MCP+OAuth, `mcp-apps.js` `mcp-sports.js`, `site/app/mcp/`; trial: `orbit-mcp-dev` `dev-mcp-worker.js` `wrangler.mcp-dev.toml` `mcp-dev.yml` |
+| `/mcp` | `mcp.js` | AI door; `mcp-apps.js` `mcp/`, apps' `ask.mjs` (`cf-ask.mjs`); `site/app/mcp/`; trial: `orbit-mcp-dev` `dev-mcp-worker.js` `wrangler.mcp-dev.toml` `mcp-dev.yml` |
 | `/stock` | `stock-fill.js`, `stock-check.js`, `stock-auto.js` | Securities' fills at the proxy's quote; each save replayed; app closed: cron |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (ESPN, a price, weather, a bus, a school's posts hourly 07–22) |
 | `/weather…` | `weather.js`, `weather-skill.js`, `weather-stations.js`, `weather-towns.js`, `weather-radar.js`, `typhoon.js` | A ~1 km cell's blend (Google, CWA, MOENV, stations), bias-corrected, scored (`/weather/skill`); `radar`: 2 hours' rain; in a typhoon, `dayOff`: each county's 停班停課 or a fitted chance |

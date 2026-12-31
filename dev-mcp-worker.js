@@ -40,7 +40,7 @@ const stockRead = async (env, url) => {
   if (!res.ok) throw new Error(`prices ${res.status}`);
   return res.json();
 };
-// Scores and schedules for the Sports tools (mcp-sports.js): ESPN's own pages, and the TPBL's and
+// Scores and schedules for the Sports tools (mcp/sports-read.js): ESPN's own pages, and the TPBL's and
 // CPBL's months built here as the proxy builds them (asia-baseball.js), read straight.
 const sportsRead = async (env, url) => {
   const u = new URL(url);
