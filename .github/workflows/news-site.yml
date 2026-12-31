@@ -94,6 +94,11 @@ jobs:
       - name: Run News's tests
         working-directory: app
         run: ln -sfn .shared/kit .kit && npm test
+      - name: Its answers for the AI apps (before the files are minified)
+        working-directory: app
+        run: if [ -f ask.mjs ]; then node .shared/deploy/cf-ask.mjs Orbit-News; fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Minify, and address every file by its content
         working-directory: app
         run: node .kit/stamp-app.mjs "$(git rev-parse HEAD)"
