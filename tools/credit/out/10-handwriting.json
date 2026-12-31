@@ -1,0 +1,50 @@
+[
+ {
+  "name": "soc-full",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "soc-full",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "soc-half",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "soc-half",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "soc-scribble",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "soc-scribble",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "eng-tr",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "eng-tr",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "ma-19",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "ma-19",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "ess-1",
+  "error": "401 x-api-key header is required"
+ },
+ {
+  "name": "ess-1",
+  "error": "401 x-api-key header is required"
+ }
+]
