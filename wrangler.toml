@@ -52,11 +52,15 @@ service = "orbit-relay"
 binding = "LAW_SITE"
 service = "orbit-law"
 
-# The apps' published files the AI apps' door reads (mcp-apps.js: Words' list): their
+# The apps' published files the AI apps' door reads (mcp/read.js: Words' list, Class's schools): their
 # routes on our own zone can't be fetched from here, as Orbit Law's can't.
 [[services]]
 binding = "WORDS_SITE"
 service = "orbit-words"
+
+[[services]]
+binding = "CLASS_SITE"
+service = "orbit-class"
 
 # The apps' own code answering the AI apps' door (each repo's ask.mjs on its orbit-ask-<slug>,
 # deploy/cf-ask.mjs; asked by mcp/read.js). One is added once its app has deployed it.
@@ -87,6 +91,10 @@ service = "orbit-ask-news"
 [[services]]
 binding = "ASK_SECURITIES"
 service = "orbit-ask-securities"
+
+[[services]]
+binding = "ASK_BEATS"
+service = "orbit-ask-beats"
 
 # Mail from the domain (mail.js): Cloudflare's own sending, to the account's
 # verified Email Routing addresses (the owner's inbox), free on Workers Free.

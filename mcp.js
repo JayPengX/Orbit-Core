@@ -23,7 +23,8 @@
 //                         code (D1 `eco-pairs`, `mcp-…`, 5 minutes, deleted when used)
 //   POST /mcp/token       the code (with PKCE, S256 only) → an access token (`mca`,
 //                         1 hour) and a refresh token (`mcr`, 60 days, renewed on use)
-//   POST /mcp             JSON-RPC: initialize, tools/list, tools/call (Bearer `mca`)
+//   POST /mcp             JSON-RPC: initialize, tools/list, tools/call, prompts/list, prompts/get (Bearer `mca`)
+//   GET  /mcp             in a browser: a page of what it is and what to ask (mcp/page.js); else 405
 //
 // Every token names the account and its token generation (eco.js `gen`), so
 // 登出所有裝置 and a new pass cut every connected app off too, and it is added again.
@@ -42,7 +43,8 @@ import { tokenSecret, signToken, readToken, sessionLimited } from './orbit-token
 import { ECO_APPS, WALLET_COLLECTION, PAIR_COLLECTION, parseWallet, gen, isSealed, openText, sealText, vaultOfAccount, proven, savable } from './eco.js';
 import { unpack, classNamed } from './privacy-mail.js';
 import { makeAppTools } from './mcp-apps.js';
-import { orbitTools } from './mcp/orbit.js';
+import { orbitTools, PROMPTS, promptOf } from './mcp/orbit.js';
+import { doorPage } from './mcp/page.js';
 import { INSTRUCTIONS, GUIDE } from './mcp/guide.js';
 import { isAllowedOrigin } from './http.js';
 import { DOMAIN } from './kit/domain.mjs';
@@ -213,6 +215,8 @@ export async function handleMcp(request, env, headers, ip, deps) {
   if (path === '/mcp/approve' && request.method === 'POST') return approve(request, env, headers, ip, secret, deps);
   if (path === '/mcp/token' && request.method === 'POST') return token(request, env, open, secret, deps);
   if (path === '/mcp' && request.method === 'POST') return rpc(request, env, headers, secret, deps);
+  // (A person who opens the address in a browser: what it is, what to ask, how to add it.)
+  if (path === '/mcp' && request.method === 'GET' && /text\/html/.test(request.headers.get('Accept') || '')) return doorPage(issuerOf(env, request) === MCP_ORIGIN ? MCP_ORIGIN : `${issuerOf(env, request)}/mcp`);
   if (path === '/mcp') return new Response(null, { status: 405, headers: { ...headers, Allow: 'POST' } });
   return answer({ error: 'not_found' }, 404, headers);
 }
@@ -366,7 +370,7 @@ const linked = (tool, out) => {
   return !GUIDE[app] || !out || typeof out !== 'object' || out.link ? out : { ...out, link: app === 'apply' ? `https://${DOMAIN}/apply/` : `https://orbit.${DOMAIN}/${app}/` };
 };
 const SERVER = { name: 'orbit-pass', title: 'Orbit', version: '2.0.0', websiteUrl: `https://orbit.${DOMAIN}/` };
-const CAPABILITIES = { tools: { listChanged: false } };
+const CAPABILITIES = { tools: { listChanged: false }, prompts: { listChanged: false } };
 // (The same for everyone, changed only by a deploy: an app may keep them an hour.)
 const KEEP = { ttlMs: 3_600_000, cacheScope: 'public' };
 async function method(name, params, ctx) {
@@ -377,6 +381,14 @@ async function method(name, params, ctx) {
   }
   if (name === 'ping' && !ctx.modern) return {};
   if (name === 'tools/list') return { tools: TOOLS.map(({ run, ...t }) => t), ...(ctx.modern ? KEEP : {}) };
+  if (name === 'prompts/list') return { prompts: PROMPTS.map(({ say, ...p }) => p), ...(ctx.modern ? KEEP : {}) };
+  if (name === 'prompts/get') {
+    try {
+      return promptOf(params.name, params.arguments);
+    } catch (error) {
+      throw rpcError(-32602, error.message);
+    }
+  }
   if (name === 'tools/call') {
     const tool = TOOLS.find(t => t.name === params.name);
     if (!tool) throw rpcError(-32602, `Unknown tool: ${params.name}`);

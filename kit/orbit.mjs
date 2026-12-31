@@ -7967,6 +7967,16 @@ function openConnector(s) {
         step(2, T('貼上網址', 'Paste the address'), node('small', { class: 'q-mcp-url', text: MCP_CONNECTOR }), copy),
         step(3, T('登入，按「允許」', 'Sign in, tap Allow'), node('small', { text: T('先確認 App 名稱和網址', 'Check the app’s name and address first') }))
       ]),
+      node('h3', { class: 'q-sheet-h', text: T('可以問什麼', 'What to ask') }),
+      node('div', { class: 'q-rows q-pass-group' }, [
+        ...[
+          [icons.calendar, 'var(--q-red)', T('我今天有什麼事？', 'What’s my day like?')],
+          [icons.pin, 'var(--q-blue)', T('怎麼從台北車站去淡水？', 'How do I get to Tamsui from Taipei?')],
+          [icons.tv, 'var(--q-green)', T('今晚有什麼比賽？在哪台？', 'What’s on tonight, and where?')],
+          [icons.chat, 'var(--q-orange)', T('午餐 85 元，記一筆', 'Lunch was NT$85: log it')]
+        ].map(([icon, tint, title]) => cell({ icon, tint, title })),
+        cell({ icon: icons.book, tint: 'var(--q-gray)', title: T('每個 App 可以問的', 'What to ask each app'), chevron: true, onClick: () => openLink(MCP_CONNECTOR) })
+      ]),
       node('p', { class: 'q-sheet-note', text: T('只接你信任的 App，讀走的資料由它保管。要中斷：在那個 App 移除，或選「登出其他所有裝置」。', 'Connect only apps you trust: what they read, they keep. To cut one off, remove it there or choose Sign out other devices.') })
     ],
     closeLabel: T('關閉', 'Close')

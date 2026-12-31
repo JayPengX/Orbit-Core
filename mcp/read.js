@@ -12,7 +12,7 @@ import { SITE } from '../kit/domain.mjs';
 
 const siteFile = async (env, path) => {
   const url = `${SITE}/${path}`;
-  const via = { words: env.WORDS_SITE }[path.split('/')[0]];
+  const via = { words: env.WORDS_SITE, class: env.CLASS_SITE }[path.split('/')[0]];
   const init = { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) };
   const res = await (via ? via.fetch(url, init) : fetch(url, init)).catch(() => null);
   return res?.ok ? res : null;

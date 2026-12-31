@@ -71,7 +71,7 @@ export function lawTools({ pub, view, edit, finder }) {
       title: 'Law: 立法院 and the councils now, and who represents where',
       description:
         'What Taiwan’s legislature and councils are doing: this week (default), the agenda (議程) by day, laws passed, bills moving, votes (and one vote by party and name: what vote, q its id), laws just amended, drafts open for comment (預告), 預算, the councils’ sessions, court rulings by subject. `who` a legislator, a councillor, a council, a 鄉鎮市 or an electoral place: their party, district, bills, votes, attendance, or who sits there. For “這週立法院通過了什麼”, “新竹縣的立委是誰”, “How did 某立委 vote?”.',
-      inputSchema: schema({ what: S('week (default), agenda, passed, bills, votes, vote, amended, notices, budget, councils, rulings', { enum: [...NOW, 'rulings'] }), who: S('A legislator, councillor, council (桃園市議會), township (竹東鎮) or district (新竹縣)'), about: S('With who: only their bills and votes about this'), query: S('Only about these words; for vote, the vote’s id'), court: S('For rulings: one court, e.g. 新竹地院'), date: S('One day (agenda): YYYY-MM-DD, today, tomorrow'), limit: N('At most this many') }),
+      inputSchema: schema({ what: S('Default week', { enum: [...NOW, 'rulings'] }), who: S('A legislator, councillor, council (桃園市議會), township (竹東鎮) or district (新竹縣)'), about: S('With who: only their bills and votes about this'), query: S('Only about these words; for vote, the vote’s id'), court: S('For rulings: one court, e.g. 新竹地院'), date: S('One day (agenda): YYYY-MM-DD, today, tomorrow'), limit: N('At most this many') }),
       annotations: RO,
       run: async (a, ctx) => {
         if (a.who) {
@@ -130,7 +130,7 @@ export function lawTools({ pub, view, edit, finder }) {
       name: 'law_follow',
       title: 'Orbit Law: follow, or bookmark an article',
       description: 'Follow (on: true) or stop following (on: false) in Orbit Law, which then tells the person when it changes: a law (勞基法), a bill (the law it changes), a legislator, a councillor; or bookmark an article (民法184). By name, or by an id from law_mine or another law tool.',
-      inputSchema: schema({ kind: S('law | bill | legislator | councillor | article', { enum: [...Object.keys(LAW_KINDS), 'article'] }), id: S('Its name or id: 勞基法, 民法184, a person’s full name'), on: B('true to follow or bookmark, false to stop') }, ['kind', 'id', 'on']),
+      inputSchema: schema({ kind: S('What it is', { enum: [...Object.keys(LAW_KINDS), 'article'] }), id: S('Its name or id: 勞基法, 民法184, a person’s full name'), on: B('true to follow or bookmark, false to stop') }, ['kind', 'id', 'on']),
       annotations: RW,
       run: async (a, ctx) => {
         const col = LAW_KINDS[a.kind] || (a.kind === 'article' ? 'marks' : fail('kind is law, bill, legislator, councillor or article.'));

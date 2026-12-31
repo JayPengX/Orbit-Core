@@ -108,7 +108,7 @@ export function newsTools({ current, pub, view, edit, finder }) {
       name: 'news_follow',
       title: 'Orbit News: follow or stop following',
       description: 'Follow (on: true) or stop following (on: false) in Orbit News: words (any words to watch for, ≤40 characters, e.g. 學測 or 竹東), a topic (政治, tech) or an outlet (中央社, BBC). Followed stories come first in the app and in news_headlines.',
-      inputSchema: schema({ kind: S('words | topic | outlet', { enum: ['words', 'topic', 'outlet'] }), id: S('The words, the topic or the outlet, by name or id'), on: B('true to follow, false to stop') }, ['kind', 'id', 'on']),
+      inputSchema: schema({ kind: S('What to follow', { enum: ['words', 'topic', 'outlet'] }), id: S('The words, the topic or the outlet, by name or id'), on: B('true to follow, false to stop') }, ['kind', 'id', 'on']),
       annotations: RW,
       run: (a, ctx) =>
         edit(ctx, 'news', (v, now) => {

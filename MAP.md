@@ -18,9 +18,9 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  ├─ upstreams: ESPN, MLB, Jolpica, F1, OpenF1, Polymarket, Yahoo, TDX,
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
  ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
- ├─ LAW_SITE, WORDS_SITE: orbit-law, -words (files read here)
+ ├─ LAW_SITE, WORDS_SITE, CLASS_SITE: orbit-law, -words, -class (files)
  ├─ apps' ask.mjs (`mcp/read.js`), orbit-ask-<slug>: ASK_SPORTS, ASK_TRANSIT, ASK_WEATHER,
- │   ASK_LAW, ASK_NEWS, ASK_SECURITIES, ASK_APPLY
+ │   ASK_LAW, ASK_NEWS, ASK_SECURITIES, ASK_BEATS, ASK_APPLY
  └─ orbit-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
      paces (Free plan: a day's amounts, no stop)
 orbit-site (site.js): the domain's hosts as custom domains
@@ -83,10 +83,10 @@ first screen's modules for modulepreload.
 | `ui.mjs` | The builders (§3.3) and their HTML-string twins (`…Html`), `picViewer` (pictures full screen); loads `hold-place.mjs` |
 | `hold-place.mjs` | No redraw or late part moves page, sheet or panel (the line read, by its card); a tap holds the control under the finger; never a drawing (`loose`); a sized sheet keeps its height; `scrollBusy()` holds `everyDev`; `freshScreen()`: a new screen at the top; `letGo()`: a drag takes its grip along |
 | `wide.mjs` | Wide screens: `board()`, a detail docked beside the list (DESIGN §10, §12) |
-| `steady-pics.mjs` | A picture drawn again is eager and decoded at once |
-| `usage.mjs` | Usage counts, no id (`usageStep`, `usageCount`, `usageHas`), to `/usage`; Pass › 使用統計; `site/privacy/` |
+| `steady-pics.mjs` | A picture drawn again is decoded at once |
+| `usage.mjs` | Usage counts, no id (`usageStep`, `usageHas`), to `/usage`; `site/privacy/` |
 | `sources.mjs`, `source-watch.mjs` | Outside sources (`SOURCES`, `sourceOf`, `stateOf`: admin 外部來源); a phone's own reads, beaconed to `/sources` |
-| `boot.js` | The loading screen (`#loading`) and the first update check (a classic script, first) |
+| `boot.js` | The loading screen (`#loading`), the first update check (a classic script) |
 | `loader.html` | The apps' snippets (`kit:head`, `kit:boot`) |
 | `brand.mjs` | Families, names, colours, marks, repos, slugs, `APP_ORDER`, `DEV` (speeds, §9) |
 | `pass.mjs`, `help.mjs`, `coach.mjs` | The Pass sheet (account, looks, apps, help; no money); each app's help (`#help=<app>[:topic]`), 帶我走一遍 (`GUIDES`); `contact.mjs` 聯絡 Orbit |
@@ -99,23 +99,23 @@ first screen's modules for modulepreload.
 | `orbit-mine.mjs` | An Orbit's setup (name, apps, look) as its icon's tag (`/app/?o=`), manifest, apps changed (Pass `orbits`) |
 | `vault.mjs` | Data sealed (§5.3) |
 | `pass-sync.mjs`, `device-copy.mjs`, `gzip.mjs` | An app's payload kept in step with the Pass's copy (`passSync`: read and merged before any write); Weather, Words, Money, Law, Beats; a device copy; gzip |
-| `share.mjs`, `qrcode.mjs` | The share sheet (`shareSheet`): the link and its QR code, saved as PNG or SVG; qrcode-generator 2.0.4 (MIT), vendored |
+| `share.mjs`, `qrcode.mjs` | `shareSheet`: the link and its QR code (PNG, SVG); qrcode-generator 2.0.4 (MIT), vendored |
 | `lang.mjs`, `format.mjs` | `lang`, `en`, `W(zh, en)`, `makeT`, `place()` (English place names); `money`, `price`, `pct`, `num`, `compact`, `DASH`, `twDay`/`twMonth` (Taiwan's), `localDay` (the phone's), `addDays`, `placeEn` (the Worker's too) |
 | `feedback.mjs` | Every app's picks, one engine: `shown`, `picked`, `passed`, `did` → weights per key (30-day half-life); `scorer`, `lifter`, `chance`, `whyOf` (常看), `hitRate`; on the Pass: `fb:<app>` |
 | `holidays.mjs`, `dayoff.mjs`, `rain-now.mjs` | Taiwan's days off (published years, then the law's rules to 2036); typhoon days off (停班停課); `radar` as rain (`rainNow`) |
 | `catalog.mjs`, `logos.mjs`, `names.mjs`, `photos.mjs`, `photo-urls.mjs` | Sports' leagues; logos (ESPN, TheSportsDB, flags, F1); teams in Chinese; headshots; photos' addresses |
 | `f1live.mjs`, `postseason.mjs`, `sports-espn.mjs`, `sports-broadcast.mjs`, `sports-highlights.mjs`, `sports-winprob.mjs` | F1's timing read one way; MLB's postseason; ESPN's scoreboards as events (proxy, phone); where to watch in Taiwan (else `eltaGuess`, 預估); highlights; win chances |
 | `stock-account.mjs`, `stock-access.mjs`, `stock-credit.mjs`, `stock-markets.mjs`, `stock-quotes.mjs`, `stock-bonds.mjs`, `stock-savings.mjs`, `stock-ipo.mjs`, `stock-holidays.mjs`, `stock-hk-lots.mjs`, `stock-jp-lists.mjs`, `stock-codec.mjs`, `stock-round.mjs` | Securities' rules, records, round and notices; the Worker's too |
-| `pay.mjs`, `gov.mjs` | The weekly pay and relief (rules only; the Worker alone writes them); what the government took and gave one account |
+| `class-days.mjs`, `money-books.mjs`, `money-cats.mjs`, `money-month.mjs`, `money-renew.mjs`, `money-stats.mjs`, `words-days.mjs`, `words-learn.mjs`, `words-paper.mjs`, `words-review.mjs` | Class', Money's and Words' own rules; the AI door's too |
+| `pay.mjs`, `gov.mjs` | The weekly pay and relief (the Worker alone writes them); taxes and grants of one account |
 | `flight.mjs`, `ebus.mjs`, `ebus-read.mjs` | A real plane on a sphere (`/flight`, 專注飛行); bus sites' ETAs as TDX's (臺中, 桃園, 臺南, 高雄) |
 | `domain.mjs`, `devconfig.mjs`, `mirror.mjs`, `data-pack.mjs`, `img/` | The domain (one place); `DEV` for the Workers; the nightly mirror's addresses; small files in packs (`packReader`: the 20,000-file cap); pictures |
 | `sw.js`, `sw-images.js` | The one service worker (page first, refreshed behind; `?v=` files cached by hash); other sites' pictures in one cache |
-| `apps.mjs`, `features-check.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served: snippets, `.kit` links, preloads, hashed builds, FEATURES.md, `frameFaults`, tests offline |
+| `apps.mjs`, `features-check.mjs`, `link.mjs`, `preload.mjs`, `stamp.mjs`, `stamp-app.mjs`, `hash.mjs`, `frame-guard.mjs`, `no-net.mjs` | Build tools, never served |
 
 ### 3.3 Component patterns: what to use for what
 
-Every app builds its screens from these; draw your own only for what is truly
-the app's (a pitch, a map, a chart). How each should look: `docs/DESIGN.md`.
+Draw your own only for what is truly the app's (a pitch, a map). Looks: `docs/DESIGN.md`.
 
 | Need | Use |
 | --- | --- |

@@ -91,7 +91,7 @@ import { storyTr, batchTr } from './builders/news-tr.js';
 import { editOnOpen, editTryExamples } from './builders/news-edit.js';
 import { handleTr } from './translate.js';
 import { r2Store } from './builders/store.js';
-import { handleClassNews, classNewsTry, classNewsPeek, classNewsRead } from './class-news.js';
+import { handleClassNews, classNewsDoor, classNewsTry, classNewsPeek, classNewsRead } from './class-news.js';
 import { FEATURES } from './ai-features.js';
 import { handleFlight, keepPool } from './flight.js';
 import { STATE_KEY as GUARD_STATE } from './guard.js';
@@ -1326,6 +1326,8 @@ const ECO_DEPS = {
   // (What the AI apps' door reads: each app's own code asked, its files: mcp/read.js.)
   // (A count a day of one thing, D1's: mcp/transit.js's trips.)
   countDay: (env, k) => addOne(env, k, twDay()),
+  // (A school’s announcements for the AI apps’ door, by code: the AI is never asked here.)
+  classNews: classNewsDoor,
   ...doorReads,
   dataJson: async (env, path) => (await env.DATA?.get(path))?.json() ?? null,
   // (Orbit News' editor for the stories the AI apps' news_headlines lists, as for a phone's screen:

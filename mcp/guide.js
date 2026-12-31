@@ -42,14 +42,27 @@ export const GUIDE = {
   },
   class: {
     name: 'Orbit Class 課表',
-    what: 'The person’s school timetable, homework, exams, to-dos and countdowns.',
-    ask: [['明天有什麼課？', 'class_timetable'], ['這週有什麼作業和考試？', 'class_todos'], ['記下：數學習作 p.30 週五交', 'class_todo_add'], ['距離學測還有幾天？', 'class_countdown_add']],
-    app: 'Printing, sharing and photographing a timetable.'
+    what: 'The person’s school timetable as each day is really held (單雙週, 調課, days off), homework, exams, countdowns, and their school’s announcements.',
+    ask: [
+      ['明天有什麼課？ 下週三放假嗎？ What’s my week like?', 'class_timetable'],
+      ['這週有什麼作業和考試？ 距離學測還有幾天？', 'class_todos'],
+      ['記下：數學習作 p.30 週五交', 'class_todo_add'],
+      ['明天第2節和週五第3節調課；數學換老師了；改鐘點', 'class_manage'],
+      ['學校最近有什麼公告？ 選課什麼時候？', 'class_news']
+    ],
+    app: 'Photographing or sharing a timetable, a subject’s icon and colour, and 專注飛行 (the focus timer).'
   },
   money: {
     name: 'Orbit Money 記帳',
     what: 'The person’s own accounts, spending, income and budgets, as they entered them.',
-    ask: [['這個月花了多少？ 花在哪裡？', 'money_summary'], ['午餐 85 元，記一筆', 'money_add'], ['我的帳戶還有多少？', 'money_accounts'], ['上週買了什麼？', 'money_entries'], ['餐飲預算設 6000', 'money_budget_set']],
+    ask: [
+      ['這個月花了多少、花在哪裡？ 跟平常比多嗎？ 接下來要扣什麼款？', 'money_summary'],
+      ['午餐 85 元，記一筆', 'money_add'],
+      ['我的帳戶還有多少？', 'money_accounts'],
+      ['上週買了什麼？ 今年在星巴克花多少？', 'money_entries'],
+      ['餐飲預算設 6000', 'money_budget_set'],
+      ['加一個帳戶；Netflix 每月 390 自動記；朋友還我 200；餘額對不上，改成 1500', 'money_manage']
+    ],
     app: 'Scanning receipts and invoices.'
   },
   news: {
@@ -68,13 +81,24 @@ export const GUIDE = {
   words: {
     name: 'Orbit Words 單字',
     what: 'English vocabulary for 學測 and 英檢, and how well the person knows each word.',
-    ask: [['abandon 是什麼意思？', 'words_word'], ['今天要複習哪些單字？', 'words_list'], ['我背了幾個字？', 'words_progress']],
-    app: 'Hearing a word said.'
+    ask: [
+      ['考我十個單字。 Quiz me on today’s words.', 'words_quiz'],
+      ['abandon 是什麼意思？ 容易跟哪些字搞混？', 'words_word'],
+      ['今天要複習哪些單字？ 我最常錯的字？', 'words_list'],
+      ['我背了幾個字？ 這週有每天背嗎？', 'words_progress'],
+      ['把 resilient 收藏起來', 'words_bookmark'],
+      ['1 選 B，2 不知道，3 abandon', 'words_answer']
+    ],
+    app: 'Hearing a word said, and the timed 單字比賽 paper.'
   },
   beats: {
     name: 'Orbit Beats 音樂',
-    what: 'The person’s made songs and playlists.',
-    ask: [['我有哪些歌和歌單？', 'beats_library'], ['做一個讀書歌單', 'beats_list_save']],
+    what: 'Songs made to order in a style, mood and tempo (instrumental), and the person’s songs and playlists.',
+    ask: [
+      ['做一首 80 BPM 的 lofi。 Make me five chill songs for studying.', 'beats_make'],
+      ['我有哪些歌和歌單？ 能做哪些曲風？', 'beats_library'],
+      ['把這三首做成讀書歌單', 'beats_list_save']
+    ],
     app: 'Playing sound, and the beat games.'
   },
   law: {
@@ -127,7 +151,7 @@ export const INSTRUCTIONS = `Orbit is a family of apps for Taiwan. This connecto
 ${Object.entries(GUIDE).map(([id, g]) => `- ${id} (${g.name}): ${g.what}`).join('\n')}
 
 How to use it:
-- Tools are named by app: sports_*, transit_*, weather_*… Pick the one whose description matches the question. Unsure: orbit_guide (app optional) lists real questions with their tools; orbit_search finds a team, law, story, word, stock or 校系 by name and says which tool opens it.
+- Tools are named by app: sports_*, transit_*, weather_*… Pick the one whose description matches the question. Unsure: orbit_guide (app optional) lists real questions with their tools; orbit_search finds a team, law, story, word, stock or 校系 by name and says which tool opens it. The person’s whole day: orbit_today.
 - Give names as the person says them, in Chinese or English (曼聯, “Man United”, 2330). Ids come from other tools’ answers; never invent one.
 - Days and times are Taiwan’s (UTC+8). Dates are YYYY-MM-DD, or today / tomorrow / yesterday.
 - Answers are what the app shows now. If something couldn’t be read, the answer says so: tell the person, don’t fill it in. \`link\` opens it in the app.

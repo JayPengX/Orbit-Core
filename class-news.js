@@ -463,6 +463,19 @@ export async function handleClassNews(request, env, ctx, headers, session, { cap
   return json(body, 200, headers);
 }
 
+// The AI apps' door (mcp/class.js): a school's announcements read by code, never worded by the AI
+// (what phones had worded is kept with them). A copy past its hour is read again first, 8 s at most.
+export async function classNewsDoor(env, raw) {
+  const site = schoolSite(raw);
+  if (!site) return null;
+  const via = env.RELAY ? (u, init) => env.RELAY.fetch(`https://relay/?to=${encodeURIComponent(u)}`, init) : fetch;
+  const pending = [];
+  const read = () => schoolNews(env, { waitUntil: p => pending.push(p) }, site, { fetchFn: via, ai: false });
+  const first = await read();
+  if (pending.length) await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 8000))]);
+  return first?.stale ? (await read()) || first : first;
+}
+
 // The ops check (ai-try, feature=class-news&site=): a school read and worded
 // now, as a phone's first ask then its ask again; what each answered and when.
 export async function classNewsTry(env, raw, cap, { force = false } = {}) {

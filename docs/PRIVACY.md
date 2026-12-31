@@ -185,10 +185,13 @@ followed, how often each side's outlets were opened and the stories already read
 whose they are (`tests/mcp-law-news.test.mjs`).
 大學選系 judges chances, so its question carries the 級分 to judge by (with the 五標 they count against)
 and the 校系 asked about, with nothing that says whose they are (`tests/mcp-apply.test.mjs`).
+Class, Money and Words are answered in the door itself, by the apps' own rules in the kit: a timetable,
+the books and a person's words never go to an app's Worker. 學校公告 reads the school's public site by its address
+alone; Beats' Worker gets a style, a mood and a tempo; 停班停課 a county. `orbit_today` reads each part through
+the same tools, so it can tell nothing they can't. The page a browser gets at `mcp.<DOMAIN>` holds no data and reads no account.
 
 開發版's door (Jay: "如果開發版需要一個worker就給他") is its own Worker, `orbit-mcp-dev`
 (`dev-mcp-worker.js`, deployed with the shared 開發版 by `mcp-dev.yml`). It answers
-`mcp.<DOMAIN>`, the one address people add, which moves to the live server when the door goes
-live, so a connected app keeps working (Jay: "無縫接入正式版"). It reads and changes the same accounts' data in the same D1 with the same
+`mcp-dev.<DOMAIN>` alone; `mcp.<DOMAIN>`, the one address people add, is the live server's (Jay: "無縫接入正式版"). It reads and changes the same accounts' data in the same D1 with the same
 signing secret, so it is held to the same rules and is as open: any account using 開發版 may
 connect its own data (Jay: "任何人使用開發版都要能使用").

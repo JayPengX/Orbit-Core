@@ -13,7 +13,7 @@ export const fail = message => {
   throw new Error(message);
 };
 // A JSON Schema object (every property optional unless named in `req`).
-export const schema = (props, req = []) => ({ type: 'object', properties: props, required: req, additionalProperties: false });
+export const schema = (props, req = []) => ({ type: 'object', properties: props, ...(req.length ? { required: req } : {}), additionalProperties: false });
 export const S = (description, extra = {}) => ({ type: 'string', description, ...extra });
 export const N = (description, extra = {}) => ({ type: 'number', description, ...extra });
 export const B = description => ({ type: 'boolean', description });

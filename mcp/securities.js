@@ -170,8 +170,8 @@ export function securitiesTools({ kept, view, edit, finder }) {
     {
       name: 'securities_market',
       title: 'Orbit Securities: the markets',
-      description: `The markets now. what: overview (each country’s index, gold, oil, currencies: “台股今天怎樣？”), movers (up and down most today, among Orbit’s picks), list (a list’s picks with prices, e.g. 台股, ETF, 外匯, 貴金屬, 加密貨幣), ipos (新股申購: open, coming, drawn, with the gap to the market price), watched (處置 and 注意 stocks). Real market data; the account it trades is simulated (模擬資金).`,
-      inputSchema: schema({ what: S('What to read', { enum: ['overview', 'movers', 'list', 'ipos', 'watched'] }), list: S('For list: its name'), group: S('For movers: tw, us, crypto… (default: the market open now)'), limit: N('How many') }, ['what']),
+      description: `The markets now. what: overview (each country’s index, gold, oil, currencies: “台股今天怎樣？”), movers (up and down most today, among Orbit’s picks), list (a list’s picks with prices, e.g. 台股, ETF, 外匯, 貴金屬, 加密貨幣), ipos (新股申購: open, coming, drawn, with the gap to the market price), watched (處置 and 注意 stocks), options (台指選: each strike’s call and put). Real market data; the account it trades is simulated (模擬資金).`,
+      inputSchema: schema({ what: S('What to read', { enum: ['overview', 'movers', 'list', 'ipos', 'watched', 'options'] }), list: S('For list: its name; for options: an expiry, YYYYMM or YYYY-MM-DD (default the nearest)'), group: S('For movers: tw, us, crypto… (default: the market open now)'), limit: N('How many') }, ['what']),
       annotations: RO,
       run: (a, ctx) => ask(ctx, 'market', given({ what: a.what, list: a.list, group: a.group, limit: a.limit }))
     },
@@ -179,7 +179,7 @@ export function securitiesTools({ kept, view, edit, finder }) {
       name: 'securities_order',
       title: 'Orbit Securities: place a simulated order',
       description: `Place an order in Orbit Securities. ${SIM} Market, limit or stop; quantity in shares (台股 a 張 is 1000; fewer is 零股, limit only), a limit on the exchange’s tick. margin: true buys on 融資; short: true lets it sell more than is held (融券, or a new futures or option position). Futures and options too, by the ticker securities_quote or orbit_search gives. It holds its cash or shares and fills by itself by the app’s own rules, the app open or not. Confirm symbol, side, quantity and price with the person first.`,
-      inputSchema: schema({ symbol: S('Ticker or exact name, e.g. 2330, 台積電, AAPL'), side: S('buy | sell', { enum: ['buy', 'sell'] }), qty: N('Shares (contracts for futures and options)'), type: S('Default market', { enum: ['market', 'limit', 'stop'] }), limit: N('Limit price (for limit)'), stop: N('Trigger price (for stop)'), gtc: B('Good till cancelled (30 days) instead of today only'), margin: B('Buy on 融資 (needs a 信用帳戶)'), short: B('Allow selling more than is held') }, ['symbol', 'side', 'qty']),
+      inputSchema: schema({ symbol: S('Ticker or exact name, e.g. 2330, 台積電, AAPL'), side: S('Which way', { enum: ['buy', 'sell'] }), qty: N('Shares (contracts for futures and options)'), type: S('Default market', { enum: ['market', 'limit', 'stop'] }), limit: N('Limit price (for limit)'), stop: N('Trigger price (for stop)'), gtc: B('Good till cancelled (30 days) instead of today only'), margin: B('Buy on 融資 (needs a 信用帳戶)'), short: B('Allow selling more than is held') }, ['symbol', 'side', 'qty']),
       annotations: RW,
       run: async (a, ctx) => {
         const { q, rates } = await quoteFor(ctx, a.symbol);

@@ -877,9 +877,9 @@ function needsYahooCrumb(url) {
   return (url.hostname === 'query1.finance.yahoo.com' || url.hostname === 'query2.finance.yahoo.com') && YAHOO_CRUMB_PATHS.some(p => url.pathname.startsWith(p));
 }
 
-async function getYahooSession(renew = false) {
+async function getYahooSession(renew = false, ask = fetch) {
   if (!renew && yahooSession && Date.now() - yahooSession.at < YAHOO_SESSION_MS) return yahooSession;
-  const first = await fetch('https://fc.yahoo.com/', {
+  const first = await ask('https://fc.yahoo.com/', {
     headers: { 'User-Agent': BROWSER_UA },
     redirect: 'manual',
     signal: AbortSignal.timeout(SPORTS_PROXY_UPSTREAM_TIMEOUT_MS)
@@ -887,7 +887,7 @@ async function getYahooSession(renew = false) {
   const setCookies = typeof first.headers.getSetCookie === 'function' ? first.headers.getSetCookie() : [first.headers.get('Set-Cookie') || ''];
   const cookie = setCookies.map(c => c.split(';')[0]).filter(Boolean).join('; ');
   if (!cookie) throw new Error('Yahoo session unavailable');
-  const res = await fetch('https://query2.finance.yahoo.com/v1/test/getcrumb', {
+  const res = await ask('https://query2.finance.yahoo.com/v1/test/getcrumb', {
     headers: { 'User-Agent': BROWSER_UA, Cookie: cookie },
     signal: AbortSignal.timeout(SPORTS_PROXY_UPSTREAM_TIMEOUT_MS)
   });
@@ -897,12 +897,12 @@ async function getYahooSession(renew = false) {
   return yahooSession;
 }
 
-async function fetchYahooWithCrumb(upstreamUrl) {
+async function fetchYahooWithCrumb(upstreamUrl, ask = fetch) {
   for (let attempt = 0; attempt < 2; attempt++) {
-    const session = await getYahooSession(attempt > 0);
+    const session = await getYahooSession(attempt > 0, ask);
     const url = new URL(upstreamUrl.toString());
     url.searchParams.set('crumb', session.crumb);
-    const res = await fetch(url.toString(), {
+    const res = await ask(url.toString(), {
       headers: { 'User-Agent': BROWSER_UA, Cookie: session.cookie },
       signal: AbortSignal.timeout(SPORTS_PROXY_UPSTREAM_TIMEOUT_MS)
     });
@@ -917,12 +917,27 @@ async function fetchYahooWithCrumb(upstreamUrl) {
 // as a signed-in visitor (the cookie and crumb), whom it turns away least
 // (走勢圖載入失敗 now and then, 2026-10-15). A bot's name was refused first.
 const yahooRefused = res => res.status === 429 || res.status === 403 || res.status >= 500;
+// Last, from America (a relay object of the Runner's, runner.js: Yahoo turns away most of what's asked from Taiwan's side,
+// where the AI apps' answers are made: 12-31, no company's numbers were ever read there); a company's
+// numbers, for half an hour after, there first.
+const AWAY_MS = 30 * 60_000;
+let yahooAway = null;
+let awayUntil = 0;
+export const useYahooAway = f => ((yahooAway = f), (awayUntil = 0));
+const awayFetch = env => (input, init) => {
+  const req = new Request(input, init);
+  const headers = new Headers(req.headers);
+  headers.set('x-orbit-relay', '1');
+  return env.RUNNER.get(env.RUNNER.idFromName('relay:us'), { locationHint: 'wnam' }).fetch(new Request(req, { headers }));
+};
 // (Exported for tools/preview.mjs, which asks Yahoo as the Worker does.)
 export async function fetchYahoo(upstreamUrl) {
   const twin = new URL(upstreamUrl.toString());
   twin.hostname = upstreamUrl.hostname === 'query1.finance.yahoo.com' ? 'query2.finance.yahoo.com' : 'query1.finance.yahoo.com';
   const plain = url => fetch(url.toString(), { headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout(SPORTS_PROXY_UPSTREAM_TIMEOUT_MS) });
   const tries = needsYahooCrumb(upstreamUrl) ? [() => fetchYahooWithCrumb(upstreamUrl), () => fetchYahooWithCrumb(twin)] : [() => plain(upstreamUrl), () => plain(twin), () => fetchYahooWithCrumb(twin)];
+  const away = yahooAway && (() => fetchYahooWithCrumb(upstreamUrl, yahooAway));
+  if (away) needsYahooCrumb(upstreamUrl) && Date.now() < awayUntil ? tries.unshift(away) : tries.push(async () => ((awayUntil = Date.now() + AWAY_MS), away()));
   let res = null;
   let failure = null;
   for (const ask of tries) {
@@ -1611,6 +1626,7 @@ export function handleSports(request, env, ctx, headers, ip) {
   f1Log ||= doLog(env.F1_LOG);
   useCpblRelay(env.RELAY);
   dataBucket = env.DATA || null;
+  yahooAway ||= env.RUNNER ? awayFetch(env) : null;
   return handleSportsProxyRequest(request, env, headers, ip, ctx).catch(error => json({ error: { message: String(error?.message || error).slice(0, 200) } }, 500, headers));
 }
 
@@ -1621,6 +1637,7 @@ export function handleSports(request, env, ctx, headers, ip) {
 export async function readThrough(env, ctx, url, trim = null) {
   refreshDev(env, ctx);
   dataBucket = env.DATA || null;
+  yahooAway ||= env.RUNNER ? awayFetch(env) : null;
   const target = parseTarget(url);
   if (!target) return null;
   const r = await resolveOne(target, trimFor(trim, target), ctx).catch(error => ({ fetchError: error }));

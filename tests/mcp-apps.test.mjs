@@ -28,7 +28,7 @@ function rig(seed = {}) {
     }
   };
   const { tools } = makeAppTools(h);
-  const ctx = { env: {}, deps: { now: () => (clock += 1000) } };
+  const ctx = { env: {}, deps: { now: () => (clock += 1000), siteJson: async (env, path) => (path === 'words/data/words.json' ? [['brave', 'adj.', 2, 'adj. 勇敢的', 'brev']] : null) } };
   const call = async (name, args = {}) => {
     const tool = tools.find(t => t.name === name);
     assert.ok(tool, name);
@@ -100,7 +100,7 @@ test('Class: today’s lessons with a swap, and to-dos added, finished and remov
   await r.call('class_todo_update', { id, done: true });
   const v = await r.value('orbit');
   assert.equal(v[14][0][5], 1);
-  assert.equal(v[14][0][2], 'M');
+  assert.equal(v[14][0][2], '數學');
   assert.equal((await r.call('class_todos')).out.todos.length, 0);
   assert.ok((await r.call('class_todo_add', { text: 'x', subject: '體育' })).error);
   await r.call('class_lesson_set', { weekday: 1, period: 2, subject: 'M' });
@@ -256,4 +256,77 @@ test('a read that fails says so and still answers', async () => {
   assert.equal(l.legislators[0].id, '1130');
   assert.ok(l.note);
   assert.ok((await r.call('news_headlines')).error, 'no news read: a failure, never "no news"');
+});
+
+// (2026-12-28 Monday is a 單 week, 2027-01-04 a 雙 one: kit/class-days.mjs.)
+const TT = () => [['M', 'S', 'E'], [['M', '數學', '王老師', '201'], ['S', '國文/公民', '林老師/陳老師', ''], ['E', '英文', '', '']], [[], ['M', 'S'], ['E', ''], ['S', 'E'], ['M', 'M'], ['E', 'S'], []], [['08:10', '09:00'], ['09:10', '10:00']], [['午休', '12:00', '13:00']], [['段考', '2027-01-13', '2027-01-14']], 0, '', '', [], 0, [], { 數學: 'star' }, {}, [['t1', 'hw', '數學', '習作', '', 0, 0, '', '']], ['示範高中', 'https://www.example-school.edu.tw/', '2']];
+
+test('Class: a date as it is really held: 單雙週, 調課 across weeks, holidays, 停課 at the school', async () => {
+  const r = rig({ orbit: await pack({ kind: 'orbit' }, TT()), weather: `w1:${JSON.stringify({ pins: [{ id: 'p1', name: '示範高中', lat: 25, lon: 121.5, t: 5 }], t: 5 })}` });
+  const day = async date => (await r.call('class_timetable', { date })).out;
+  const even = await day('2027-01-04');
+  const odd = await day('2026-12-28');
+  assert.deepEqual([even.week, even.lessons[1].subject, even.lessons[1].teacher], ['雙週', '公民', '陳老師']);
+  assert.deepEqual([odd.week, odd.lessons[1].subject, odd.lessons[1].teacher], ['單週', '國文', '林老師']);
+  assert.deepEqual([(await day('2027-01-01')).dayOff, (await day('2027-01-01')).lessons], ['元旦', []]);
+  assert.equal((await day('2027-01-25')).dayOff, '寒假');
+  // The other side's class, its half its own week's; a free period swapped in is free.
+  const s = await r.call('class_manage', { what: 'swap', date: '2026-12-28', period: 2, with_date: '2027-01-05', with_period: 2 });
+  assert.ok(!s.error, s.error);
+  assert.deepEqual((await day('2026-12-28')).lessons.map(l => l.subject), ['數學']);
+  const to = (await day('2027-01-05')).lessons[1];
+  assert.equal(to.subject, '國文');
+  assert.match(to.swappedFrom, /12\/28 星期一第 2 節/);
+  assert.match((await r.call('class_manage', { what: 'swap', date: '2027-01-05', period: 2, with_period: 1 })).error, /already/);
+  assert.match((await r.call('class_manage', { what: 'swap', date: '2027-01-01', period: 1, with_date: '2027-01-04', with_period: 1 })).error, /元旦/);
+  const week = (await r.call('class_timetable', { week: true, date: '2027-01-05' })).out;
+  assert.equal(week.days.length, 5);
+  assert.equal(week.swaps.length, 1);
+  assert.equal(week.grade, '高二');
+  assert.ok(!(await r.call('class_manage', { what: 'swap_undo', date: '2027-01-05', period: 2 })).error);
+  assert.equal((await r.value('orbit'))[11].length, 0);
+});
+
+test('Class: subjects, bells, 特殊時段, countdowns, 單雙週 and the school changed as the editor does', async () => {
+  const r = rig({ orbit: await pack({ kind: 'orbit' }, TT()) });
+  const m = args => r.call('class_manage', args);
+  await m({ what: 'subject', name: '數學', new_name: '數學A', teacher: '李老師' });
+  let v = await r.value('orbit');
+  assert.deepEqual(v[1][0], ['M', '數學A', '李老師', '201']);
+  assert.deepEqual(v[12], { 數學A: 'star' });
+  assert.equal(v[14][0][2], '數學A');
+  const add = await m({ what: 'subject', name: '物理' });
+  assert.ok(add.out.added.code);
+  assert.ok(!(await r.call('class_lesson_set', { weekday: 2, period: 2, subject: '物理' })).error);
+  assert.equal((await m({ what: 'subject_delete', name: '物理' })).out.periodsNowFree, 1);
+  assert.match((await m({ what: 'bells', bells: ['08:10-09:00'] })).error, /classes after period 1/);
+  assert.match((await m({ what: 'bells', bells: ['08:10-09:00', '08:50-10:00'] })).error, /overlap/);
+  assert.match((await m({ what: 'special', name: '早自習', start: '08:00', end: '08:30' })).error, /overlap/);
+  assert.ok(!(await m({ what: 'bells', bells: ['08:00-08:50', '09:00-09:50', '10:00-10:50'] })).error);
+  assert.ok(!(await m({ what: 'special', name: '午休', start: '12:10' })).error);
+  assert.ok(!(await m({ what: 'countdown', name: '段考', start: '2027-01-12' })).error);
+  await m({ what: 'week_flip' });
+  await m({ what: 'school', grade: '高三' });
+  v = await r.value('orbit');
+  assert.equal(v[3].length, 3);
+  assert.deepEqual(v[4], [['午休', '12:10', '13:00']]);
+  assert.deepEqual(v[5], [['段考', '2027-01-12', '2027-01-14']]);
+  assert.equal(v[6], 1);
+  assert.equal(v[15][2], '3');
+  assert.match((await m({ what: 'subject_delete', name: '體育' })).error, /No subject/);
+});
+
+test('Class: a school’s announcements by its name or site, only a few reads a minute, never a guess at the school', async () => {
+  const r = rig({ orbit: JSON.stringify([]) });
+  const asked = [];
+  r.ctx.session = { id: 's-class-news' };
+  r.ctx.deps.siteJson = async () => [['示範高中', 'https://www.demo.edu.tw/', '示範市'], ['示範高工', 'https://www.demo2.edu.tw/', '示範市']];
+  r.ctx.deps.classNews = async (env, url) => (asked.push(url), { items: [{ title: '高二選課說明會', url: `${url}a`, at: '2026-12-17' }] });
+  const one = await r.call('class_news', { school: '示範高中' });
+  assert.ok(!one.error, one.error);
+  assert.match(JSON.stringify(one.out), /高二選課說明會/);
+  assert.deepEqual(asked, ['https://www.demo.edu.tw/']);
+  assert.match((await r.call('class_news', { school: '示範高' })).error, /示範高中.*示範高工/);
+  assert.match((await r.call('class_news', { school: '沒有這間' })).error, /No 高中職/);
+  assert.equal(asked.length, 1, 'an unclear school reads nothing');
 });
