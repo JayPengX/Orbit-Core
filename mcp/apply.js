@@ -125,7 +125,7 @@ export function applyTools({ current, writeApp, pub, finder }) {
       name: 'apply_dept',
       title: '大學選系: a 校系 in full, or up to four side by side',
       description: 'One 校系 in full: 檢定, 篩選倍率 with last year’s lowest, the person’s chance and why, 二階 percentages, 審查資料, interview, every date (payment, upload, 甄試, 放榜), fee, places, the same department by 分發, the official page. Several codes: to compare. Use for “政大法律怎麼考”, “比較這兩個系”, “甄試是哪一天”.',
-      inputSchema: schema({ codes: L(`Up to four. ${CODE}`), query: S('Or a name: 高大法律'), scores: SCORES('Judge on these instead of the saved ones:') }),
+      inputSchema: schema({ codes: L(`Up to four. ${CODE}`), query: S('Or a name: 中央資工'), scores: SCORES('Judge on these instead of the saved ones:') }),
       annotations: RO,
       run: async (a, ctx) => {
         if (!a.codes?.length && !a.query) fail('Give a 校系 code, or a school and department name.');
