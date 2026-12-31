@@ -73,9 +73,19 @@ let hovering = false;
 // The last wheel or key: a scroll from them is the person's, even a jump to the top.
 let inputAt = 0;
 // A scroll still running, a finger on the screen, or the scroll bar in hand: a live redraw waits.
-export const scrollBusy = () => fingers() > 0 || Date.now() - lastScroll < SCROLL_IDLE_MS || Date.now() - barLast < BAR_HOLD_MS;
-// The person did something just now: a change after it is theirs (a tab, a chip, a row opened).
+// (Nor before the place it came to rest at is noted: settle.)
+const settle = new Map();
+export const scrollBusy = () => settle.size > 0 || fingers() > 0 || Date.now() - lastScroll < SCROLL_IDLE_MS || Date.now() - barLast < BAR_HOLD_MS;
+// The person's hand was on it just now: a scroll after it is theirs.
 const theirs = () => Date.now() - lastGesture < GESTURE_MS;
+// The person asked for something just now (a tap, a swipe to another day, a
+// key): a change after it is theirs. Never a scroll: a finger that scrolled
+// asked for nothing, yet for 0.9 s after it lifted every change was taken for
+// its own and let move the page, and a live redraw, which waits for the scroll
+// to end, comes right then. This was the root of "a live game jumps my scroll"
+// (Jay 2026-11-01 to 12-31), each time patched in the app instead.
+let lastAsk = 0;
+const asked = () => Date.now() - lastAsk < GESTURE_MS;
 
 // What an element says, without what a live redraw changes (scores, clocks,
 // counts: every digit), for finding the same row in a list drawn anew.
@@ -90,6 +100,18 @@ const sigOf = n => signature(n.tagName, n.getAttribute?.('class'), `${n.getAttri
 // Pure, for the tests: (is it inside an SVG, its computed position).
 export const loose = (inSvg, position) => Boolean(inSvg) || /^(absolute|fixed|sticky)$/.test(String(position || ''));
 const looseNode = n => loose(n.ownerSVGElement != null, getComputedStyle(n).position);
+
+// The heading of the card an element is (or is in a part of): the same card
+// drawn anew with other words in it (a shape held for a read, then the read
+// itself; a list with one more name) says something else, under the same title.
+const HEADS = 'h2, h3, h4, .q-card-h, .card-h, .mini-h, .q-section-h';
+// (The title itself, not the small words beside it: they come with the read.)
+const headOf = n => {
+  const h = n.querySelector?.(HEADS);
+  if (!h) return '';
+  const own = [...h.childNodes].map(c => c.textContent.replace(/[\d\s]+/g, '')).find(Boolean) || '';
+  return own.slice(0, 40);
+};
 
 const rootOf = s => (s === document.scrollingElement || s === document.documentElement || s === document.body ? document.scrollingElement : s);
 const viewTop = s => (s === document.scrollingElement ? 0 : s.getBoundingClientRect().top);
@@ -120,9 +142,25 @@ function anchorsAt(s, n) {
     }
     const r = k.getBoundingClientRect();
     if (r.height < 8) continue;
-    anchors.push({ node: k, sig: sigOf(k), y: r.top - viewTop(s), top: s.scrollTop });
+    anchors.push({ node: k, sig: sigOf(k), head: headOf(k), y: r.top - viewTop(s), top: s.scrollTop });
   }
+  // (Each one's titled part: the nearest around it with a heading.)
+  anchors.forEach((a, i) => (a.up = anchors.slice(i + 1).find(x => x.head) || null));
   return anchors;
+}
+// What's drawn at a height of the screen inside s, by its boxes: a card still
+// being read (the kit's waiting(), inert) or a sheet with another over it
+// can't be hit, and held to nothing, its reader went wherever the read sent it.
+function boxAt(s, y) {
+  let k = null;
+  for (let at = s; at; ) {
+    at = [...at.children].find(n => {
+      const r = n.getBoundingClientRect();
+      return r.height >= 8 && r.top <= y && r.bottom > y && !looseNode(n);
+    });
+    if (at) k = at;
+  }
+  return k;
 }
 // What sits under the top of the view (a little in, past a sticky bar).
 function anchor(s) {
@@ -135,8 +173,10 @@ function anchor(s) {
   // above grows; the next point down finds a card.)
   let anchors = null;
   for (const f of [0.3, 0.45, 0.6]) {
-    const n = document.elementFromPoint(x, top + h * f);
-    if (!n || n === s || !s.contains(n)) continue;
+    const hit = document.elementFromPoint(x, top + h * f);
+    const from = hit && hit !== s && s.contains(hit) ? hit : isPage(s) ? document.body : s;
+    const n = boxAt(from, top + h * f) || (from === hit ? hit : null);
+    if (!n) continue;
     const got = anchorsAt(s, n);
     if (!got.length) continue;
     anchors ||= got;
@@ -147,43 +187,71 @@ function anchor(s) {
   }
   held.set(s, { top: s.scrollTop, anchors: anchors || [] });
   trimRoom(s);
+  watch(s);
+}
+// The parts of a held scroller, watched for their size: a change that adds or
+// takes out no node (a line now two, a class that opens a part, a picture come
+// in at its own height) moves what's under it as surely as a card put in.
+let sizes = null;
+const watched = new WeakMap();
+// (How tall each was: an observer's first word, or a change across, is no change here.)
+const tall = new WeakMap();
+function watch(s) {
+  if (!sizes) return;
+  for (const n of isPage(s) ? [document.body, ...document.body.children] : s.children) {
+    if (watched.get(n) === s || n.nodeName === 'DIALOG' || n.nodeName === 'SCRIPT') continue;
+    watched.set(n, s);
+    tall.set(n, n.getBoundingClientRect().height);
+    sizes.observe(n);
+  }
 }
 
 // An element's stand-in after a redraw: one saying the same (its
 // signature) nearest where it was. `toggle`: a tapped control whose words
 // change with it (再看 7 則 → 收起) is found by its tag and classes too.
-function standIn(s, a, toggle = false) {
+// `inCard`: only in the card it was in ({ node, y }: that card now, and where
+// it was), nearest where it was in that card.
+function standIn(s, a, toggle = false, inCard = null) {
   const [, kind, words] = a.sig.split('|');
   // (A stand-in only by what it says: an empty box's twin is anywhere.)
   const flip = toggle && kind && a.node.hasAttribute?.('aria-expanded');
   if (words.length < 2 && !flip) return null;
   const cls = a.node.classList?.[0];
-  const all = [...s.querySelectorAll(cls ? `${a.node.tagName}.${CSS.escape(cls)}` : a.node.tagName)].filter(shown);
+  const all = [...(inCard?.node || s).querySelectorAll(cls ? `${a.node.tagName}.${CSS.escape(cls)}` : a.node.tagName)].filter(shown);
   let same = all.filter(n => sigOf(n) === a.sig);
   if (!same.length && flip) same = all.filter(n => n.hasAttribute('aria-expanded') && sigOf(n).split('|')[1] === kind);
+  // (The same card with other words in it: its title.)
+  if (!same.length && a.head) same = all.filter(n => headOf(n) === a.head);
   let best = null;
   let gap = Infinity;
   // (Nearest where it was in the scroller's content, not on the screen: the
   // browser may have moved the scroller by itself (Safari, to the top), and
   // the twin nearest the old screen place was then another card high up the
   // page: the place "kept" was the top. Jay 2026-11-05.)
-  const was = a.y + (a.top ?? s.scrollTop);
+  const was = inCard ? a.y - inCard.y : a.y + (a.top ?? s.scrollTop);
+  const from = inCard ? atView(s, inCard.node) : -s.scrollTop;
   for (const n of same) {
-    const d = Math.abs(atView(s, n) + s.scrollTop - was);
+    const d = Math.abs(atView(s, n) - from - was);
     if (d < gap) (gap = d), (best = n);
   }
   return best;
 }
-// The anchor after a redraw: itself, or its stand-in; else the nearest ancestor still there.
-function findAnchor(s, st) {
+// Where an anchor is after a redraw: itself, or its stand-in. A line of a card
+// drawn anew is looked for in that card alone, the card (by its title) in what
+// holds it, from the outside in: a team's name is in five cards of a game's
+// page, and the nearest of them all was in another card.
+function nowOf(s, a) {
   // (Only what's drawn: a hidden tab's row has no place to keep.)
+  if (a.node.isConnected && s.contains(a.node)) return shown(a.node) ? a.node : null;
+  if (!a.up) return standIn(s, a);
+  const node = nowOf(s, a.up);
+  return node && standIn(s, a, false, { node, y: a.up.y });
+}
+// What was read, as near as it's still there: the line, else the card, else what holds them.
+function findAnchor(s, st) {
   for (const [i, a] of st.anchors.entries()) {
-    if (a.node.isConnected && s.contains(a.node)) {
-      if (shown(a.node)) return { ...a, lost: st.anchors.slice(0, i) };
-      continue;
-    }
-    const n = standIn(s, a);
-    if (n) return { ...a, node: n, lost: st.anchors.slice(0, i) };
+    const node = nowOf(s, a);
+    if (node) return { ...a, node, lost: st.anchors.slice(0, i) };
   }
   return null;
 }
@@ -445,14 +513,14 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' &
   // (These may move any scroller around the element: all of them.)
   wrap(Element.prototype, 'scrollIntoView', () => void (anyAt = Date.now()));
   if (typeof HTMLElement !== 'undefined') wrap(HTMLElement.prototype, 'focus', (n, [o]) => o?.preventScroll || void (anyAt = Date.now()));
-  addEventListener('pointerdown', ev => ((lastGesture = Date.now()), noteTap(ev.target)), true);
+  addEventListener('pointerdown', ev => ((lastGesture = lastAsk = Date.now()), noteTap(ev.target)), true);
   // (The window counts from the finger lifting: a slow swipe's day lands after it.)
-  addEventListener('pointerup', () => ((lastGesture = Date.now()), tap && (tap.at = Date.now())), true);
+  addEventListener('pointerup', () => ((lastGesture = Date.now()), lastAsk && (lastAsk = Date.now()), tap && (tap.at = Date.now())), true);
   // (The browser took the touch for a scroll: no tap to hold, before what the page draws as it lets go.)
-  addEventListener('pointercancel', ev => ev.pointerType === 'touch' && (tap = null), true);
+  addEventListener('pointercancel', ev => ev.pointerType === 'touch' && ((tap = null), (lastAsk = 0)), true);
   // Typing: the field stays where it is while what it finds changes under it.
-  addEventListener('keydown', ev => ((lastGesture = inputAt = Date.now()), noteTap(ev.target)), true);
-  addEventListener('wheel', () => ((lastGesture = inputAt = Date.now()), (tap = null)), { capture: true, passive: true });
+  addEventListener('keydown', ev => ((lastGesture = lastAsk = inputAt = Date.now()), noteTap(ev.target)), true);
+  addEventListener('wheel', () => ((lastGesture = inputAt = Date.now()), (lastAsk = 0), (tap = null)), { capture: true, passive: true });
   // (Set as a hover's move starts, cleared once it's handled: the observer hears its changes in between.)
   addEventListener('pointermove', ev => void ((hovering = ev.pointerType !== 'touch' && !ev.buttons), hovering && setTimeout(() => (hovering = false))), { capture: true, passive: true });
   addEventListener('pointermove', () => void (hovering = false), { passive: true });
@@ -493,8 +561,7 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' &
   );
   addEventListener('resize', unfloor);
   globalThis.visualViewport?.addEventListener('resize', unfloor);
-  // Any scroller the person moves is held from then on; its anchor read once the scroll settles.
-  const settle = new Map();
+  // Any scroller the person moves is held from then on; its anchor read once the scroll settles (settle, above).
   // (Each scroller's scroll now: someone's, or the browser's.)
   const chains = new WeakMap();
   addEventListener(
@@ -574,14 +641,14 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' &
   // the frame is painted): the tapped control kept under the finger, then
   // each held scroller it touched put back.
   const touched = (s, list) => (isPage(s) ? list.some(m => !m.target.closest?.('dialog[open]') || m.target === document.body) : list.some(m => s.contains(m.target)));
-  new MutationObserver(list => {
-    for (const m of list) for (const n of m.addedNodes) if (n.nodeName === 'DIALOG' && n.classList.contains('q-sheet')) floorSheet(n);
+  // One answer to every change, a node put in or a part grown: `hit`, the scrollers it was in.
+  const changed = hit => {
     const t = tapLive() ? tap : null;
-    if (t && !settle.has(t.s) && touched(t.s, list)) keepTap(t);
+    if (t && !settle.has(t.s) && hit(t.s)) keepTap(t);
     // (When each held scroller, or one in its first scroll, was last drawn in: Safari's own move follows that. Not a hover's: the person's own.)
-    if (!hovering) for (const s of [...held.keys(), ...settle.keys()]) touched(s, list) && drawnAt.set(s, Date.now());
+    if (!hovering) for (const s of [...held.keys(), ...settle.keys()]) hit(s) && drawnAt.set(s, Date.now());
     if (!held.size) return;
-    if (theirs() || fingers() || hovering) {
+    if (asked() || fingers() || hovering) {
       for (const s of held.keys()) (t && s === t.s) || settle.has(s) || (s.isConnected ? anchor(s) : held.delete(s));
       return;
     }
@@ -591,7 +658,22 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' &
         held.delete(s);
         continue;
       }
-      if (touched(s, list)) restore(s);
+      if (hit(s)) restore(s);
     }
+  };
+  if (typeof ResizeObserver !== 'undefined')
+    sizes = new ResizeObserver(list => {
+      const now = new Set();
+      for (const { target: n } of list) {
+        const h = n.getBoundingClientRect().height;
+        if (Math.abs(h - tall.get(n)) < 0.5) continue;
+        tall.set(n, h);
+        now.add(watched.get(n));
+      }
+      if (now.size) changed(s => now.has(s));
+    });
+  new MutationObserver(list => {
+    for (const m of list) for (const n of m.addedNodes) if (n.nodeName === 'DIALOG' && n.classList.contains('q-sheet')) floorSheet(n);
+    changed(s => touched(s, list));
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 }

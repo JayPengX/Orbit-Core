@@ -298,7 +298,7 @@ test("an hourly run keeps a game found days ago in the recent pack for its ten d
   assert.equal(pack.games['mlb:9:'], undefined, 'past ten days: the archive has it');
 });
 
-test('football’s short cut stands in: looked for again, spaced out, until the extended one is up, which then replaces it', async () => {
+test('football’s short cut stands in: looked for again, spaced out, until both clubs’ extended ones are up, the better of which replaces it', async () => {
   const { runWatch } = await import('../builders/watch.js');
   const { r2Store } = await import('../builders/store.js');
   const { memoryBucket } = await import('./fixtures/bucket.mjs');
@@ -308,9 +308,9 @@ test('football’s short cut stands in: looked for again, spaced out, until the 
   const key = HL.watchKey(game);
   const short = { id: 'short1', channel: 'Arsenal', channelId: 'UCpryVRk_VDudG8SHXgWcG0w', length: '2:00', official: true, x: 1 };
   const ext = { id: 'ext1', title: 'EXTENDED HIGHLIGHTS | Arsenal v Chelsea (2-1) | Premier League', channel: 'Arsenal', channelId: 'UCpryVRk_VDudG8SHXgWcG0w', length: '10:01', age: '1 hour ago', verified: true };
-  let up = false;
+  let up = [];
   let searched = 0;
-  const proxy = async url => (String(url).includes('/results?') ? (searched++, { videos: up ? [ext] : [] }) : null);
+  const proxy = async url => (String(url).includes('/results?') ? (searched++, { videos: up }) : null);
   const run = async now => {
     const store0 = run.store;
     const real = globalThis.fetch;
@@ -332,14 +332,23 @@ test('football’s short cut stands in: looked for again, spaced out, until the 
   // An hour on: not looked for again yet (the next look is 4 hours on).
   hl = await run(t0 + 3_600_000);
   assert.equal(searched, n);
-  // Up, and due: the extended cut in its place.
-  up = true;
+  // One club's extended up, and due: in the short one's place, but not the last word (the other's may be better).
+  up = [ext];
   hl = await run(t0 + 5 * 3_600_000);
   assert.equal(hl.id, 'ext1');
   assert.equal(hl.ext, true);
-  // Found: never looked for again.
+  assert.equal(hl.both, undefined);
+  // Not found in a search that goes wrong for once: kept, never a short one in its place.
+  up = [{ ...ext, id: 'short2', title: 'Highlights | Arsenal v Chelsea (2-1)', length: '2:10' }];
+  hl = await run(t0 + 14 * 3_600_000);
+  assert.equal(hl.id, 'ext1');
+  // Both up: the one watched more, and never looked for again.
+  up = [{ ...ext, age: '1 day ago', views: 90_000 }, { ...ext, id: 'ext2', channel: 'Chelsea Football Club', channelId: 'UCchelsea', age: '1 day ago', views: 400_000 }];
+  hl = await run(t0 + 31 * 3_600_000);
+  assert.equal(hl.id, 'ext2');
+  assert.equal(hl.both, true);
   const m = searched;
-  await run(t0 + 30 * 3_600_000);
+  await run(t0 + 60 * 3_600_000);
   assert.equal(searched, m);
 });
 

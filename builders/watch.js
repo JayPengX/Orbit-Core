@@ -383,7 +383,7 @@ export async function runWatch({ store, proxy, get = fetch, now = Date.now(), un
 
   // Highlights: each recent game not yet found, four days at most after it
   // (one search at a time: the proxy's pace); and one whose video is a
-  // stand-in (football's short cut: the clubs put the extended one up hours
+  // stand-in (football's short cut, or the extended one of one club alone: the clubs put theirs up hours
   // later, the Premier League's the day after) looked for again, AGAIN_MS
   // on and twice as long each time after (2, 4, 8… hours: five or so
   // searches a game), until the better one is up or its four days are.
@@ -396,8 +396,9 @@ export async function runWatch({ store, proxy, get = fetch, now = Date.now(), un
     try {
       const had = hlOf(e);
       let v = await HL.findHighlights(e, read, now, { again: Boolean(had) });
-      // (No better one yet: the one it has, looked at now.)
-      if (had && (!v || HL.standIn(e, v))) v = { ...had, looked: now, tries: (had.tries || 0) + 1 };
+      // (The better one as it stands now, a stand-in still or not, looked at now; none this time, or a
+      // short one where it has the extended: the one it has.)
+      if (had && (!v || HL.standIn(e, v))) v = { ...(v && (v.ext || !had.ext) ? v : had), looked: now, tries: (had.tries || 0) + 1 };
       if (v) (out[HL.watchKey(e)] = { ...out[HL.watchKey(e)], hl: v, at: Date.parse(e.start) }), had ? keep(e, { hl: v }) : found++;
     } catch {
       failed++;

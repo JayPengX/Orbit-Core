@@ -385,3 +385,98 @@ test("in a browser: a sheet's first scroll, a redraw landing in it and Safari's 
     server.close();
   }
 });
+
+// Jay 2026-12-31, a live game: "still jump the scroll after a few seconds in", "find the root cause".
+// The keeper took a scroll for a tap: for 0.9 s after the finger lifted any change was the person's own
+// and moved the page, and a live redraw waits for the scroll to end, so it came right then. Here the
+// finger scrolls, lifts, and the redraw lands as scrollBusy says the page is still: what's read stays,
+// drawn anew under the same title (a shape, then its numbers) or not, a sheet over it or not; so does a
+// change that puts no node in (a line gone to two, a part opened by a class).
+test('in a browser: a redraw right after a scroll, or a part grown in place, moves nothing being read', async t => {
+  let chromium;
+  try {
+    ({ chromium } = (await import('node:module')).createRequire(import.meta.url)('playwright'));
+  } catch {
+    return t.skip('no Playwright here');
+  }
+  const { createServer } = await import('node:http');
+  const page = `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>
+    * { overflow-anchor: none; }
+    body { margin: 0; height: 100vh; }
+    dialog { width: 390px; height: 800px; max-height: none; margin: auto; padding: 0; overflow-y: auto; border: 0; box-sizing: border-box; }
+    .q-hold-room { padding-bottom: var(--q-hold-room, 0px); }
+    .line { height: 40px; }
+    .team { margin: 0; height: 40px; }
+    .open { padding-top: 90px; }
+  </style></head><body><dialog id="d"><div id="box"></div></dialog><dialog id="over"><div class="line">over</div></dialog>
+  <script type="module">
+    const raw = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    const kit = await import('/hold-place.mjs');
+    const card = (title, lines, sub = '') => {
+      const c = Object.assign(document.createElement('div'), { className: 'q-card' });
+      c.innerHTML = '<div class="card-h"><span>' + title + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><p class="team">示範隊</p>' + lines.map(x => '<div class="line">' + x + '</div>').join('');
+      return c;
+    };
+    const fill = (w, n) => Array.from({ length: n }, () => w);
+    const half = () => box.replaceChildren(card('比分', fill('分', 6)), card('比較', fill('口口', 12)), card('領先', fill('口口口', 14)), card('傷兵', fill('口', 10)), card('轉播', fill('台', 12)));
+    // (Its cards still being read, as the kit's waiting() leaves them: inert, so nothing in them can be hit.)
+    const wait_ = () => (half(), [...box.children].slice(1, 4).forEach(c => (c.inert = true)));
+    const draws = {
+      whole: () => box.replaceChildren(card('比分', fill('分', 7)), card('場上', fill('人', 12)), card('比較', fill('戰績', 10)), card('走勢', fill('線', 8)), card('領先', fill('得分王', 14), '例行賽'), card('傷兵', fill('名字', 4)), card('轉播', fill('台', 12))),
+      text: () => (box.querySelector('.line').firstChild.nodeValue = '分', (box.querySelector('.line').style.height = '95px')),
+      css: () => box.firstElementChild.classList.add('open')
+    };
+    const at = w => [...box.children].find(c => c.querySelector('span').textContent === w).getBoundingClientRect().top;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    globalThis.read = async (top, how, over, waits) => {
+      waits ? wait_() : half();
+      raw.set.call(d, 0);
+      await wait(1200);
+      const fire = (type, Kind = Event, o = {}) => box.dispatchEvent(new Kind(type, { bubbles: true, ...o }));
+      fire('pointerdown', PointerEvent, { pointerType: 'touch', pointerId: 1 });
+      fire('touchstart');
+      raw.set.call(d, top / 2);
+      fire('pointercancel', PointerEvent, { pointerType: 'touch', pointerId: 1 });
+      await wait(30);
+      raw.set.call(d, top);
+      await wait(30);
+      document.dispatchEvent(new Event('touchcancel'));
+      if (over) document.getElementById('over').showModal();
+      const lifted = Date.now();
+      while (kit.scrollBusy()) await wait(20);
+      // (The card under the view's upper third.)
+      const word = [...box.children].find(c => c.getBoundingClientRect().bottom > d.getBoundingClientRect().top + 240).querySelector('span').textContent;
+      const was = at(word);
+      draws[how]();
+      await wait(100);
+      const now = at(word);
+      if (over) document.getElementById('over').close();
+      return { word, moved: Math.round(now - was), soon: Date.now() - lifted < 800, top: d.scrollTop };
+    };
+    d.showModal();
+    globalThis.ready = true;
+  </script></body></html>`;
+  const server = createServer((req, res) => {
+    if (req.url === '/hold-place.mjs') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(kit('hold-place.mjs'));
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
+  });
+  await new Promise(r => server.listen(0, r));
+  let browser;
+  try {
+    browser = await chromium.launch();
+    const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto(`http://localhost:${server.address().port}/`);
+    await p.waitForFunction(() => globalThis.ready);
+    for (const [top, how, over, waits] of [[300, 'whole'], [700, 'whole'], [860, 'whole'], [100_000, 'whole'], [300, 'text'], [700, 'css'], [700, 'whole', true], [700, 'whole', false, true]]) {
+      const r = await p.evaluate(a => read(...a), [top, how, over, waits]);
+      assert.equal(r.soon, true, 'drawn while the scroll had just ended');
+      assert.equal(r.moved, 0, `${r.word} from ${top}, ${how}${over ? ', a sheet over it' : ''}${waits ? ', its card still being read' : ''}`);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+});

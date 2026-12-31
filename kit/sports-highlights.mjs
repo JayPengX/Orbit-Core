@@ -215,6 +215,8 @@ const NOT_HIGHLIGHTS = /every play|reaction|preview|press conference|post-?match
 const PART_OF_GAME = /\b(\d+(st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|extra) (inning|quarter|period)s?\b|\binnings?\b|\bfull (top|bottom|bot)\b|\b(final|last) (\d+|three|two) outs?\b|\bfinal out\b/i;
 // (The leagues played in innings, quarters or periods, by key: this file reads no league list.)
 const TIMED = new Set(['mlb', 'cpbl', 'nba']);
+// The side whose own channel a video is on ('home', 'away'), or ''.
+const sideOf = (v, e) => (!v.verified || e.kind !== 'match' ? '' : ['home', 'away'].find(k => sideWords(e[k]).some(w => !/[\u3400-\u9fff]/.test(w) && w.length >= 4 && fold(v.channel).includes(w.length >= 7 ? w.slice(0, 6) : w))) || '');
 // How official a channel is for a game: 0 the league's, 1 a side's, 2 an
 // English rights holder's, 3 an NBA game's full-game channel;
 // null for anyone else.
@@ -223,10 +225,28 @@ function tier(v, e) {
   if ((LEAGUE_CHANNELS[e.league] || []).includes(v.channelId)) return 0;
   // A side's own (a club's, a federation's: Germany's is German Football).
   // (The NBA's: one channel's, for one cut every game; CPBL's: its two above.)
-  if (e.league !== 'nba' && e.league !== 'cpbl' && e.kind === 'match' && v.verified && [e.home, e.away].some(s => sideWords(s).some(w => !/[\u3400-\u9fff]/.test(w) && w.length >= 4 && fold(v.channel).includes(w.length >= 7 ? w.slice(0, 6) : w)))) return 1;
+  if (e.league !== 'nba' && e.league !== 'cpbl' && sideOf(v, e)) return 1;
   if (BROADCASTERS.has(v.channelId)) return 2;
   if (e.league === 'nba' && NBA_ENGLISH.includes(v.channelId)) return 3;
   return null;
+}
+// Two clubs' cuts of one game, as long and as official: the better made one
+// (Jay 2026-12-31: Man United's of their game with Sunderland "so much better",
+// and Sunderland's was picked, first in the search). Those who watch it tell:
+// the one watched clearly faster (views by the hour up). Too close, or not
+// said: the winner's (the loser's is short of the goals it let in: "Defeat at
+// Old Trafford"), then as the search has them.
+const CLEARLY = 1.25;
+const watchedFast = (v, now) => {
+  const age = ageSpan(v.age);
+  return v.views && age ? v.views / Math.max(1, (age.min + age.max) / 2 / 3_600_000) : 0;
+};
+function betterCut(a, b, e, now) {
+  const [x, y] = [watchedFast(a.v, now), watchedFast(b.v, now)];
+  if (x && y && Math.max(x, y) >= CLEARLY * Math.min(x, y)) return x > y ? a : b;
+  const [h, w] = [Number(e.home?.score), Number(e.away?.score)];
+  const won = h > w ? 'home' : w > h ? 'away' : '';
+  return won && sideOf(b.v, e) === won && sideOf(a.v, e) !== won ? b : a;
 }
 // The game's highlights among a search's videos ({ id, title, channel,
 // channelId, verified, age, length }), or null: an official channel's (see
@@ -303,8 +323,18 @@ export function pickHighlights(videos, e, now = Date.now()) {
   // never a whole game's replay) goes ahead of it: the league's full highlights over a club's
   // short one (Jay 12-28: the Ravens' 5:01 where the NFL's own ran longer).
   const len = x => lengthSecs(x.v.length);
+  // (Of the sides' own cuts of the first one's kind, extended or short: the better made.)
+  if (fits[0]?.tier === 1) {
+    const alike = fits.filter(x => x.tier === 1 && x.short === fits[0].short && x.zh === fits[0].zh);
+    const first = alike.reduce((a, b) => betterCut(a, b, e, now));
+    fits.splice(fits.indexOf(first), 1);
+    fits.unshift(first);
+  }
   const best = fits[0] && fits[0].tier <= 1 && len(fits[0]) ? fits.filter(x => x.tier <= 1 && len(x) <= LONGEST_CUT && len(x) >= Math.max(len(fits[0]) * 1.5, len(fits[0]) + 120)).sort((a, b) => len(b) - len(a))[0] || fits[0] : fits[0];
-  return best ? { ...best.v, official: best.tier <= 1, ...(football(e) && best.tier <= 1 && isExtended(best.v.title) ? { ext: true } : {}) } : null;
+  // (`both`: nothing better to come, the league's own, or chosen with both clubs' extended cuts up.)
+  const ext = x => football(e) && x.tier <= 1 && isExtended(x.v.title);
+  const both = best && ext(best) && (best.tier === 0 || new Set(fits.filter(x => x.tier === 1 && ext(x)).map(x => sideOf(x.v, e))).size > 1);
+  return best ? { ...best.v, official: best.tier <= 1, ...(ext(best) ? { ext: true } : {}), ...(both ? { both: true } : {}) } : null;
 }
 // A video's length ("5:01", "1:02:03") in seconds, or 0.
 export const lengthSecs = text => (/^\d+(:\d\d){1,2}$/.test(String(text || '').trim()) ? String(text).trim().split(':').reduce((t, n) => t * 60 + Number(n), 0) : 0);
@@ -359,12 +389,14 @@ function kept() {
 // `ext`, no `x`): not known, looked for again (Jay 2026-10-23).
 const current = (e, v) => (v && (!football(e) || e.kind !== 'match' || v.ext || v.x) ? v : null);
 // A video that a better cut may yet replace: football's short one (the
-// clubs' extended cut goes up hours later); any other game's from a side's
+// clubs' extended cut goes up hours later), or an extended one picked before
+// the other club's was up (its may be the better made); any other game's from a side's
 // channel where the league has one of its own (the Ravens' cut was up before
 // the NFL's, and kept, Jay 12-28). The proxy's builder looks again.
 const sideCut = (e, v) => Boolean(v.official && v.channelId && (LEAGUE_CHANNELS[e.league] || []).length && !LEAGUE_CHANNELS[e.league].includes(v.channelId));
-export const standIn = (e, v) => Boolean(v && e?.kind === 'match' && (football(e) ? !v.ext : sideCut(e, v)));
-// The pack's first when it has the better cut (found after the phone kept a stand-in), else the phone's own.
+export const standIn = (e, v) => Boolean(v && e?.kind === 'match' && (football(e) ? !v.ext || !v.both : sideCut(e, v)));
+// The pack's first when the phone kept a stand-in (the pack's was looked for again since, the phone's never),
+// but for a short one over the phone's extended; else the phone's own.
 // A game whose league names its recap (TPBL's list: "https://youtu.be/1Zdjk4eVo-I?si=…"): that video.
 const recapOf = e => {
   const id = /(?:youtu\.be\/|[?&]v=|\/live\/)([\w-]{11})/.exec(String(e?.recap || ''))?.[1];
@@ -375,7 +407,7 @@ export const knownHighlights = e => {
   if (recapOf(e)) return recapOf(e);
   const mine = current(e, kept()[watchKey(e)]);
   const pack = current(e, watchOf(e)?.hl);
-  return (pack && standIn(e, mine) && !standIn(e, pack) ? pack : mine || pack) || null;
+  return (pack && standIn(e, mine) && (pack.ext || !mine.ext) ? pack : mine || pack) || null;
 };
 function keep(e, v) {
   try {
@@ -386,7 +418,7 @@ function keep(e, v) {
     localStorage.setItem(KEPT, JSON.stringify(Object.fromEntries(list)));
   } catch {}
 }
-const short = (v, e) => ({ id: v.id, channel: v.channel, channelId: v.channelId, length: v.length, official: Boolean(v.official), ...(v.ext ? { ext: true } : football(e) ? { x: 1 } : {}) });
+const short = (v, e) => ({ id: v.id, channel: v.channel, channelId: v.channelId, length: v.length, official: Boolean(v.official), ...(v.ext ? { ext: true, ...(v.both ? { both: true } : {}) } : football(e) ? { x: 1 } : {}) });
 // What a video is, for its row's name: ELTA's (CPBL), the league's or a
 // side's own, or a full-game channel's (the NBA's).
 export const ELTA_CHANNEL = 'UCCQvP4hsRW9emj0meGk15jg';

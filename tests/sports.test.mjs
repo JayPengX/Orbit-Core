@@ -277,11 +277,11 @@ test("ELTA.tv's season video pages only, trimmed to their episodes", async () =>
 test("YouTube: a search and a video's page only, trimmed; a page without its data is a failure", async () => {
   const { trimYtSearch, trimYtVideo } = await import('../sports.js');
   const v = (id, title, channel, verified) => ({ videoRenderer: { videoId: id, title: { runs: [{ text: title }] }, ownerText: { runs: [{ text: channel, navigationEndpoint: { browseEndpoint: { browseId: `UC${channel}` } } }] }, ownerBadges: verified ? [{ metadataBadgeRenderer: { style: 'BADGE_STYLE_TYPE_VERIFIED' } }] : [], publishedTimeText: { simpleText: '10h ago' }, lengthText: { simpleText: '20:12' } } });
-  const data = { contents: { list: [v('mmrHD8KXtLs', 'BREWERS vs. PADRES: NLDS Full Game 3 Highlights {x} "y"', 'MLB', true), v('mmrHD8KXtLs', 'again', 'MLB', true), v('E4mj0ShxuLE', 'EVERY PLAY', 'Fan', false)] } };
+  const data = { contents: { list: [v('mmrHD8KXtLs', 'BREWERS vs. PADRES: NLDS Full Game 3 Highlights {x} "y"', 'MLB', true), v('mmrHD8KXtLs', 'again', 'MLB', true), { videoRenderer: { ...v('E4mj0ShxuLE', 'EVERY PLAY', 'Fan', false).videoRenderer, viewCountText: { simpleText: '1,234,567 views' } } }] } };
   const html = `<html><script>var ytInitialData = ${JSON.stringify(data)};</script><script>var other = {};</script></html>`;
   assert.deepEqual(trimYtSearch(html).videos, [
     { id: 'mmrHD8KXtLs', title: 'BREWERS vs. PADRES: NLDS Full Game 3 Highlights {x} "y"', channel: 'MLB', channelId: 'UCMLB', verified: true, age: '10h ago', length: '20:12' },
-    { id: 'E4mj0ShxuLE', title: 'EVERY PLAY', channel: 'Fan', channelId: 'UCFan', verified: false, age: '10h ago', length: '20:12' }
+    { id: 'E4mj0ShxuLE', title: 'EVERY PLAY', channel: 'Fan', channelId: 'UCFan', verified: false, age: '10h ago', length: '20:12', views: 1_234_567 }
   ]);
   assert.equal(trimYtSearch('<html>Before you continue to YouTube</html>'), null);
   const player = { videoDetails: { videoId: 'EpwxwKDoXXU', title: 'LAKERS at WARRIORS', author: 'NBA', channelId: 'UCnba' }, playabilityStatus: { status: 'UNPLAYABLE' }, microformat: { playerMicroformatRenderer: { publishDate: '2026-10-06T21:54:21-07:00', availableCountries: ['US', 'CA'] } } };

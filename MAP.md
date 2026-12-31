@@ -79,7 +79,7 @@ first screen's modules for modulepreload.
 | `orbit.mjs` | The core: the session, data reads, device storage (§5), the economy's tables, looks, milestones, notices, the frame (`tabBar`, `topActions`, `accountButton`, `ask`/`tell`), screens, fitting, live beats, break countdowns, picks (`rank`, `affinity`), 除錯紀錄 (`rec`), its errors sent (`errSeen`); on import: no pinch zoom, sheets over the keys (`watchKeyboard`, `landField`), presses only when pressed; `switchGlide` |
 | `orbit.css` | The design system: iOS 27's tokens (colour, type, space, radius, Liquid Glass, springs) and every `q-` component; the apps' accents (`tools/accent-css.mjs`); at its end Orbit 2, the last word (DESIGN §11) |
 | `ui.mjs` | The builders (§3.3) and their HTML-string twins (`…Html`), `picViewer` (pictures full screen); loads `hold-place.mjs` |
-| `hold-place.mjs` | A redraw never moves page, sheet or panel; a tap holds the control under the finger; not a drawing (`loose`); a sized sheet keeps its height (`--q-sheet-floor`); `scrollBusy()` holds `everyDev`; `freshScreen()`: a new screen at the top; `letGo()`: a drag carries its grip away |
+| `hold-place.mjs` | No redraw or late part moves page, sheet or panel (the line read, by its card); a tap holds the control under the finger; never a drawing (`loose`); a sized sheet keeps its height; `scrollBusy()` holds `everyDev`; `freshScreen()`: a new screen at the top; `letGo()`: a drag takes its grip along |
 | `wide.mjs` | Wide screens: `board()`, a detail docked beside the list (DESIGN §10, §12) |
 | `steady-pics.mjs` | A picture drawn again is eager and decoded at once |
 | `usage.mjs` | Usage counts, no id (`usageStep`, `usageCount`, `usageHas`), to `/usage`; Pass › 使用統計; `site/privacy/` |

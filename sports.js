@@ -677,9 +677,12 @@ function* ytFind(node, key, depth = 0) {
 }
 const ytText = t => (t?.simpleText ?? (t?.runs || []).map(r => r.text || '').join('')) || '';
 // A search's videos, in YouTube's order: { videos: [{ id, title, channel,
-// channelId, verified, age ('11h ago'), length ('9:52') }] }; null when the
+// channelId, verified, age ('11h ago'), length ('9:52'), views (12345, left out
+// where the page says none) }] }; null when the
 // page has none of its data (a consent or robot page: a failure, not kept).
 const TRIM_YT_SEARCH = 'ytsearch';
+// "12,345 views" → 12345 (0: "No views", or a count it doesn't write out).
+const ytCount = t => Number(/^([\d,]+) views?$/.exec(ytText(t))?.[1]?.replaceAll(',', '') || 0);
 export function trimYtSearch(html) {
   let found = ytVideoRenderers(html);
   if (!found) return null;
@@ -701,7 +704,8 @@ export function trimYtSearch(html) {
       channelId: owner.navigationEndpoint?.browseEndpoint?.browseId || '',
       verified: badges.some(b => /VERIFIED/.test(b)),
       age: ytText(v.publishedTimeText),
-      length: ytText(v.lengthText)
+      length: ytText(v.lengthText),
+      ...(ytCount(v.viewCountText) ? { views: ytCount(v.viewCountText) } : {})
     });
     if (videos.length >= 20) break;
   }
