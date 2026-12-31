@@ -180,6 +180,8 @@ address, reached only by the door. It is sent the question alone (a team's name,
 day) and a short token no account can be read from, never the account, its id or its data; it
 keeps public answers only, and one person's question never mixes with another's
 (`tests/ask-worker.test.mjs`). The door joins the answer to the person's own data itself.
+大學選系 judges chances, so its question carries the 級分 to judge by (with the 五標 they count against)
+and the 校系 asked about, with nothing that says whose they are (`tests/mcp-apply.test.mjs`).
 
 開發版's door (Jay: "如果開發版需要一個worker就給他") is its own Worker, `orbit-mcp-dev`
 (`dev-mcp-worker.js`, deployed with the shared 開發版 by `mcp-dev.yml`). It answers

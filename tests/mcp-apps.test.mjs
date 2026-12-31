@@ -205,26 +205,17 @@ test('Securities: a buy is the app’s own placeOrder, held for a fresh price, f
 
 // Jay 12-20 ("make it actually useful"): what a tool gave as an id or a code it gives by name,
 // from the same public data the app reads (each read a dep: the proxy's own, in the Worker).
-test('words, law, beats, news, weather and 大學選系 answer by name, not by id', async () => {
-  const zlib = await import('node:zlib');
-  const applyState = { v: 1, scores: { 國: '10', 英: '15', 數A: '' }, mocks: [{ n: '第一次學測模擬考', d: '2026-07-29', s: { 國: '10' } }], plan: ['001012'], fav: ['101062'] };
-  const raw = Buffer.from(JSON.stringify(applyState));
-  const len = Buffer.alloc(4);
-  len.writeUInt32LE(raw.length);
-  const code = 'z' + Buffer.concat([len, zlib.deflateRawSync(raw)]).toString('base64url');
-  const appData = zlib.gzipSync(JSON.stringify({ schools: [{ id: '001', n: '國立臺灣大學' }, { id: '101', n: '國立政治大學' }], depts: [{ c: '001012', sid: '001', n: '中國文學系' }, { c: '101062', sid: '101', n: '法律學系' }] })).toString('base64');
+test('words, law, beats, news and weather answer by name, not by id', async () => {
   const r = rig({
     vocab: await pack({ kind: 'gzip', mark: 'z3:' }, { v: 3, w: { bizarre: [1, 0, 4, 0, 100, 0, 0, [], null, null, 2] }, marks: {} }),
     beats: JSON.stringify({ v: 1, songs: { 'radio:158887401:all:punk': { n: '最後一班車', t: 1, u: 1, i: {} } }, lists: {}, game: { level: 'hard', plays: 2, bests: { '158887401:all:punk:hard': { score: 767324, grade: 'C', combo: 217 }, '1000000007:all:house:1x2y3z:easy': { score: 900000, grade: 'A', combo: 88, title: '不想長大（混音）' } } } }),
     law: JSON.stringify({ laws: { A0030055: '2026-11-01' }, items: { '11:abc': '2026-11-02' }, people: { 1130: '2026-11-17' }, cc: { 'tpc:王小明': '2026-11-03' }, marks: ['A0030055:184'], t: 1 }),
     news: JSON.stringify({ follow: { 'o:pts': 1 } }),
-    weather: `w1:${JSON.stringify({ pins: [{ id: 'p1', name: '家', lat: 25.0, lon: 121.5, home: true, t: 5 }], t: 5 })}`,
-    apply: code
+    weather: `w1:${JSON.stringify({ pins: [{ id: 'p1', name: '家', lat: 25.0, lon: 121.5, home: true, t: 5 }], t: 5 })}`
   });
   const now = Date.parse('2026-12-20T04:00:00Z');
   Object.assign(r.ctx.deps, {
     siteJson: async (env, path) => (path === 'words/data/words.json' ? [['bizarre', 'adj.', 5, 'adj. 古怪的\nadj. 奇異的', 'bɪˋzɑr']] : null),
-    siteText: async (env, path) => (path === 'apply/' ? `<script type="application/octet-stream" id="app-data">${appData}</script>` : null),
     lawData: async (env, path) => ({ 'ly/people.json': { people: [{ id: 1130, n: '林某某', party: '民進黨', area: '新竹縣', counts: { bills: 12 } }] }, 'bills/items.json': { items: [{ k: '11:abc', n: '民法部分條文修正草案', stage: 2 }] }, 'law/A0030055.json': { n: '民法', m: '20250101', a: [] } })[path] || null,
     dataJson: async (env, path) => (path === 'news/index.json' ? { built: now, tw: [{ id: 's1', title: '颱風來襲', sum: '強颱接近', n: 12, at: now, topics: ['life'], items: [['cna', '颱風逼近', 'https://cna/1', now], ['pts', '颱風今晚登陸', 'https://pts/1', now]] }, { id: 's2', title: '股市大漲', n: 5, at: now, topics: ['biz'], items: [['cna', '台股漲', 'https://cna/2', now]] }], intl: [] } : null),
     weatherAt: async () => ({ place: { county: '新竹縣', town: '竹北市' }, headline: '現在多雲，晚上可能下雨', now: { temp: 18, feels: 17, humidity: 80, condition: { text: '多雲' } }, hours: [{ t: now, temp: 18, pop: 20, condition: { text: '多雲' } }], days: [{ date: '2026-12-20', hi: 21, lo: 15, pop: 60, day: { condition: { text: '陣雨' } } }], alerts: [], advice: [{ text: '帶傘：20時 60% 會下雨' }], air: { aqi: 42, level: '良好' } }),
@@ -263,11 +254,6 @@ test('words, law, beats, news, weather and 大學選系 answer by name, not by i
   assert.equal(f.days[0].condition, '陣雨');
   assert.deepEqual(f.advice, ['帶傘：20時 60% 會下雨']);
   assert.equal((await r.call('weather_forecast', { place: '竹北市' })).out.for, '新竹縣竹北市');
-  const a = (await r.call('apply_saved')).out;
-  assert.deepEqual(a.scores, { 國: '10', 英: '15' });
-  assert.deepEqual(a.plan[0], { order: 1, code: '001012', school: '國立臺灣大學', dept: '中國文學系', groups: [] });
-  assert.equal(a.saved[0].dept, '法律學系');
-  assert.equal(a.mocks[0].name, '第一次學測模擬考');
 });
 
 test('a read that fails says so and still answers', async () => {

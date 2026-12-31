@@ -382,7 +382,10 @@ async function method(name, params, ctx) {
     if (!tool) throw rpcError(-32602, `Unknown tool: ${params.name}`);
     try {
       const out = await tool.run(params.arguments || {}, ctx);
-      return { content: [{ type: 'text', text: typeof out === 'string' ? out : JSON.stringify(linked(tool.name, out)) }] };
+      if (typeof out === 'string') return { content: [{ type: 'text', text: out }] };
+      // (`images`: pictures the answer is about, each after its name.)
+      const { images = [], ...said } = out || {};
+      return { content: [{ type: 'text', text: JSON.stringify(linked(tool.name, said)) }, ...images.flatMap(p => [{ type: 'text', text: p.name }, { type: 'image', data: p.data, mimeType: p.mimeType }])] };
     } catch (error) {
       // A tool's own failure is the tool's answer (the app reads it and can try again), not a protocol error.
       return { content: [{ type: 'text', text: String(error.message || error).slice(0, 500) }], isError: true };

@@ -75,8 +75,18 @@ export const GUIDE = {
   },
   apply: {
     name: '大學選系',
-    what: 'University application planning (申請入學): the person’s 學測 scores and chosen departments.',
-    ask: [['我選了哪些校系？ 我的學測幾級分？', 'apply_saved']]
+    what: 'University applications for Taiwan’s 高三 (申請入學 and 分發入學): all departments with the person’s chance at each, their scores and choices, and 大考中心’s past exam questions.',
+    ask: [
+      ['我能上哪些南部公立的法律系？', 'apply_find'],
+      ['政大法律怎麼考？甄試是哪一天？ 比較這兩個系', 'apply_dept'],
+      ['我該先讀哪一科？ 英文考到 13 差多少？ 申請還是分科？', 'apply_improve'],
+      ['我的志願穩嗎？ 我模考進步了嗎？', 'apply_saved'],
+      ['考我五題數A。 複習我的錯題', 'apply_questions'],
+      ['我選 B，對嗎？', 'apply_answer'],
+      ['第三次模考國文 12、英文 9，記下來', 'apply_scores_set'],
+      ['把中央資工加到候選，政大排第一志願', 'apply_list_set']
+    ],
+    app: '像真的考試: a whole paper by hand, timed, on the real pages.'
   }
 };
 // (The Pass's app ids, and the names people use, to the guide's own.)

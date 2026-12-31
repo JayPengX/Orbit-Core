@@ -37,5 +37,12 @@ export const doorReads = {
   weatherTowns: () => townships(),
   lawData: (env, path) => readGround(path),
   siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
-  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null
+  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
+  // (A picture for an AI that can look: a 考古題's figure.)
+  siteFile64: async (env, path) => {
+    const u8 = new Uint8Array((await (await siteFile(env, path))?.arrayBuffer()) ?? 0);
+    let b = '';
+    for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+    return b ? btoa(b) : null;
+  }
 };

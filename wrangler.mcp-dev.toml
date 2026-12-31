@@ -35,6 +35,10 @@ service = "orbit-home"
 binding = "ASK_SPORTS"
 service = "orbit-ask-sports"
 
+[[services]]
+binding = "ASK_APPLY"
+service = "orbit-ask-apply"
+
 [vars]
 MCP_ORIGIN = "https://mcp-dev.jaypengx.com"
 MCP_APPROVE = "https://orbit.jaypengx.com/__dev/b/development/app/mcp/"
