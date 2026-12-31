@@ -52,6 +52,13 @@ jobs:
         run: node core/deploy/cf-site.mjs Apply app/docs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Its own answers for the AI apps' door (its ask.mjs), a private Worker beside the site (deploy/cf-ask.mjs).
+      - name: Its answers for the AI apps
+        if: hashFiles('app/ask.mjs') != ''
+        working-directory: app
+        run: node ../core/deploy/cf-ask.mjs Apply
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: The new one answers
         run: |
           url="https://$(node -e 'import("./core/kit/domain.mjs").then(m => console.log(m.DOMAIN))')/apply/"
