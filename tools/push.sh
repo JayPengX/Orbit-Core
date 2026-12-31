@@ -22,7 +22,7 @@ repo=$(git rev-parse --show-toplevel) || exit 1
 name=$(basename "$repo")
 core=$(cd "$(dirname "$0")/.." && pwd)
 log=$(mktemp)
-no() { echo "push: $1, nothing pushed." >&2; [ -s "$log" ] && grep -E '^not ok|FAIL|Error|error' "$log" | head -15 >&2; rm -f "$log"; exit 1; }
+no() { [ -s "$log" ] && grep -E '^not ok|FAIL|Error|error' "$log" | grep -vE '^(ok|# Subtest)' | head -12 >&2; echo "push: $1, nothing pushed." >&2; rm -f "$log"; exit 1; }
 base=main
 if [ "${1:-}" = --trial ]; then
   base=${2:-}
