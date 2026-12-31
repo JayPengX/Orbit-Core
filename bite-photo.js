@@ -2,7 +2,7 @@
 //
 //   POST /bite/photo   { id, n, at: [lat, lng] } → the picture, `X-Photo-By` its author
 //
-// Asked only when a person taps 看照片. `id`: the shop's number on Google Maps
+// Asked when a person stops at a shop (one flicked past isn't). `id`: the shop's number on Google Maps
 // (its CID, base 36), `n` its name, `at` the shop's own place, never the
 // person's. In the body: Workers Logs keep addresses.
 //

@@ -56,6 +56,8 @@ jobs:
           code=$(curl -sSL --retry 3 -o new.gz -w '%{http_code}' "$from")
           if [ "$code" = 404 ]; then echo "no look yet: the copy in the repo"; rm new.gz; exit 0; fi
           [ "$code" = 200 ] && gzip -t new.gz && mv new.gz data/places.ndjson.gz
+          # The delivery pages found the same morning; none yet: the copy in the repo.
+          curl -fsSL --retry 3 -o new.json "${from%/*}/orders.json" && node -e 'JSON.parse(require("fs").readFileSync("new.json", "utf8"))' && mv new.json data/orders.json || rm -f new.json
       - name: The areas, the app
         working-directory: app
         run: node scrape/tiles.ts && npm run build

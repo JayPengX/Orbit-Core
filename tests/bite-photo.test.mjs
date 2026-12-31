@@ -1,4 +1,4 @@
-// Bite's 看照片 (bite-photo.js): the very shop's photo or none, and never one past the month's cap.
+// Bite's shop photos (bite-photo.js): the very shop's photo or none, and never one past the month's cap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { askOf, cidOf, handleBitePhoto } from '../bite-photo.js';

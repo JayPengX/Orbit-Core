@@ -75,7 +75,7 @@ export const CAPS = {
   textSearch: 4_500, // Text Search Pro (a search's places with their names and positions), 5,000
   routes: 9_000, // Compute Routes Essentials (transit, and a walk with its line), 10,000
   matrix: 9_000, // Compute Route Matrix Essentials (walks, an element each), 10,000
-  bitePhotos: 900, // Place Details Photos (Bite's 看照片, bite-photo.js), Enterprise 1,000
+  bitePhotos: 900, // Place Details Photos (Bite's shop photos, bite-photo.js), Enterprise 1,000
   showcaseMaps: 600, // the showcase's Transit demo (no sign-in): its own share, each also counted as a map load above
   // The showcase's live demo (a showcase pass, showcase.js): every ask, and
   // the paid ones (search, a place, a route, a walk) out of their own share;
