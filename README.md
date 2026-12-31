@@ -114,6 +114,7 @@ orbit-workers-proxy (one Worker)
    /gemini, /nl-edit, /law-ask, /law-chat   Class's import, Law's questions
    /mcp           a person's own Orbit data for the AI apps they connect (OAuth)
    /bite/photo    a shop's photo, for Bite
+   /bite/search   a place by name, for Bite
    /data          the family's data in R2, built by builders/ on the cron (News's stories too)
    /showcase/pass a short read-only pass for the showcase's live demos
 orbit-guard   reads the use every 5 minutes; paces the proxy through the Free plan's day

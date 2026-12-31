@@ -76,6 +76,7 @@ export const CAPS = {
   routes: 9_000, // Compute Routes Essentials (transit, and a walk with its line), 10,000
   matrix: 9_000, // Compute Route Matrix Essentials (walks, an element each), 10,000
   bitePhotos: 900, // Place Details Photos (Bite's shop photos, bite-photo.js), Enterprise 1,000
+  biteSearch: 1_500, // Bite's place search (bite-search.js, no Pass): its own share, each also counted as what it asks above
   showcaseMaps: 600, // the showcase's Transit demo (no sign-in): its own share, each also counted as a map load above
   // The showcase's live demo (a showcase pass, showcase.js): every ask, and
   // the paid ones (search, a place, a route, a walk) out of their own share;
@@ -1430,7 +1431,8 @@ export function nearFirst(found, near, text) {
 }
 
 export const TEXT_GRACE_MS = 1200;
-async function search(env, q, { fetchFn, ctx, now, cache, by }) {
+// (Bite's search asks the same two: bite-search.js.)
+export async function placeSearch(env, q, { fetchFn, ctx, now, cache, by }) {
   const text = String(q.get('q') || '').trim().slice(0, 80);
   if (!text) return { items: [] };
   const lat = num(q.get('lat'));
@@ -1509,7 +1511,7 @@ export function parsePlace(j) {
   return { id: j.id || '', name: j.displayName?.text || '', lat, lon, address: j.formattedAddress || '', types: (j.types || []).slice(0, 6) };
 }
 
-async function place(env, q, { fetchFn, ctx, now, cache, by }) {
+export async function placeOf(env, q, { fetchFn, ctx, now, cache, by }) {
   const id = String(q.get('id') || '');
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(id)) return [{ code: 'BAD_PLACE' }, 400];
   if (!googleKey(env)) return [{ code: 'NO_KEY' }, 503];
@@ -2269,9 +2271,9 @@ async function transitRoute(request, env, headers, path, { session = null, limit
     const got = await tdxGet(env, q.get('p') || '', had > 0 ? { ...deps, stale: 0, young: Math.max(0, had * 1000 - 1500) } : deps);
     return send(got.body || '{}', got.status, { 'X-Transit-Cache': got.state, ...(got.age != null ? { 'X-Transit-Age': String(Math.round(got.age / 1000)) } : {}) });
   }
-  if (path === '/transit/search') return send(await search(env, q, deps));
+  if (path === '/transit/search') return send(await placeSearch(env, q, deps));
   if (path === '/transit/place') {
-    const [body, status] = await place(env, q, deps);
+    const [body, status] = await placeOf(env, q, deps);
     return send(body, status);
   }
   if (path === '/transit/route') {

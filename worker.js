@@ -14,6 +14,7 @@
 //   POST  /law-judicial          司法院's open data for Law's rulings build, from Taiwan (its key only; law-page.js)
 //   GET   /law-audio             A 代表會's recording on Google Drive, its right type, for Safari (law-audio.js)
 //   POST  /bite/photo            A shop's own photo, for its card in Bite (bite-photo.js)
+//   POST  /bite/search           A place to start from, by name, for Bite (bite-search.js)
 //   GET   /law-live              What 立法院's IVOD streams now, for Orbit Law's 議程 (law-live.js)
 //   GET   /class-news            Orbit Class's 學校公告: a school's own list, worded once an hour (class-news.js)
 //   POST  /news-edit             Orbit News' editor, as someone reads: the screen's stories (builders/news-edit.js)
@@ -75,6 +76,7 @@ import { withDataFallback, sweepDataFiles } from './data-fallback.js';
 import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings } from './sports.js';
 import { handleToday } from './sports-today.js';
 import { handleBitePhoto } from './bite-photo.js';
+import { handleBiteSearch } from './bite-search.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
 import { handleMcp, isMcpPath } from './mcp.js';
 import { handleData } from './data.js';
@@ -1604,6 +1606,11 @@ async function route(request, env, ctx, headers, origin) {
   if (path === '/bite/photo') {
     if (request.method !== 'POST' || !isAllowedOrigin(origin) || LOCAL_ORIGIN.test(origin)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
     return handleBitePhoto(request, env, headers, { limited: () => overLimit('bite', ipBucket(ip)) });
+  }
+  // …and its place search (bite-search.js): the same door, its own share of Google's free amounts.
+  if (path === '/bite/search') {
+    if (request.method !== 'POST' || !isAllowedOrigin(origin) || LOCAL_ORIGIN.test(origin)) return errorJson('FORBIDDEN_ORIGIN', 403, headers, request);
+    return handleBiteSearch(request, env, headers, { ctx, limited: () => overLimit('biteSearch', ipBucket(ip)) });
   }
   // …and what IVOD streams now (law-live.js): public, our pages only, 60 s at the edge.
   if (path === '/law-live') {

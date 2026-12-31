@@ -28,7 +28,8 @@ export const LIMITS = {
   weather: 120,
   transit: 400,
   flight: 60,
-  bite: 20 // Bite's shop photos, an address's (no Pass there): a shop looked at every 3 s
+  bite: 20, // Bite's shop photos, an address's (no Pass there): a shop looked at every 3 s
+  biteSearch: 60 // Bite's place search, an address's: a word a second, typed on
 };
 
 // The busiest minute measured of each that ordinary use brings near a limit (tools/preview.mjs --suite

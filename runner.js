@@ -117,7 +117,7 @@ function countedFetcher(name, binding) {
 // Bus times and Law's pages moved in, 2026-11-10: one in eight bus times
 // (the cities' own feeds read and matched) and one in twenty pages passed 10 ms.)
 // (A push runs here: unpacking and summing a builder's file, the news desk's stories a few MB, passed a Worker's 2 s of CPU, 11-19.)
-const STAY = /^\/(?:data\/(?!build$|push$)|config$|sources$|guard$|transit\/tdx$|transit\/config$|transit\/status$|transit\/gtfs$|push\/|law-live$|bite\/photo$|showcase\/|store\/check$|$)/;
+const STAY = /^\/(?:data\/(?!build$|push$)|config$|sources$|guard$|transit\/tdx$|transit\/config$|transit\/status$|transit\/gtfs$|push\/|law-live$|bite\/(?:photo|search)$|showcase\/|store\/check$|$)/;
 // The AI apps' door (mcp.js) where their servers are (the US): its sign-in's pages, an app's
 // registering and the handshake are signed answers, with no store. Only what reads or writes it
 // goes on to the Runner, beside the store: the sign-in's code and token, and a tool's call. A POST
