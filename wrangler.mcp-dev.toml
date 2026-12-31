@@ -29,6 +29,12 @@ service = "orbit-words"
 binding = "HOME_SITE"
 service = "orbit-home"
 
+# The apps' own code answering the AI apps' door (each repo's ask.mjs on its orbit-ask-<slug>,
+# deploy/cf-ask.mjs; asked by mcp/read.js). One is added once its app has deployed it.
+[[services]]
+binding = "ASK_SPORTS"
+service = "orbit-ask-sports"
+
 [vars]
 MCP_ORIGIN = "https://mcp-dev.jaypengx.com"
 MCP_APPROVE = "https://orbit.jaypengx.com/__dev/b/development/app/mcp/"

@@ -13,11 +13,9 @@ import { handleMcp, isMcpPath } from './mcp.js';
 import { corsHeaders, sha256Hex } from './http.js';
 import { docStore } from './doc-store.js';
 import { WALLET_COLLECTION, ECO_APPS } from './eco.js';
-import { ASIA_HOST, asiaBaseballResponse } from './asia-baseball.js';
-import { readGround } from './law-ground.js';
+import { doorReads } from './mcp/read.js';
 import { useLawSite } from './law.js';
-import { townships } from './weather.js';
-import { SITE, HOME, DOMAIN } from './kit/domain.mjs';
+import { DOMAIN } from './kit/domain.mjs';
 
 const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, ...Object.values(ECO_APPS).map(a => a.collection)]) });
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
@@ -40,42 +38,19 @@ const stockRead = async (env, url) => {
   if (!res.ok) throw new Error(`prices ${res.status}`);
   return res.json();
 };
-// Scores and schedules for the Sports tools (mcp/sports-read.js): ESPN's own pages, and the TPBL's and
-// CPBL's months built here as the proxy builds them (asia-baseball.js), read straight.
-const sportsRead = async (env, url) => {
-  const u = new URL(url);
-  const res = u.hostname === ASIA_HOST ? await asiaBaseballResponse(u) : u.hostname === 'site.api.espn.com' ? await fetch(u, { headers: { Accept: 'application/json' }, cf: { cacheTtl: 30 } }) : null;
-  if (!res?.ok) return null;
-  return res.json().catch(() => null);
-};
-// The family's public data and the apps' files, read as any phone reads them (this Worker has no R2
+// The family's public data, read as any phone reads it (this Worker has no R2
 // or weather store: the forecast is the live server's alone).
 const getJson = async url => {
   const res = await fetch(url, { cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(8000) }).catch(() => null);
   return res?.ok ? res.json().catch(() => null) : null;
-};
-// One of the apps' published files (the AI apps' door: mcp-apps.js), through the app's own Worker (a route on
-// our own zone can't be fetched from a Worker, as Orbit Law's can't): 大學選系 on the homepage, the rest on
-// the apps' host. null when it can't be read.
-const siteFile = async (env, path) => {
-  const home = path.startsWith('apply/');
-  const url = `${home ? HOME : SITE}/${path}`;
-  const via = home ? env.HOME_SITE : { words: env.WORDS_SITE }[path.split('/')[0]];
-  const init = { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) };
-  const res = await (via ? via.fetch(url, init) : fetch(url, init)).catch(() => null);
-  return res?.ok ? res : null;
 };
 const DEPS = {
   json,
   errorJson: (code, status, headers) => json({ error: { code, message: code } }, status, headers),
   rateLimitResponse,
   stockRead,
-  sportsRead,
-  weatherTowns: () => townships(),
-  lawData: (env, path) => readGround(path),
+  ...doorReads,
   dataJson: (env, path) => getJson(`https://api.${DOMAIN}/data/${path}`),
-  siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
-  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
   fsGet: DOCS.get,
   fsWrite: DOCS.write,
   fsDelete: DOCS.delete,

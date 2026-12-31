@@ -53,11 +53,10 @@ import { aiHold, aiSettle, moveUse, publicToday } from './ai-allow.js';
 import { checkStock, VERIFIED_COLLECTION } from './stock-check.js';
 import { stockRound, stockIncome, INCOME_HOURS, incomeSlot } from './stock-auto.js';
 import { readToken, tokenSecret, signToken, sessionLimited, minuteLeft, READ_GRACE_MS } from './orbit-token.js';
+import { doorReads } from './mcp/read.js';
 import { handleShowcasePass, showcaseOf, showAi, showSettle, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, offWatched, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
-import { handleWeather, cellForecast, townships } from './weather.js';
-import { readGround } from './law-ground.js';
-import { SITE, HOME } from './kit/domain.mjs';
+import { handleWeather, cellForecast } from './weather.js';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
 import { handleTransit, tally, warmBikes, mirrorMeter, MIRROR_EVERY } from './transit.js';
@@ -73,7 +72,7 @@ import { mailAlerts, gather as alertsNow, keepWatchReport, alertState } from './
 import { mailSettings, sendMail, mailLog } from './mail.js';
 import { sweepKept, keptText } from './kept-store.js';
 import { withDataFallback, sweepDataFiles } from './data-fallback.js';
-import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings, readThrough } from './sports.js';
+import { handleSports, sportsCron, f1Mark, F1_LIVE_KEY, useDevSettings } from './sports.js';
 import { handleToday } from './sports-today.js';
 import { handleBitePhoto } from './bite-photo.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
@@ -1289,17 +1288,6 @@ function generateCode(length) {
 // (doc-store.js history): the wallets, each app's data, the inbox, the
 // config and the books, and Securities' checked money and fills.
 const DOCS = docStore({ keep: new Set([WALLET_COLLECTION, INBOX_COLLECTION, CONFIG_COLLECTION, PASSKEY_COLLECTION, MAIL_COLLECTION, 'stock-verified', 'stock-fills', ...Object.values(ECO_APPS).map(a => a.collection)]) });
-// One of the apps' published files (the AI apps' door: mcp-apps.js), through the app's own Worker (a route on
-// our own zone can't be fetched from a Worker, as Orbit Law's can't): 大學選系 on the homepage, the rest on
-// the apps' host. null when it can't be read.
-const siteFile = async (env, path) => {
-  const home = path.startsWith('apply/');
-  const url = `${home ? HOME : SITE}/${path}`;
-  const via = home ? env.HOME_SITE : { words: env.WORDS_SITE }[path.split('/')[0]];
-  const init = { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) };
-  const res = await (via ? via.fetch(url, init) : fetch(url, init)).catch(() => null);
-  return res?.ok ? res : null;
-};
 const ECO_DEPS = {
   json,
   errorJson,
@@ -1331,11 +1319,9 @@ const ECO_DEPS = {
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
   // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
   stockRead: (env, url) => stockReads(env)(url),
-  // (The AI apps' Sports, Weather and Law tools read public data as the apps do: the data proxy's own cache, mcp/sports-read.js.)
-  sportsRead: (env, url) => readThrough(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, url),
+  // (What the AI apps' door reads: each app's own code asked, its files, the forecast: mcp/read.js.)
   weatherAt: (env, lat, lon) => cellForecast(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, lat, lon),
-  weatherTowns: () => townships(),
-  lawData: (env, path) => readGround(path),
+  ...doorReads,
   dataJson: async (env, path) => (await env.DATA?.get(path))?.json() ?? null,
   // (Orbit News' editor for the stories the AI apps' news_headlines lists, as for a phone's screen:
   // builders/news-edit.js editOnOpen, eight an ask; within the admin's 新聞 AI 編輯, never paced. Jay 12-28.)
@@ -1345,9 +1331,6 @@ const ECO_DEPS = {
     const cap = (await paceOf(env)).pace < 1 ? await aiCap(env, ctx, 'news-edit') : 0;
     return editOnOpen({ store: r2Store(env.DATA), env, ctx, cap, ids });
   },
-  // An app's own published file (Words' list, 大學選系's page), as a phone reads it; kept at the edge an hour.
-  siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
-  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
   checkStock: (env, docId, payload, wallet) => checkStock(env, docId, payload, wallet, { read: url => stockReads(env)(url), fsGet: DOCS.get, fsWrite: DOCS.write }, LOCK_SINCE),
   // What this Worker keeps under an account's id beside its documents, to the id it goes on under. A pass merged
   // into another: Securities' order book (the fills it issued). A new pass for the same account (`whole`, eco.js

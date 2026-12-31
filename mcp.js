@@ -42,6 +42,8 @@ import { tokenSecret, signToken, readToken, sessionLimited } from './orbit-token
 import { ECO_APPS, WALLET_COLLECTION, PAIR_COLLECTION, parseWallet, gen, isSealed, openText, sealText, vaultOfAccount, proven, savable } from './eco.js';
 import { unpack, classNamed } from './privacy-mail.js';
 import { makeAppTools } from './mcp-apps.js';
+import { orbitTools } from './mcp/orbit.js';
+import { INSTRUCTIONS, GUIDE } from './mcp/guide.js';
 import { isAllowedOrigin } from './http.js';
 import { DOMAIN } from './kit/domain.mjs';
 import { BRANDS } from './kit/brand.mjs';
@@ -59,7 +61,11 @@ const hostOf = request => new URL(request.url).hostname;
 // Its own name answers as itself; elsewhere the server's own address (a var) or production's api.
 const issuerOf = (env, request) => (request && hostOf(request) === MCP_HOST ? MCP_ORIGIN : env?.MCP_ORIGIN || ISSUER);
 const pageOf = env => env?.MCP_APPROVE || APPROVE_PAGE;
+// The MCP's versions with a handshake (initialize), newest first; and the one without (2026-07-28):
+// each ask names its version itself (params._meta), and server/discover says what the server is.
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+export const MODERN = '2026-07-28';
+const VERSION_KEY = 'io.modelcontextprotocol/protocolVersion';
 export const ASK_MS = 15 * 60_000;
 export const CODE_MS = 5 * 60_000;
 export const ACCESS_MS = 3_600_000;
@@ -313,6 +319,9 @@ async function rpc(request, env, headers, secret, deps) {
   if (!claims) return needSignIn(headers, issuerOf(env, request));
   const msg = await jsonOf(request);
   if (msg === undefined) return answer({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400, headers);
+  const unfit = misfit(request, msg);
+  if (unfit) return answer({ jsonrpc: '2.0', id: msg.id ?? null, error: unfit }, 400, headers);
+  const modern = isModern(request, msg);
   const wallet = touchesData(msg) ? await walletOf(env, deps, claims.d) : null;
   if (touchesData(msg) && (!wallet || gen(wallet) !== claims.g)) return needSignIn(headers, issuerOf(env, request));
   const one = async m => {
@@ -320,7 +329,8 @@ async function rpc(request, env, headers, secret, deps) {
     // A notification (no id): nothing to answer.
     if (m.id === undefined) return null;
     try {
-      return { jsonrpc: '2.0', id: m.id, result: await method(m.method, m.params || {}, { env, deps, docId: claims.d, wallet }) };
+      const result = await method(m.method, m.params || {}, { env, deps, docId: claims.d, wallet, modern });
+      return { jsonrpc: '2.0', id: m.id, result: modern ? { resultType: 'complete', ...result } : result };
     } catch (error) {
       return { jsonrpc: '2.0', id: m.id, error: { code: error.rpc || -32603, message: String(error.message || error).slice(0, 300) } };
     }
@@ -332,30 +342,47 @@ async function rpc(request, env, headers, secret, deps) {
   if (over) return answer({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32000, message: 'Too many calls this minute.' } }, 429, headers);
   const out = Array.isArray(msg) ? (await Promise.all(msg.map(one))).filter(Boolean) : await one(msg);
   if (!out || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202, headers });
-  return answer(out, 200, headers);
+  return answer(out, modern && out.error?.code === -32601 ? 404 : 200, headers);
+}
+const versionOf = msg => msg?.params?._meta?.[VERSION_KEY];
+const isModern = (request, msg) => !Array.isArray(msg) && (versionOf(msg) === MODERN || msg?.method === 'server/discover' || request.headers.get('MCP-Protocol-Version') === MODERN);
+// An ask of the version without a handshake says its version in itself, and its headers say the
+// same as its body: what's wrong with one that doesn't, or null.
+function misfit(request, msg) {
+  const named = versionOf(msg);
+  if (named !== undefined && named !== MODERN && !PROTOCOL_VERSIONS.includes(named)) return { code: -32022, message: `Unsupported protocol version: ${str(named, 40)}`, data: { supported: [MODERN, ...PROTOCOL_VERSIONS], requested: str(named, 40) } };
+  if (!isModern(request, msg) || msg.id === undefined) return null;
+  if (named === undefined) return { code: -32602, message: `params._meta["${VERSION_KEY}"] is needed.` };
+  const says = (header, body) => request.headers.has(header) && request.headers.get(header) !== String(body);
+  if (says('MCP-Protocol-Version', named) || says('Mcp-Method', msg.method) || (msg.method === 'tools/call' && says('Mcp-Name', msg.params?.name))) return { code: -32020, message: 'The headers don’t match the message.' };
+  return null;
 }
 
 const rpcError = (code, message) => Object.assign(new Error(message), { rpc: code });
 
+// An answer opens in its app: its own page's link where the tool gives one, else the app.
+const linked = (tool, out) => {
+  const app = tool.split('_')[0];
+  return !GUIDE[app] || !out || typeof out !== 'object' || out.link ? out : { ...out, link: app === 'apply' ? `https://${DOMAIN}/apply/` : `https://orbit.${DOMAIN}/${app}/` };
+};
+const SERVER = { name: 'orbit-pass', title: 'Orbit', version: '2.0.0', websiteUrl: `https://orbit.${DOMAIN}/` };
+const CAPABILITIES = { tools: { listChanged: false } };
+// (The same for everyone, changed only by a deploy: an app may keep them an hour.)
+const KEEP = { ttlMs: 3_600_000, cacheScope: 'public' };
 async function method(name, params, ctx) {
-  if (name === 'initialize') {
+  if (name === 'server/discover') return { supportedVersions: [MODERN, ...PROTOCOL_VERSIONS], capabilities: CAPABILITIES, instructions: INSTRUCTIONS, ...KEEP, _meta: { 'io.modelcontextprotocol/serverInfo': SERVER } };
+  if (name === 'initialize' && !ctx.modern) {
     const asked = params.protocolVersion;
-    return {
-      protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
-      capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'orbit-pass', title: 'Orbit Pass', version: '1.0.0' },
-      instructions:
-        'Orbit is Jay’s family of Taiwan apps (Sports, Transit, Weather, Class, Money, News, Words, Beats, Law, Securities play money, and 大學選系). These tools read and change the signed-in person’s own Orbit Pass data, and answer as the apps show it (today’s games and picks: sports_day; the forecast: weather_forecast; the news: news_headlines). For a question, use the app’s own tool first; orbit_read is the raw stored data. Read an app before changing it, and change only what the person asked for; every change can be undone with orbit_history and orbit_restore.'
-    };
+    return { protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0], capabilities: CAPABILITIES, serverInfo: SERVER, instructions: INSTRUCTIONS };
   }
-  if (name === 'ping') return {};
-  if (name === 'tools/list') return { tools: TOOLS.map(({ run, ...t }) => t) };
+  if (name === 'ping' && !ctx.modern) return {};
+  if (name === 'tools/list') return { tools: TOOLS.map(({ run, ...t }) => t), ...(ctx.modern ? KEEP : {}) };
   if (name === 'tools/call') {
     const tool = TOOLS.find(t => t.name === params.name);
     if (!tool) throw rpcError(-32602, `Unknown tool: ${params.name}`);
     try {
       const out = await tool.run(params.arguments || {}, ctx);
-      return { content: [{ type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out, null, 1) }] };
+      return { content: [{ type: 'text', text: typeof out === 'string' ? out : JSON.stringify(linked(tool.name, out)) }] };
     } catch (error) {
       // A tool's own failure is the tool's answer (the app reads it and can try again), not a protocol error.
       return { content: [{ type: 'text', text: String(error.message || error).slice(0, 500) }], isError: true };
@@ -482,7 +509,7 @@ const CORE_TOOLS = [
   {
     name: 'orbit_overview',
     title: 'What’s on the Orbit Pass',
-    description: `The signed-in Orbit Pass: its name, and for each app (${APP_LIST}) whether it holds data, its size, when it was saved and last opened, and whether it may be changed here. Call this first.`,
+    description: `The signed-in Orbit Pass: its name, and for each app (${APP_LIST}) whether it holds data, its size, when it was saved and last opened, and whether it may be changed here. Use for “what do I have in Orbit”; to learn what Orbit can do, orbit_guide.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run(args, ctx) {
@@ -557,7 +584,7 @@ const CORE_TOOLS = [
     name: 'orbit_restore',
     title: 'Put back an earlier version',
     description: 'Put back one kept version of an app’s data (from orbit_history), for instance to undo a change. What it replaces is kept too.',
-    inputSchema: { type: 'object', properties: { app: { type: 'string', enum: APP_ENUM }, version: { type: 'string' } }, required: ['app', 'version'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { app: { type: 'string', enum: APP_ENUM }, version: { type: 'string', description: 'From orbit_history' } }, required: ['app', 'version'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ app, version }, ctx) {
       if (!ctx.deps.store?.version) throw new Error('Versions aren’t kept here.');
@@ -572,4 +599,5 @@ const CORE_TOOLS = [
   }
 ];
 // Every app's own tools beside these (mcp-apps.js), made from this file's readers and writers.
-export const TOOLS = [...CORE_TOOLS, ...makeAppTools({ readApp, writeApp, pack, formatOf, appName })];
+const APP_TOOLS = makeAppTools({ readApp, writeApp, pack, formatOf, appName });
+export const TOOLS = [...orbitTools({ tools: () => TOOLS, finders: APP_TOOLS.finders }), ...CORE_TOOLS, ...APP_TOOLS.tools];

@@ -27,7 +27,7 @@ function rig(seed = {}) {
       return `u${++v}`;
     }
   };
-  const tools = makeAppTools(h);
+  const { tools } = makeAppTools(h);
   const ctx = { env: {}, deps: { now: () => (clock += 1000) } };
   const call = async (name, args = {}) => {
     const tool = tools.find(t => t.name === name);

@@ -196,7 +196,7 @@ test("the handshake is answered on the signed token alone; a tool's call reads t
   assert.equal((await rpc('notifications/initialized', null)).status, 202);
   assert.ok((await (await rpc('tools/list')).json()).result.tools.length > 10);
   assert.deepEqual((await (await rpc('ping')).json()).result, {});
-  assert.equal((await (await rpc('server/discover')).json()).error.code, -32601);
+  assert.equal((await (await rpc('server/discover')).json()).error.code, -32602);
   assert.equal(reads, 0);
   // (A token signed by nobody gets nothing, the handshake either.)
   const forged = await t.mcp('/mcp', { method: 'POST', headers: { Authorization: 'Bearer nope', 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
@@ -330,4 +330,31 @@ test('limits as the Pass counts them: a network an hour before sign-in, an accou
   const codes = [];
   for (let i = 0; i < 4; i++) codes.push((await t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${c.tokens.access_token}` }, body: JSON.stringify(twenty) })).status);
   assert.deepEqual(codes, [200, 200, 200, 429]);
+});
+
+test('the MCP’s version without a handshake: each ask says its version, and is told what it needs', async () => {
+  const t = setup();
+  const c = await connect(t);
+  const V = 'io.modelcontextprotocol/protocolVersion';
+  const ask = async (method, { params = {}, version = '2026-07-28', headers = {}, id = 1 } = {}) => {
+    const res = await t.mcp('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${c.tokens.access_token}`, 'Content-Type': 'application/json', 'MCP-Protocol-Version': '2026-07-28', 'Mcp-Method': method, ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params: { ...params, ...(version ? { _meta: { [V]: version } } : {}) } }) });
+    return { status: res.status, body: await res.json() };
+  };
+  const found = (await ask('server/discover')).body.result;
+  assert.equal(found.resultType, 'complete');
+  assert.ok(found.supportedVersions.includes('2026-07-28') && found.supportedVersions.includes('2025-06-18'));
+  assert.ok(found.ttlMs > 0 && found.cacheScope === 'public' && found.instructions.includes('Orbit'));
+  assert.equal(found._meta['io.modelcontextprotocol/serverInfo'].name, 'orbit-pass');
+  const list = (await ask('tools/list')).body.result;
+  assert.ok(list.tools.length > 50 && list.ttlMs > 0 && list.resultType === 'complete');
+  const call = await ask('tools/call', { params: { name: 'orbit_guide', arguments: {} }, headers: { 'Mcp-Name': 'orbit_guide' } });
+  assert.equal(call.body.result.resultType, 'complete');
+  assert.ok(JSON.parse(call.body.result.content[0].text).apps.length);
+  // What doesn't fit is refused, saying why.
+  const bad = async (...a) => { const r = await ask(...a); return [r.status, r.body.error?.code]; };
+  assert.deepEqual(await bad('tools/list', { version: '' }), [400, -32602]);
+  assert.deepEqual(await bad('tools/list', { version: '2030-01-01', headers: { 'MCP-Protocol-Version': '2030-01-01' } }), [400, -32022]);
+  assert.deepEqual(await bad('tools/list', { headers: { 'Mcp-Method': 'tools/call' } }), [400, -32020]);
+  assert.deepEqual(await bad('tools/call', { params: { name: 'orbit_guide' }, headers: { 'Mcp-Name': 'orbit_read' } }), [400, -32020]);
+  for (const gone of ['ping', 'initialize', 'nope/nope']) assert.deepEqual(await bad(gone), [404, -32601]);
 });

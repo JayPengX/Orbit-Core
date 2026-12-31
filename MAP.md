@@ -19,6 +19,7 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
  ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
  ├─ LAW_SITE, WORDS_SITE, HOME_SITE: orbit-law, -words, -home (files read here)
+ ├─ ASK_SPORTS: orbit-ask-sports, its ask.mjs (AI apps' questions; `mcp/read.js`)
  └─ orbit-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
      paces (Free plan: a day's amounts, no stop)
 orbit-site (site.js): the domain's hosts as custom domains
@@ -165,7 +166,7 @@ w;dur=`, noted by the 除錯紀錄 when slow, and `LOCKED` (never runs as a page
 
 | Route | File | What |
 | --- | --- | --- |
-| `/eco` | `eco.js`, `eco-admin.js`, `owner-keys.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit and the Pass sheet's 傳給 Orbit, into the mailbox (`site/mail/` at `mail.`); `errors`: the apps' own errors |
+| `/eco` | `eco.js`, `eco-admin.js`, `owner-keys.js`, `passkey.js`, `pass-mail.js`, `privacy-mail.js`, `webauthn.js`, `orbit-token.js`, `rec-report.js`, `inbox.js`, `mime.js`, `app-errors.js` | The Pass (§6); `admin`: the owner's panel; `privacy`: privacy@ mail's links; `contact`: 聯絡 Orbit, into the mailbox (`site/mail/`, `mail.`); `errors`: the apps' own |
 | `/mcp` | `mcp.js` | AI door; `mcp-apps.js` `mcp/`, apps' `ask.mjs` (`cf-ask.mjs`); `site/app/mcp/`; trial: `orbit-mcp-dev` `dev-mcp-worker.js` `wrangler.mcp-dev.toml` `mcp-dev.yml` |
 | `/stock` | `stock-fill.js`, `stock-check.js`, `stock-auto.js` | Securities' fills at the proxy's quote; each save replayed; app closed: cron |
 | `/push/…` | `push.js` | Subscriptions, scheduled notices, checks (ESPN, a price, weather, a bus, a school's posts hourly 07–22) |
@@ -296,7 +297,7 @@ A read (`kit proxyJson`) goes down these until one answers:
 | KV | `RATE_LIMIT_KV` | Few writes (1,000 a day): the guard's state, pace, alerts (`guard:*`); old copies from before D1's `kept`; the door's state (`door:state`); `ops:data-folders` |
 | Durable Objects | `F1_LOG`, `DOOR`, `RUNNER`, `CLOCK` | `F1Log`: F1's laps; `Door`: seats and the line; `Runner` (`runner.js`): heavy routes, crons by alarm, relays past 40 outside calls or when refused; `GuardClock`: the guard's alarm |
 | Edge cache | (Cache API) | The data proxy's answers by tier, `/sports-today`, TDX's reads and routes (`transit.js`), the weather blend's cells (`weather.js`), `/law-live`, `/law-page`, `/config` |
-| Services | `RELAY`, `LAW_SITE`, `GUARD` | The relay; Orbit Law's site (its data, read by the proxy); the guard's `/errors` |
+| Services | `RELAY`, `LAW_SITE`, `GUARD`… | §1's diagram |
 
 D1 and R2 are bound at deploy (`deploy.yml` into `wrangler.toml`, `api-dev.yml`).
 A new Cloudflare product goes into `guard.js` `PLAN` with it.

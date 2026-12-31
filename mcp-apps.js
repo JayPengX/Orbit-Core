@@ -78,5 +78,13 @@ export function makeAppTools(h) {
     }
   ];
 
-  return [...moneyTools(k), ...classTools(k), ...transitTools(k), ...weatherTools(k), ...newsTools(k), ...wordsTools(k), ...sportsTools(k), ...beatsTools(k), ...lawTools(k), ...securitiesTools(k), ...apply];
+  k.finder('apply', async (q, ctx) => {
+    const depts = await applyDepts(ctx);
+    if (!depts) throw new Error('unread');
+    const words = q.split(/\s+/).filter(Boolean);
+    return [...depts].filter(([c, d]) => c === q || words.every(w => `${d.school}${d.dept}`.includes(w))).slice(0, 20).map(([c, d]) => ({ kind: '校系', name: `${d.school} ${d.dept}`, about: `校系代碼 ${c}`, open: { tool: 'apply_saved', args: {} } }));
+  });
+
+  const tools = [...moneyTools(k), ...classTools(k), ...transitTools(k), ...weatherTools(k), ...newsTools(k), ...wordsTools(k), ...sportsTools(k), ...beatsTools(k), ...lawTools(k), ...securitiesTools(k), ...apply];
+  return { tools, finders: k.finders };
 }

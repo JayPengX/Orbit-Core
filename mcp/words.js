@@ -1,7 +1,7 @@
 // ---- Orbit Words (單字) --------------------------------------------------------------
 import { TPE, DAY, obj, fail, schema, S, N, B, RO, RW } from './common.js';
 
-export function wordsTools({ pub, kept, view, edit }) {
+export function wordsTools({ pub, kept, view, edit, finder }) {
   // (Orbit-Words lib/words.mjs packProgress: w[key] = [box, due day, answers, right, at (s), …, outcome at 10];
   // marks[key] = [1 marked / 0, when (s)], the later winning; a day is Taiwan's day number.)
   const MASTERED = 4;
@@ -18,6 +18,13 @@ export function wordsTools({ pub, kept, view, edit }) {
     return r ? { meaning: String(r[3] || '').split('\n').join('；'), ...(r[4] ? { kk: `[${r[4]}]` } : {}), level: r[2] } : {};
   };
   const shownWord = (k, r, today) => ({ word: k, box: r.box, mastered: r.box >= MASTERED, answers: r.answers, right: r.right, due: r.due <= today ? 'today' : new Date(r.due * DAY).toISOString().slice(0, 10), ...(r.missed ? { lastMissed: true } : {}) });
+  finder('words', async (q, ctx) => {
+    const d = await dictionary(ctx);
+    if (!d) throw new Error('unread');
+    const k = keyOf(q);
+    const hits = d.has(k) ? [d.get(k)] : [...d.values()].filter(r => (/^[a-z' -]{3,}$/.test(k) ? keyOf(r[0]).startsWith(k) : /[\u3400-\u9fff]/.test(k) && String(r[3] || '').includes(k)));
+    return hits.slice(0, 20).map(r => ({ kind: 'word', name: r[0], about: String(r[3] || '').split('\n')[0], open: { tool: 'words_word', args: { word: r[0] } } }));
+  });
   const words = [
     {
       name: 'words_progress',

@@ -62,6 +62,12 @@ service = "orbit-words"
 binding = "HOME_SITE"
 service = "orbit-home"
 
+# The apps' own code answering the AI apps' door (each repo's ask.mjs on its orbit-ask-<slug>,
+# deploy/cf-ask.mjs; asked by mcp/read.js). One is added once its app has deployed it.
+[[services]]
+binding = "ASK_SPORTS"
+service = "orbit-ask-sports"
+
 # Mail from the domain (mail.js): Cloudflare's own sending, to the account's
 # verified Email Routing addresses (the owner's inbox), free on Workers Free.
 # No address here (the owner's is in D1, set in the panel); mail to anyone

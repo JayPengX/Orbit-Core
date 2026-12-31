@@ -594,3 +594,14 @@ export function unslimEvent(e) {
   if (e.sessions) out.sessions = e.sessions.map(x => ({ ...x, status: unslimStatus(x.status), field: (x.field || []).map(unslimSide) }));
   return out;
 }
+
+// Leagues whose name (Chinese or English) or key has the words typed.
+// (Also the names people type for them: 「中職」 found nothing, 11-12.)
+const ALSO = { cpbl: ['中職'], mlb: ['美職', '大聯盟'], nba: ['美國職籃', '美職籃'], epl: ['英格蘭超級聯賽'], ucl: ['歐洲冠軍聯賽'], uel: ['歐洲聯賽'], mls: ['美國職業足球大聯盟'], f1: ['方程式賽車'], laliga: ['西班牙甲級聯賽', '西甲聯賽', 'La Liga'], nfl: ['美式足球', '國家美式足球聯盟', '美足', '超級盃'], tpbl: ['台灣職籃', '職籃', '台灣籃球', '臺灣職業籃球'] };
+const nameNorm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+export function findLeagues(query) {
+  const q = nameNorm(query);
+  if (!q) return [];
+  return Object.keys(LEAGUES).filter(k => [k, LEAGUES[k].zh, LEAGUES[k].en, ...(ALSO[k] || [])].some(x => nameNorm(x).includes(q)));
+}
+
