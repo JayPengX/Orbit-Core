@@ -38,6 +38,25 @@ test('a marking’s score is its parts’ own, each within what it is worth, in 
   assert.equal(grade.clean({ points: [], score: -1, why: '沒作答。', fix: '' }, x).score, 0);
 });
 
+test('an answer written by hand: read from its pictures, marked on what was read, and never without it', () => {
+  const pic = { mime_type: 'image/jpeg', data: 'A'.repeat(4000) }, own = { mime_type: 'image/jpeg', data: 'B'.repeat(4000) };
+  const x = grade.input({ ...bio, answer: '', images: [pic], answerImages: [own, own, own, own] });
+  assert.equal(x.answerImages.length, 3);
+  const [ask0, ...pics] = grade.parts(x);
+  assert.match(ask0.text, /the first 1 picture\b/);
+  assert.match(ask0.text, /the last 3 pictures are the student/);
+  assert.deepEqual(pics.map(p => p.inlineData.data[0]), ['A', 'B', 'B', 'B'], 'the question’s figures first, then the page');
+  const raw = { read: '昆蟲對紅色\n不敏感', points: [{ need: '主詞', max: 1, got: 1 }, { need: '原因', max: 1, got: 1 }], score: 2, why: '都有。', fix: '' };
+  assert.deepEqual([grade.clean(raw, x).read, grade.clean(raw, x).score], ['昆蟲對紅色\n不敏感', 2]);
+  assert.equal(grade.clean({ ...raw, read: '' }, x).score, 0, 'nothing read, nothing earned');
+  assert.equal(grade.input({ ...bio, answer: '', answerImages: [{ mime_type: 'image/gif', data: 'B'.repeat(4000) }] }), null);
+  // typed: as it was
+  const typed = grade.input({ ...bio, answerImages: [own] });
+  assert.equal(typed.answerImages, undefined);
+  assert.equal('read' in grade.clean(raw, typed), false);
+  assert.doesNotMatch(grade.parts(typed)[0].text, /handwritten/);
+});
+
 test('升學顧問 keeps only numbers from the facts and 校系 the facts name', () => {
   const x = ask.input({ question: '我該走申請還是分發？', facts, today: '2026-12-08', history: [] });
   const code = facts.match(/（(\d{6})）/)[1];

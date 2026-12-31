@@ -6,6 +6,8 @@
 //
 //   apply-grade  a 非選擇題 marked by 大考中心's own 評分原則: each part given or not, the score, why, and
 //                what to write for full marks. Sonnet judges (Sol behind it, Flash last); figures go as pictures.
+//                Written by hand (像真的考試): the answer comes as pictures of its box, read before it is marked,
+//                and what was read goes back with the mark, so a misread word shows.
 //   apply-ask    升學顧問: a question about the student's own situation, answered from what the tool worked out
 //                (its 完整報告: scores, each 志願's gates against 115, 分發, what to improve, other 校系). Every
 //                number from those facts; every 校系 named by its code from them, drawn by the tool as a tap.
@@ -31,7 +33,7 @@ export const APPLY_FEATURES = {
     // (A paper's whole 評分原則 can be 5,800 characters: 115 分科物理.)
     maxIn: 13_000,
     perMinute: 10,
-    timeoutMs: 45_000,
+    timeoutMs: 60_000,
     input(raw) {
       const pts = half(raw?.pts);
       const answer = String(raw?.answer ?? '').trim().slice(0, 1500);
@@ -40,14 +42,19 @@ export const APPLY_FEATURES = {
       const images = list(raw?.images, 2)
         .map(f => fileOf(f, /^image\/(jpeg|png|webp)$/, 1_500_000))
         .filter(Boolean);
-      if (!answer || !(pts > 0 && pts <= 30) || !rubric || (!question && !images.length)) return null;
-      return { exam: str(raw?.exam, 60), n: str(raw?.n, 12), pts, question, rubric, answer, images };
+      const answerImages = answer ? [] : list(raw?.answerImages, 3)
+        .map(f => fileOf(f, /^image\/(jpeg|png|webp)$/, 1_500_000))
+        .filter(Boolean);
+      if ((!answer && !answerImages.length) || !(pts > 0 && pts <= 30) || !rubric || (!question && !images.length)) return null;
+      return { exam: str(raw?.exam, 60), n: str(raw?.n, 12), pts, question, rubric, answer, images, ...(answerImages.length ? { answerImages } : {}) };
     },
-    parts: ({ exam, n, pts, question, rubric, answer, images = [] }) => [
+    parts: ({ exam, n, pts, question, rubric, answer, images = [], answerImages = [] }) => [
       {
         text: [
           'You mark one written answer (非選擇題) from Taiwan’s university entrance exam the way a 大考中心 marker does: strictly by the official scoring guide below, never by your own idea of a good answer.',
-          `${exam || 'The exam'}${n ? `, question ${n}` : ''}, worth ${pts} points.${images.length ? ' The question’s figures are attached as pictures.' : ''}`,
+          `${exam || 'The exam'}${n ? `, question ${n}` : ''}, worth ${pts} points.${images.length ? ` The question’s figures are ${answerImages.length ? `the first ${images.length} picture${images.length > 1 ? 's' : ''}` : 'attached as pictures'}.` : ''}`,
+          ...(answerImages.length ? [`The answer is handwritten: the last ${answerImages.length === 1 ? 'picture is' : `${answerImages.length} pictures are`} the student’s own page, in reading order. Pale red or green print (lines, grids, headings, tables, axes, a worked example, 【請用黑色墨水的筆作答】) is the exam’s blank form, not the student’s; the student’s is the dark ink. An essay on the green grid runs top to bottom, columns from right to left.`,
+            'read: FIRST copy out what the student wrote, word for word, in its order and lines, mistakes kept: never correct, complete or improve it, and never take it from the guide. Write □ for each character you cannot make out. Leave crossed-out words out. A drawing, a ticked box or a line: say what it is in brackets, as ［勾選：左欄第二項］ or ［作圖：…］. A page with no ink: "". Then mark only what you read; a □ earns nothing for the word it hides. Neatness never costs points.'] : ["read: \"\"."]),
           `The guide is 大考中心’s own text, taken from a PDF (line breaks and symbols may be off). It may cover the whole paper: use only the part for ${n ? `第 ${n} 題` : 'this question'}. It may give a full-mark answer (滿分參考答案), accepted alternatives in parentheses (或…), and rules for partial points (評分原則, often as 等級 or numbered rules).`,
           'points: each thing the guide gives points for, in its order: need (what it asks for, at most 24 字), max (what that part is worth), got (what the student earns for it, in steps of 0.5, never more than max). The maxes add up to the question’s worth. When the guide gives no breakdown, one row for the whole question.',
           'score: the sum of got. A blank, off-topic or copied-question answer gets 0. Accept any wording that means the same as the guide or one of its alternatives; a 錯字 that leaves the meaning clear costs nothing unless the guide says so; an extra claim that contradicts the right one loses that part.',
@@ -62,13 +69,13 @@ export const APPLY_FEATURES = {
           rubric,
           '',
           'Student’s answer:',
-          answer
+          answerImages.length ? '(handwritten, in the last pictures)' : answer
         ].join('\n')
       },
-      ...images.map(f => ({ inlineData: { mimeType: f.mime, data: f.data } }))
+      ...[...images, ...answerImages].map(f => ({ inlineData: { mimeType: f.mime, data: f.data } }))
     ],
-    schema: obj({ points: arr(obj({ need: S, max: N, got: N })), score: N, why: S, fix: S }),
-    clean(raw, { pts }) {
+    schema: obj({ read: S, points: arr(obj({ need: S, max: N, got: N })), score: N, why: S, fix: S }),
+    clean(raw, { pts, answerImages }) {
       const points = list(raw?.points, 8)
         .map(p => ({ need: str(p?.need, 40), max: half(p?.max), got: half(p?.got) }))
         .filter(p => p.need && p.max > 0 && Number.isFinite(p.got))
@@ -78,7 +85,11 @@ export const APPLY_FEATURES = {
       const score = Math.min(pts, Math.max(0, whole ? points.reduce((n, p) => n + p.got, 0) : half(raw?.score)));
       const why = str(raw?.why, 120);
       if (!Number.isFinite(score) || !why) return null;
-      return { score, pts, points: whole ? points : [], why, fix: score >= pts ? '' : str(raw?.fix, 200) };
+      const out = { score, pts, points: whole ? points : [], why, fix: score >= pts ? '' : str(raw?.fix, 200) };
+      if (!answerImages?.length) return out;
+      // (Nothing read is nothing marked: a score for words the model never saw is a guess.)
+      const read = String(raw?.read ?? '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
+      return read ? { ...out, read } : { ...out, score: 0, points: whole ? points.map(p => ({ ...p, got: 0 })) : [], read: '' };
     }
   },
 

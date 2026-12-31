@@ -18,3 +18,4 @@ into `out/<job>.jsonl`. Locally: `node jobs/<job>.mjs size` guesses the cost wit
 | 2b-review | Opus 5.5 | Each feature reviewed on those answers: findings, exact prompt edits, new examples |
 | 2c-run, 2d-review | as 2a, 2b | 2a and 2b again on 11-12's prompts (the stabilize week's real-answer check) |
 | 1-gold | Sonnet 5.5 | Job 5's 3,706 questions checked against their articles' text: Law's test set |
+| 10-handwriting | Sonnet (as live) | Made-up handwritten exam answers read and marked twice each: what was read against what was written, the score against the wanted one |
