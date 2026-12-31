@@ -19,7 +19,8 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
  ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
  ├─ LAW_SITE, WORDS_SITE, HOME_SITE: orbit-law, -words, -home (files read here)
-  ├─ ASK_SPORTS, ASK_TRANSIT, ASK_WEATHER, ASK_APPLY: orbit-ask-<slug>, apps' ask.mjs (`mcp/read.js`)
+ ├─ apps' ask.mjs (`mcp/read.js`), orbit-ask-<slug>: ASK_SPORTS, ASK_TRANSIT, ASK_WEATHER,
+ │   ASK_LAW, ASK_NEWS, ASK_SECURITIES, ASK_APPLY
  └─ orbit-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
      paces (Free plan: a day's amounts, no stop)
 orbit-site (site.js): the domain's hosts as custom domains
@@ -354,7 +355,7 @@ writing a file only when it changed (`builders/store.js`):
 | `asia.js`, `cpbl.js` | CPBL's months and standings | daily 15:00 |
 | `f1kept.js` | F1 results for 數據 (`sports/f1/results.json`); each session's 數據, laps kept early; OpenF1 refusing or empty: 4 days, then `none` | :06, :26, :46 |
 | `kept.js` | wipes kept copies (`mirror/`) before a league's first askable day | daily 17:00 |
-| `news.js`, `news-words.js` | `news/index.json` (3 days), `past.json`: stories by weight, topic, side, 快訊 (`live`: many outlets in 2 h); read here (6 feeds at once, never the stories), the desk laid by `news-desk.yml` | every 10 min |
+| `news.js`, `news-words.js` | `news/index.json` (3 days), `past.json`: stories by weight, topic, side, 快訊 (`live`: many outlets in 2 h); read here (6 feeds at once), the desk laid by `news-desk.yml` | every 10 min |
 | `tools/flight-pool.mjs` (`flight.yml`, started by the cron: `flight.js keepPool`) | `flight/` | 10 min |
 | `football.js` (`football.yml`) | `sports/<league>/stats.json`: footballers', clubs' seasons | 2× a day |
 | `tools/news-clips.mjs` (`news-clips.yml`) | `news/clips.json`: the clips in Taiwan's articles (those outlets refuse Cloudflare) for `news.js`; TPEx's 重大訊息 list too (`TPEX_COPY`) | started by `newsClips` (15 min) |
@@ -406,7 +407,7 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
 - **Errors**: each route's 5xx (`err:<route>:<day>`), the guard's `/errors`;
   a failed deploy's 重試.
 - **Mail** (`mail.js`, `MAIL`): admin's red, `mail-alerts.js`; looks, `site/admin/mail-look.mjs`.
-- **The panel** (`site/admin/`): `admin.mjs` the way between pages, `core.mjs` rows, sheets and calls, `problems.mjs` what's wrong and its fix, then a file a tab: `today`, `accounts`, `system`, `settings` (`use`, `export` beside).
+- **The panel** (`site/admin/`): `admin.mjs` the frame, `core.mjs` rows and calls, `problems.mjs` what's wrong and its fix, a file a tab: `today`, `accounts`, `system`, `settings` (`use`, `export` beside).
 - **`orbit-guard`** (`guard.js`, every 5 minutes) reads the use against
   `PLAN`, paces on real use only (`paceFor`: past 60/75/85% at a rate
   reaching the stop; 85% `newcomers: false`; `pace.js`), a forecast only
@@ -437,15 +438,14 @@ Web Push, some checked first (`runCheck`). Each device once (its Orbit, else the
   `uses:` `queue.yml`; builds check out main's tip. Actions by commit, one exact wrangler
   (`WRANGLER`), `permissions:` in each (`tests/ci-pins.test.mjs`).
 - **Only what must stay secret is a secret** (the rest: code, tomls); each
-  by where it lives, and what copies it: `HANDOFF.md` §3.2.
+  and what copies it: `HANDOFF.md` §3.2.
 - **The domain:** `kit/domain.mjs` `DOMAIN` (jaypengx.com), the one place
   it is set. Each repo publishes its built site with `deploy/cf-site.mjs`
   (§4.2; `SITE_HEADERS`: no other site's frame): `orbit.<DOMAIN>/<slug>/` every app (`slug`,
   `SHORT` in `kit/brand.mjs`; one origin, one sign-in), `orbit-core`
   for `/`, `/app/` (Orbit) and `/Orbit-Core/` (kit, pictures), `orbit-admin` the panel (`admin.`),
-  each at one address, nothing forwarded,
   `orbit-home` for `<DOMAIN>/`, `/showcase/` (Orbit-Showcase).
-  `orbit-mail` the mailbox (`mail.`); both on `site/owner/` (sign-in, calls, Face ID; never `orbit.mjs`). Mail in: Email Routing's catch-all to the proxy: privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links: `box-privacy`), others refused; trash kept 30 days (`emptyTrash`). `deploy.yml`
+  `orbit-mail` the mailbox (`mail.`); both on `site/owner/` (sign-in, Face ID; never `orbit.mjs`). Mail in: Email Routing's catch-all to the proxy: privacy@ and Jay's addresses (`mail.js` `boxes`) kept (privacy@'s links: `box-privacy`), others refused; trash kept 30 days (`emptyTrash`). `deploy.yml`
   attaches the hostnames (its token needs the zone and D1 Edit); the guard
   takes them off with the proxy.
 

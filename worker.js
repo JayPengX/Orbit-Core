@@ -78,7 +78,7 @@ import { handleBitePhoto } from './bite-photo.js';
 import { isAllowedOrigin, corsHeaders, json, LOCAL_ORIGIN, bodyText, sha256Hex, ipBucket, LOCKED, bearerOk } from './http.js';
 import { handleMcp, isMcpPath } from './mcp.js';
 import { handleData } from './data.js';
-import { handleStock, moveBook } from './stock-fill.js';
+import { handleStock, handleIpo, moveBook } from './stock-fill.js';
 import { runBuilders, SLOTS as BUILD_SLOTS } from './builders/run.js';
 import { docStore, storeReady } from './doc-store.js';
 import { handleMoneyRead } from './money-read.js';
@@ -1319,6 +1319,8 @@ const ECO_DEPS = {
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
   // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
   stockRead: (env, url) => stockReads(env)(url),
+  // (A 新股申購 from the AI apps' door, seen in its days as the phone's /stock ask is: mcp/securities.js.)
+  stockIpo: async (env, docId, key) => (await handleIpo({ apps: [key] }, env, {}, { d: docId }, { json: x => x, fsGet: DOCS.get, fsWrite: DOCS.write, now: () => Date.now(), read: url => stockReads(env)(url) })).seen?.[key] ?? null,
   // (What the AI apps' door reads: each app's own code asked, its files: mcp/read.js.)
   // (A count a day of one thing, D1's: mcp/transit.js's trips.)
   countDay: (env, k) => addOne(env, k, twDay()),

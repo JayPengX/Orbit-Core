@@ -180,6 +180,9 @@ address, reached only by the door. It is sent the question alone (a team's name,
 day; for 我的行程, the pinned places of the day with their hours) and a short token no account can be read from, never the account, its id or its data; it
 keeps public answers only, and one person's question never mixes with another's
 (`tests/ask-worker.test.mjs`). The door joins the answer to the person's own data itself.
+News' 你可能錯過 and 追蹤 are picked from what's read, so their question carries the topics and outlets
+followed, how often each side's outlets were opened and the stories already read, with nothing that says
+whose they are (`tests/mcp-law-news.test.mjs`).
 大學選系 judges chances, so its question carries the 級分 to judge by (with the 五標 they count against)
 and the 校系 asked about, with nothing that says whose they are (`tests/mcp-apply.test.mjs`).
 

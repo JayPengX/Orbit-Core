@@ -80,6 +80,18 @@ service = "orbit-ask-transit"
 binding = "ASK_WEATHER"
 service = "orbit-ask-weather"
 
+[[services]]
+binding = "ASK_LAW"
+service = "orbit-ask-law"
+
+[[services]]
+binding = "ASK_NEWS"
+service = "orbit-ask-news"
+
+[[services]]
+binding = "ASK_SECURITIES"
+service = "orbit-ask-securities"
+
 # Mail from the domain (mail.js): Cloudflare's own sending, to the account's
 # verified Email Routing addresses (the owner's inbox), free on Workers Free.
 # No address here (the owner's is in D1, set in the panel); mail to anyone

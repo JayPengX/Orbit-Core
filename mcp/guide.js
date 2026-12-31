@@ -54,8 +54,16 @@ export const GUIDE = {
   },
   news: {
     name: 'Orbit News 新聞',
-    what: 'Taiwan’s and the world’s stories, each grouped from many outlets.',
-    ask: [['今天有什麼新聞？', 'news_headlines'], ['我追蹤了什麼新聞？', 'news_follows'], ['追蹤這則新聞', 'news_follow']]
+    what: 'Taiwan’s and the world’s stories, each gathered from many outlets and compared by side.',
+    ask: [
+      ['今天有什麼新聞？ What’s in the news?', 'news_headlines'],
+      ['藍綠媒體怎麼報這件事？', 'news_story'],
+      ['最近有台積電的新聞嗎？ 三立偏哪一邊？', 'news_search'],
+      ['我可能錯過什麼新聞？（我都看哪一邊的媒體）', 'news_headlines'],
+      ['幫我追蹤「學測」的新聞', 'news_follow'],
+      ['我追蹤了什麼？', 'news_follows']
+    ],
+    app: 'Playing clips and reading the outlets’ own pages (links are given).'
   },
   words: {
     name: 'Orbit Words 單字',
@@ -71,14 +79,29 @@ export const GUIDE = {
   },
   law: {
     name: 'Orbit Law 法律',
-    what: 'Taiwan’s laws and the Legislative Yuan. Here for now: what the person follows and has read.',
-    ask: [['我收藏了哪些法條？', 'law_mine'], ['追蹤這個法案', 'law_follow']],
-    app: '問法律, Orbit’s own AI answer: read the law here and answer yourself.'
+    what: 'Taiwan’s laws, cities’ rules, court rulings, bills, 立法院 and the councils.',
+    ask: [
+      ['房東可以不退押金嗎？ How many days of annual leave do I get?', 'law_search'],
+      ['民法第184條、勞基法最近改了什麼、釋字748', 'law_read'],
+      ['囤房稅修法到哪了？ 誰投贊成？', 'law_read'],
+      ['這週立法院通過了什麼？ 新竹縣的立委是誰？', 'law_now'],
+      ['追蹤勞基法、收藏民法184', 'law_follow'],
+      ['我收藏了哪些法條？', 'law_mine']
+    ],
+    app: '問法律, Orbit’s own AI answer: read the law here and answer yourself, naming the articles.'
   },
   securities: {
     name: 'Orbit Securities 證券',
-    what: 'A simulated brokerage with play money: real prices, never real trades.',
-    ask: [['台積電現在多少？ (2330)', 'securities_quote'], ['我的模擬帳戶賺多少？', 'securities_account'], ['用模擬資金買 10 股 0050', 'securities_order'], ['我的委託成交了嗎？', 'securities_orders']]
+    what: 'Real prices, companies and markets, and a simulated brokerage with play money: never real trades.',
+    ask: [
+      ['台積電現在多少？ 0056 配息多少？ How has Apple done this year?', 'securities_quote'],
+      ['台股今天怎樣？ 誰漲最多？ 有什麼新股可以抽？', 'securities_market'],
+      ['我的模擬帳戶賺多少？ 下次配息什麼時候？', 'securities_account'],
+      ['用模擬資金買 10 股 0050', 'securities_order'],
+      ['0050 每月定期定額 3000；台積電跌到 2000 通知我；換 100 美元', 'securities_manage'],
+      ['我的委託成交了嗎？', 'securities_orders']
+    ],
+    app: 'Opening a 信用, 期貨 or 複委託 account and signing its papers, lending shares, and the order book.'
   },
   apply: {
     name: '大學選系',
@@ -104,7 +127,7 @@ export const INSTRUCTIONS = `Orbit is a family of apps for Taiwan. This connecto
 ${Object.entries(GUIDE).map(([id, g]) => `- ${id} (${g.name}): ${g.what}`).join('\n')}
 
 How to use it:
-- Tools are named by app: sports_*, transit_*, weather_*… Pick the one whose description matches the question. Unsure: orbit_guide (app optional) lists real questions with their tools; orbit_search finds a team, player, word, stock or 校系 by name and says which tool opens it.
+- Tools are named by app: sports_*, transit_*, weather_*… Pick the one whose description matches the question. Unsure: orbit_guide (app optional) lists real questions with their tools; orbit_search finds a team, law, story, word, stock or 校系 by name and says which tool opens it.
 - Give names as the person says them, in Chinese or English (曼聯, “Man United”, 2330). Ids come from other tools’ answers; never invent one.
 - Days and times are Taiwan’s (UTC+8). Dates are YYYY-MM-DD, or today / tomorrow / yesterday.
 - Answers are what the app shows now. If something couldn’t be read, the answer says so: tell the person, don’t fill it in. \`link\` opens it in the app.

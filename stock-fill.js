@@ -298,7 +298,7 @@ export async function ipoDraw(env, account, s) {
 // won. One never seen in its window counts for nothing (asked after the
 // draw, it's never kept: a phone can't apply to the ones it learns it won).
 //   { op: 'ipo', apps: ['code:draw'…] } → { seen: { key: t }, drawn: { key: { won, rate } } }
-async function handleIpo(body, env, headers, session, deps) {
+export async function handleIpo(body, env, headers, session, deps) {
   const keys = [...new Set((Array.isArray(body.apps) ? body.apps : []).map(String).filter(k => IPO_KEY.test(k)))].slice(0, 30);
   const now = deps.now();
   const book = readBook(await deps.fsGet(env, FILLS_COLLECTION, session.d));

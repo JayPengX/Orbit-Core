@@ -36,7 +36,7 @@ export function orbitTools({ tools, finders }) {
     {
       name: 'orbit_search',
       title: 'Search Orbit by name',
-      description: `Find something by name across Orbit: a team, player or league, an English word, a stock, a university department. Each hit says which tool opens it, with its arguments. Use when it isn’t clear which app a name belongs to. \`app\` keeps to one of: ${[...finders.keys()].join(', ')}.`,
+      description: `Find something by name across Orbit: a team, player or league, a law, bill or legislator, a news story, an English word, a stock, a bus route or saved place, a university department. Each hit says which tool opens it, with its arguments. Use when it isn’t clear which app a name belongs to. \`app\` keeps to one of: ${[...finders.keys()].join(', ')}.`,
       inputSchema: schema({ query: S('A name, in Chinese or English'), app: S('Only this app') }, ['query']),
       annotations: RO,
       run: async (a, ctx) => {

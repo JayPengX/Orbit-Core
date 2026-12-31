@@ -15,14 +15,14 @@ test('the guide names only tools that exist, and every app has questions', () =>
     assert.ok(TOOLS.some(t => t.name.startsWith(`${app}_`)), app);
   }
   for (const t of TOOLS) assert.ok(t.name.startsWith('orbit_') || GUIDE[t.name.split('_')[0]], t.name);
-  for (const [, tool] of INSTRUCTIONS.matchAll(/\b((?:orbit|sports|money)_[a-z]+)\b/g)) assert.ok(names.has(tool), tool);
+  for (const [, tool] of INSTRUCTIONS.matchAll(/\b((?:orbit|sports|money|law|news)_[a-z]+)\b/g)) assert.ok(names.has(tool), tool);
 });
 
-test('few enough and short enough to choose well from: at most 85 tools', () => {
-  assert.ok(TOOLS.length <= 85, `${TOOLS.length} tools`);
+test('few enough and short enough to choose well from: at most 92 tools (大學選系 has 8 of them)', () => {
+  assert.ok(TOOLS.length <= 92, `${TOOLS.length} tools`);
   assert.equal(names.size, TOOLS.length);
   const size = JSON.stringify(TOOLS.map(({ run, ...t }) => t)).length;
-  assert.ok(size <= 70_000, `${size} characters`);
+  assert.ok(size <= 80_000, `${size} characters`);
   assert.ok(INSTRUCTIONS.length <= 4000, `${INSTRUCTIONS.length} characters of instructions`);
   for (const t of TOOLS) {
     assert.ok(t.title && t.description.length >= 40 && t.description.length <= 900, `${t.name}: ${t.description.length}`);
