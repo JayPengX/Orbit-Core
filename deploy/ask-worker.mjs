@@ -43,7 +43,8 @@ export function whereTo(input, slug, app = '', token = '') {
     if (page) url.pathname = url.pathname.slice(4);
     url.hostname = API_HOST;
     if (!url.pathname.startsWith('/data/')) {
-      if (token && !url.searchParams.has('qt')) url.searchParams.set('qt', token);
+      // (An app that signs its own asks has only a stand-in for a token here.)
+      if (token) url.searchParams.set('qt', token);
       if (app && !url.searchParams.has('app')) url.searchParams.set('app', app);
     }
     return { to: 'proxy', url: url.href };

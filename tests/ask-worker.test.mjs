@@ -8,9 +8,9 @@ test('the app’s calls go where they must from a Worker: the proxy and its own 
   const at = (u, token = 'T') => whereTo(u, 'sports', 'match', token);
   assert.deepEqual(at('https://api.jaypengx.com/sports-proxy?url=x'), { to: 'proxy', url: 'https://api.jaypengx.com/sports-proxy?url=x&qt=T&app=match' });
   assert.deepEqual(at('https://orbit.jaypengx.com/api/transit/plan'), { to: 'proxy', url: 'https://api.jaypengx.com/transit/plan?qt=T&app=match' });
-  // Public data carries nobody's token; an ask that has its own keeps it.
+  // Public data carries nobody’s token; an app that signs its own asks (its stand-in here) goes by the door’s.
   assert.equal(at('https://api.jaypengx.com/data/sports/watch.json').url, 'https://api.jaypengx.com/data/sports/watch.json');
-  assert.equal(at('https://api.jaypengx.com/x?qt=own&app=stock').url, 'https://api.jaypengx.com/x?qt=own&app=stock');
+  assert.equal(at('https://api.jaypengx.com/x?qt=door&app=stock').url, 'https://api.jaypengx.com/x?qt=T&app=stock');
   assert.deepEqual(at('./nba-elta.json'), { to: 'site', url: 'https://orbit.jaypengx.com/sports/nba-elta.json' });
   assert.deepEqual(at('https://site.api.espn.com/a'), { to: 'out', url: 'https://site.api.espn.com/a' });
 });
