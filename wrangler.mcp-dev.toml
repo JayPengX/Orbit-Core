@@ -39,6 +39,14 @@ service = "orbit-ask-sports"
 binding = "ASK_APPLY"
 service = "orbit-ask-apply"
 
+[[services]]
+binding = "ASK_TRANSIT"
+service = "orbit-ask-transit"
+
+[[services]]
+binding = "ASK_WEATHER"
+service = "orbit-ask-weather"
+
 [vars]
 MCP_ORIGIN = "https://mcp-dev.jaypengx.com"
 MCP_APPROVE = "https://orbit.jaypengx.com/__dev/b/development/app/mcp/"

@@ -177,7 +177,7 @@ refresh 60 days). Nothing of the data is kept by the door. `MCP=off` (a Worker v
 What an app shows of the world (a game's channels, a trip, a law) the door asks of that app's own
 code: its `ask.mjs`, run as a private Worker, `orbit-ask-<slug>` (`deploy/ask-worker.mjs`), with no
 address, reached only by the door. It is sent the question alone (a team's name, two points, a
-day) and a short token no account can be read from, never the account, its id or its data; it
+day; for 我的行程, the pinned places of the day with their hours) and a short token no account can be read from, never the account, its id or its data; it
 keeps public answers only, and one person's question never mixes with another's
 (`tests/ask-worker.test.mjs`). The door joins the answer to the person's own data itself.
 大學選系 judges chances, so its question carries the 級分 to judge by (with the 五標 they count against)

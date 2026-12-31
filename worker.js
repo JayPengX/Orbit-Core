@@ -56,7 +56,7 @@ import { readToken, tokenSecret, signToken, sessionLimited, minuteLeft, READ_GRA
 import { doorReads } from './mcp/read.js';
 import { handleShowcasePass, showcaseOf, showAi, showSettle, showAiOk, SHOW_PER_MIN } from './showcase.js';
 import { handlePush, sendDue, offWatched, movePushes, forgetPushes, keepDevices, pushLate, notifyNow } from './push.js';
-import { handleWeather, cellForecast } from './weather.js';
+import { handleWeather } from './weather.js';
 import { weatherCron, skillReport } from './weather-skill.js';
 import { radarCron } from './weather-radar.js';
 import { handleTransit, tally, warmBikes, mirrorMeter, MIRROR_EVERY } from './transit.js';
@@ -1319,8 +1319,9 @@ const ECO_DEPS = {
   // Securities' money counted here (stock-check.js), its market data read as the apps read it.
   // (The AI apps' Securities tools read prices as /stock does: mcp-apps.js quoteFor.)
   stockRead: (env, url) => stockReads(env)(url),
-  // (What the AI apps' door reads: each app's own code asked, its files, the forecast: mcp/read.js.)
-  weatherAt: (env, lat, lon) => cellForecast(env, { waitUntil: p => void Promise.resolve(p).catch(() => {}) }, lat, lon),
+  // (What the AI apps' door reads: each app's own code asked, its files: mcp/read.js.)
+  // (A count a day of one thing, D1's: mcp/transit.js's trips.)
+  countDay: (env, k) => addOne(env, k, twDay()),
   ...doorReads,
   dataJson: async (env, path) => (await env.DATA?.get(path))?.json() ?? null,
   // (Orbit News' editor for the stories the AI apps' news_headlines lists, as for a phone's screen:

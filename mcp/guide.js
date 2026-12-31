@@ -23,15 +23,22 @@ export const GUIDE = {
   },
   transit: {
     name: 'Orbit Transit 交通',
-    what: 'Taiwan’s public transport. Here for now: the person’s saved places, trips and stops.',
-    ask: [['我存了哪些地點和行程？', 'transit_saved'], ['把圖書館存成地點', 'transit_place_add'], ['每天早上八點去學校，存成行程', 'transit_trip_add']],
-    app: 'Live navigation, step by step.'
+    what: 'Taiwan’s public transport, live: how to get anywhere, buses, 台鐵, 高鐵, metro, YouBike, what isn’t running, and the person’s saved places, trips and stops.',
+    ask: [
+      ['怎麼從台中車站去逢甲夜市？ How do I get home by 6 pm?', 'transit_plan'],
+      ['307 什麼時候到捷運西門站？末班車幾點？', 'transit_bus'],
+      ['台北到台中的高鐵、自強 139 誤點嗎、淡水站末班車', 'transit_rail'],
+      ['公館站有哪些公車快到了？附近有 YouBike 嗎？今天台鐵正常嗎？', 'transit_near'],
+      ['我存了哪些地點和行程？', 'transit_saved'],
+      ['每天早上八點前到學校，存成行程', 'transit_trip_add']
+    ],
+    app: 'Live navigation step by step, the map, and booking tickets.'
   },
   weather: {
     name: 'Orbit Weather 天氣',
-    what: 'Taiwan’s forecast by township (中央氣象署): now, hour by hour, the coming days, warnings and air.',
-    ask: [['明天會下雨嗎？ Do I need an umbrella?', 'weather_forecast'], ['我釘選了哪些地方？', 'weather_pins']],
-    app: 'The radar map.'
+    what: 'The weather anywhere in Taiwan (中央氣象署): now, rain in the next two hours, hour by hour, ten days, warnings, air, and typhoon days off.',
+    ask: [['等一下會下雨嗎？ Do I need an umbrella tomorrow?', 'weather_forecast'], ['我今天一整天的天氣（家、學校）', 'weather_forecast'], ['明天放颱風假嗎？', 'weather_dayoff'], ['把公司加到天氣，早晨天氣改成六點', 'weather_pin_edit']],
+    app: 'The graphs, and choosing which cards show.'
   },
   class: {
     name: 'Orbit Class 課表',

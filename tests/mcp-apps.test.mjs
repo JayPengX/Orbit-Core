@@ -218,7 +218,6 @@ test('words, law, beats, news and weather answer by name, not by id', async () =
     siteJson: async (env, path) => (path === 'words/data/words.json' ? [['bizarre', 'adj.', 5, 'adj. 古怪的\nadj. 奇異的', 'bɪˋzɑr']] : null),
     lawData: async (env, path) => ({ 'ly/people.json': { people: [{ id: 1130, n: '林某某', party: '民進黨', area: '新竹縣', counts: { bills: 12 } }] }, 'bills/items.json': { items: [{ k: '11:abc', n: '民法部分條文修正草案', stage: 2 }] }, 'law/A0030055.json': { n: '民法', m: '20250101', a: [] } })[path] || null,
     dataJson: async (env, path) => (path === 'news/index.json' ? { built: now, tw: [{ id: 's1', title: '颱風來襲', sum: '強颱接近', n: 12, at: now, topics: ['life'], items: [['cna', '颱風逼近', 'https://cna/1', now], ['pts', '颱風今晚登陸', 'https://pts/1', now]] }, { id: 's2', title: '股市大漲', n: 5, at: now, topics: ['biz'], items: [['cna', '台股漲', 'https://cna/2', now]] }], intl: [] } : null),
-    weatherAt: async () => ({ place: { county: '新竹縣', town: '竹北市' }, headline: '現在多雲，晚上可能下雨', now: { temp: 18, feels: 17, humidity: 80, condition: { text: '多雲' } }, hours: [{ t: now, temp: 18, pop: 20, condition: { text: '多雲' } }], days: [{ date: '2026-12-20', hi: 21, lo: 15, pop: 60, day: { condition: { text: '陣雨' } } }], alerts: [], advice: [{ text: '帶傘：20時 60% 會下雨' }], air: { aqi: 42, level: '良好' } }),
     weatherTowns: () => [['新竹縣', '竹北市', 24.83, 121.01]]
   });
   const w = (await r.call('words_list', { group: 'missed' })).out;
@@ -248,12 +247,6 @@ test('words, law, beats, news and weather answer by name, not by id', async () =
   assert.deepEqual(e.stories[0].points, ['12 家報導']);
   assert.equal(e.stories[0].outletsTitle, '颱風來襲');
   delete r.ctx.deps.newsEdit;
-  const f = (await r.call('weather_forecast')).out;
-  assert.equal(f.for, '家');
-  assert.equal(f.place, '新竹縣竹北市');
-  assert.equal(f.days[0].condition, '陣雨');
-  assert.deepEqual(f.advice, ['帶傘：20時 60% 會下雨']);
-  assert.equal((await r.call('weather_forecast', { place: '竹北市' })).out.for, '新竹縣竹北市');
 });
 
 test('a read that fails says so and still answers', async () => {
