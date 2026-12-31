@@ -86,7 +86,7 @@ function patchFetch() {
 // it). So these bindings' calls are counted with fetch's and relayed past them as fetch's are, the
 // relay making that binding's call. (2026-12-01 and 12-07: 問法律 read 50-odd of Law's files
 // through its site, then every model's call for the answer, through the relay, was refused.)
-export const COUNTED_BINDINGS = new Set(['LAW_SITE', 'WORDS_SITE', 'HOME_SITE', 'RELAY', 'ASK_SPORTS', 'ASK_TRANSIT', 'ASK_WEATHER', 'ASK_LAW', 'ASK_NEWS', 'ASK_SECURITIES', 'ASK_APPLY']);
+export const COUNTED_BINDINGS = new Set(['LAW_SITE', 'WORDS_SITE', 'RELAY', 'ASK_SPORTS', 'ASK_TRANSIT', 'ASK_WEATHER', 'ASK_LAW', 'ASK_NEWS', 'ASK_SECURITIES', 'ASK_APPLY']);
 const COUNTED = Symbol('counted');
 const countedEnvs = new WeakMap();
 const countedFetchers = new WeakMap();

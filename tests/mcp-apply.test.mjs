@@ -14,14 +14,14 @@ async function rig(st) {
     find: ({ q }) => ({ found: 1, depts: [{ code: '101922', name: `國立政治大學 法律學系 ${q || ''}`, city: '臺北市' }] }),
     mock: ({ name, date, scores, standards }) => ({ n: name, d: date || '2026-10-28', s: scores, std: standards || { 國: { 頂標: 13 } }, standardsFrom: '翰林' }),
     mark: ({ answer }) => ({ key: 'gsat-115-ma#1', subject: '數學A', right: answer === '2', got: answer === '2' ? 5 : 0, points: 5, answer: '2' }),
-    questions: ({ keys }) => ({ questions: (keys || ['gsat-115-ma#1']).map(k => ({ paper: k.split('#')[0], number: k.split('#')[1], pictures: ['exams/img/aa11.webp', 'https://elsewhere/x.png'] })) })
+    questions: ({ keys }) => ({ questions: (keys || ['gsat-115-ma#1']).map(k => ({ paper: k.split('#')[0], number: k.split('#')[1] })), images: [{ name: 'exams/img/aa11.webp', mimeType: 'image/webp', data: 'aa' }] })
   };
   const { tools, finders } = makeAppTools({
     appName: () => '大學選系', pack: null, formatOf: null,
     readApp: async () => (code == null ? { doc: { exists: false }, text: '', value: null } : { doc: { exists: true, updateTime: 'u' }, text: code, value: code }),
     writeApp: async (ctx, app, doc, text) => ((code = text), 'u2')
   });
-  const ctx = { env: {}, docId: 'doc-示範', deps: { now: () => Date.parse('2026-12-31T04:00:00Z'), sha256Hex: async () => 'ab'.repeat(32), siteFile64: async (env, p) => `64:${p}`, ask: async (env, slug, app, q, args) => (asked.push([slug, q, args]), answers[q](args)) } };
+  const ctx = { env: {}, docId: 'doc-示範', deps: { now: () => Date.parse('2026-12-31T04:00:00Z'), sha256Hex: async () => 'ab'.repeat(32), ask: async (env, slug, app, q, args) => (asked.push([slug, q, args]), answers[q](args)) } };
   const run = async (name, args = {}) => tools.find(t => t.name === name).run(args, ctx);
   return { run, asked, finders, ctx, saved: async () => unpackApply(code) };
 }
@@ -82,7 +82,7 @@ test('考古題: the 錯題本, its pictures, and an answer recorded as 練習 d
   const r = await rig(STATE);
   const q = await r.run('apply_questions', { from: '錯題本' });
   assert.deepEqual(r.asked[0][2].keys, ['gsat-115-ma#1']);
-  assert.deepEqual(q.images.map(i => i.data), ['64:apply/exams/img/aa11.webp']);
+  assert.deepEqual(q.images.map(i => i.data), ['aa']);
   const right = await r.run('apply_answer', { paper: 'gsat-115-ma', number: 1, answer: '2' });
   assert.equal(right.right, true);
   assert.deepEqual([(await r.saved()).ex.acc.數學A, (await r.saved()).ex.wrong], [[2, 3], []]);

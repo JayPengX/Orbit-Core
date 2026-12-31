@@ -15,7 +15,7 @@ routes = [
   { pattern = "mcp-dev.jaypengx.com", custom_domain = true }
 ]
 
-# The apps' published files the AI apps' door reads (mcp-apps.js: Words' list, 大學選系's page): their
+# The apps' published files the AI apps' door reads (mcp-apps.js: Words' list): their
 # routes on our own zone can't be fetched from here, as Orbit Law's can't.
 [[services]]
 binding = "LAW_SITE"
@@ -24,10 +24,6 @@ service = "orbit-law"
 [[services]]
 binding = "WORDS_SITE"
 service = "orbit-words"
-
-[[services]]
-binding = "HOME_SITE"
-service = "orbit-home"
 
 # The apps' own code answering the AI apps' door (each repo's ask.mjs on its orbit-ask-<slug>,
 # deploy/cf-ask.mjs; asked by mcp/read.js). One is added once its app has deployed it.

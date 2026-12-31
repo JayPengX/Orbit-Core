@@ -11,6 +11,7 @@ import { MODELS, effortFor, jsonOf, twChars, PRICES } from '../../../ai.js';
 import { requestOf } from '../../../ai-other.js';
 
 const KEY = process.env.ANTHROPIC_CREDIT_KEY;
+if (!KEY) throw new Error('No ANTHROPIC_CREDIT_KEY: nothing was asked.');
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'handwriting');
 const f = APPLY_FEATURES['apply-grade'], mk = f.models[0], model = MODELS[mk];
 const jobs = JSON.parse(fs.readFileSync(path.join(DIR, 'cases.json'), 'utf8')).flatMap(c => [c, c]);

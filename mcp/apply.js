@@ -43,7 +43,7 @@ const FILTERS = {
   school: S('公立 or 私立', { enum: ['公立', '私立'] })
 };
 
-export function applyTools({ current, writeApp, pub, finder }) {
+export function applyTools({ current, writeApp, finder }) {
   const ask = (ctx, q, args) => askFor(ctx, 'apply', 'apply', q, args);
   async function saved(ctx) {
     const { doc, value } = await current(ctx, 'apply');
@@ -70,13 +70,6 @@ export function applyTools({ current, writeApp, pub, finder }) {
     return { ...result, savedVersion, note: `Saved. 大學選系 shows it the next time it reads the Pass (at once when opened). ${UNDO}` };
   }
   const mocksShown = st => (st.mocks || []).map(m => ({ id: m.id, name: m.n, date: m.d, scores: scoresOf(m.s), ...(m.std ? { standards: m.std } : {}), ...(st.src === m.id ? { inUse: true } : {}) })).sort((x, y) => String(x.date).localeCompare(String(y.date)));
-  // The question's own pictures (a figure, a table, a formula 大考中心 drew), for an AI that can look.
-  async function withPictures(ctx, out) {
-    const paths = [...new Set(out.questions.flatMap(q => q.pictures || []))].filter(p => /^exams\/img\/[\w-]+\.webp$/.test(p)).slice(0, 6);
-    const images = (await Promise.all(paths.map(async p => ({ path: p, data: await pub(ctx, 'siteFile64', `apply/${p}`) })))).filter(x => x.data);
-    return { ...out, ...(images.length ? { images: images.map(x => ({ name: x.path, mimeType: 'image/webp', data: x.data })) } : {}) };
-  }
-
   finder('apply', async (q, ctx) => (await ask(ctx, 'find', { q, limit: 20 })).depts.map(d => ({ kind: '校系', name: d.name, about: `${d.city}，校系代碼 ${d.code}`, open: { tool: 'apply_dept', args: { codes: [d.code] } } })));
 
   return [
@@ -136,7 +129,7 @@ export function applyTools({ current, writeApp, pub, finder }) {
     {
       name: 'apply_improve',
       title: '大學選系: what more 級分 would do, and which path',
-      description: 'For each subject, how many departments 1–5 more 級分 would improve or open; what blocks most departments; what other scores (`whatIf`) would change; and whether 個人申請 or 分發入學 suits these scores. Use for “我該先讀哪一科”, “英文考到 13 差多少”, “申請還是分科”.',
+      description: 'For each subject, how many departments 1–5 more 級分 would improve or open (one not taken: its 後標 to 頂標); what blocks most departments; what other scores (`whatIf`) would change; and whether 個人申請 or 分發入學 suits these scores. Use for “我該先讀哪一科”, “英文考到 13 差多少”, “申請還是分科”.',
       inputSchema: schema({ whatIf: SCORES('Only the subjects that change, on the same scale as the scores in use:'), only: S('志願, 候選, or all departments under the filters (default)', { enum: ['志願', '候選', '全部'] }), ...FILTERS }),
       annotations: RO,
       run: async ({ whatIf, only, ...a }, ctx) => {
@@ -164,7 +157,7 @@ export function applyTools({ current, writeApp, pub, finder }) {
           if (!keys.length) return { questions: [], note: '錯題本 has none of these.' };
         }
         const out = await ask(ctx, 'questions', keys ? { keys, count: a.count, answers: a.answers } : { ...a, withPictures: pictures });
-        return out.questions ? withPictures(ctx, { ...out, ...(keys ? { inWrongBook: keys.length } : {}) }) : out;
+        return { ...out, ...(keys ? { inWrongBook: keys.length } : {}) };
       }
     },
     {

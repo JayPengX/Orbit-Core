@@ -34,10 +34,6 @@ service = "orbit-law"
 binding = "WORDS_SITE"
 service = "orbit-words"
 
-[[services]]
-binding = "HOME_SITE"
-service = "orbit-home"
-
 # A heavy route in the Runner, as on the proxy; never a cron (there are none here). TRIAL_SERVER: its
 # calls never count toward a source's health or a route's errors (worker.js handle): the owner's
 # alerts stay the live proxy's.

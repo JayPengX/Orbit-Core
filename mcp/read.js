@@ -3,17 +3,16 @@
 //
 //   ask       an app's own code, asked (its ask.mjs on orbit-ask-<slug>, deploy/ask-worker.mjs):
 //             binding ASK_<SLUG>. Only the question goes, never the account.
-//   siteJson, siteText   one of the apps' published files, through its Worker (a route on our own
+//   siteJson  one of the apps' published files, through its Worker (a route on our own
 //             zone can't be fetched from a Worker)
 import { tokenSecret, signToken } from '../orbit-token.js';
 import { readGround } from '../law-ground.js';
 import { townships } from '../weather.js';
-import { SITE, HOME } from '../kit/domain.mjs';
+import { SITE } from '../kit/domain.mjs';
 
 const siteFile = async (env, path) => {
-  const home = path.startsWith('apply/');
-  const url = `${home ? HOME : SITE}/${path}`;
-  const via = home ? env.HOME_SITE : { words: env.WORDS_SITE }[path.split('/')[0]];
+  const url = `${SITE}/${path}`;
+  const via = { words: env.WORDS_SITE }[path.split('/')[0]];
   const init = { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) };
   const res = await (via ? via.fetch(url, init) : fetch(url, init)).catch(() => null);
   return res?.ok ? res : null;
@@ -36,13 +35,5 @@ export const doorReads = {
   ask: askApp,
   weatherTowns: () => townships(),
   lawData: (env, path) => readGround(path),
-  siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null,
-  siteText: async (env, path) => (await siteFile(env, path))?.text() ?? null,
-  // (A picture for an AI that can look: a 考古題's figure.)
-  siteFile64: async (env, path) => {
-    const u8 = new Uint8Array((await (await siteFile(env, path))?.arrayBuffer()) ?? 0);
-    let b = '';
-    for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode(...u8.subarray(i, i + 0x8000));
-    return b ? btoa(b) : null;
-  }
+  siteJson: async (env, path) => (await siteFile(env, path))?.json() ?? null
 };

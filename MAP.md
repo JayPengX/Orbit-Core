@@ -18,7 +18,7 @@ orbit-workers-proxy (worker.js, near each caller): every route in §4
  ├─ upstreams: ESPN, MLB, Jolpica, F1, OpenF1, Polymarket, Yahoo, TDX,
  │   Google, CWA, MOENV, 立法院, 司法院, NCDR, TAIFEX…
  ├─ orbit-relay (Gemini, Claude, GPT from Taiwan: gcp:asia-east1), RELAY
- ├─ LAW_SITE, WORDS_SITE, HOME_SITE: orbit-law, -words, -home (files read here)
+ ├─ LAW_SITE, WORDS_SITE: orbit-law, -words (files read here)
  ├─ apps' ask.mjs (`mcp/read.js`), orbit-ask-<slug>: ASK_SPORTS, ASK_TRANSIT, ASK_WEATHER,
  │   ASK_LAW, ASK_NEWS, ASK_SECURITIES, ASK_APPLY
  └─ orbit-guard, service GUARD: reads the bill every 5 minutes (a DO alarm),
