@@ -222,6 +222,8 @@ export async function runFeature(env, ctx, name, input, { gemini = null, answers
   if (f.chat && history.length) parts = [{ text: historyText(history) }, ...parts];
   let schema = f.schema;
   if (f.clarify) ({ parts, schema } = withAsk(parts, schema, answers, !!input?.en, f.pick || []));
+  // (`how`: a feature whose asks differ picks this one's effort and waits itself, apply-ai.js KINDS.)
+  const h = { ...f, ...f.how?.(input) };
   let last = null;
   for (const [i, m] of f.models.entries()) {
     const model = MODELS[m] || m;
@@ -231,11 +233,11 @@ export async function runFeature(env, ctx, name, input, { gemini = null, answers
     try {
       // (A tap gives up on a model silent for 20 s, a person waits; a build waits its whole time:
       // a long answer's thinking passed 20 s and every such call was paid for twice, 11-11's words cards 177 times.)
-      const timeoutMs = f.timeoutMs || 30_000;
+      const timeoutMs = h.timeoutMs || 30_000;
       // (A feature's `cache`: its first parts are the same for every ask, kept by the maker an hour:
       // ai-other.js requestOf. Not behind a chat's earlier turns, which come first and differ.)
       const cache = f.cache && !(f.chat && history.length) ? f.cache : 0;
-      const raw = twChars(await askModel(env, ctx, name, model, parts, schema, { effort: effortFor(f, m), gemini, timeoutMs, firstMs: f.tap ? Math.min(timeoutMs, 20_000) : timeoutMs, cache }));
+      const raw = twChars(await askModel(env, ctx, name, model, parts, schema, { effort: effortFor(h, m), gemini, timeoutMs, firstMs: h.firstMs || (f.tap ? Math.min(timeoutMs, 20_000) : timeoutMs), cache }));
       const ask = f.clarify ? askOf(raw, answers, Object.fromEntries((f.pick || []).map(k => [k, input?.[`${k}s`] || []]))) : null;
       const out = await f.clean(raw, input);
       if (out != null || ask) return { out, ask, model };

@@ -2,7 +2,7 @@
 // and what each takes from the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { APPLY_FEATURES } from '../apply-ai.js';
+import { APPLY_FEATURES, kindOf } from '../apply-ai.js';
 import { EXAMPLES } from '../ai-fixtures.js';
 
 const grade = APPLY_FEATURES['apply-grade'];
@@ -43,8 +43,8 @@ test('an answer written by hand: read from its pictures, marked on what was read
   const x = grade.input({ ...bio, answer: '', images: [pic], answerImages: [own, own, own, own] });
   assert.equal(x.answerImages.length, 3);
   const [ask0, ...pics] = grade.parts(x);
-  assert.match(ask0.text, /the first 1 picture\b/);
-  assert.match(ask0.text, /the last 3 pictures are the student/);
+  assert.match(ask0.text, /as printed, with its figures: picture 1 /);
+  assert.match(ask0.text, /handwritten: pictures 2–4, the student/);
   assert.deepEqual(pics.map(p => p.inlineData.data[0]), ['A', 'B', 'B', 'B'], 'the question’s figures first, then the page');
   const raw = { read: '昆蟲對紅色\n不敏感', points: [{ need: '主詞', max: 1, got: 1 }, { need: '原因', max: 1, got: 1 }], score: 2, why: '都有。', fix: '' };
   assert.deepEqual([grade.clean(raw, x).read, grade.clean(raw, x).score], ['昆蟲對紅色\n不敏感', 2]);
@@ -55,6 +55,30 @@ test('an answer written by hand: read from its pictures, marked on what was read
   assert.equal(typed.answerImages, undefined);
   assert.equal('read' in grade.clean(raw, typed), false);
   assert.doesNotMatch(grade.parts(typed)[0].text, /handwritten/);
+});
+
+test('each kind of question is marked its own way: how hard it thinks, how long it may take, what it is told', () => {
+  const kind = (exam, n, pts, rubric) => kindOf({ exam, n, pts, rubric });
+  assert.equal(kind('115 學年度學測英文', '48', 2, '完全正確得2分'), 'short');
+  assert.equal(kind('111 學年度分科生物', '40', 2, '紡錘絲（紡錘體）\n寫出正確專有名詞得 2 分。'), 'short');
+  assert.equal(kind('115 學年度學測社會', '58', 5, '勾選正確，且能說明理由'), 'reason');
+  assert.equal(kind('113 學年度分科化學', '27', 2, '能正確畫出上述結構式'), 'reason');
+  assert.equal(kind('115 學年度學測數學A', '19', 4, '正確'), 'work');
+  assert.equal(kind('115 學年度學測自然', '46', 2, '列式正確得 1 分'), 'work');
+  assert.equal(kind('115 學年度學測英文', '中譯英', 8, ''), 'translate');
+  assert.deepEqual([kind('115 學年度學測英文', '英文作文', 20, ''), kind('115 學年度學測國寫', '一', 25, '')], ['essay', 'essay']);
+  const how = (exam, n, pts) => { const x = grade.input({ ...bio, exam, n, pts }); return [grade.how(x), grade.parts(x)[0].text]; };
+  const [math, sums] = how('115 學年度學測數學A', '19', 4), [word] = how('115 學年度學測英文', '48', 2), [, essay] = how('115 學年度學測國寫', '一', 25);
+  assert.deepEqual([math.effort, word.effort], ['high', 'low']);
+  assert.ok(math.firstMs > 20_000 && math.timeoutMs > math.firstMs && math.timeoutMs < 100_000, 'time to think, inside what the page waits');
+  assert.match(sums, /another valid method earns the same/);
+  assert.match(essay, /第一小題 \(4\), 第二小題 \(21\)/);
+  assert.match(essay, /counted: \d+ 個中文字/);
+  // the guide as printed goes between the question and the answer
+  const pic = c => ({ mime_type: 'image/webp', data: c.repeat(4000) });
+  const x = grade.input({ ...bio, answer: '', images: [pic('A')], guideImages: [pic('G')], answerImages: [pic('B')] });
+  assert.deepEqual(grade.parts(x).slice(1).map(p => p.inlineData.data[0]), ['A', 'G', 'B']);
+  assert.match(grade.parts(x)[0].text, /drawings: picture 2 .*[\s\S]*handwritten: picture 3,/);
 });
 
 test('升學顧問 keeps only numbers from the facts and 校系 the facts name', () => {

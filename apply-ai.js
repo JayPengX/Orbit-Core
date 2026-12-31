@@ -5,7 +5,8 @@
 // level and allowance decide as for any app (ai-allow.js).
 //
 //   apply-grade  a 非選擇題 marked by 大考中心's own 評分原則: each part given or not, the score, why, and
-//                what to write for full marks. Sonnet judges (Sol behind it, Flash last); figures go as pictures.
+//                what to write for full marks. Sonnet judges (Sol behind it, Flash last), as hard as the question
+//                needs (KINDS); the printed question and the printed guide go as pictures where words lose them.
 //                Written by hand (像真的考試): the answer comes as pictures of its box, read before it is marked,
 //                and what was read goes back with the mark, so a misread word shows.
 //   apply-ask    升學顧問: a question about the student's own situation, answered from what the tool worked out
@@ -24,58 +25,93 @@ const half = x => Math.round(Number(x) * 2) / 2;
 // Small counts (3 件事, 第 2 個) are a sentence's own, not a figure from the facts.
 const COUNTS = ' 0 1 2 3 4 5 6 7 8 9 10';
 
+// What each kind of 非選擇題 takes to mark well (Jay 12-31): a name or two words needs no thinking, a proof or a calculation
+// needs working out, an essay is placed by its level. firstMs: how long it may think before its first word.
+//   effort, timeoutMs, firstMs · answer: the longest answer kept (字) · fix: how long its advice may be · how: what a marker does
+const KINDS = {
+  short: { effort: 'low', timeoutMs: 40_000, firstMs: 25_000, answer: 1500, fix: 80,
+    how: 'A short answer with one right content: is that content there or not? A synonym or an alternative in the guide counts; a wrong technical term does not.' },
+  reason: { effort: 'medium', timeoutMs: 60_000, firstMs: 40_000, answer: 1500, fix: 80,
+    how: 'An explanation in words, a choice with its reason, or something drawn or marked on a figure. Find each thing the guide pays for in the answer, in whatever words or place it stands; a reason that would fit any answer pays nothing. For a drawing, compare its position, direction, shape and labels with the guide’s own.' },
+  work: { effort: 'high', timeoutMs: 85_000, firstMs: 70_000, answer: 2000, fix: 120,
+    how: 'Worked mathematics or science. First work the question out yourself from the question, and use that to read the guide where its formulas came out of the PDF broken. Then follow the student’s own steps one by one: another valid method earns the same as the guide’s, an equivalent form of the answer (fraction, decimal, other letters, other order) is right, and a wrong step costs its own part, not every later part that follows correctly from it, unless the guide says so. A right final answer with no working gets only what the guide gives for that. Units count where the guide asks for them.' },
+  translate: { effort: 'medium', timeoutMs: 60_000, firstMs: 40_000, answer: 1500, fix: 300,
+    how: 'Chinese to English, 2 sentences, 4 points each, one row per sentence. Any natural sentence with the same meaning and correct grammar is right: the guide’s words are examples, not the only ones. Take 0.5 off for each error (grammar, spelling, wrong or missing word), the same error once only; a missing capital or full stop 0.5, once. why: name the errors, quoting the English. fix: both sentences corrected, changing as little of the student’s own as possible.' },
+  essay: { effort: 'medium', timeoutMs: 85_000, firstMs: 45_000, answer: 3000, fix: 300,
+    how: 'An essay, marked as a whole: decide its level (等第) by the guide’s own descriptions first, then the points inside that level. Most real essays sit in the middle levels; the top level is rare and the bottom one is for off-topic or nearly empty pages. Judge what is on the page: does it do each thing the task asks, with something concrete, in order, in good language. An unfinished essay is marked on what is there. Take length, paragraph, 錯別字 or punctuation penalties off the row they belong to. why: the level and the one thing that decided it. fix: the two changes that would raise it most, each pointing at a sentence of the student’s own.' }
+};
+// (英文's 混合題 are a word or a phrase; 國寫's 大題 are numbered 一 and 二.)
+export function kindOf({ exam = '', n = '', pts = 0, rubric = '' }) {
+  if (/作文/.test(n) || /國寫/.test(exam)) return 'essay';
+  if (/中譯英/.test(n)) return 'translate';
+  if (/英文/.test(exam)) return 'short';
+  if (/數學/.test(exam)) return 'work';
+  if (/物理|化學|自然/.test(exam) && (pts > 2 || /計算|列式|過程|解法/.test(rubric))) return 'work';
+  return pts <= 2 && !/理由|說明|繪|畫|標示|推論|依據/.test(rubric.replace(/說明如下|評分原則說明/g, '')) ? 'short' : 'reason';
+}
+// What each essay's rows are, so its parts add up as 大考中心's do.
+const rowsOf = (exam, n) =>
+  /國寫/.test(exam) ? (n === '一' ? 'Rows: 第一小題 (4), 第二小題 (21).' : 'One row, 25.') : 'Four rows of 5: 內容, 組織, 文法句構, 字彙拼字.';
+const lengthOf = t => `${(t.match(/[\u3400-\u9fff]/g) || []).length} 個中文字, ${(t.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || []).length} English words, ${t.split(/\n+/).filter(x => x.trim()).length} paragraphs`;
+const picsSaid = (n, from) => (n === 1 ? `picture ${from + 1}` : `pictures ${from + 1}–${from + n}`);
+
 export const APPLY_FEATURES = {
   'apply-grade': {
     app: 'apply',
     tap: true,
     models: ['sonnet', 'sol', 'flash'],
     effort: 'medium',
-    // (A paper's whole 評分原則 can be 5,800 characters: 115 分科物理.)
-    maxIn: 13_000,
+    how: input => KINDS[input.kind],
+    // (A question with its passage 2,500, its guide 4,000 and an essay 3,000, with what a marker is told.)
+    maxIn: 15_000,
     perMinute: 10,
-    timeoutMs: 60_000,
     input(raw) {
       const pts = half(raw?.pts);
-      const answer = String(raw?.answer ?? '').trim().slice(0, 1500);
+      const exam = str(raw?.exam, 60), n = str(raw?.n, 12);
+      const rubric = unspace(raw?.rubric).trim().slice(0, 4000);
+      const kind = kindOf({ exam, n, pts, rubric });
+      const answer = String(raw?.answer ?? '').trim().slice(0, KINDS[kind].answer);
       const question = unspace(raw?.question).trim().slice(0, 2500);
-      const rubric = unspace(raw?.rubric).trim().slice(0, 6500);
-      const images = list(raw?.images, 2)
-        .map(f => fileOf(f, /^image\/(jpeg|png|webp)$/, 1_500_000))
-        .filter(Boolean);
-      const answerImages = answer ? [] : list(raw?.answerImages, 3)
-        .map(f => fileOf(f, /^image\/(jpeg|png|webp)$/, 1_500_000))
-        .filter(Boolean);
+      const pics = (l, max) => list(l, max).map(f => fileOf(f, /^image\/(jpeg|png|webp)$/, 1_500_000)).filter(Boolean);
+      const images = pics(raw?.images, 3), guideImages = pics(raw?.guideImages, 3), answerImages = answer ? [] : pics(raw?.answerImages, 3);
       if ((!answer && !answerImages.length) || !(pts > 0 && pts <= 30) || !rubric || (!question && !images.length)) return null;
-      return { exam: str(raw?.exam, 60), n: str(raw?.n, 12), pts, question, rubric, answer, images, ...(answerImages.length ? { answerImages } : {}) };
+      return { exam, n, pts, kind, question, rubric, answer, images, ...(guideImages.length ? { guideImages } : {}), ...(answerImages.length ? { answerImages } : {}) };
     },
-    parts: ({ exam, n, pts, question, rubric, answer, images = [], answerImages = [] }) => [
-      {
-        text: [
-          'You mark one written answer (非選擇題) from Taiwan’s university entrance exam the way a 大考中心 marker does: strictly by the official scoring guide below, never by your own idea of a good answer.',
-          `${exam || 'The exam'}${n ? `, question ${n}` : ''}, worth ${pts} points.${images.length ? ` The question’s figures are ${answerImages.length ? `the first ${images.length} picture${images.length > 1 ? 's' : ''}` : 'attached as pictures'}.` : ''}`,
-          ...(answerImages.length ? [`The answer is handwritten: the last ${answerImages.length === 1 ? 'picture is' : `${answerImages.length} pictures are`} the student’s own page, in reading order. Pale red or green print (lines, grids, headings, tables, axes, a worked example, 【請用黑色墨水的筆作答】) is the exam’s blank form, not the student’s; the student’s is the dark ink. An essay on the green grid runs top to bottom, columns from right to left.`,
-            'read: FIRST copy out what the student wrote, word for word, in its order and lines, mistakes kept: never correct, complete or improve it, and never take it from the guide. Write □ for each character you cannot make out. Leave crossed-out words out. A drawing, a ticked box or a line: say what it is in brackets, as ［勾選：左欄第二項］ or ［作圖：…］. A page with no ink: "". Then mark only what you read; a □ earns nothing for the word it hides. Neatness never costs points.'] : ["read: \"\"."]),
-          `The guide is 大考中心’s own text, taken from a PDF (line breaks and symbols may be off). It may cover the whole paper: use only the part for ${n ? `第 ${n} 題` : 'this question'}. It may give a full-mark answer (滿分參考答案), accepted alternatives in parentheses (或…), and rules for partial points (評分原則, often as 等級 or numbered rules).`,
-          'points: each thing the guide gives points for, in its order: need (what it asks for, at most 24 字), max (what that part is worth), got (what the student earns for it, in steps of 0.5, never more than max). The maxes add up to the question’s worth. When the guide gives no breakdown, one row for the whole question.',
-          'score: the sum of got. A blank, off-topic or copied-question answer gets 0. Accept any wording that means the same as the guide or one of its alternatives; a 錯字 that leaves the meaning clear costs nothing unless the guide says so; an extra claim that contradicts the right one loses that part.',
-          'why: one sentence (at most 60 字) on why the score is what it is, naming the part that lost points (or that every part is there).',
-          'fix: what to write for full marks, building on what they got right (at most 80 字); "" when the score is full.',
-          `Write need, why and fix in ${ZH}, to the student as 你, in plain words a high-school student uses.`,
-          '',
-          'Question:',
-          question || '(in the pictures)',
-          '',
-          'Scoring guide (大考中心):',
-          rubric,
-          '',
-          'Student’s answer:',
-          answerImages.length ? '(handwritten, in the last pictures)' : answer
-        ].join('\n')
-      },
-      ...[...images, ...answerImages].map(f => ({ inlineData: { mimeType: f.mime, data: f.data } }))
-    ],
+    parts: ({ exam, n, pts, kind, question, rubric, answer, images = [], guideImages = [], answerImages = [] }) => {
+      const g0 = images.length, a0 = g0 + guideImages.length;
+      return [
+        {
+          text: [
+            'You mark one written answer (非選擇題) from Taiwan’s university entrance exam the way a 大考中心 marker does: strictly by the official scoring guide below, never by your own idea of a good answer.',
+            `${exam || 'The exam'}${n ? `, question ${n}` : ''}, worth ${pts} points.`,
+            KINDS[kind].how,
+            ...(kind === 'essay' ? [rowsOf(exam, n)] : []),
+            ...(images.length ? [`The question as printed, with its figures: ${picsSaid(images.length, 0)} (where the words below and the print differ, the print is right; other questions on it are not yours to mark).`] : []),
+            ...(guideImages.length ? [`The guide as printed, with its formulas and drawings: ${picsSaid(guideImages.length, g0)} (where its text below is broken, the print is right).`] : []),
+            ...(answerImages.length ? [`The answer is handwritten: ${picsSaid(answerImages.length, a0)}, the student’s own page, in reading order. Pale red or green print (lines, grids, headings, tables, axes, a worked example, 【請用黑色墨水的筆作答】) is the exam’s blank form, not the student’s; the student’s is the dark ink. An essay on the green grid runs top to bottom, columns from right to left.`,
+              'read: FIRST copy out what the student wrote, word for word, in its order and lines, mistakes kept: never correct, complete or improve it, and never take it from the guide. Write □ for each character you cannot make out. Leave crossed-out words out. A drawing, a ticked box or a line: say what it is in brackets, as ［勾選：左欄第二項］ or ［作圖：…］. A page with no ink: "". Then mark only what you read; a □ earns nothing for the word it hides. Neatness never costs points.'] : ['read: "".']),
+            `The guide is 大考中心’s own text, taken from a PDF (line breaks and symbols may be off). If it covers other questions too, use only the part for ${n ? `第 ${n} 題` : 'this question'}. It may give a full-mark answer (滿分參考答案), accepted alternatives in parentheses (或…), and rules for partial points (評分原則, often as 等級 or numbered rules).`,
+            'points: each thing the guide gives points for, in its order: need (what it asks for, at most 24 字), max (what that part is worth), got (what the student earns for it, in steps of 0.5, never more than max). The maxes add up to the question’s worth. When the guide gives no breakdown, one row for the whole question.',
+            'score: the sum of got. A blank, off-topic or copied-question answer gets 0. Accept any wording that means the same as the guide or one of its alternatives; a 錯字 that leaves the meaning clear costs nothing unless the guide says so; an extra claim that contradicts the right one loses that part.',
+            'why: one sentence (at most 60 字) on why the score is what it is, naming the part that lost points (or that every part is there).',
+            `fix: what to write for full marks, building on what they got right (at most ${KINDS[kind].fix} 字); "" when the score is full.`,
+            `Write need, why and fix in ${ZH}, to the student as 你, in plain words a high-school student uses. Formulas in plain text (x², √3, 5/2), no LaTeX.`,
+            '',
+            'Question:',
+            question || '(in the pictures)',
+            '',
+            'Scoring guide (大考中心):',
+            rubric,
+            '',
+            `Student’s answer${answer && kind === 'essay' ? ` (counted: ${lengthOf(answer)})` : ''}:`,
+            answerImages.length ? `(handwritten: ${picsSaid(answerImages.length, a0)})` : answer
+          ].join('\n')
+        },
+        ...[...images, ...guideImages, ...answerImages].map(f => ({ inlineData: { mimeType: f.mime, data: f.data } }))
+      ];
+    },
     schema: obj({ read: S, points: arr(obj({ need: S, max: N, got: N })), score: N, why: S, fix: S }),
-    clean(raw, { pts, answerImages }) {
+    clean(raw, { pts, kind, answerImages }) {
       const points = list(raw?.points, 8)
         .map(p => ({ need: str(p?.need, 40), max: half(p?.max), got: half(p?.got) }))
         .filter(p => p.need && p.max > 0 && Number.isFinite(p.got))
@@ -83,12 +119,13 @@ export const APPLY_FEATURES = {
       // (Parts that don't add up to the question's worth are a misread breakdown: the score stands alone.)
       const whole = points.length && Math.abs(points.reduce((n, p) => n + p.max, 0) - pts) < 0.01;
       const score = Math.min(pts, Math.max(0, whole ? points.reduce((n, p) => n + p.got, 0) : half(raw?.score)));
-      const why = str(raw?.why, 120);
+      const why = str(raw?.why, 160);
       if (!Number.isFinite(score) || !why) return null;
-      const out = { score, pts, points: whole ? points : [], why, fix: score >= pts ? '' : str(raw?.fix, 200) };
+      const long = KINDS[kind] || KINDS.reason;
+      const out = { score, pts, points: whole ? points : [], why, fix: score >= pts ? '' : str(raw?.fix, long.fix * 2) };
       if (!answerImages?.length) return out;
       // (Nothing read is nothing marked: a score for words the model never saw is a guess.)
-      const read = String(raw?.read ?? '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
+      const read = String(raw?.read ?? '').replace(/\n{3,}/g, '\n\n').trim().slice(0, long.answer);
       return read ? { ...out, read } : { ...out, score: 0, points: whole ? points.map(p => ({ ...p, got: 0 })) : [], read: '' };
     }
   },

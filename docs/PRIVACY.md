@@ -149,7 +149,7 @@ in there too (`passkey.js` PASSKEY_PAGES: the same RP ID, `jaypengx.com`).
 Its Orbit AI (12-08, `apply-ai.js`) goes through the same frame and the Pass's
 own AI door, so the allowance decides as in any app: a 非選擇題 sends
 the question, 大考中心's guide, the person's answer (typed, or pictures of the box they wrote it in by hand:
-the rest of their handwriting never leaves the device) and the question's pictures;
+the rest of their handwriting never leaves the device) and the printed question's and guide's pictures;
 升學顧問 sends the tool's own report (scores, 志願, 落點, 學習歷程; no name or
 school) and the chat's last turns. Only on a tap; Orbit keeps none of it, only the count.
 

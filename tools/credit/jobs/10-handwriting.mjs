@@ -18,7 +18,7 @@ let spent = 0;
 const rows = await Promise.all(jobs.map(async c => {
   const answerImages = c.files.map(n => ({ mime_type: 'image/jpeg', data: fs.readFileSync(path.join(DIR, n)).toString('base64') }));
   const input = f.input({ ...c.input, answerImages });
-  const req = requestOf(model, f.parts(input), f.schema, { ANTHROPIC_API_KEY: KEY }, effortFor(f, mk), 0);
+  const req = requestOf(model, f.parts(input), f.schema, { ANTHROPIC_API_KEY: KEY }, effortFor({ ...f, ...f.how?.(input) }, mk), 0);
   const t0 = Date.now();
   const res = await fetch(req.url, { ...req.init, signal: AbortSignal.timeout(180_000) });
   const j = await res.json();
