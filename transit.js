@@ -1382,7 +1382,7 @@ export const MATCH_KM = 0.3;
 // A place people head for by name (a mall, a station, a school, a government
 // office, a park…) a little over what's in or by it: 巨城's mall before its
 // sogo's VIP room; a bus stop or a shop never.
-const LANDMARK = new Set([...WHOLE, 'government_office', 'city_hall', 'local_government_office', 'courthouse', 'school', 'secondary_school', 'primary_school', 'tourist_attraction', 'park', 'library']);
+export const LANDMARK = new Set([...WHOLE, 'government_office', 'city_hall', 'local_government_office', 'courthouse', 'school', 'secondary_school', 'primary_school', 'tourist_attraction', 'park', 'library']);
 // A name that points at the words rather than being them: 幽靈馬車 竹北高中分店,
 // 胖老爹（移至竹北高中斜對面）, 近新竹高中.
 export const pointsAt = (name, text) => {

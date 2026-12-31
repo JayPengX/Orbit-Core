@@ -14,7 +14,7 @@ function google() {
     fetchFn: async (url, o = {}) => {
       asked.push({ url, body: o.body });
       if (url.includes(':autocomplete')) return Response.json({ suggestions: [{ placePrediction: { placeId: ID, structuredFormat: { mainText: { text: '示範高中' }, secondaryText: { text: '示範市示範區' } }, types: ['school'] } }] });
-      if (url.includes(':searchText')) return Response.json({ places: [{ id: 'ChIJdemoplace02', displayName: { text: '示範高中站' }, formattedAddress: '300台灣示範市示範區示範里示範路1號', location: { latitude: 24.5, longitude: 121.2 }, types: ['subway_station'] }] });
+      if (url.includes(':searchText')) return Response.json({ places: [{ id: 'ChIJdemoplace02', displayName: { text: '示範高中站' }, formattedAddress: '300台灣示範市示範區示範里示範路No. 1號', location: { latitude: 24.5, longitude: 121.2 }, types: ['subway_station'] }] });
       return Response.json({ id: ID, location: { latitude: 24.51, longitude: 121.21 } });
     }
   };
@@ -25,7 +25,7 @@ test('places by name, best first, the ones with a position carrying it', async (
   const e = env(), g = google(), r = await ask(e, g, { q: '示範高中', s: S });
   assert.equal(r.headers.get('Cache-Control'), 'no-store');
   assert.deepEqual((await r.json()).items, [
-    { id: ID, n: '示範高中', a: '示範市示範區', k: 'place' },
+    { id: ID, n: '示範高中', a: '示範市示範區', k: 'big' },
     { id: 'ChIJdemoplace02', n: '示範高中站', a: '示範市示範區示範路1號', at: [24.5, 121.2], k: 'rail' }
   ]);
   assert.ok(!g.asked.some(a => /locationBias|origin/.test(a.body)), 'no place of the person’s');

@@ -1,6 +1,6 @@
 // ---- bite-search.js: finding a place to start from, for Bite (jaypengx.com/bite, 今天吃什麼) ----
 //
-//   POST /bite/search   { q, s } → { items: [{ id, n, a, at?, k }] }, best first
+//   POST /bite/search   { q, s } → { items: [{ id, n, a, at?, k }] }, best first; k: rail, big (a landmark) or place
 //                       { id, s } → { at }: where a place found without its position is
 //
 // Transit's own search (transit.js placeSearch: Google's suggestions and Text Search,
@@ -12,11 +12,11 @@
 
 import { bodyText, json } from './http.js';
 import { minuteLeft } from './orbit-token.js';
-import { googleKey, placeOf, placeSearch, spendNow } from './transit.js';
+import { googleKey, LANDMARK, placeOf, placeSearch, spendNow } from './transit.js';
 
 const STATION = new Set(['train_station', 'subway_station', 'light_rail_station', 'transit_station']);
-/** An address without its 里: shorter, as a person says it. */
-const short = s => String(s || '').replace(/([區鄉鎮市])[^\s區鄉鎮路街段巷道里]{1,4}里(?=\S)/, '$1').slice(0, 80);
+/** An address without its 里, as a person says it: 信義路五段No. 7號 is 信義路五段7號. */
+const short = s => String(s || '').replace(/([區鄉鎮市])[^\s區鄉鎮路街段巷道里]{1,4}里(?=\S)/, '$1').replace(/No\. ?(?=\d+號)/, '').replace('號號', '號').slice(0, 80);
 
 export async function handleBiteSearch(request, env, headers, { limited = () => false, ctx = null, fetchFn = fetch, cache = globalThis.caches?.default, now = Date.now() } = {}) {
   const say = (body, status = 200, more = {}) => json(body, status, { ...headers, 'Cache-Control': 'no-store', ...more });
@@ -36,5 +36,5 @@ export async function handleBiteSearch(request, env, headers, { limited = () => 
     return status === 200 ? say({ at: [place.lat, place.lon] }) : say({ code: place.code }, status);
   }
   const { items } = await placeSearch(env, new URLSearchParams({ q, s: session }), deps);
-  return say({ items: items.map(i => ({ id: i.id, n: i.name.slice(0, 60), a: short(i.sub), ...(i.lat != null ? { at: [i.lat, i.lon] } : {}), k: (i.types || []).some(t => STATION.has(t)) ? 'rail' : 'place' })) });
+  return say({ items: items.map(i => ({ id: i.id, n: i.name.slice(0, 60), a: short(i.sub), ...(i.lat != null ? { at: [i.lat, i.lon] } : {}), k: (i.types || []).some(t => STATION.has(t)) ? 'rail' : (i.types || []).some(t => LANDMARK.has(t)) ? 'big' : 'place' })) });
 }
